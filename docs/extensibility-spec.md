@@ -1,8 +1,9 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0–E5 are done (see [architecture.md](architecture.md#extensibility-e0));
-E6–E7 are not started. Product decisions are recorded in §11. The E5 real-server integration tests
-exist but have not yet been run here, because the Docker engine was not running.
+**Status:** In progress. E0–E6 are done (see [architecture.md](architecture.md#extensibility-e0));
+E7 (HTTP) is not started. Product decisions are recorded in §11. The real-server integration tests
+for SQL Server, PostgreSQL and Redis exist but have not yet been run here, because the Docker engine
+was not running.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unit tests for Redis command rules and reply mapping (no server), plus integration tests against
+    a real Redis in Docker that load the extension from a copied folder and skip without Docker.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Testcontainers.Redis" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
+    <!-- Referenced directly for the unit tests of its pure logic; integration tests load a copied build. -->
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Redis\ObjectWorld.Extensions.Redis.csproj" Private="true" />
+  </ItemGroup>
+</Project>

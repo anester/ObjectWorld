@@ -321,6 +321,27 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     read-only, mid-query cancellation, errors and Test connection. It skips when Docker is
     unavailable, except for the loading and script-binding checks, which always run.
 
+## Redis connector (E6)
+
+- **`RedisConnectionRuntime`** holds one `ConnectionMultiplexer`, created on first use. It is rebuilt
+  when the resolved configuration secret changes or the connection drops, and disposed with the
+  runtime. `AbortOnConnectFail` is on, so a wrong host or password fails the first call clearly.
+  Calls are linked to `WorldClosing`.
+- **`RedisCommands`** (pure, unit-tested) holds the command rules and reply mapping:
+  - the read allowlist applied when `readOnly`;
+  - `KEYS`, refused always;
+  - SCAN pattern parsing;
+  - `RedisResult` → `WorldValue`, covering RESP2 and RESP3 types;
+  - table projections: field/value for HGETALL, member/score for ZRANGE … WITHSCORES, one column
+    for arrays, one row for scalars.
+- **SCAN** never sends `KEYS`. It uses `IServer.KeysAsync`, which iterates SCAN cursors, stopping at
+  `maxRows` and marking the result truncated. `describeKeys` adds TYPE and TTL per key.
+- **`RedisCommandRuntime`** is a `DataSourceRuntime`, so a grid can show any command's table. It
+  records runtime-only status and raises `Completed` and `Failed`, like the SQL query runtime.
+- **Tests.** `ObjectWorld.Extensions.Redis.Tests` unit-tests `RedisCommands`, and against Redis 7 in
+  Docker runs the extension loaded from a copied folder. It skips without Docker, except for the
+  load and script-binding check.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

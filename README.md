@@ -93,6 +93,19 @@ Shipped so far:
     writes. SQL Server can't refuse writes, so each query runs in a transaction that is always rolled
     back: writes never persist, but they take locks while running. Either way, prefer a database
     login that can only read.
+- **Redis** (`objectworld.redis`): a *connection* (`configuration` is a secret name, e.g.
+  `host:6379,password=…`; plus `database`; `readOnly` defaults to true) and a *command* (`command`,
+  `args`, a `connection` reference).
+  - The command is a data source:
+    - `HGETALL` shows as field/value;
+    - `ZRANGE … WITHSCORES` as member/score;
+    - lists and sets as one value column;
+    - `SCAN` lists matching keys up to `maxRows`, with `describeKeys` adding type and TTL.
+  - Read-only connections send only read commands. Everything else is refused before it reaches the
+    server.
+  - `KEYS` is always refused because it blocks the server; use `SCAN`.
+  - Script shortcuts: `GetAsync(key)`, `HashGetAllAsync(key)`, `ScanAsync(pattern)` and
+    `ExecuteAsync(command, args…)`.
 - **Orders sample** (`samples/orders.oworld.json`, needs PostgreSQL): create the database with
   `samples/orders-postgres.sql`, add a secret `orders-db`, open the sample, trust it, and click
   Refresh. It shows a grid of orders and a status filter.
@@ -100,7 +113,8 @@ Shipped so far:
 The SQL connectors are tested two ways. `tests/ObjectWorld.Extensibility.Sql.Tests` runs the shared
 layer against SQLite, with no server needed. `tests/ObjectWorld.Extensions.Sql.IntegrationTests`
 runs against real SQL Server 2022 and PostgreSQL 17 in Docker and **skips itself when Docker isn't
-running**. Start Docker Desktop and run `dotnet test` to include them.
+running**. `tests/ObjectWorld.Extensions.Redis.Tests` does the same with Redis 7. Start Docker
+Desktop and run `dotnet test` to include them. The first run downloads the images.
 
 ### Secrets
 
