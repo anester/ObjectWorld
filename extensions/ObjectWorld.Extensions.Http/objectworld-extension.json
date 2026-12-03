@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.http",
+  "name": "HTTP / REST",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.0",
+  "assembly": "ObjectWorld.Extensions.Http.dll",
+  "description": "REST API endpoints and requests. JSON responses become values and grid-ready tables. Read-only (GET/HEAD) by default.",
+  "types": ["http.endpoint", "http.request"],
+  "uses": ["network"]
+}

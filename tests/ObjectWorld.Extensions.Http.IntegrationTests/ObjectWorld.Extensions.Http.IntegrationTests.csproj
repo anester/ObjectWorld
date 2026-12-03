@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    End-to-end: the HTTP extension loaded from a copied folder into its own load context, called
+    through scripts against a local in-process web server. This project must NOT reference the
+    extension assembly directly: a second copy in the default context would be what scripts bind to.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
+    <!-- Build order only. -->
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Http\ObjectWorld.Extensions.Http.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+</Project>

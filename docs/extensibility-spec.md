@@ -1,9 +1,11 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0–E6 are done (see [architecture.md](architecture.md#extensibility-e0));
-E7 (HTTP) is not started. Product decisions are recorded in §11. The real-server integration tests
-for SQL Server, PostgreSQL and Redis exist but have not yet been run here, because the Docker engine
-was not running.
+**Status:** E0–E7 are implemented (see [architecture.md](architecture.md#extensibility-e0)). Product
+decisions are recorded in §11. **Open verification:** the real-server integration tests for SQL
+Server, PostgreSQL and Redis exist but have not yet been run here, because the Docker engine was not
+running. Until they pass, read-only enforcement against those servers is designed and unit-tested
+(against SQLite for SQL, and command rules for Redis) but not proven end to end. HTTP is fully
+tested against a local server.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
@@ -37,6 +39,11 @@ was not running.
   interchangeably.
 - Query parameters are a `parameters` map property edited from scripts (`SetParameter`). The
   inspector shows the map read-only for now.
+- HTTP endpoints are read-only by default (GET and HEAD), consistent with the database connectors.
+  They don't follow redirects and refuse paths that leave the base host, so credentials stay with the
+  configured API. Each endpoint owns a pooled `HttpClient` rather than using a host
+  `IHttpClientFactory` service (§4.8); a shared factory can come later if several extensions need
+  common proxy or certificate settings.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

@@ -7,7 +7,7 @@ using ObjectWorld.Hosting;
 using ObjectWorld.Scripting;
 using Testcontainers.Redis;
 
-namespace ObjectWorld.Extensions.Redis.Tests;
+namespace ObjectWorld.Extensions.Redis.IntegrationTests;
 
 public sealed class RedisFixture : IAsyncLifetime
 {
@@ -114,7 +114,7 @@ public sealed class RedisIntegrationTests(RedisFixture redis) : IClassFixture<Re
         cmd.SetProperty("command", command);
         cmd.SetProperty("args", WorldValue.List(args.Select(a => WorldValue.Of(a.Replace("PREFIX", _prefix)))));
         Script("""(await World.Find<RedisCommandObject>("Cmd").RunAsync(CancellationToken)).RowCount""").GetAwaiter().GetResult();
-        return World.GetRuntime<RedisCommandRuntime>(cmd.Id).Current!;
+        return World.GetRuntime<IDataSource>(cmd.Id).Current!;
     }
 
     [Fact]

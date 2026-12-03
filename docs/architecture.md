@@ -338,9 +338,43 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `maxRows` and marking the result truncated. `describeKeys` adds TYPE and TTL per key.
 - **`RedisCommandRuntime`** is a `DataSourceRuntime`, so a grid can show any command's table. It
   records runtime-only status and raises `Completed` and `Failed`, like the SQL query runtime.
-- **Tests.** `ObjectWorld.Extensions.Redis.Tests` unit-tests `RedisCommands`, and against Redis 7 in
-  Docker runs the extension loaded from a copied folder. It skips without Docker, except for the
-  load and script-binding check.
+- **Tests.** `ObjectWorld.Extensions.Redis.Tests` unit-tests `RedisCommands`.
+  `ObjectWorld.Extensions.Redis.IntegrationTests` runs the extension, loaded from a copied folder,
+  against Redis 7 in Docker. It skips without Docker, except for the load and script-binding check.
+
+## HTTP connector (E7)
+
+- **`HttpEndpointRuntime`** owns one `HttpClient` over a `SocketsHttpHandler`.
+  - Pooled connections are recycled every 5 minutes, and decompression is on.
+  - Redirects are **not** followed, so an auth header never reaches another host.
+  - The client timeout is infinite; each request is linked to the endpoint's `timeoutSec`, the
+    caller's token and `WorldClosing`. A timeout surfaces as `TimeoutException`, distinct from
+    cancellation.
+  - The auth secret is resolved per request into the configured header.
+- **`HttpJson`** (pure, unit-tested) holds the rules and mapping:
+  - **Method rules:** readOnly allows GET and HEAD only.
+  - **URL resolution:** the base must be absolute http(s), and absolute URLs in paths are refused.
+    The result must keep the base's scheme, host and port. Leading slashes are trimmed, so
+    `//host/x` stays under the base.
+  - **Templates:** `{{name}}` is URL-encoded in paths and queries, JSON-escaped in bodies, and a
+    missing parameter is an error.
+  - **JSON mapping:** JSON → `WorldValue`, integers as Int; `itemsPath` selection (dotted, with
+    numeric array indexes); and tables built from JSON.
+- **Tables from JSON.** Arrays of objects become columns (via `DataResult.FromRows`), with nested
+  values as JSON text. Arrays of scalars become one value column, and an object becomes one row.
+- **Mixed number columns.** `DataResultBuilder` now treats an Int/Double mix as a Double column,
+  since JSON writes 99.0 as 99.
+- **`HttpRequestRuntime`** is a `DataSourceRuntime`. It records `lastStatus` and the other status
+  fields (runtime-only) and raises `Completed` (`{status, rows, elapsedMs, truncated}`) or `Failed`
+  (`{status, message}`). Non-2xx responses throw `HttpStatusException` with the status and a body
+  excerpt.
+- **Tests.**
+  - `ObjectWorld.Extensions.Http.Tests` unit-tests `HttpJson`.
+  - `ObjectWorld.Extensions.Http.IntegrationTests` loads the extension from a copied folder and runs
+    scripts against an in-process ASP.NET Core server, covering tables, `itemsPath`, path and query
+    encoding, auth header and redaction, readOnly and POST bodies, error statuses, cancellation and
+    timeout, redirects, host escape, non-JSON responses and the Send action in an untrusted world.
+  - `Desktop.Tests/HttpToGridTests` shows a JSON array in the real grid.
 
 ## Trust boundaries
 

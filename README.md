@@ -106,6 +106,21 @@ Shipped so far:
   - `KEYS` is always refused because it blocks the server; use `SCAN`.
   - Script shortcuts: `GetAsync(key)`, `HashGetAllAsync(key)`, `ScanAsync(pattern)` and
     `ExecuteAsync(command, args…)`.
+- **HTTP / REST** (`objectworld.http`): an *endpoint* and a *request*.
+  - The endpoint has `baseUrl`, an auth header whose value comes from a secret (e.g.
+    `Authorization: Bearer …`), extra `headers` and `timeoutSec`. It is read-only by default: GET and
+    HEAD only.
+  - The request has `method`, `path`, `query`, `parameters`, a `body` template and `itemsPath`.
+    `{{name}}` placeholders are URL-encoded in paths and queries, and JSON-escaped in bodies.
+  - A request is a data source:
+    - a JSON array of objects becomes one column per field, with nested values shown as JSON text;
+    - `itemsPath` (e.g. `data.items`) picks the array out of a wrapper object.
+  - Error responses fail with the status code and the start of the body.
+  - Requests can't leave the endpoint's host: absolute URLs in paths are refused, and redirects are
+    not followed, so credentials can't be forwarded elsewhere.
+  - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
+    returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
+    path, body)` are available on the endpoint.
 - **Orders sample** (`samples/orders.oworld.json`, needs PostgreSQL): create the database with
   `samples/orders-postgres.sql`, add a secret `orders-db`, open the sample, trust it, and click
   Refresh. It shows a grid of orders and a status filter.
@@ -113,8 +128,15 @@ Shipped so far:
 The SQL connectors are tested two ways. `tests/ObjectWorld.Extensibility.Sql.Tests` runs the shared
 layer against SQLite, with no server needed. `tests/ObjectWorld.Extensions.Sql.IntegrationTests`
 runs against real SQL Server 2022 and PostgreSQL 17 in Docker and **skips itself when Docker isn't
-running**. `tests/ObjectWorld.Extensions.Redis.Tests` does the same with Redis 7. Start Docker
-Desktop and run `dotnet test` to include them. The first run downloads the images.
+running**. `tests/ObjectWorld.Extensions.Redis.IntegrationTests` does the same with Redis 7. Start
+Docker Desktop and run `dotnet test` to include them. The first run downloads the images. HTTP needs
+no Docker: `tests/ObjectWorld.Extensions.Http.IntegrationTests` starts a local web server in the
+test process.
+
+Integration test projects load extensions from copied folders and **must not reference the extension
+assembly directly**. A second copy in the default context is what scripts would bind to, and the
+types would not match the world's objects. Unit tests of an extension's pure logic live in separate
+`*.Tests` projects that do reference it.
 
 ### Secrets
 

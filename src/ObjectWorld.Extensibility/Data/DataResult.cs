@@ -143,12 +143,25 @@ public sealed class DataResultBuilder
         {
             var value = values[i] ?? WorldValue.Null;
             if (!value.IsNull)
-                _observedKinds[i] = _observedKinds[i] is null || _observedKinds[i] == value.Kind ? value.Kind : ValueKind.Null;
+                _observedKinds[i] = Merge(_observedKinds[i], value.Kind);
             _cells.Add(value);
         }
         _rows++;
         return true;
     }
+
+    /// <summary>
+    /// Column kind so far plus a new cell's kind. Integers and doubles together make a Double column
+    /// (JSON writes 99.0 as 99; SQL decimals may be whole); any other mix is Null (mixed).
+    /// </summary>
+    private static ValueKind Merge(ValueKind? seen, ValueKind next) => seen switch
+    {
+        null => next,
+        _ when seen == next => next,
+        ValueKind.Int when next == ValueKind.Double => ValueKind.Double,
+        ValueKind.Double when next == ValueKind.Int => ValueKind.Double,
+        _ => ValueKind.Null,
+    };
 
     public DataResult Build(DateTimeOffset producedAt, bool truncated = false)
     {

@@ -38,6 +38,16 @@ public class DataResultTests
     }
 
     [Fact]
+    public void IntsAndDoubles_MakeADoubleColumn()
+    {
+        var builder = new DataResultBuilder([new("total", ValueKind.Null)]);
+        builder.AddRow(WorldValue.Of(30.5));
+        builder.AddRow(WorldValue.Of(99L)); // e.g. JSON "99" for 99.0
+        builder.AddRow(WorldValue.Null);
+        Assert.Equal(ValueKind.Double, builder.Build(At).Columns[0].Kind);
+    }
+
+    [Fact]
     public void RowCap_TruncatesAndFlags()
     {
         var result = Orders(rows: 10, maxRows: 4);
