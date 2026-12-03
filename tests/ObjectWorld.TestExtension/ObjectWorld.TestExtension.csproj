@@ -8,4 +8,7 @@
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\ObjectWorld.TestExtension.Dependency\ObjectWorld.TestExtension.Dependency.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

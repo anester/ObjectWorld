@@ -17,16 +17,19 @@ public sealed class MainWindow : Window
     private readonly ShellViewModel _shell;
     private readonly ScriptingViewModel _scripting;
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly ExtensionsViewModel _extensions;
     private ToggleButton _safeModeToggle = null!;
     private bool _closeConfirmed;
 
     /// <param name="document">Document workflow; by default one using real file dialogs and the local file system.</param>
     /// <param name="environment">Extension catalog and dispatcher; built-ins only when omitted.</param>
+    /// <param name="extensions">What was found and loaded at startup, for Help → Extensions.</param>
     public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
-        DocumentViewModel? document = null, WorldEnvironment? environment = null)
+        DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null)
     {
         _shell = shell;
         _scripting = scripting;
+        _extensions = extensions ?? ExtensionsViewModel.Empty();
         environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
         Document = document ?? new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new AvaloniaDialogService(this),
             environment: environment);
@@ -162,7 +165,15 @@ public sealed class MainWindow : Window
                 Item("E_xit", () => { Close(); return Task.CompletedTask; }),
             },
         };
-        return new Menu { ItemsSource = new[] { file } };
+        var help = new MenuItem
+        {
+            Header = "_Help",
+            ItemsSource = new object[]
+            {
+                Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
+            },
+        };
+        return new Menu { ItemsSource = new[] { file, help } };
     }
 
     private Control BuildTrustBanner()

@@ -1,7 +1,15 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0 is done (see [architecture.md](architecture.md#extensibility-e0)); E1–E7
-are not started. Product decisions are recorded in §11.
+**Status:** In progress. E0 and E1 are done (see [architecture.md](architecture.md#extensibility-e0));
+E2–E7 are not started. Product decisions are recorded in §11.
+
+**Deviations so far:**
+- The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
+  so a swapped dependency also requires approval again.
+- `--trust-extension-folder` (§9) arrived in E1 rather than E4, because the author needs it from
+  the first extension onward.
+- Visual types must declare `x`, `y`, `width` and `height` (`BuiltInTypes.GeometryProperties`).
+  The catalog enforces this.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

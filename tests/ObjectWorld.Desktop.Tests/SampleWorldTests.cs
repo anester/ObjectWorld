@@ -80,10 +80,20 @@ public class SampleWorldTests
     }
 
     [Fact]
-    public void StartupOptions_ParseFileAndSafeMode()
+    public void StartupOptions_ParseFlagsFoldersAndWorld()
     {
-        Assert.Equal(new StartupOptions(null, false), StartupOptions.Parse([]));
-        Assert.Equal(new StartupOptions("w.oworld.json", true), StartupOptions.Parse(["--safe-mode", "w.oworld.json"]));
-        Assert.Equal(new StartupOptions("w.oworld.json", false), StartupOptions.Parse(["w.oworld.json"]));
+        var empty = StartupOptions.Parse([]);
+        Assert.Equal((null, false, false), (empty.WorldPath, empty.SafeMode, empty.NoExtensions));
+        Assert.Empty(empty.ExtensionFolders);
+
+        var all = StartupOptions.Parse(["--safe-mode", "--extensions", "ext1", "w.oworld.json", "--no-extensions", "--trust-extension-folder", "dev", "--extensions", "ext2"]);
+        Assert.Equal("w.oworld.json", all.WorldPath);
+        Assert.True(all.SafeMode && all.NoExtensions);
+        Assert.Equal([Path.GetFullPath("ext1"), Path.GetFullPath("ext2")], all.ExtensionFolders);
+        Assert.Equal([Path.GetFullPath("dev")], all.TrustedExtensionFolders);
+
+        var roots = all.ToHostOptions().Roots;
+        Assert.Equal(Hosting.ExtensionHostOptions.DefaultRoots.Count + 2, roots.Count);
+        Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--extensions"]));
     }
 }

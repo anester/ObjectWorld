@@ -169,8 +169,34 @@ See [extensibility-spec.md](extensibility-spec.md) for the full design. Implemen
   loading second copies. This is the E0 spike, verified in `ExtensionLoadingSpikeTests`.
 - **Renderer failure.** A renderer that throws is replaced by a placeholder view, and the error is
   reported to the user.
-- **Not yet:** folder discovery, manifests and approval (E1). The app currently builds its catalog
-  from the built-ins only.
+## Extension loading (E1)
+
+`ExtensionHost` (Hosting) runs the startup sequence. It never throws for a bad extension: every
+outcome becomes an `ExtensionInfo` with an `ExtensionState`.
+
+1. **Discover:** subfolders of `<app>/extensions`, `%LOCALAPPDATA%/ObjectWorld/Extensions` and any
+   `--extensions <dir>`, in that order. Each must contain `objectworld-extension.json`.
+   `ExtensionManifest` validates it before any code loads:
+   - the ID is lower case and namespaced;
+   - the SDK version parses;
+   - the entry assembly is a `.dll` inside the folder (`..` is rejected) and exists.
+2. **Hash** each folder: SHA-256 over every file's relative path and contents, so replacing a
+   dependency DLL counts as a change. This is broader than the spec's entry-assembly hash.
+3. **Approve.** `PendingApproval` lists extensions that are valid, enabled, SDK-compatible and not
+   approved for their current hash. The app shows `ExtensionApprovalWindow` *before* the main window
+   and before loading anything, with all boxes unchecked by default. Checked extensions are recorded
+   in `ExtensionApprovalStore` (`%LOCALAPPDATA%/ObjectWorld/extensions-approved.json`). Unchecked ones
+   are asked about again next launch. An unreadable store means nothing is approved, which fails safe.
+4. **Load:** check for duplicates (the first root wins), disabled, SDK compatibility
+   (`ExtensionSdk.IsCompatible`: same major, host minor ≥ required), and approval or a trusted folder.
+   Then load into an `ExtensionLoadContext` and register through the catalog, which also requires the
+   registered type keys to match the manifest's `types` exactly.
+5. **Freeze.** The catalog feeds `WorldEnvironment`. Results go to **Help → Extensions**, where
+   extensions can be disabled or enabled (applies at the next start), and into the first world's
+   diagnostics.
+
+Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search root, and
+`--trust-extension-folder <dir>` skips approval under that folder (for your own build output).
 
 ## Trust boundaries
 

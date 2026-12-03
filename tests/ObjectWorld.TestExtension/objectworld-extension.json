@@ -1,0 +1,11 @@
+{
+  "id": "test.extension",
+  "name": "Test extension",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld tests",
+  "sdk": "1.0",
+  "assembly": "ObjectWorld.TestExtension.dll",
+  "description": "Greeter type used to test loading, isolation and scripting.",
+  "types": ["test.greeter"],
+  "uses": []
+}

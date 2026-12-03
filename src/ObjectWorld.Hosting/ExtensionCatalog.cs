@@ -9,7 +9,13 @@ using ObjectWorld.Extensibility;
 namespace ObjectWorld.Hosting;
 
 /// <summary>An extension ready to register: its ID, entry point and (for loaded DLLs) its assembly.</summary>
-public sealed record ExtensionSource(string Id, IObjectWorldExtension Extension, Assembly? Assembly = null, bool IsBuiltIn = false);
+/// <param name="DeclaredTypes">Type keys from the manifest; when given, registration must match them exactly.</param>
+public sealed record ExtensionSource(
+    string Id,
+    IObjectWorldExtension Extension,
+    Assembly? Assembly = null,
+    bool IsBuiltIn = false,
+    IReadOnlyList<string>? DeclaredTypes = null);
 
 public enum ExtensionStatus
 {
@@ -107,6 +113,11 @@ public sealed partial class ExtensionCatalog
         {
             if (string.IsNullOrWhiteSpace(import))
                 throw new ExtensionRegistrationException("Script imports must be namespace names.");
+        }
+        if (source.DeclaredTypes is { } declared && !keys.SetEquals(declared))
+        {
+            throw new ExtensionRegistrationException(
+                $"Registered types [{string.Join(", ", keys.Order())}] differ from the manifest's types [{string.Join(", ", declared.Order())}].");
         }
     }
 

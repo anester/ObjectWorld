@@ -41,9 +41,11 @@ public class ExtensionLoadingSpikeTests
         var shout = greeter.GetType().GetMethod("Shout")!;
         Assert.Equal("HELLO!", shout.Invoke(greeter, null));
 
-        var dependency = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "ObjectWorld.TestExtension.Dependency");
-        Assert.Same(AssemblyLoadContext.GetLoadContext(TestExtensionFixture.Assembly), AssemblyLoadContext.GetLoadContext(dependency));
+        // Other tests load the same extension from other folders, so look only in this fixture's context.
+        var context = AssemblyLoadContext.GetLoadContext(TestExtensionFixture.Assembly)!;
+        var dependency = context.Assemblies.Single(a => a.GetName().Name == "ObjectWorld.TestExtension.Dependency");
         Assert.Equal(TestExtensionFixture.Folder, Path.GetDirectoryName(dependency.Location));
+        Assert.DoesNotContain(AssemblyLoadContext.Default.Assemblies, a => a.GetName().Name == "ObjectWorld.TestExtension.Dependency");
     }
 
     [Fact]

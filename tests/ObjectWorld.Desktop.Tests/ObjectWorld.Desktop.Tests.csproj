@@ -17,5 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ObjectWorld.Desktop\ObjectWorld.Desktop.csproj" />
+    <!-- Build order only: the extension is loaded from a copied folder, never referenced. -->
+    <ProjectReference Include="..\ObjectWorld.TestExtension\ObjectWorld.TestExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 </Project>

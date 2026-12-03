@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
+using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
@@ -9,9 +11,15 @@ using ObjectWorld.Hosting;
 namespace ObjectWorld.Desktop;
 
 /// <summary>
-/// Usage: <c>ObjectWorld.Desktop [--safe-mode] [world.oworld.json]</c>.
-/// A world given on the command line opens untrusted, like any opened file. <c>--safe-mode</c> starts
-/// with all authored behavior disabled and clocks paused: the recovery path for a world that misbehaves.
+/// Usage: <c>ObjectWorld.Desktop [options] [world.oworld.json]</c>
+/// <list type="bullet">
+/// <item><c>--safe-mode</c>: start with all authored behavior disabled and clocks paused.</item>
+/// <item><c>--no-extensions</c>: load no extensions (recovery from an extension that breaks startup).</item>
+/// <item><c>--extensions &lt;dir&gt;</c>: also search this folder for extensions (repeatable).</item>
+/// <item><c>--trust-extension-folder &lt;dir&gt;</c>: load extensions under this folder without approval,
+/// for your own build output (repeatable).</item>
+/// </list>
+/// A world given on the command line opens untrusted, like any opened file.
 /// </summary>
 public static class Program
 {
@@ -23,11 +31,44 @@ public static class Program
         AppBuilder.Configure<App>().UsePlatformDetect();
 }
 
-public sealed record StartupOptions(string? WorldPath, bool SafeMode)
+public sealed record StartupOptions(
+    string? WorldPath,
+    bool SafeMode,
+    bool NoExtensions,
+    IReadOnlyList<string> ExtensionFolders,
+    IReadOnlyList<string> TrustedExtensionFolders)
 {
-    public static StartupOptions Parse(IReadOnlyList<string> args) => new(
-        args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal)),
-        args.Contains("--safe-mode", StringComparer.OrdinalIgnoreCase));
+    public static StartupOptions Parse(IReadOnlyList<string> args)
+    {
+        string? world = null;
+        bool safeMode = false, noExtensions = false;
+        var folders = new List<string>();
+        var trusted = new List<string>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            var arg = args[i];
+            string Value() => i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder.");
+            switch (arg.ToLowerInvariant())
+            {
+                case "--safe-mode": safeMode = true; break;
+                case "--no-extensions": noExtensions = true; break;
+                case "--extensions": folders.Add(Value()); break;
+                case "--trust-extension-folder": trusted.Add(Value()); break;
+                default:
+                    if (!arg.StartsWith("--", StringComparison.Ordinal))
+                        world ??= arg;
+                    break;
+            }
+        }
+        return new StartupOptions(world, safeMode, noExtensions, folders, trusted);
+    }
+
+    public ExtensionHostOptions ToHostOptions() => new()
+    {
+        Roots = [.. ExtensionHostOptions.DefaultRoots, .. ExtensionFolders],
+        NoExtensions = NoExtensions,
+        TrustedFolders = TrustedExtensionFolders,
+    };
 }
 
 public sealed class App : Application
@@ -39,18 +80,66 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var startup = StartupOptions.Parse(desktop.Args ?? []);
-            // Extension discovery and loading arrive in E1; for now the catalog holds the built-ins,
-            // registered through the same public API extensions use.
-            var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]);
-            var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), catalog);
-            var shell = new ShellViewModel(() => environment.CreateWorld());
-            var scripting = new ScriptingViewModel(shell, environment.CreateCompiler()) { SafeMode = startup.SafeMode };
-            var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment);
-            if (startup.WorldPath is { } path)
-                window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
-            desktop.MainWindow = window;
+            var hostOptions = startup.ToHostOptions();
+            var approvals = new ExtensionApprovalStore(ExtensionApprovalStore.DefaultPath);
+
+            // Discovery reads manifests only; no extension code runs before the user has approved it.
+            var discovered = ExtensionHost.Discover(hostOptions);
+            var pending = ExtensionHost.PendingApproval(discovered, approvals, hostOptions);
+            if (pending.Count == 0)
+            {
+                desktop.MainWindow = CreateMainWindow(startup, hostOptions, discovered, approvals);
+            }
+            else
+            {
+                var approval = new ExtensionApprovalViewModel(pending, approvals.Approvals);
+                var prompt = new ExtensionApprovalWindow(approval);
+                desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                prompt.Closed += (_, _) =>
+                {
+                    approval.Apply(approvals);
+                    var main = CreateMainWindow(startup, hostOptions, discovered, approvals);
+                    desktop.MainWindow = main;
+                    desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                    main.Show();
+                };
+                desktop.MainWindow = prompt;
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static MainWindow CreateMainWindow(
+        StartupOptions startup, ExtensionHostOptions hostOptions, IReadOnlyList<DiscoveredExtension> discovered, ExtensionApprovalStore approvals)
+    {
+        var loaded = ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, approvals, hostOptions);
+        var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), loaded.Catalog);
+        var shell = new ShellViewModel(() => environment.CreateWorld());
+        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler()) { SafeMode = startup.SafeMode };
+        var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
+        var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions);
+
+        LogExtensionSummary(shell, loaded.Extensions, approvals);
+        if (startup.WorldPath is { } path)
+            window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
+        return window;
+    }
+
+    private static void LogExtensionSummary(ShellViewModel shell, IReadOnlyList<ExtensionInfo> extensions, ExtensionApprovalStore approvals)
+    {
+        var log = shell.World.Diagnostics;
+        if (approvals.LoadError is { } storeError)
+            log.Log(DiagnosticSeverity.Warning, "extensions", storeError);
+        foreach (var e in extensions)
+        {
+            var (severity, text) = e.State switch
+            {
+                ExtensionState.Loaded => (DiagnosticSeverity.Info, $"Loaded extension {e.Id} ({string.Join(", ", e.RegisteredTypes ?? [])})."),
+                ExtensionState.Disabled or ExtensionState.AwaitingApproval => (DiagnosticSeverity.Info, $"Extension {e.Id} not loaded: {e.State}."),
+                _ => (DiagnosticSeverity.Warning, $"Extension {e.Id} not loaded ({e.State}): {e.Error}"),
+            };
+            log.Log(severity, "extensions", text, shell.World.WorldId);
+        }
     }
 }
