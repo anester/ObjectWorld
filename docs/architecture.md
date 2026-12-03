@@ -45,6 +45,28 @@ instances are not identity: equality is by world instance and ID. Handles are cr
 `HandleRegistry` factories, not by reflection. After `Close()`, handles throw
 `WorldClosedException`.
 
+## Desktop projection (M1)
+
+The Avalonia UI thread is the world's owner dispatcher (`AvaloniaWorldDispatcher`). The desktop
+holds no world state: Avalonia controls are disposable projections that are never persisted.
+
+- **ShellViewModel** owns only host state: the open world, the selection and the design/interact
+  mode. It forwards world changes, so views survive world replacement. Its `Run` routes user commands
+  and surfaces failures in the status bar and diagnostics instead of throwing.
+- **WorldViewHost** reconciles the view tree against a fresh snapshot on structural changes
+  (create, delete, reparent, child order), and updates a single view on property changes. Views for
+  vanished objects are removed and disposed, which drops their subscriptions.
+- **RendererRegistry** maps a type's render key to an `ObjectView` factory. Unknown keys get a
+  `PlaceholderView`, so no object is ever invisible.
+- **Input:** in design mode each view's interactive part (button, text box) is not hit-testable, so
+  pointer input selects and drags instead of activating it. Drags and resizes go through
+  `GeometryEditSession`, which coalesces pointer moves into at most one `SetPropertiesCommand` per
+  dispatcher turn and flushes on release.
+- **Inspector** rows are rebuilt on selection change and refreshed in place on object change. A row
+  whose edit buffer differs from the runtime value is not overwritten.
+- Object events (button click, text change) are raised through `ShellViewModel.ObjectEventRaised`.
+  The scripting layer subscribes to it in M2.
+
 ## Trust boundaries
 
 These are planned and filled in with M2 and M3:

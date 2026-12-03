@@ -1,0 +1,193 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Desktop.ViewModels;
+
+public enum CanvasMode
+{
+    /// <summary>Pointer input selects, drags and resizes objects. Buttons do not fire.</summary>
+    Design,
+
+    /// <summary>Pointer input goes to the objects themselves: buttons click, text boxes edit.</summary>
+    Interact,
+}
+
+public sealed record ObjectEvent(ObjectId Target, string Slot);
+
+/// <summary>
+/// Host-owned shell state: the open world, selection and canvas mode. World state itself is never
+/// held here; everything is read from and written to the runtime.
+/// </summary>
+public sealed class ShellViewModel : ObservableObject
+{
+    private const string Category = "shell";
+    private const double CascadeStart = 40;
+    private const double CascadeStep = 24;
+    private const int CascadeSlots = 10;
+
+    private readonly Func<WorldRuntime> _worldFactory;
+    private WorldRuntime _world;
+    private ObjectId? _selectedId;
+    private CanvasMode _mode = CanvasMode.Design;
+    private string? _statusMessage;
+    private int _cascadeIndex;
+
+    public ShellViewModel(Func<WorldRuntime> worldFactory)
+    {
+        _worldFactory = worldFactory;
+        _world = worldFactory();
+        _world.Changed += OnWorldChanged;
+        Explorer = new ExplorerViewModel(this);
+        Inspector = new InspectorViewModel(this);
+    }
+
+    public WorldRuntime World => _world;
+    public ExplorerViewModel Explorer { get; }
+    public InspectorViewModel Inspector { get; }
+
+    /// <summary>Changes from the current world, forwarded so views survive world replacement.</summary>
+    public event EventHandler<WorldChange>? WorldChanged;
+
+    /// <summary>Raised after a different world instance has been opened; views must rebuild.</summary>
+    public event EventHandler? WorldReplaced;
+
+    /// <summary>
+    /// Raised when an object fires a behavior slot in interact mode (for example a button click).
+    /// Behaviors are executed by the scripting layer in M2; until then the event is only logged.
+    /// </summary>
+    public event EventHandler<ObjectEvent>? ObjectEventRaised;
+
+    public IReadOnlyList<ObjectTypeDefinition> PaletteTypes =>
+        [.. _world.Types.All.Where(t => t.IsUserCreatable).OrderBy(t => t.IsVisual ? 0 : 1).ThenBy(t => t.DisplayName)];
+
+    public ObjectId? SelectedId
+    {
+        get => _selectedId;
+        set
+        {
+            if (value is { } id && !_world.Contains(id))
+                value = null;
+            if (SetField(ref _selectedId, value))
+                OnPropertyChanged(nameof(SelectedSnapshot));
+        }
+    }
+
+    public ObjectSnapshot? SelectedSnapshot => _selectedId is { } id ? _world.TryGetSnapshot(id) : null;
+
+    public CanvasMode Mode
+    {
+        get => _mode;
+        set => SetField(ref _mode, value);
+    }
+
+    public string? StatusMessage
+    {
+        get => _statusMessage;
+        private set => SetField(ref _statusMessage, value);
+    }
+
+    /// <summary>
+    /// Executes a command on behalf of the user. Failures are surfaced in the status bar and the
+    /// diagnostics log rather than thrown.
+    /// </summary>
+    public CommandResult Run(WorldCommand command)
+    {
+        var result = _world.Execute(command);
+        if (result.Succeeded)
+            StatusMessage = null;
+        else
+            ReportError(result.Error!);
+        return result;
+    }
+
+    public void ReportError(string message, ObjectId? objectId = null)
+    {
+        StatusMessage = message;
+        _world.Diagnostics.Log(DiagnosticSeverity.Warning, Category, message, _world.WorldId, objectId ?? _selectedId);
+    }
+
+    /// <summary>
+    /// Creates an object from the palette. Visual objects go into the selected panel if there is one,
+    /// otherwise onto the desktop, at a cascading position. Nonvisual objects go under the world root.
+    /// </summary>
+    public CommandResult CreateFromPalette(string typeKey)
+    {
+        if (!_world.Types.TryGet(typeKey, out var type))
+            return CommandResult.Failure($"Unknown type '{typeKey}'.");
+
+        ObjectId? parent = null;
+        Dictionary<string, WorldValue>? initial = null;
+        if (type.IsVisual)
+        {
+            if (SelectedSnapshot is { TypeKey: TypeKeys.Panel } panel)
+                parent = panel.Id;
+            var offset = CascadeStart + CascadeStep * (_cascadeIndex++ % CascadeSlots);
+            initial = new() { [PropertyKeys.X] = WorldValue.Of(offset), [PropertyKeys.Y] = WorldValue.Of(offset) };
+        }
+
+        var result = Run(new CreateObjectCommand(typeKey, ParentId: parent, InitialProperties: initial));
+        if (result.Succeeded)
+            SelectedId = result.ObjectId;
+        return result;
+    }
+
+    public CommandResult? DeleteSelected() =>
+        _selectedId is { } id ? Run(new DeleteCommand(id, Subtree: true)) : null;
+
+    public CommandResult? BringToFront() => Reorder(toFront: true);
+
+    public CommandResult? SendToBack() => Reorder(toFront: false);
+
+    private CommandResult? Reorder(bool toFront)
+    {
+        if (SelectedSnapshot is not { ParentId: { } parentId } selected)
+            return null;
+        var siblings = _world.GetSnapshot(parentId).Children.Length;
+        return Run(new ReparentCommand(selected.Id, parentId, toFront ? siblings - 1 : 0));
+    }
+
+    /// <summary>Called by renderers when an object fires a slot in interact mode.</summary>
+    public void RaiseObjectEvent(ObjectId target, string slot)
+    {
+        if (ObjectEventRaised is { } handlers)
+        {
+            handlers(this, new ObjectEvent(target, slot));
+            return;
+        }
+        _world.Diagnostics.Log(DiagnosticSeverity.Info, Category,
+            $"{slot} fired (behaviors run once scripting is available).", _world.WorldId, target, slot);
+    }
+
+    /// <summary>Closes the current world and opens a fresh empty one.</summary>
+    public void NewWorld() => ReplaceWorld(_worldFactory());
+
+    public void ReplaceWorld(WorldRuntime world)
+    {
+        _world.Changed -= OnWorldChanged;
+        _world.Close();
+        _world = world;
+        _world.Changed += OnWorldChanged;
+        _cascadeIndex = 0;
+        SelectedId = null;
+        StatusMessage = null;
+        OnPropertyChanged(nameof(World));
+        OnPropertyChanged(nameof(PaletteTypes));
+        WorldReplaced?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnWorldChanged(object? sender, WorldChange change)
+    {
+        if (change.ObjectId == _selectedId)
+        {
+            if (change.Kind == WorldChangeKind.Deleted)
+                SelectedId = null;
+            else
+                OnPropertyChanged(nameof(SelectedSnapshot));
+        }
+        WorldChanged?.Invoke(this, change);
+    }
+}
