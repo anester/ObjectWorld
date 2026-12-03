@@ -53,24 +53,26 @@ public sealed class WorldRuntime : IWorldRuntime
     }
 
     /// <summary>Creates an empty world containing only the fixed root and desktop objects.</summary>
+    /// <param name="identity">Fixed IDs, for reproducible output such as sample worlds; random when omitted.</param>
     public static WorldRuntime CreateNew(
         IWorldDispatcher dispatcher,
         TypeRegistry? registry = null,
         HandleRegistry? handles = null,
         WorldRuntimeOptions? options = null,
-        DiagnosticsLog? diagnostics = null)
+        DiagnosticsLog? diagnostics = null,
+        WorldIdentity? identity = null)
     {
         registry ??= BuiltInTypes.CreateRegistry();
         options ??= new WorldRuntimeOptions();
-        var rootId = ObjectId.New();
-        var desktopId = ObjectId.New();
+        identity ??= new WorldIdentity(Guid.NewGuid(), ObjectId.New(), ObjectId.New());
+        var (worldId, rootId, desktopId) = identity;
 
         var root = NewSnapshot(registry.Get(TypeKeys.World), rootId, "World", parentId: null) with { Children = [desktopId] };
         var desktop = NewSnapshot(registry.Get(TypeKeys.Desktop), desktopId, "Desktop", rootId);
         var objects = ImmutableDictionary<ObjectId, ObjectSnapshot>.Empty.Add(rootId, root).Add(desktopId, desktop);
 
         return new WorldRuntime(
-            Guid.NewGuid(), rootId, desktopId, new WorldState(objects, Revision: 1), dispatcher, registry,
+            worldId, rootId, desktopId, new WorldState(objects, Revision: 1), dispatcher, registry,
             handles ?? HandleRegistry.CreateBuiltIn(), options,
             diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
     }

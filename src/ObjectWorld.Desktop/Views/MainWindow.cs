@@ -147,6 +147,7 @@ public sealed class MainWindow : Window
                 Item("_New world", Document.NewAsync, "Ctrl+N"),
                 Item("_Open…", () => Document.OpenAsync(), "Ctrl+O"),
                 Item("Open in _safe mode…", () => Document.OpenAsync(safeMode: true)),
+                Item("Open sa_mple world", Document.OpenSampleAsync),
                 new Separator(),
                 Item("_Save", Document.SaveAsync, "Ctrl+S"),
                 Item("Save _as…", Document.SaveAsAsync, "Ctrl+Shift+S"),

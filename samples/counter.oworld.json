@@ -1,0 +1,435 @@
+{
+  "format": "objectworld",
+  "formatVersion": 1,
+  "worldId": "0b1ec700-0000-4000-8000-000000000000",
+  "rootId": "0b1ec700-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec700-0000-4000-8000-000000000002",
+  "revision": 24,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "metadata": {
+    "workspace": "// Workspace: run with Ctrl\u002BEnter. Globals: World, Selected, Print, CancellationToken.\nvar count = World.Find\u003CCounterObject\u003E(\u0022Count\u0022);\nPrint($\u0022The counter is at {count.Value}.\u0022);\nWorld.ListObjects().Count"
+  },
+  "objects": [
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000001",
+      "type": "world",
+      "name": "World",
+      "children": [
+        "0b1ec700-0000-4000-8000-000000000002",
+        "0b1ec700-0000-4000-8000-000000000020",
+        "0b1ec700-0000-4000-8000-000000000033"
+      ],
+      "revision": 4,
+      "properties": {
+        "title": {
+          "kind": "string",
+          "value": "Counter sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "name": "Desktop",
+      "parentId": "0b1ec700-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec700-0000-4000-8000-000000000010",
+        "0b1ec700-0000-4000-8000-000000000021",
+        "0b1ec700-0000-4000-8000-000000000022",
+        "0b1ec700-0000-4000-8000-000000000023",
+        "0b1ec700-0000-4000-8000-000000000030",
+        "0b1ec700-0000-4000-8000-000000000040",
+        "0b1ec700-0000-4000-8000-000000000041"
+      ],
+      "revision": 8,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000010",
+      "type": "note",
+      "name": "Read me",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 150
+        },
+        "text": {
+          "kind": "string",
+          "value": "Welcome to ObjectWorld.\n\n1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and click Increment.\n3. Back in design mode, select Increment and edit its Click behavior in the inspector.\n4. Type in the text box to see a Changed behavior."
+        },
+        "width": {
+          "kind": "double",
+          "value": 340
+        },
+        "x": {
+          "kind": "double",
+          "value": 40
+        },
+        "y": {
+          "kind": "double",
+          "value": 30
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000021",
+      "type": "label",
+      "name": "CountLabel",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "fontSize": {
+          "kind": "double",
+          "value": 28
+        },
+        "height": {
+          "kind": "double",
+          "value": 40
+        },
+        "text": {
+          "kind": "string",
+          "value": "0"
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 40
+        },
+        "y": {
+          "kind": "double",
+          "value": 200
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000022",
+      "type": "button",
+      "name": "Increment",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "text": {
+          "kind": "string",
+          "value": "Increment"
+        },
+        "width": {
+          "kind": "double",
+          "value": 100
+        },
+        "x": {
+          "kind": "double",
+          "value": 40
+        },
+        "y": {
+          "kind": "double",
+          "value": 250
+        }
+      },
+      "references": {
+        "counter": "0b1ec700-0000-4000-8000-000000000020",
+        "label": "0b1ec700-0000-4000-8000-000000000021"
+      },
+      "behaviors": {
+        "Click": {
+          "source": "var counter = World.Get\u003CCounterObject\u003E(Self.GetReference(\u0022counter\u0022));\nvar label = World.Get\u003CLabelObject\u003E(Self.GetReference(\u0022label\u0022));\ncounter.Value\u002B\u002B;\nlabel.Text = counter.Value.ToString();",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000023",
+      "type": "button",
+      "name": "Reset",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "text": {
+          "kind": "string",
+          "value": "Reset"
+        },
+        "width": {
+          "kind": "double",
+          "value": 100
+        },
+        "x": {
+          "kind": "double",
+          "value": 150
+        },
+        "y": {
+          "kind": "double",
+          "value": 250
+        }
+      },
+      "references": {
+        "counter": "0b1ec700-0000-4000-8000-000000000020",
+        "label": "0b1ec700-0000-4000-8000-000000000021"
+      },
+      "behaviors": {
+        "Click": {
+          "source": "World.Get\u003CCounterObject\u003E(Self.GetReference(\u0022counter\u0022)).Value = 0;\nWorld.Get\u003CLabelObject\u003E(Self.GetReference(\u0022label\u0022)).Text = \u00220\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000030",
+      "type": "panel",
+      "name": "Clock panel",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [
+        "0b1ec700-0000-4000-8000-000000000031",
+        "0b1ec700-0000-4000-8000-000000000032"
+      ],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 130
+        },
+        "title": {
+          "kind": "string",
+          "value": "Clock"
+        },
+        "width": {
+          "kind": "double",
+          "value": 260
+        },
+        "x": {
+          "kind": "double",
+          "value": 420
+        },
+        "y": {
+          "kind": "double",
+          "value": 30
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000031",
+      "type": "clock",
+      "name": "Clock",
+      "parentId": "0b1ec700-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 4,
+      "properties": {
+        "format": {
+          "kind": "string",
+          "value": "HH:mm:ss"
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "intervalMs": {
+          "kind": "int",
+          "value": 1000
+        },
+        "running": {
+          "kind": "bool",
+          "value": true
+        },
+        "width": {
+          "kind": "double",
+          "value": 160
+        },
+        "x": {
+          "kind": "double",
+          "value": 16
+        },
+        "y": {
+          "kind": "double",
+          "value": 16
+        }
+      },
+      "references": {
+        "out": "0b1ec700-0000-4000-8000-000000000032",
+        "ticks": "0b1ec700-0000-4000-8000-000000000033"
+      },
+      "behaviors": {
+        "Tick": {
+          "source": "var ticks = World.Get\u003CCounterObject\u003E(Self.GetReference(\u0022ticks\u0022));\nticks.Value\u002B\u002B;\nWorld.Get\u003CLabelObject\u003E(Self.GetReference(\u0022out\u0022)).Text = $\u0022Ticked {ticks.Value} times\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000032",
+      "type": "label",
+      "name": "Uptime",
+      "parentId": "0b1ec700-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "text": {
+          "kind": "string",
+          "value": "Ticks will count here once trusted."
+        },
+        "width": {
+          "kind": "double",
+          "value": 220
+        },
+        "x": {
+          "kind": "double",
+          "value": 16
+        },
+        "y": {
+          "kind": "double",
+          "value": 56
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000040",
+      "type": "textbox",
+      "name": "Name",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 260
+        },
+        "x": {
+          "kind": "double",
+          "value": 420
+        },
+        "y": {
+          "kind": "double",
+          "value": 200
+        }
+      },
+      "references": {
+        "greeting": "0b1ec700-0000-4000-8000-000000000041"
+      },
+      "behaviors": {
+        "Changed": {
+          "source": "var greeting = World.Get\u003CLabelObject\u003E(Self.GetReference(\u0022greeting\u0022));\ngreeting.Text = string.IsNullOrWhiteSpace(Event.Text) ? \u0022Type your name above.\u0022 : $\u0022Hello, {Event.Text}!\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000041",
+      "type": "label",
+      "name": "Greeting",
+      "parentId": "0b1ec700-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "text": {
+          "kind": "string",
+          "value": "Type your name above."
+        },
+        "width": {
+          "kind": "double",
+          "value": 260
+        },
+        "x": {
+          "kind": "double",
+          "value": 420
+        },
+        "y": {
+          "kind": "double",
+          "value": 240
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000020",
+      "type": "counter",
+      "name": "Count",
+      "parentId": "0b1ec700-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "value": {
+          "kind": "int",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec700-0000-4000-8000-000000000033",
+      "type": "counter",
+      "name": "Ticks",
+      "parentId": "0b1ec700-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "value": {
+          "kind": "int",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

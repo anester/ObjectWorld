@@ -1,0 +1,89 @@
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Threading;
+using ObjectWorld.Desktop.Samples;
+using ObjectWorld.Persistence;
+using ObjectWorld.Scripting;
+
+namespace ObjectWorld.Desktop.Tests;
+
+public class SampleWorldTests
+{
+    private static string RepoRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "ObjectWorld.sln")))
+                return dir.FullName;
+        }
+        throw new InvalidOperationException("Repository root not found.");
+    }
+
+    private static byte[] Generate() =>
+        WorldDocumentSerializer.Serialize(
+            SampleWorlds.CreateCounterWorld(new ManualDispatcher()).CaptureSnapshot(),
+            new WorldMetadata(SampleWorlds.CounterWorkspace),
+            DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void Generator_IsDeterministic() => Assert.Equal(Generate(), Generate());
+
+    /// <summary>
+    /// The committed sample must match the generator. To regenerate after changing the sample, run the
+    /// tests with OBJECTWORLD_REGENERATE_SAMPLES=1.
+    /// </summary>
+    [Fact]
+    public void CommittedSampleFile_MatchesGenerator()
+    {
+        var path = Path.Combine(RepoRoot(), "samples", SampleWorlds.CounterFileName);
+        var generated = Generate();
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void EverySampleBehavior_Compiles()
+    {
+        var world = SampleWorlds.CreateCounterWorld(new ManualDispatcher());
+        var compiler = TestApp.Compiler;
+        var behaviors = world.CaptureSnapshot().Objects.Values.SelectMany(o => o.Behaviors.Values).ToList();
+
+        Assert.Equal(4, behaviors.Count);
+        Assert.All(behaviors, b => Assert.True(compiler.Compile<BehaviorGlobals>(b.Source).Succeeded, b.Source));
+        Assert.True(compiler.Compile<WorkspaceGlobals>(SampleWorlds.CounterWorkspace).Succeeded);
+    }
+
+    [Fact]
+    public void Sample_LoadsFromFile_AndItsBehaviorsWorkOnceTrusted()
+    {
+        var loaded = WorldDocumentSerializer.Deserialize(File.ReadAllBytes(Path.Combine(RepoRoot(), "samples", SampleWorlds.CounterFileName)));
+        Assert.Empty(loaded.Warnings);
+
+        var shell = TestApp.CreateShell();
+        using var scripting = new ViewModels.ScriptingViewModel(shell, TestApp.Compiler);
+        shell.ReplaceWorld(Core.Runtime.WorldRuntime.Restore(loaded.Snapshot, shell.Dispatcher(), loaded.Registry), trusted: false);
+        scripting.TrustWorld();
+
+        var increment = shell.World.Find("Increment");
+        shell.RaiseObjectEvent(increment.Id, SlotNames.Click);
+        shell.RaiseObjectEvent(increment.Id, SlotNames.Click);
+        shell.PumpUntil(() => shell.World.Find<LabelObject>("CountLabel").Text == "2");
+
+        shell.World.Find<TextBoxObject>("Name").Text = "Ada";
+        shell.PumpUntil(() => shell.World.Find<LabelObject>("Greeting").Text == "Hello, Ada!");
+
+        shell.RaiseObjectEvent(shell.World.Find("Reset").Id, SlotNames.Click);
+        shell.PumpUntil(() => shell.World.Find<CounterObject>("Count").Value == 0);
+    }
+
+    [Fact]
+    public void StartupOptions_ParseFileAndSafeMode()
+    {
+        Assert.Equal(new StartupOptions(null, false), StartupOptions.Parse([]));
+        Assert.Equal(new StartupOptions("w.oworld.json", true), StartupOptions.Parse(["--safe-mode", "w.oworld.json"]));
+        Assert.Equal(new StartupOptions("w.oworld.json", false), StartupOptions.Parse(["w.oworld.json"]));
+    }
+}

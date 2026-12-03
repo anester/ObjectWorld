@@ -1,2 +1,4 @@
 * text=auto
 *.sln text eol=crlf
+# World documents are compared byte-for-byte against the sample generator; never rewrite line endings.
+*.oworld.json text eol=lf
