@@ -207,7 +207,8 @@
         "type": "Project",
         "dependencies": {
           "ObjectWorld.Core": "[1.0.0, )",
-          "ObjectWorld.Extensibility": "[1.0.0, )"
+          "ObjectWorld.Extensibility": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.15, )"
         }
       },
       "objectworld.persistence": {
@@ -235,6 +236,12 @@
           "Microsoft.CodeAnalysis.Common": "[5.12.0]",
           "Microsoft.CodeAnalysis.Scripting.Common": "[5.12.0]"
         }
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.15, )",
+        "resolved": "10.0.15",
+        "contentHash": "AG49oTxB0R4YQJzeIIHRgqyaI3SOT8Q8vEfGUcju2WxOvsBkDJU4FKTQ8gYQAYCxmHOHqyJL0UDGcCf8nzRoiw=="
       }
     }
   }

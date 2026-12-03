@@ -165,6 +165,18 @@ public sealed class MainWindow : Window
                 Item("E_xit", () => { Close(); return Task.CompletedTask; }),
             },
         };
+        var tools = new MenuItem
+        {
+            Header = "_Tools",
+            ItemsSource = new object[]
+            {
+                Item("_Secrets…", async () =>
+                {
+                    await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
+                    _shell.Inspector.RefreshSecretNames();
+                }),
+            },
+        };
         var help = new MenuItem
         {
             Header = "_Help",
@@ -173,7 +185,7 @@ public sealed class MainWindow : Window
                 Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
             },
         };
-        return new Menu { ItemsSource = new[] { file, help } };
+        return new Menu { ItemsSource = new[] { file, tools, help } };
     }
 
     private Control BuildTrustBanner()

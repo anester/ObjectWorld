@@ -26,7 +26,7 @@ public sealed class NonvisualExtensionTests : IDisposable
     {
         _world = WorldRuntime.CreateNew(_dispatcher, _catalog.CreateTypeRegistry(), _catalog.Handles);
         _session = new ScriptingSession(_world, new ScriptCompiler(_catalog.ScriptAssemblies, _catalog.ScriptImports), trusted: true);
-        _runtimes = new ObjectRuntimeManager(_world, _catalog, _session.Behaviors.Events, new ExtensionServices(_world.Diagnostics, TimeProvider.System));
+        _runtimes = new ObjectRuntimeManager(_world, _catalog, _session.Behaviors.Events, new ExtensionServices(_world.Diagnostics, TimeProvider.System, new InMemorySecretStore()));
         File.WriteAllText(_file, "hello world");
     }
 

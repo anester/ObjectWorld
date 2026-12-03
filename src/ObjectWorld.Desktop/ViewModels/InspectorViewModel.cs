@@ -59,6 +59,14 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Buttons for the selected object's type, e.g. "Test connection".</summary>
     public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
 
+    /// <summary>Names of the user's secrets, for secret property pickers; installed by the scripting layer.</summary>
+    public Func<IReadOnlyList<string>>? SecretNamesProvider { get; set; }
+
+    public IReadOnlyList<string> SecretNames => SecretNamesProvider?.Invoke() ?? [];
+
+    /// <summary>Call after secrets are added or removed, so pickers show the current names.</summary>
+    public void RefreshSecretNames() => OnPropertyChanged(nameof(SecretNames));
+
     internal ShellViewModel Shell => _shell;
 
     /// <summary>Raised when the row set is replaced (new selection), as opposed to refreshed.</summary>
@@ -84,6 +92,7 @@ public sealed class InspectorViewModel : ObservableObject
                 new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
                 {
                     IsRuntimeOnly = !p.Persisted,
+                    IsSecret = p.Secret,
                     Description = p.Description,
                 })];
             Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
@@ -141,6 +150,9 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 
     /// <summary>Not saved with the world (e.g. last-run status).</summary>
     public bool IsRuntimeOnly { get; init; }
+
+    /// <summary>Holds a secret's name (never its value); edited with a picker of secret names.</summary>
+    public bool IsSecret { get; init; }
 
     public string? Description { get; init; }
     public bool IsEditable { get; } = ValueText.IsEditable(kind);

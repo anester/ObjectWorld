@@ -28,6 +28,9 @@ public sealed record WorkspaceResult(
 /// </summary>
 public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler, ScriptScheduler scheduler)
 {
+    /// <summary>The <c>Secrets</c> global for workspace runs.</summary>
+    public ScriptSecrets? Secrets { get; set; }
+
     public Task<WorkspaceResult> RunAsync(
         string code,
         ObjectId? selectedId,
@@ -63,7 +66,7 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
         try
         {
             var selected = selectedId is { } id && world.Contains(id) ? world.Get(id) : null;
-            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken);
+            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken, Secrets);
             var value = await compiled.Runner!(globals, cancellationToken).ConfigureAwait(false);
             return new WorkspaceResult(WorkspaceOutcome.Completed, compiled.Diagnostics, value);
         }

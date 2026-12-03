@@ -53,7 +53,7 @@ public sealed class InspectorView : ScrollViewer
         }
         _root.Children.Add(Heading("Properties"));
         foreach (var row in _inspector.Properties)
-            _root.Children.Add(Editor(row));
+            _root.Children.Add(row.IsSecret ? SecretEditor(row) : Editor(row));
         _root.Children.Add(Heading("Links"));
         _root.Children.Add(_links);
         _root.Children.Add(Heading("Behaviors"));
@@ -80,6 +80,61 @@ public sealed class InspectorView : ScrollViewer
             _links.Children.Add(Link(reference));
         if (_links.Children.Count == 0)
             _links.Children.Add(new TextBlock { Text = "none", Foreground = Brushes.Gray });
+    }
+
+    /// <summary>A secret property: pick a secret by name. Values are managed under Tools → Secrets and never shown.</summary>
+    private Control SecretEditor(PropertyRow row)
+    {
+        var picker = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "Choose a secret" };
+        var hint = new TextBlock { FontSize = 11, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap };
+        var syncing = false;
+
+        void Sync()
+        {
+            syncing = true;
+            try
+            {
+                var names = _inspector.SecretNames.ToList();
+                if (row.Text.Length > 0 && !names.Contains(row.Text))
+                    names.Insert(0, row.Text); // keep showing a name that isn't set on this computer
+                picker.ItemsSource = names;
+                picker.SelectedItem = row.Text.Length > 0 ? row.Text : null;
+                hint.Text = row.Text.Length == 0 ? "Not set. Add secrets under Tools → Secrets."
+                    : _inspector.SecretNames.Contains(row.Text) ? "Value stored encrypted on this computer."
+                    : $"'{row.Text}' is not set on this computer. Add it under Tools → Secrets.";
+            }
+            finally
+            {
+                syncing = false;
+            }
+        }
+
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (syncing || picker.SelectedItem is not string name)
+                return;
+            row.Text = name;
+            row.Commit();
+        };
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PropertyRow.Text))
+                Sync();
+        };
+        _inspector.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(InspectorViewModel.SecretNames))
+                Sync();
+        };
+        Sync();
+
+        var label = new TextBlock { Text = row.Key, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(label, row.Description is { } d ? $"{d}\nStores a secret name, never the value." : "Stores a secret name, never the value.");
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*") };
+        Grid.SetColumn(picker, 1);
+        grid.Children.Add(label);
+        grid.Children.Add(picker);
+        return new StackPanel { Children = { grid, hint } };
     }
 
     private static Control ActionButton(ActionRow action)

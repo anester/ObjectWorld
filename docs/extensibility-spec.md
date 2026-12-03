@@ -1,7 +1,7 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0–E3 are done (see [architecture.md](architecture.md#extensibility-e0));
-E4–E7 are not started. Product decisions are recorded in §11.
+**Status:** In progress. E0–E4 are done (see [architecture.md](architecture.md#extensibility-e0));
+E5–E7 are not started. Product decisions are recorded in §11.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
@@ -21,6 +21,14 @@ E4–E7 are not started. Product decisions are recorded in §11.
   simpler to reason about than releasing a slot in a multi-threaded worker. A grid binds to its
   source through a named *reference* (`source`) rather than a reference-kind property (§5.2), so
   existing link navigation and deletion rules apply unchanged.
+- Scripts read secrets through a `Secrets` global (`Secrets.Get(name)`) rather than `World.Secrets`
+  (§7.4). It keeps `IWorldRuntime` free of host services and is trust-gated the same way.
+- Deploy-on-build (§9) copies to a repo-local `artifacts/extensions/` loaded by a launch profile,
+  instead of `%LOCALAPPDATA%/ObjectWorld/Extensions/`. Building the solution never writes into the
+  user's real extension folder, and no approval store entries are created during development.
+- The grid is a small purpose-built control (header buttons plus a virtualizing list) rather than
+  Avalonia's DataGrid package. It is read-only, needs no data binding to dynamic columns, and keeps
+  the extension's dependencies to the shared SDK.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

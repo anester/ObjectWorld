@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    Extensions in this repository build exactly like third-party ones: SDK assemblies are referenced
+    but never copied. After each build the output and manifest are copied to
+    artifacts/extensions/<ObjectWorldExtensionId>/, which the "ObjectWorld (dev extensions)" launch
+    profile loads with folder trust. Turn off with -p:ObjectWorldDeployOnBuild=false.
+  -->
+  <PropertyGroup>
+    <ObjectWorldDeployOnBuild Condition="'$(ObjectWorldDeployOnBuild)' == ''">true</ObjectWorldDeployOnBuild>
+    <ObjectWorldExtensionsArtifacts>$(MSBuildThisFileDirectory)..\artifacts\extensions\</ObjectWorldExtensionsArtifacts>
+  </PropertyGroup>
+
+  <Target Name="ObjectWorldDeployExtension" AfterTargets="Build"
+          Condition="'$(ObjectWorldDeployOnBuild)' == 'true' And '$(ObjectWorldExtensionId)' != ''">
+    <ItemGroup>
+      <_ObjectWorldExtensionFiles Include="$(OutDir)**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ObjectWorldExtensionsArtifacts)$(ObjectWorldExtensionId)" />
+    <Copy SourceFiles="@(_ObjectWorldExtensionFiles)"
+          DestinationFiles="@(_ObjectWorldExtensionFiles->'$(ObjectWorldExtensionsArtifacts)$(ObjectWorldExtensionId)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="ObjectWorld extension $(ObjectWorldExtensionId) -> $(ObjectWorldExtensionsArtifacts)$(ObjectWorldExtensionId)" />
+  </Target>
+</Project>

@@ -47,6 +47,22 @@ public static class TestApp
 
     public static ManualDispatcher Dispatcher(this ShellViewModel shell) => (ManualDispatcher)shell.World.Dispatcher;
 
+    /// <summary>
+    /// Copies an extension's build output into <paramref name="root"/>/<paramref name="folderName"/>, as a
+    /// user would drop it in. <paramref name="projectDirectory"/> is relative to the repository root.
+    /// </summary>
+    public static string InstallExtension(string projectDirectory, string root, string folderName)
+    {
+        // tests/ObjectWorld.Desktop.Tests/bin/<Configuration>/<tfm>/ → <repo>/<projectDirectory>/bin/<Configuration>/<tfm>/
+        var output = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+        var repo = output.Parent!.Parent!.Parent!.Parent!.Parent!.FullName;
+        var build = Path.Combine(repo, projectDirectory, "bin", output.Parent.Name, output.Name);
+        var folder = Directory.CreateDirectory(Path.Combine(root, folderName)).FullName;
+        foreach (var file in Directory.EnumerateFiles(build))
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), overwrite: true);
+        return folder;
+    }
+
     public static void PumpUntil(this ShellViewModel shell, Func<bool> condition) =>
         Assert.True(shell.Dispatcher().RunUntil(condition, TimeSpan.FromSeconds(60)), "Timed out waiting for scripted work.");
 }

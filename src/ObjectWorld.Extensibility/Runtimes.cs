@@ -48,6 +48,9 @@ public interface IExtensionServices
 {
     DiagnosticsLog Diagnostics { get; }
     TimeProvider Time { get; }
+
+    /// <summary>The user's secrets. Resolve values only when needed and never log them.</summary>
+    ISecretStore Secrets { get; }
 }
 
 /// <summary>

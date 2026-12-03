@@ -29,6 +29,12 @@ public sealed class DiagnosticsLog(int capacity = 1000, TimeProvider? timeProvid
     /// <summary>Raised after an entry is added, on the thread that logged it.</summary>
     public event Action<DiagnosticEntry>? EntryAdded;
 
+    /// <summary>
+    /// Applied to every message and exception summary before it is stored, e.g. to mask secret values
+    /// that an extension or script accidentally includes.
+    /// </summary>
+    public Func<string, string>? Redactor { get; set; }
+
     public DiagnosticEntry Log(
         DiagnosticSeverity severity,
         string category,
@@ -38,9 +44,10 @@ public sealed class DiagnosticsLog(int capacity = 1000, TimeProvider? timeProvid
         string? slot = null,
         Exception? exception = null)
     {
+        var redact = Redactor ?? (s => s);
         var entry = new DiagnosticEntry(
-            _time.GetUtcNow(), severity, category, message, worldId, objectId, slot,
-            exception is null ? null : $"{exception.GetType().Name}: {exception.Message}");
+            _time.GetUtcNow(), severity, category, redact(message), worldId, objectId, slot,
+            exception is null ? null : redact($"{exception.GetType().Name}: {exception.Message}"));
 
         lock (_lock)
         {

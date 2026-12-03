@@ -7,7 +7,7 @@ using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
-public sealed record ObjectEvent(ObjectId Target, string Slot);
+public sealed record ObjectEvent(ObjectId Target, string Slot, WorldValue? Data = null);
 
 /// <summary>
 /// Host-owned shell state: the open world, selection and canvas mode. World state itself is never
@@ -144,11 +144,11 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     }
 
     /// <summary>Called by renderers when an object fires a slot in interact mode.</summary>
-    public void RaiseObjectEvent(ObjectId target, string slot)
+    public void RaiseObjectEvent(ObjectId target, string slot, WorldValue? data = null)
     {
         if (ObjectEventRaised is { } handlers)
         {
-            handlers(this, new ObjectEvent(target, slot));
+            handlers(this, new ObjectEvent(target, slot, data));
             return;
         }
         _world.Diagnostics.Log(DiagnosticSeverity.Info, Category,

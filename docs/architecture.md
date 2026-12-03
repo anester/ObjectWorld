@@ -260,6 +260,34 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   - The view host now re-applies a view on `ReferencesChanged` as well as `PropertiesChanged`.
   - Reference deletion rules mean a source can't be deleted while a viewer references it.
 
+## Secrets and the data grid (E4)
+
+- **Secret store.** `ISecretStore` (SDK) is implemented by `DpapiSecretStore` (Hosting), a JSON file
+  of name → DPAPI ciphertext (current user, app-specific entropy) with atomic writes. A damaged
+  entry reads as "not set". `InMemorySecretStore` serves tests and non-Windows hosts.
+  `IExtensionServices.Secrets` gives runtimes access, and `GetRequired` produces messages that never
+  contain the value.
+- **Secret properties.** `PropertyDefinition { Secret = true }` (String only) stores a secret name.
+  The inspector renders a picker of names, and flags names that aren't set on this computer.
+- **Redaction.** `SecretRedactor` masks every current value of 4 or more characters.
+  `ScriptingViewModel` installs it as each world's `DiagnosticsLog.Redactor` (applied to messages and
+  exception summaries) and on workspace output.
+- **Scripts.** The `Secrets` global (`ScriptSecrets`) lists names freely, but `Get` throws unless the
+  session is trusted.
+- **Data grid extension** (`extensions/ObjectWorld.Extensions.DataGrid`), built and loaded like any
+  third-party extension.
+  - `GridModel` (pure, unit-tested) handles column selection, stable sorting with nulls last,
+    formatting, TSV export and footer text.
+  - `DataGridView` renders the model. The header row is buttons that sort in interact mode, the
+    rows are a virtualizing `ListBox`, and the footer shows row count, truncation, update time and
+    unknown columns.
+  - Sorting writes the `sortColumn` and `sortDescending` properties, so it is saved. Row selection
+    raises `RowSelected` with the row as data, which needed `IRenderContext.RaiseObjectEvent(...,
+    data)`.
+- **Dev deploy.** `extensions/Directory.Build.targets` copies each extension's output into
+  `artifacts/extensions/<ObjectWorldExtensionId>/` after build. The Desktop launch profile adds that
+  folder with folder trust.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

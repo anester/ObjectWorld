@@ -21,6 +21,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private readonly ShellViewModel _shell;
     private readonly ScriptCompiler _compiler;
     private readonly ExtensionCatalog? _catalog;
+    private readonly ISecretStore _secrets;
+    private readonly Func<string, string> _redact;
     private readonly TimeProvider? _time;
     private readonly StringBuilder _output = new();
     private readonly ConcurrentQueue<string> _printed = new();
@@ -32,9 +34,14 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private bool _safeMode;
 
     /// <param name="catalog">Source of runtime companions and inspector actions; none when omitted.</param>
-    public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null, ExtensionCatalog? catalog = null)
+    /// <param name="secrets">The user's secret store; an empty in-memory one when omitted.</param>
+    /// <param name="redact">Masks secret values in diagnostics and workspace output.</param>
+    public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null, ExtensionCatalog? catalog = null,
+        ISecretStore? secrets = null, Func<string, string>? redact = null)
     {
         _shell = shell;
+        _secrets = secrets ?? new InMemorySecretStore();
+        _redact = redact ?? (s => s);
         _compiler = compiler;
         _catalog = catalog;
         _time = time;
@@ -44,9 +51,13 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
+        shell.Inspector.SecretNamesProvider = () => _secrets.Names;
     }
 
     public ScriptingSession Session { get; private set; }
+
+    /// <summary>The user's secrets (names and values); shared by scripts, runtimes and the inspector.</summary>
+    public ISecretStore Secrets => _secrets;
 
     /// <summary>Runtime companions of the current world's objects; null without a catalog.</summary>
     public ObjectRuntimeManager? Runtimes { get; private set; }
@@ -84,11 +95,12 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private (ScriptingSession, ObjectRuntimeManager?) StartSession(WorldRuntime world, bool trusted)
     {
-        var session = new ScriptingSession(world, _compiler, trusted, _time) { SafeMode = _safeMode };
+        world.Diagnostics.Redactor = _redact;
+        var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode };
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
         var runtimes = _catalog is null ? null
-            : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System));
+            : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets));
         return (session, runtimes);
     }
 
@@ -129,7 +141,13 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     /// <summary>Number of behaviors bound in the current world.</summary>
     public int BehaviorCount => _shell.World.CaptureSnapshot().Objects.Values.Sum(o => o.Behaviors.Count);
 
-    private void OnObjectEvent(object? sender, ObjectEvent e) => Session.Behaviors.Raise(e.Target, e.Slot);
+    private void OnObjectEvent(object? sender, ObjectEvent e)
+    {
+        if (e.Data is null)
+            Session.Behaviors.Raise(e.Target, e.Slot);
+        else
+            Session.Behaviors.Events.Raise(e.Target, e.Slot, e.Data);
+    }
 
     // ---- Workspace ----
 
@@ -255,7 +273,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private void Append(string line)
     {
-        _output.AppendLine(line);
+        _output.AppendLine(_redact(line));
         if (_output.Length > MaxOutputLength)
             _output.Remove(0, _output.Length - MaxOutputLength);
         OnPropertyChanged(nameof(Output));

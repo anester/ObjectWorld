@@ -52,7 +52,7 @@ public class ObjectRuntimeTests
                 .WithRuntime(factory ?? (ctx => { Interlocked.Increment(ref s_created); return new Probe(ctx); })))),
         ]);
         var world = WorldRuntime.CreateNew(new ManualDispatcher(), catalog.CreateTypeRegistry(), catalog.Handles);
-        return (world, new ObjectRuntimeManager(world, catalog, new NullSink(), new ExtensionServices(world.Diagnostics, TimeProvider.System), disposeTimeout));
+        return (world, new ObjectRuntimeManager(world, catalog, new NullSink(), new ExtensionServices(world.Diagnostics, TimeProvider.System, new InMemorySecretStore()), disposeTimeout));
     }
 
     [Fact]

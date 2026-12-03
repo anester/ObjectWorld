@@ -22,7 +22,8 @@ public sealed class ScriptingSession : IDisposable
         bool trusted,
         TimeProvider? time = null,
         BehaviorEngineOptions? options = null,
-        int queueCapacity = 256)
+        int queueCapacity = 256,
+        Extensibility.ISecretStore? secrets = null)
     {
         World = world;
         Compiler = compiler;
@@ -32,6 +33,8 @@ public sealed class ScriptingSession : IDisposable
         Workspace = new ScriptWorkspace(world, compiler, Scheduler);
 
         world.BehaviorValidator = compiler;
+        if (secrets is not null)
+            Workspace.Secrets = Behaviors.Secrets = new ScriptSecrets(secrets, () => _trusted);
         Clocks.Ticked += (id, _) => Behaviors.Raise(id, SlotNames.Tick);
         _trusted = trusted;
         ApplyPolicy();

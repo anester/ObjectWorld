@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "ObjectWorld (dev extensions)": {
+      "commandName": "Project",
+      "commandLineArgs": "--extensions artifacts/extensions --trust-extension-folder artifacts/extensions",
+      "workingDirectory": "$(SolutionDir)"
+    },
+    "ObjectWorld (no extensions)": {
+      "commandName": "Project",
+      "commandLineArgs": "--no-extensions"
+    }
+  }
+}

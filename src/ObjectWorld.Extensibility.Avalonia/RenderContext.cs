@@ -35,7 +35,8 @@ public interface IRenderContext : INotifyPropertyChanged
     void ReportError(string message, ObjectId? objectId = null);
 
     /// <summary>Fires a behavior slot from user input, e.g. a click. Only meaningful in interact mode.</summary>
-    void RaiseObjectEvent(ObjectId target, string slot);
+    /// <param name="data">Payload for <c>Event.Data</c>, e.g. the selected row as a map.</param>
+    void RaiseObjectEvent(ObjectId target, string slot, Core.Values.WorldValue? data = null);
 
     /// <summary>Host-originated object events such as clock ticks.</summary>
     event EventHandler<HostObjectEvent>? HostEventRaised;

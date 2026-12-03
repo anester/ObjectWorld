@@ -116,7 +116,11 @@ public sealed class App : Application
         var loaded = ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, approvals, hostOptions);
         var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), loaded.Catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
-        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog) { SafeMode = startup.SafeMode };
+        var (secrets, redact) = CreateSecretStore();
+        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact)
+        {
+            SafeMode = startup.SafeMode,
+        };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions);
 
@@ -124,6 +128,18 @@ public sealed class App : Application
         if (startup.WorldPath is { } path)
             window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
         return window;
+    }
+
+    /// <summary>DPAPI-encrypted secrets on Windows (the supported platform); an in-memory store elsewhere.</summary>
+    private static (Extensibility.ISecretStore Store, Func<string, string> Redact) CreateSecretStore()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var store = new DpapiSecretStore(DpapiSecretStore.DefaultPath);
+            return (store, SecretRedactor.For(store).Redact);
+        }
+        var memory = new InMemorySecretStore();
+        return (memory, memory.CreateRedactor().Redact);
     }
 
     private static void LogExtensionSummary(ShellViewModel shell, IReadOnlyList<ExtensionInfo> extensions, ExtensionApprovalStore approvals)

@@ -41,6 +41,20 @@ public sealed class PropertyDefinition
     public string? Description { get; init; }
 
     /// <summary>
+    /// The value is the <em>name</em> of a secret in the user's secret store, never the secret itself.
+    /// Must be a String property. The inspector shows a picker of secret names.
+    /// </summary>
+    public bool Secret
+    {
+        get => _secret;
+        init => _secret = value && Kind == ValueKind.String
+            ? true
+            : value ? throw new ArgumentException($"Secret property '{Name}' must be a String.") : false;
+    }
+
+    private readonly bool _secret;
+
+    /// <summary>
     /// Validates a candidate value, coercing Int to Double where the schema expects Double.
     /// Returns an error message, or null when the value is acceptable.
     /// </summary>

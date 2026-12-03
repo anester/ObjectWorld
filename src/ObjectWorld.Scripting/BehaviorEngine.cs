@@ -52,6 +52,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
         _world.Changed += OnWorldChanged;
     }
 
+    /// <summary>The <c>Secrets</c> global for behaviors.</summary>
+    public ScriptSecrets? Secrets { get; set; }
+
     /// <summary>When false (untrusted world or safe mode), no authored behavior runs.</summary>
     public bool ExecutionEnabled
     {
@@ -160,7 +163,7 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
             var globals = new BehaviorGlobals(
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
-                cancellationToken);
+                cancellationToken, Secrets);
 
             try
             {

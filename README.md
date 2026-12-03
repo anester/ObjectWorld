@@ -62,6 +62,27 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 - `--trust-extension-folder <dir>` loads extensions under that folder without the approval prompt.
   It's meant for your own build output, which changes on every build.
 
+### Developing extensions
+
+Extension projects live under `extensions/`. Building the solution copies each one into
+`artifacts/extensions/<id>/`. `dotnet run --project src/ObjectWorld.Desktop` from the repository root
+uses the "ObjectWorld (dev extensions)" launch profile, which loads that folder without approval
+prompts. The dev loop is therefore: edit, `dotnet build`, `dotnet run`. Pass
+`-p:ObjectWorldDeployOnBuild=false` to skip the copy.
+
+Shipped so far: **Data grid** (`objectworld.datagrid`). It is a read-only, virtualized grid that
+shows whatever its `source` reference publishes. In interact mode, click a header to sort (saved
+with the world), select rows to raise `RowSelected` with the row as `Event.Data`, and press Ctrl+C
+to copy rows as tab-separated text.
+
+### Secrets
+
+**Tools → Secrets** stores connection strings and API keys encrypted for your Windows account
+(DPAPI) in `%LOCALAPPDATA%\ObjectWorld\secrets`. Worlds store only a secret's *name*: the inspector
+shows a picker for secret properties, and the value is never displayed again. Values are masked
+(`••••••`) in diagnostics and workspace output, even when an extension or script includes them by
+mistake. Scripts can read them with `Secrets.Get("name")`, but only in a trusted world.
+
 ### Extensions
 
 An extension is a folder containing an `objectworld-extension.json` manifest, its DLL and its

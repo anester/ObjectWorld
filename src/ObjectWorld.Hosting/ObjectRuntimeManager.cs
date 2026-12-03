@@ -6,7 +6,7 @@ using ObjectWorld.Extensibility;
 
 namespace ObjectWorld.Hosting;
 
-public sealed record ExtensionServices(DiagnosticsLog Diagnostics, TimeProvider Time) : IExtensionServices;
+public sealed record ExtensionServices(DiagnosticsLog Diagnostics, TimeProvider Time, ISecretStore Secrets) : IExtensionServices;
 
 /// <summary>
 /// Owns the runtime companions of one world (extensibility spec §4.3). Companions are created lazily
