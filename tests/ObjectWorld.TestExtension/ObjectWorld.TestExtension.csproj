@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built like a real extension: SDK assemblies are referenced but never copied to the output. -->
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\ObjectWorld.TestExtension.Dependency\ObjectWorld.TestExtension.Dependency.csproj" />
+  </ItemGroup>
+</Project>

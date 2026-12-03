@@ -1,0 +1,164 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Extensibility;
+
+namespace ObjectWorld.Hosting;
+
+/// <summary>An extension ready to register: its ID, entry point and (for loaded DLLs) its assembly.</summary>
+public sealed record ExtensionSource(string Id, IObjectWorldExtension Extension, Assembly? Assembly = null, bool IsBuiltIn = false);
+
+public enum ExtensionStatus
+{
+    Registered,
+    Failed,
+}
+
+public sealed record ExtensionRecord(string Id, ExtensionStatus Status, IReadOnlyList<string> TypeKeys, string? Error = null);
+
+/// <summary>
+/// Everything contributed by built-in and loaded extensions, validated and frozen at startup.
+/// Each world gets a fresh <see cref="TypeRegistry"/> from it (loaded worlds add placeholders to theirs).
+/// </summary>
+public sealed partial class ExtensionCatalog
+{
+    private readonly List<ObjectTypeDefinition> _types = [];
+    private readonly List<ExtensionRecord> _records = [];
+    private readonly List<(string ExtensionId, object Feature)> _features = [];
+    private readonly List<string> _scriptImports = [];
+    private readonly List<Assembly> _scriptAssemblies = [];
+
+    private ExtensionCatalog() { }
+
+    public HandleRegistry Handles { get; } = new();
+    public IReadOnlyList<ExtensionRecord> Extensions => _records;
+    public IReadOnlyList<string> ScriptImports => _scriptImports;
+
+    /// <summary>Extension assemblies scripts must be able to reference.</summary>
+    public IReadOnlyList<Assembly> ScriptAssemblies => _scriptAssemblies;
+
+    /// <summary>Registers every source in order. A failing extension is recorded and skipped; it never stops the others.</summary>
+    public static ExtensionCatalog Build(IEnumerable<ExtensionSource> sources)
+    {
+        var catalog = new ExtensionCatalog();
+        foreach (var source in sources)
+            catalog.Add(source);
+        return catalog;
+    }
+
+    public TypeRegistry CreateTypeRegistry()
+    {
+        var registry = new TypeRegistry();
+        foreach (var type in _types)
+            registry.Register(type);
+        return registry;
+    }
+
+    /// <summary>Feature registrations of one kind (e.g. renderers) from all registered extensions.</summary>
+    public IEnumerable<T> GetFeatures<T>() where T : class => _features.Select(f => f.Feature).OfType<T>();
+
+    private void Add(ExtensionSource source)
+    {
+        var builder = new StagingBuilder(source.Id);
+        try
+        {
+            source.Extension.Register(builder);
+            Validate(source, builder);
+        }
+        catch (Exception ex)
+        {
+            _records.Add(new ExtensionRecord(source.Id, ExtensionStatus.Failed, [], ex is ExtensionRegistrationException ? ex.Message : $"Register threw {ex.GetType().Name}: {ex.Message}"));
+            return;
+        }
+
+        // Validated: apply everything at once.
+        foreach (var registration in builder.Types)
+        {
+            _types.Add(registration.Definition);
+            registration.ApplyHandle?.Invoke(Handles);
+        }
+        _features.AddRange(builder.Features.Select(f => (source.Id, f)));
+        _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
+        if (source.Assembly is not null)
+            _scriptAssemblies.Add(source.Assembly);
+        _records.Add(new ExtensionRecord(source.Id, ExtensionStatus.Registered, [.. builder.Types.Select(t => t.Definition.Key)]));
+    }
+
+    private void Validate(ExtensionSource source, StagingBuilder builder)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var registration in builder.Types)
+        {
+            var key = registration.Definition.Key;
+            if (!source.IsBuiltIn && !NamespacedKey().IsMatch(key))
+                throw new ExtensionRegistrationException($"Type key '{key}' must be namespaced and lower case, like 'vendor.name'.");
+            if (!keys.Add(key) || _types.Any(t => t.Key == key))
+                throw new ExtensionRegistrationException($"Type key '{key}' is already registered.");
+            if (registration.Definition.IsVisual && key != TypeKeys.Desktop && !BuiltInTypes.HasGeometry(registration.Definition))
+                throw new ExtensionRegistrationException(
+                    $"Visual type '{key}' must declare double properties x, y, width and height (use BuiltInTypes.GeometryProperties).");
+            if (registration.HandleType is { } handleType && Handles.TryGetTypeKey(handleType, out var existing))
+                throw new ExtensionRegistrationException($"Handle {handleType.Name} is already registered for '{existing}'.");
+        }
+        foreach (var import in builder.Imports)
+        {
+            if (string.IsNullOrWhiteSpace(import))
+                throw new ExtensionRegistrationException("Script imports must be namespace names.");
+        }
+    }
+
+    [GeneratedRegex("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$")]
+    private static partial Regex NamespacedKey();
+
+    private sealed class StagingBuilder(string extensionId) : IExtensionBuilder
+    {
+        private readonly Dictionary<Type, object> _features = [];
+
+        public string ExtensionId { get; } = extensionId;
+        public List<TypeRegistration> Types { get; } = [];
+        public List<string> Imports { get; } = [];
+        public IEnumerable<object> Features => _features.Values;
+
+        public ITypeRegistration AddType(ObjectTypeDefinition definition)
+        {
+            ArgumentNullException.ThrowIfNull(definition);
+            var registration = new TypeRegistration(definition);
+            Types.Add(registration);
+            return registration;
+        }
+
+        public IExtensionBuilder AddScriptImport(string @namespace)
+        {
+            Imports.Add(@namespace);
+            return this;
+        }
+
+        public T GetFeature<T>() where T : class, new()
+        {
+            if (!_features.TryGetValue(typeof(T), out var feature))
+                _features[typeof(T)] = feature = new T();
+            return (T)feature;
+        }
+    }
+
+    private sealed class TypeRegistration(ObjectTypeDefinition definition) : ITypeRegistration
+    {
+        public ObjectTypeDefinition Definition { get; } = definition;
+        public Type? HandleType { get; private set; }
+        public Action<HandleRegistry>? ApplyHandle { get; private set; }
+
+        public ITypeRegistration WithHandle<THandle>(Func<WorldRuntime, ObjectId, THandle> factory) where THandle : ObjectHandle
+        {
+            if (HandleType is not null)
+                throw new ExtensionRegistrationException($"Type '{Definition.Key}' already has a handle.");
+            HandleType = typeof(THandle);
+            ApplyHandle = handles => handles.Register(Definition.Key, factory);
+            return this;
+        }
+    }
+}
+
+public sealed class ExtensionRegistrationException(string message) : Exception(message);

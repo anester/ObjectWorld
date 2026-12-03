@@ -21,11 +21,15 @@ public sealed class MainWindow : Window
     private bool _closeConfirmed;
 
     /// <param name="document">Document workflow; by default one using real file dialogs and the local file system.</param>
-    public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers, DocumentViewModel? document = null)
+    /// <param name="environment">Extension catalog and dispatcher; built-ins only when omitted.</param>
+    public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
+        DocumentViewModel? document = null, WorldEnvironment? environment = null)
     {
         _shell = shell;
         _scripting = scripting;
-        Document = document ?? new DocumentViewModel(shell, scripting, new WorldFileStore(), new AvaloniaDialogService(this));
+        environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
+        Document = document ?? new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new AvaloniaDialogService(this),
+            environment: environment);
         Title = Document.WindowTitle;
         Width = 1400;
         Height = 900;

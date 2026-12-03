@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
+using Microsoft.CodeAnalysis.Scripting.Hosting;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 
@@ -47,11 +49,27 @@ public sealed class ScriptCompiler : IBehaviorValidator
         "ObjectWorld.Core.Values",
     ];
 
-    private readonly ScriptOptions _options = ScriptOptions.Default
-        .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly)
-        .WithImports(DefaultImports);
-
+    private readonly ScriptOptions _options;
+    private readonly InteractiveAssemblyLoader _assemblyLoader = new();
     private readonly ConcurrentDictionary<(Type Globals, string Source), Lazy<CompileResult>> _cache = new();
+
+    /// <param name="extensionAssemblies">
+    /// Extension assemblies scripts may use. They are referenced at compile time, and at run time the
+    /// script resolves them to these already-loaded instances (in their extension load contexts)
+    /// instead of loading second copies, so their types are the same types the host sees.
+    /// </param>
+    /// <param name="extensionImports">Namespaces extensions ask to have imported by default.</param>
+    public ScriptCompiler(IEnumerable<Assembly>? extensionAssemblies = null, IEnumerable<string>? extensionImports = null)
+    {
+        var extensions = extensionAssemblies?.ToList() ?? [];
+        foreach (var assembly in extensions)
+            _assemblyLoader.RegisterDependency(assembly);
+
+        _options = ScriptOptions.Default
+            .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly)
+            .AddReferences(extensions)
+            .WithImports([.. DefaultImports, .. extensionImports ?? []]);
+    }
 
     public int CachedCount => _cache.Count;
 
@@ -70,7 +88,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     private CompileResult CompileUncached(string source, Type globalsType, CancellationToken cancellationToken)
     {
-        var script = CSharpScript.Create<object>(source, _options, globalsType);
+        var script = CSharpScript.Create<object>(source, _options, globalsType, _assemblyLoader);
         var diagnostics = script.Compile(cancellationToken)
             .Where(d => d.Severity >= DiagnosticSeverity.Warning)
             .Select(ToDiagnostic)

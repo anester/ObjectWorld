@@ -1,0 +1,66 @@
+using System.ComponentModel;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Runtime;
+
+namespace ObjectWorld.Extensibility.Avalonia;
+
+public enum CanvasMode
+{
+    /// <summary>Pointer input selects, drags and resizes objects. Buttons do not fire.</summary>
+    Design,
+
+    /// <summary>Pointer input goes to the objects themselves: buttons click, text boxes edit.</summary>
+    Interact,
+}
+
+/// <summary>An event the host raises for an object, e.g. a clock tick, delivered on the UI thread.</summary>
+public sealed record HostObjectEvent(ObjectId Target, string Slot, DateTimeOffset Timestamp);
+
+/// <summary>
+/// What a renderer may use from the host. Raises <see cref="INotifyPropertyChanged.PropertyChanged"/>
+/// for <see cref="Mode"/> and <see cref="SelectedId"/>. All members are UI-thread only.
+/// </summary>
+public interface IRenderContext : INotifyPropertyChanged
+{
+    WorldRuntime World { get; }
+
+    CanvasMode Mode { get; }
+
+    ObjectId? SelectedId { get; set; }
+
+    /// <summary>Executes a command; a failure is reported to the user rather than thrown.</summary>
+    CommandResult Run(WorldCommand command);
+
+    void ReportError(string message, ObjectId? objectId = null);
+
+    /// <summary>Fires a behavior slot from user input, e.g. a click. Only meaningful in interact mode.</summary>
+    void RaiseObjectEvent(ObjectId target, string slot);
+
+    /// <summary>Host-originated object events such as clock ticks.</summary>
+    event EventHandler<HostObjectEvent>? HostEventRaised;
+}
+
+/// <summary>Renderer registrations an extension contributes; collected by the host at startup.</summary>
+public sealed class RendererRegistrations
+{
+    private readonly Dictionary<string, Func<IRenderContext, ObjectId, ObjectView>> _factories = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, Func<IRenderContext, ObjectId, ObjectView>> Factories => _factories;
+
+    public void Add(string renderKey, Func<IRenderContext, ObjectId, ObjectView> factory)
+    {
+        if (!_factories.TryAdd(renderKey, factory))
+            throw new InvalidOperationException($"A renderer is already registered for '{renderKey}'.");
+    }
+}
+
+public static class RendererBuilderExtensions
+{
+    /// <summary>Registers the view for a visual type's render key (by default the type key).</summary>
+    public static IExtensionBuilder AddRenderer(this IExtensionBuilder builder, string renderKey, Func<IRenderContext, ObjectId, ObjectView> factory)
+    {
+        builder.GetFeature<RendererRegistrations>().Add(renderKey, factory);
+        return builder;
+    }
+}

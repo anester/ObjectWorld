@@ -15,7 +15,7 @@ public sealed class LabelView : ObjectView
 {
     private readonly TextBlock _text = new() { TextWrapping = TextWrapping.Wrap };
 
-    public LabelView(ShellViewModel shell, ObjectId id) : base(shell, id) => SetContent(_text);
+    public LabelView(IRenderContext context, ObjectId id) : base(context, id) => SetContent(_text);
 
     public string DisplayedText => _text.Text ?? "";
 
@@ -36,7 +36,7 @@ public sealed class ButtonView : ObjectView
         VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
     };
 
-    public ButtonView(ShellViewModel shell, ObjectId id) : base(shell, id)
+    public ButtonView(IRenderContext context, ObjectId id) : base(context, id)
     {
         _button.Click += (_, _) => Click();
         SetContent(_button);
@@ -49,8 +49,8 @@ public sealed class ButtonView : ObjectView
     /// <summary>Fires the Click slot; only reachable in interact mode because the button is not hit-testable in design mode.</summary>
     public void Click()
     {
-        if (Shell.Mode == CanvasMode.Interact)
-            Shell.RaiseObjectEvent(Id, SlotNames.Click);
+        if (Context.Mode == CanvasMode.Interact)
+            Context.RaiseObjectEvent(Id, SlotNames.Click);
     }
 
     protected override void Update(ObjectSnapshot snapshot) =>
@@ -62,7 +62,7 @@ public abstract class EditableTextView : ObjectView
 {
     private bool _applying;
 
-    protected EditableTextView(ShellViewModel shell, ObjectId id, TextBox editor) : base(shell, id)
+    protected EditableTextView(IRenderContext context, ObjectId id, TextBox editor) : base(context, id)
     {
         Editor = editor;
         Editor.TextChanged += (_, _) => OnUserEdit();
@@ -86,19 +86,19 @@ public abstract class EditableTextView : ObjectView
     // so typed and scripted edits fire it the same way.
     private void OnUserEdit()
     {
-        if (_applying || IsDisposed || Shell.Mode != CanvasMode.Interact)
+        if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact)
             return;
-        Shell.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(Editor.Text ?? "")));
+        Context.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(Editor.Text ?? "")));
     }
 }
 
-public sealed class TextBoxView(ShellViewModel shell, ObjectId id)
-    : EditableTextView(shell, id, new TextBox());
+public sealed class TextBoxView(IRenderContext context, ObjectId id)
+    : EditableTextView(context, id, new TextBox());
 
 public sealed class NoteView : EditableTextView
 {
-    public NoteView(ShellViewModel shell, ObjectId id)
-        : base(shell, id, new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap })
+    public NoteView(IRenderContext context, ObjectId id)
+        : base(context, id, new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap })
     {
         Editor.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xF3, 0xB0));
         Editor.Foreground = Brushes.Black;
@@ -119,19 +119,19 @@ public sealed class ClockView : ObjectView
     private string _format = "";
     private DateTimeOffset _time = DateTimeOffset.UtcNow;
 
-    public ClockView(ShellViewModel shell, ObjectId id) : base(shell, id)
+    public ClockView(IRenderContext context, ObjectId id) : base(context, id)
     {
         SetContent(_text);
-        Shell.ClockTicked += OnTick;
+        Context.HostEventRaised += OnHostEvent;
     }
 
     public string DisplayedText => _text.Text ?? "";
 
-    private void OnTick(ObjectId clock, DateTimeOffset utcNow)
+    private void OnHostEvent(object? sender, HostObjectEvent e)
     {
-        if (clock != Id)
+        if (e.Target != Id || e.Slot != SlotNames.Tick)
             return;
-        _time = utcNow;
+        _time = e.Timestamp;
         Render();
     }
 
@@ -155,7 +155,7 @@ public sealed class ClockView : ObjectView
 
     public override void Dispose()
     {
-        Shell.ClockTicked -= OnTick;
+        Context.HostEventRaised -= OnHostEvent;
         base.Dispose();
     }
 }
@@ -165,7 +165,7 @@ public sealed class PanelView : ObjectView
     private readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, Margin = new Thickness(6, 2) };
     private readonly Canvas _children = new() { ClipToBounds = true };
 
-    public PanelView(ShellViewModel shell, ObjectId id) : base(shell, id)
+    public PanelView(IRenderContext context, ObjectId id) : base(context, id)
     {
         var header = new Border { Background = new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)), Child = _title };
         DockPanel.SetDock(header, Dock.Top);
@@ -189,11 +189,11 @@ public sealed class PlaceholderView : ObjectView
 {
     private readonly TextBlock _text = new() { Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap };
 
-    public PlaceholderView(ShellViewModel shell, ObjectId id) : base(shell, id) =>
+    public PlaceholderView(IRenderContext context, ObjectId id) : base(context, id) =>
         SetContent(new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Child = _text });
 
     protected override void Update(ObjectSnapshot snapshot) =>
-        _text.Text = Shell.World.Types.TryGet(snapshot.TypeKey, out var type) && type.IsPlaceholder
+        _text.Text = Context.World.Types.TryGet(snapshot.TypeKey, out var type) && type.IsPlaceholder
             ? $"{snapshot.TypeKey}\n(unknown type, preserved read-only)"
             : $"{snapshot.TypeKey} (no renderer)";
 }

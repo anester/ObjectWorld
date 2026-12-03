@@ -1,11 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
-using ObjectWorld.Core.Runtime;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
-using ObjectWorld.Scripting;
+using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop;
 
@@ -40,9 +39,13 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var startup = StartupOptions.Parse(desktop.Args ?? []);
-            var shell = new ShellViewModel(() => WorldRuntime.CreateNew(new AvaloniaWorldDispatcher()));
-            var scripting = new ScriptingViewModel(shell, new ScriptCompiler()) { SafeMode = startup.SafeMode };
-            var window = new MainWindow(shell, scripting, RendererRegistry.CreateBuiltIn());
+            // Extension discovery and loading arrive in E1; for now the catalog holds the built-ins,
+            // registered through the same public API extensions use.
+            var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]);
+            var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), catalog);
+            var shell = new ShellViewModel(() => environment.CreateWorld());
+            var scripting = new ScriptingViewModel(shell, environment.CreateCompiler()) { SafeMode = startup.SafeMode };
+            var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment);
             if (startup.WorldPath is { } path)
                 window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
             desktop.MainWindow = window;

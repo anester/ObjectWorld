@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Part of the extension SDK: public, semantically versioned API. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
+  </ItemGroup>
+</Project>

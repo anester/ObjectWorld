@@ -28,10 +28,13 @@ public static class SampleWorlds
 
     public static readonly WorldIdentity CounterIdentity = new(Guid.Parse("0b1ec700-0000-4000-8000-000000000000"), Id(1), Id(2));
 
-    /// <summary>Builds the counter sample. Call on the dispatcher's owner thread.</summary>
-    public static WorldRuntime CreateCounterWorld(IWorldDispatcher dispatcher)
+    /// <summary>Builds the counter sample with built-in types only. Call on the dispatcher's owner thread.</summary>
+    public static WorldRuntime CreateCounterWorld(IWorldDispatcher dispatcher) => CreateCounterWorld(WorldEnvironment.BuiltIn(dispatcher));
+
+    /// <summary>Builds the counter sample in an environment, so extension types stay available in it.</summary>
+    public static WorldRuntime CreateCounterWorld(WorldEnvironment environment)
     {
-        var world = WorldRuntime.CreateNew(dispatcher, identity: CounterIdentity);
+        var world = environment.CreateWorld(CounterIdentity);
         void Create(int id, string type, string name, ObjectId? parent = null, params (string Key, object Value)[] props) =>
             world.ExecuteOrThrow(new CreateObjectCommand(type, name, parent, Id(id),
                 props.ToDictionary(p => p.Key, p => WorldValue.FromObject(p.Value))));

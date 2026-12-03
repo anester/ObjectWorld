@@ -144,6 +144,34 @@ snapshot*, so edits made during a save keep the document dirty. Autosave restart
 unsaved changes. Replacing a world always closes the old one first: handles fail, blocked script
 writes are released, and the old session's timers, subscriptions and worker are shut down.
 
+## Extensibility (E0)
+
+See [extensibility-spec.md](extensibility-spec.md) for the full design. Implemented so far:
+
+- **SDK assemblies.**
+  - `ObjectWorld.Extensibility` holds the entry point (`IObjectWorldExtension`,
+    `[assembly: ObjectWorldExtension]`) and the registration builder. It depends only on Core.
+  - `ObjectWorld.Extensibility.Avalonia` holds the public `ObjectView` base, `IRenderContext`,
+    `CanvasMode`, `GeometryEditSession` and `AddRenderer`.
+- **Built-ins use the same API.** `BuiltInTypesExtension` (Hosting) and `BuiltInRenderersExtension`
+  (Desktop) register every built-in type, handle and view through the builder.
+  - `ExtensionCatalog` validates each extension: namespaced keys, no collisions, no duplicate handle
+    types, and geometry on visual types. A valid extension's registrations apply all at once; any
+    problem rejects the whole extension and is recorded, while the others still load.
+  - Each world gets a fresh type registry from the catalog.
+- **`WorldEnvironment`** (Desktop) ties the dispatcher and catalog together. New, restored and sample
+  worlds, the file store, the script compiler and renderers are all created from it.
+- **Isolation.** `ExtensionLoadContext` loads an extension and its private dependencies from its
+  folder. ObjectWorld SDK and Avalonia assemblies are always taken from the default context, so
+  extension types derive from the host's `ObjectHandle`.
+- **Scripts.** `ScriptCompiler` references extension assemblies and registers them with Roslyn's
+  `InteractiveAssemblyLoader`, so compiled scripts bind to the already-loaded instances rather than
+  loading second copies. This is the E0 spike, verified in `ExtensionLoadingSpikeTests`.
+- **Renderer failure.** A renderer that throws is replaced by a placeholder view, and the error is
+  reported to the user.
+- **Not yet:** folder discovery, manifests and approval (E1). The app currently builds its catalog
+  from the built-ins only.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

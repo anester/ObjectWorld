@@ -8,9 +8,8 @@ using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
-using ObjectWorld.Desktop.ViewModels;
 
-namespace ObjectWorld.Desktop.Rendering;
+namespace ObjectWorld.Extensibility.Avalonia;
 
 /// <summary>
 /// Base for the Avalonia projection of one visual world object. Views hold no world state:
@@ -27,9 +26,9 @@ public abstract class ObjectView : Border, IDisposable
     private Point _pointerStart;
     private (double X, double Y) _valueStart;
 
-    protected ObjectView(ShellViewModel shell, ObjectId id)
+    protected ObjectView(IRenderContext context, ObjectId id)
     {
-        Shell = shell;
+        Context = context;
         Id = id;
         Background = Brushes.Transparent;
         BorderThickness = new Thickness(2);
@@ -55,11 +54,11 @@ public abstract class ObjectView : Border, IDisposable
         PointerPressed += OnMovePressed;
         PointerMoved += OnPointerMovedDuringEdit;
         PointerReleased += OnPointerReleasedDuringEdit;
-        Shell.PropertyChanged += OnShellPropertyChanged;
+        Context.PropertyChanged += OnContextPropertyChanged;
     }
 
     public ObjectId Id { get; }
-    protected ShellViewModel Shell { get; }
+    protected IRenderContext Context { get; }
 
     /// <summary>Canvas hosting child object views, for containers such as panels.</summary>
     public virtual Canvas? ChildHost => null;
@@ -92,16 +91,16 @@ public abstract class ObjectView : Border, IDisposable
 
     protected abstract void Update(ObjectSnapshot snapshot);
 
-    private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnContextPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ShellViewModel.SelectedId) or nameof(ShellViewModel.Mode))
+        if (e.PropertyName is nameof(IRenderContext.SelectedId) or nameof(IRenderContext.Mode))
             UpdateChrome();
     }
 
     private void UpdateChrome()
     {
-        var design = Shell.Mode == CanvasMode.Design;
-        var selected = Shell.SelectedId == Id;
+        var design = Context.Mode == CanvasMode.Design;
+        var selected = Context.SelectedId == Id;
         BorderBrush = selected && design ? SelectionBrush : Brushes.Transparent;
         _resizeThumb.IsVisible = selected && design;
         Cursor = design ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
@@ -115,21 +114,21 @@ public abstract class ObjectView : Border, IDisposable
     // ---- Design-mode move and resize ----
 
     private void OnMovePressed(object? sender, PointerPressedEventArgs e) =>
-        BeginEdit(e, this, GeometryEditSession.Move(Shell.World, Id), PropertyKeys.X, PropertyKeys.Y);
+        BeginEdit(e, this, GeometryEditSession.Move(Context.World, Id), PropertyKeys.X, PropertyKeys.Y);
 
     private void OnResizePressed(object? sender, PointerPressedEventArgs e) =>
-        BeginEdit(e, _resizeThumb, GeometryEditSession.Resize(Shell.World, Id), PropertyKeys.Width, PropertyKeys.Height);
+        BeginEdit(e, _resizeThumb, GeometryEditSession.Resize(Context.World, Id), PropertyKeys.Width, PropertyKeys.Height);
 
     private void BeginEdit(PointerPressedEventArgs e, IInputElement captureTarget, GeometryEditSession session, string firstKey, string secondKey)
     {
-        if (Shell.Mode != CanvasMode.Design || Parent is not Visual container ||
+        if (Context.Mode != CanvasMode.Design || Parent is not Visual container ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
 
-        Shell.SelectedId = Id;
+        Context.SelectedId = Id;
         e.Handled = true;
-        var snapshot = Shell.World.GetSnapshot(Id);
-        if (Shell.World.Types.Get(snapshot.TypeKey).IsPlaceholder)
+        var snapshot = Context.World.GetSnapshot(Id);
+        if (Context.World.Types.Get(snapshot.TypeKey).IsPlaceholder)
             return; // Unknown types are read-only: selectable, not movable.
         _session = session;
         _pointerStart = e.GetPosition(container);
@@ -154,7 +153,7 @@ public abstract class ObjectView : Border, IDisposable
             return;
         _session.Complete();
         if (_session.LastResult is { Succeeded: false, Error: { } error })
-            Shell.ReportError(error, Id);
+            Context.ReportError(error, Id);
         _session = null;
         e.Pointer.Capture(null);
         e.Handled = true;
@@ -165,6 +164,6 @@ public abstract class ObjectView : Border, IDisposable
         if (IsDisposed)
             return;
         IsDisposed = true;
-        Shell.PropertyChanged -= OnShellPropertyChanged;
+        Context.PropertyChanged -= OnContextPropertyChanged;
     }
 }

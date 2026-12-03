@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="ObjectWorld.Extensibility.Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ObjectWorld.Desktop\ObjectWorld.Desktop.csproj" />

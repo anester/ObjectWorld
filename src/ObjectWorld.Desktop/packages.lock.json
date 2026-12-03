@@ -220,6 +220,27 @@
       "objectworld.core": {
         "type": "Project"
       },
+      "objectworld.extensibility": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )"
+        }
+      },
+      "objectworld.extensibility.avalonia": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.1, )",
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
+        }
+      },
+      "objectworld.hosting": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
+        }
+      },
       "objectworld.persistence": {
         "type": "Project",
         "dependencies": {

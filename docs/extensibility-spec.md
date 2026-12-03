@@ -1,6 +1,7 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** Proposed, with product decisions recorded in §11. Nothing in this document is implemented yet.
+**Status:** In progress. E0 is done (see [architecture.md](architecture.md#extensibility-e0)); E1–E7
+are not started. Product decisions are recorded in §11.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

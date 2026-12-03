@@ -7,22 +7,14 @@ using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
-public enum CanvasMode
-{
-    /// <summary>Pointer input selects, drags and resizes objects. Buttons do not fire.</summary>
-    Design,
-
-    /// <summary>Pointer input goes to the objects themselves: buttons click, text boxes edit.</summary>
-    Interact,
-}
-
 public sealed record ObjectEvent(ObjectId Target, string Slot);
 
 /// <summary>
 /// Host-owned shell state: the open world, selection and canvas mode. World state itself is never
-/// held here; everything is read from and written to the runtime.
+/// held here; everything is read from and written to the runtime. Renderers see it as their
+/// <see cref="IRenderContext"/>.
 /// </summary>
-public sealed class ShellViewModel : ObservableObject
+public sealed class ShellViewModel : ObservableObject, IRenderContext
 {
     private const string Category = "shell";
     private const double CascadeStart = 40;
@@ -96,10 +88,11 @@ public sealed class ShellViewModel : ObservableObject
     /// </summary>
     public CommandResult Run(WorldCommand command)
     {
+        // Clear the previous message first: errors reported while this command's changes are being
+        // published (e.g. a failing renderer) must survive the command's own success.
+        StatusMessage = null;
         var result = _world.Execute(command);
-        if (result.Succeeded)
-            StatusMessage = null;
-        else
+        if (!result.Succeeded)
             ReportError(result.Error!);
         return result;
     }
@@ -162,10 +155,11 @@ public sealed class ShellViewModel : ObservableObject
             $"{slot} fired, but scripting is not attached.", _world.WorldId, target, slot);
     }
 
-    /// <summary>Raised on the dispatcher for each clock tick, so clock views can refresh their display.</summary>
-    public event Action<ObjectId, DateTimeOffset>? ClockTicked;
+    /// <summary>Host-originated object events (clock ticks), raised on the dispatcher for renderers.</summary>
+    public event EventHandler<HostObjectEvent>? HostEventRaised;
 
-    public void PublishClockTick(ObjectId clock, DateTimeOffset utcNow) => ClockTicked?.Invoke(clock, utcNow);
+    public void PublishClockTick(ObjectId clock, DateTimeOffset utcNow) =>
+        HostEventRaised?.Invoke(this, new HostObjectEvent(clock, SlotNames.Tick, utcNow));
 
     /// <summary>
     /// Whether the current world may run authored behavior as soon as it opens. True for worlds created

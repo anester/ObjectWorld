@@ -68,6 +68,9 @@ matches the generator. After changing the sample, regenerate it with
 src/ObjectWorld.Core          Object model, values, schemas, commands, events, runtime, handles, clock scheduler
 src/ObjectWorld.Persistence   Versioned JSON world format, validation, atomic save with backup
 src/ObjectWorld.Scripting     Roslyn compiler, script worker, behavior engine, workspace, per-world session
+src/ObjectWorld.Extensibility          Extension SDK: entry point and registration API (Core only)
+src/ObjectWorld.Extensibility.Avalonia  Extension SDK for visual types: ObjectView base, render context
+src/ObjectWorld.Hosting        Extension catalog, isolated load contexts, built-in types extension
 src/ObjectWorld.Desktop       Avalonia shell: canvas, explorer, inspector, workspace, diagnostics
   ViewModels/                 Shell, explorer, inspector, scripting, drag/resize coalescing (no Avalonia dependency)
   Rendering/                  Renderer registry, per-type views, view-tree reconciliation
@@ -75,6 +78,8 @@ src/ObjectWorld.Desktop       Avalonia shell: canvas, explorer, inspector, works
 tests/ObjectWorld.Core.Tests       Core invariants, commands, events, threading
 tests/ObjectWorld.Persistence.Tests Round trips, malformed/future files, unknown types, atomic save, ordering
 tests/ObjectWorld.Scripting.Tests  Real Roslyn compilation, behaviors, workspace, clocks, cancellation
+tests/ObjectWorld.Hosting.Tests    Extension catalog rules and the load-context/Roslyn spike
+tests/ObjectWorld.TestExtension    A real extension (with a private dependency) built like third-party ones
 tests/ObjectWorld.Desktop.Tests    View models and Avalonia headless rendering, input and end-to-end scripting
 ```
 

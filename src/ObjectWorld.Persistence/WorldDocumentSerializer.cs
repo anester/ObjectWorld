@@ -188,8 +188,12 @@ public static class WorldDocumentSerializer
     /// Parses, migrates and validates a document. Unknown types become inert placeholders and unknown
     /// properties are kept, so nothing is silently dropped.
     /// </summary>
+    /// <param name="registryFactory">
+    /// Creates the type registry for the loaded world: built-ins plus loaded extensions. Unknown keys
+    /// get placeholders added to it. Defaults to built-in types only.
+    /// </param>
     /// <exception cref="WorldLoadException">The document is malformed, invalid or from a newer version.</exception>
-    public static LoadedWorld Deserialize(ReadOnlySpan<byte> utf8Json)
+    public static LoadedWorld Deserialize(ReadOnlySpan<byte> utf8Json, Func<TypeRegistry>? registryFactory = null)
     {
         if (utf8Json.Length > WorldFormat.MaxFileBytes)
             throw new WorldLoadException($"The file is larger than {WorldFormat.MaxFileBytes / (1024 * 1024)} MB.");
@@ -205,7 +209,7 @@ public static class WorldDocumentSerializer
             throw new WorldLoadException($"The file is not valid JSON: {ex.Message}", inner: ex);
         }
 
-        var reader = new DocumentReader();
+        var reader = new DocumentReader(registryFactory ?? BuiltInTypes.CreateRegistry);
         try
         {
             return reader.Read(root);
@@ -220,7 +224,7 @@ public static class WorldDocumentSerializer
         }
     }
 
-    private sealed class DocumentReader
+    private sealed class DocumentReader(Func<TypeRegistry> registryFactory)
     {
         public List<string> Errors { get; } = [];
         private readonly List<string> _warnings = [];
@@ -256,7 +260,7 @@ public static class WorldDocumentSerializer
                 throw new WorldLoadException($"The world has more than {WorldFormat.MaxObjects} objects.");
 
             // Pass 1: read every record. References are kept as IDs; nothing is resolved yet.
-            var registry = BuiltInTypes.CreateRegistry();
+            var registry = registryFactory();
             var records = new Dictionary<ObjectId, ObjectSnapshot>();
             var unknownTypes = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var node in objectsNode)

@@ -23,6 +23,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     private const string Category = "document";
 
     private readonly ShellViewModel _shell;
+    private readonly WorldEnvironment _environment;
     private readonly ScriptingViewModel _scripting;
     private readonly WorldFileStore _store;
     private readonly IDialogService _dialogs;
@@ -41,9 +42,11 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         WorldFileStore store,
         IDialogService dialogs,
         DocumentOptions? options = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        WorldEnvironment? environment = null)
     {
         _shell = shell;
+        _environment = environment ?? WorldEnvironment.BuiltIn(shell.Dispatcher);
         _scripting = scripting;
         _store = store;
         _dialogs = dialogs;
@@ -144,7 +147,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             try
             {
                 loaded = await _store.LoadAsync(path);
-                runtime = WorldRuntime.Restore(loaded.Snapshot, _shell.Dispatcher, loaded.Registry);
+                runtime = _environment.Restore(loaded);
             }
             catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException)
             {
@@ -196,7 +199,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             return false;
         return await _shell.Dispatcher.InvokeAsync(() =>
         {
-            _shell.ReplaceWorld(Samples.SampleWorlds.CreateCounterWorld(_shell.Dispatcher), trusted: true);
+            _shell.ReplaceWorld(Samples.SampleWorlds.CreateCounterWorld(_environment), trusted: true);
             _scripting.WorkspaceText = Samples.SampleWorlds.CounterWorkspace;
             _openedFrom = null;
             FilePath = null;

@@ -8,7 +8,13 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="ObjectWorld.Extensibility.Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
     <ProjectReference Include="..\ObjectWorld.Persistence\ObjectWorld.Persistence.csproj" />
     <ProjectReference Include="..\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
   </ItemGroup>

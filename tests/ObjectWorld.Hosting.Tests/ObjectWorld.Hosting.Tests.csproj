@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Persistence\ObjectWorld.Persistence.csproj" />
+    <!-- Build order only: the extension must NOT be referenced or copied, or it would load in the default context. -->
+    <ProjectReference Include="..\ObjectWorld.TestExtension\ObjectWorld.TestExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+</Project>

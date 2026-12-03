@@ -90,6 +90,14 @@ public static class BuiltInTypes
             [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L))]);
     }
 
+    /// <summary>The geometry every visual type must declare (x, y, width, height), with the built-in validation.</summary>
+    public static PropertyDefinition[] GeometryProperties(double defaultWidth, double defaultHeight) => Geometry(defaultWidth, defaultHeight);
+
+    /// <summary>True when a type declares the geometry the canvas needs to place and resize it.</summary>
+    public static bool HasGeometry(ObjectTypeDefinition type) =>
+        new[] { PropertyKeys.X, PropertyKeys.Y, PropertyKeys.Width, PropertyKeys.Height }
+            .All(k => type.Properties.TryGetValue(k, out var p) && p.Kind == ValueKind.Double);
+
     private static PropertyDefinition[] Geometry(double width, double height) =>
     [
         new(PropertyKeys.X, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate)),

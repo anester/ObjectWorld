@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Part of the extension SDK: the public base for visual extensions (renderers). -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
+  </ItemGroup>
+</Project>

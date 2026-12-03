@@ -1,40 +1,68 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
-using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop.Rendering;
 
-/// <summary>Maps a type's render key to the factory for its Avalonia view adapter.</summary>
+/// <summary>The built-in views, registered through the same API as an extension's renderers.</summary>
+public sealed class BuiltInRenderersExtension : IObjectWorldExtension
+{
+    public const string Id = "objectworld.builtin.renderers";
+
+    public static ExtensionSource Source => new(Id, new BuiltInRenderersExtension(), IsBuiltIn: true);
+
+    public void Register(IExtensionBuilder builder) => builder
+        .AddRenderer(TypeKeys.Panel, (c, id) => new PanelView(c, id))
+        .AddRenderer(TypeKeys.Label, (c, id) => new LabelView(c, id))
+        .AddRenderer(TypeKeys.Button, (c, id) => new ButtonView(c, id))
+        .AddRenderer(TypeKeys.TextBox, (c, id) => new TextBoxView(c, id))
+        .AddRenderer(TypeKeys.Note, (c, id) => new NoteView(c, id))
+        .AddRenderer(TypeKeys.Clock, (c, id) => new ClockView(c, id));
+}
+
+/// <summary>Maps a type's render key to the factory for its view. Built from all registered extensions.</summary>
 public sealed class RendererRegistry
 {
-    private readonly Dictionary<string, Func<ShellViewModel, ObjectId, ObjectView>> _factories = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<IRenderContext, ObjectId, ObjectView>> _factories = new(StringComparer.Ordinal);
 
-    public void Register(string renderKey, Func<ShellViewModel, ObjectId, ObjectView> factory)
+    /// <summary>Render keys claimed by more than one extension; the first registration wins.</summary>
+    public List<string> Conflicts { get; } = [];
+
+    public static RendererRegistry FromCatalog(ExtensionCatalog catalog)
     {
-        if (!_factories.TryAdd(renderKey, factory))
-            throw new InvalidOperationException($"A renderer is already registered for '{renderKey}'.");
+        var registry = new RendererRegistry();
+        foreach (var registrations in catalog.GetFeatures<RendererRegistrations>())
+        {
+            foreach (var (key, factory) in registrations.Factories)
+            {
+                if (!registry._factories.TryAdd(key, factory))
+                    registry.Conflicts.Add(key);
+            }
+        }
+        return registry;
     }
+
+    public static RendererRegistry CreateBuiltIn() =>
+        FromCatalog(ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]));
 
     public bool Has(string renderKey) => _factories.ContainsKey(renderKey);
 
-    public ObjectView Create(ShellViewModel shell, ObjectSnapshot snapshot)
+    /// <summary>Creates the view for an object, or a placeholder when there is no renderer or it throws.</summary>
+    public ObjectView Create(IRenderContext context, ObjectSnapshot snapshot)
     {
-        var type = shell.World.Types.Get(snapshot.TypeKey);
-        return type.RenderKey is { } key && _factories.TryGetValue(key, out var factory)
-            ? factory(shell, snapshot.Id)
-            : new PlaceholderView(shell, snapshot.Id);
-    }
-
-    public static RendererRegistry CreateBuiltIn()
-    {
-        var registry = new RendererRegistry();
-        registry.Register(TypeKeys.Panel, (s, id) => new PanelView(s, id));
-        registry.Register(TypeKeys.Label, (s, id) => new LabelView(s, id));
-        registry.Register(TypeKeys.Button, (s, id) => new ButtonView(s, id));
-        registry.Register(TypeKeys.TextBox, (s, id) => new TextBoxView(s, id));
-        registry.Register(TypeKeys.Note, (s, id) => new NoteView(s, id));
-        registry.Register(TypeKeys.Clock, (s, id) => new ClockView(s, id));
-        return registry;
+        var type = context.World.Types.Get(snapshot.TypeKey);
+        if (type.RenderKey is not { } key || !_factories.TryGetValue(key, out var factory))
+            return new PlaceholderView(context, snapshot.Id);
+        try
+        {
+            return factory(context, snapshot.Id);
+        }
+        catch (Exception ex)
+        {
+            context.ReportError($"The renderer for '{snapshot.TypeKey}' failed: {ex.Message}", snapshot.Id);
+            return new PlaceholderView(context, snapshot.Id);
+        }
     }
 }

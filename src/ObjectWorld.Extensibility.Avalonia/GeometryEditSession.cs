@@ -4,7 +4,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 
-namespace ObjectWorld.Desktop.ViewModels;
+namespace ObjectWorld.Extensibility.Avalonia;
 
 /// <summary>
 /// Coalesces a stream of drag or resize updates into at most one command per dispatcher turn.

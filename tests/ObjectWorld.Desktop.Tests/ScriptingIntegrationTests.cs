@@ -245,7 +245,7 @@ public class ScriptingIntegrationTests
         Assert.Same(TestApp.Compiler, shell.World.BehaviorValidator);
 
         var ticks = 0;
-        shell.ClockTicked += (_, _) => ticks++;
+        shell.HostEventRaised += (_, _) => ticks++;
         time.Advance(TimeSpan.FromSeconds(5));
         shell.Dispatcher().RunPending();
         Assert.Equal(0, ticks);

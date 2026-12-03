@@ -4,10 +4,11 @@ using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Core.Handles;
 
-/// <summary>Base for objects placed on the desktop or in panels.</summary>
+/// <summary>Base for objects placed on the desktop or in panels, built-in or from extensions.</summary>
+/// <remarks>Construct handles through <c>World.Get&lt;T&gt;</c>; constructors are public for handle registration.</remarks>
 public abstract class VisualObject : ObjectHandle
 {
-    private protected VisualObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    protected VisualObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public double X
     {
@@ -36,7 +37,7 @@ public abstract class VisualObject : ObjectHandle
 
 public sealed class PanelObject : VisualObject
 {
-    internal PanelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public PanelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Title
     {
@@ -47,7 +48,7 @@ public sealed class PanelObject : VisualObject
 
 public sealed class LabelObject : VisualObject
 {
-    internal LabelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public LabelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Text
     {
@@ -64,7 +65,7 @@ public sealed class LabelObject : VisualObject
 
 public sealed class ButtonObject : VisualObject
 {
-    internal ButtonObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public ButtonObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Text
     {
@@ -75,7 +76,7 @@ public sealed class ButtonObject : VisualObject
 
 public sealed class TextBoxObject : VisualObject
 {
-    internal TextBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public TextBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Text
     {
@@ -86,7 +87,7 @@ public sealed class TextBoxObject : VisualObject
 
 public sealed class NoteObject : VisualObject
 {
-    internal NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Text
     {
@@ -97,7 +98,7 @@ public sealed class NoteObject : VisualObject
 
 public sealed class ClockObject : VisualObject
 {
-    internal ClockObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public ClockObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public long IntervalMs
     {
@@ -121,7 +122,7 @@ public sealed class ClockObject : VisualObject
 /// <summary>Nonvisual integer counter.</summary>
 public sealed class CounterObject : ObjectHandle
 {
-    internal CounterObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public CounterObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public long Value
     {
@@ -132,12 +133,12 @@ public sealed class CounterObject : ObjectHandle
 
 public sealed class DesktopObject : ObjectHandle
 {
-    internal DesktopObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public DesktopObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 }
 
 public sealed class WorldObject : ObjectHandle
 {
-    internal WorldObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+    public WorldObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
     public string Title
     {

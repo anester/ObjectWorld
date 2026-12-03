@@ -17,7 +17,8 @@ public enum SaveOutcome
 /// kept as a <c>.bak</c> backup. No claim of power-loss durability is made beyond what the file system
 /// provides for a flushed write plus rename.
 /// </summary>
-public sealed class WorldFileStore(TimeProvider? time = null)
+/// <param name="registryFactory">Type registry for loaded worlds (built-ins plus extensions); built-ins only by default.</param>
+public sealed class WorldFileStore(TimeProvider? time = null, Func<Core.Schema.TypeRegistry>? registryFactory = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly SemaphoreSlim _saveLock = new(1, 1);
@@ -96,7 +97,7 @@ public sealed class WorldFileStore(TimeProvider? time = null)
             throw new WorldLoadException($"Could not read {path}: {ex.Message}", inner: ex);
         }
 
-        return await Task.Run(() => WorldDocumentSerializer.Deserialize(bytes), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => WorldDocumentSerializer.Deserialize(bytes, registryFactory), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Forgets save ordering for a path, e.g. after a different world is opened from it.</summary>

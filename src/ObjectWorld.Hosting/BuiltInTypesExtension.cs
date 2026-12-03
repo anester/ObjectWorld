@@ -1,0 +1,27 @@
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Extensibility;
+
+namespace ObjectWorld.Hosting;
+
+/// <summary>The built-in object types and handles, registered through the same API as any extension.</summary>
+public sealed class BuiltInTypesExtension : IObjectWorldExtension
+{
+    public const string Id = "objectworld.builtin";
+
+    public static ExtensionSource Source => new(Id, new BuiltInTypesExtension(), IsBuiltIn: true);
+
+    public void Register(IExtensionBuilder builder)
+    {
+        var types = BuiltInTypes.Definitions().ToDictionary(t => t.Key);
+        builder.AddType(types[TypeKeys.World]).WithHandle((w, id) => new WorldObject(w, id));
+        builder.AddType(types[TypeKeys.Desktop]).WithHandle((w, id) => new DesktopObject(w, id));
+        builder.AddType(types[TypeKeys.Panel]).WithHandle((w, id) => new PanelObject(w, id));
+        builder.AddType(types[TypeKeys.Label]).WithHandle((w, id) => new LabelObject(w, id));
+        builder.AddType(types[TypeKeys.Button]).WithHandle((w, id) => new ButtonObject(w, id));
+        builder.AddType(types[TypeKeys.TextBox]).WithHandle((w, id) => new TextBoxObject(w, id));
+        builder.AddType(types[TypeKeys.Note]).WithHandle((w, id) => new NoteObject(w, id));
+        builder.AddType(types[TypeKeys.Clock]).WithHandle((w, id) => new ClockObject(w, id));
+        builder.AddType(types[TypeKeys.Counter]).WithHandle((w, id) => new CounterObject(w, id));
+    }
+}
