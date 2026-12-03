@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
   </ItemGroup>
 </Project>

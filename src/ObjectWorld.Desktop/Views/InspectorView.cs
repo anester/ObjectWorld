@@ -49,6 +49,11 @@ public sealed class InspectorView : ScrollViewer
         _root.Children.Add(Heading("Links"));
         _root.Children.Add(_links);
         _root.Children.Add(Heading("Behaviors"));
+        _behaviors.Children.Clear();
+        foreach (var row in _inspector.Behaviors)
+            _behaviors.Children.Add(BehaviorEditor(row));
+        if (_behaviors.Children.Count == 0)
+            _behaviors.Children.Add(new TextBlock { Text = "This type has no behavior slots.", Foreground = Brushes.Gray });
         _root.Children.Add(_behaviors);
         RefreshDynamic();
     }
@@ -67,12 +72,81 @@ public sealed class InspectorView : ScrollViewer
             _links.Children.Add(Link(reference));
         if (_links.Children.Count == 0)
             _links.Children.Add(new TextBlock { Text = "none", Foreground = Brushes.Gray });
+    }
 
-        _behaviors.Children.Clear();
-        foreach (var behavior in _inspector.Behaviors)
-            _behaviors.Children.Add(new TextBlock { Text = $"{behavior.Slot}: {behavior.Summary}", TextWrapping = TextWrapping.Wrap });
-        if (_behaviors.Children.Count == 0)
-            _behaviors.Children.Add(new TextBlock { Text = "none", Foreground = Brushes.Gray });
+    private static Control BehaviorEditor(BehaviorSlotRow row)
+    {
+        var enabled = new CheckBox { Content = "enabled", Margin = new Thickness(8, 0, 0, 0) };
+        var header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { new TextBlock { Text = row.Slot, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, enabled },
+        };
+
+        var source = new TextBox
+        {
+            Text = row.Draft,
+            AcceptsReturn = true,
+            AcceptsTab = true,
+            TextWrapping = TextWrapping.NoWrap,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
+            FontSize = 12,
+            MinHeight = 80,
+            MaxHeight = 240,
+            PlaceholderText = "C# statements. Globals: World, Self, Event, Print, CancellationToken",
+        };
+        var apply = new Button { Content = "Apply" };
+        var revert = new Button { Content = "Revert" };
+        var remove = new Button { Content = "Remove" };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { apply, revert, remove } };
+        var error = new TextBlock
+        {
+            Foreground = ErrorBrush,
+            TextWrapping = TextWrapping.Wrap,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
+            FontSize = 11,
+            IsVisible = false,
+        };
+
+        var updating = false;
+        void Sync()
+        {
+            updating = true;
+            try
+            {
+                if (source.Text != row.Draft)
+                    source.Text = row.Draft;
+                enabled.IsVisible = row.IsBound;
+                enabled.IsChecked = row.Enabled;
+                apply.IsEnabled = !row.IsApplying && (row.IsDirty || !row.IsBound) && row.Draft.Length > 0;
+                revert.IsEnabled = row.IsDirty;
+                remove.IsEnabled = row.IsBound;
+                error.Text = row.Error;
+                error.IsVisible = row.Error is not null;
+            }
+            finally
+            {
+                updating = false;
+            }
+        }
+
+        source.TextChanged += (_, _) =>
+        {
+            if (!updating)
+                row.Draft = source.Text ?? "";
+        };
+        enabled.IsCheckedChanged += (_, _) =>
+        {
+            if (!updating)
+                row.SetEnabled(enabled.IsChecked == true);
+        };
+        apply.Click += async (_, _) => await row.ApplyAsync();
+        revert.Click += (_, _) => row.Revert();
+        remove.Click += (_, _) => row.Remove();
+        row.PropertyChanged += (_, _) => Sync();
+        Sync();
+
+        return new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 8), Children = { header, source, buttons, error } };
     }
 
     private static TextBlock Heading(string text) =>

@@ -18,3 +18,12 @@ public sealed class AmbiguousNameException(string name, IReadOnlyList<ObjectId> 
 public sealed class WorldClosedException() : WorldException("This world instance has been closed; reacquire handles from the open world.");
 
 public sealed class WorldValueException(string message) : WorldException(message);
+
+/// <summary>Candidate behavior source failed validation; the previously bound behavior is unchanged.</summary>
+public sealed class BehaviorCompilationException(ObjectId target, string slot, string diagnostics)
+    : WorldException($"Behavior for {slot} on {target} was not applied:\n{diagnostics}")
+{
+    public ObjectId Target { get; } = target;
+    public string Slot { get; } = slot;
+    public string Diagnostics { get; } = diagnostics;
+}

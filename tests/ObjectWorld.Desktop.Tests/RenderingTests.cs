@@ -104,7 +104,7 @@ public class RenderingTests
     public void DesignModeDrag_MovesObjectThroughRuntime() // A03 (input side)
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, RendererRegistry.CreateBuiltIn());
+        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
         window.Show();
         var label = shell.World.Create<LabelObject>();
         label.X = 100;
@@ -127,7 +127,7 @@ public class RenderingTests
     public void InteractMode_PointerDoesNotDragOrSelect()
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, RendererRegistry.CreateBuiltIn());
+        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
         window.Show();
         var note = shell.World.Create<NoteObject>();
         note.X = 100;
@@ -149,7 +149,7 @@ public class RenderingTests
     public void MainWindow_BuildsAndClosesCleanly()
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, RendererRegistry.CreateBuiltIn());
+        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
         window.Show();
         shell.CreateFromPalette(TypeKeys.Panel);
         shell.CreateFromPalette(TypeKeys.Clock);

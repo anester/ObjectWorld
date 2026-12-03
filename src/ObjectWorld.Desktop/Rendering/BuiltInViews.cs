@@ -71,7 +71,6 @@ public abstract class EditableTextView : ObjectView
 
     protected TextBox Editor { get; }
     protected override Control InteractiveContent => Editor;
-    protected virtual string? ChangedSlot => null;
 
     protected override void Update(ObjectSnapshot snapshot)
     {
@@ -83,21 +82,18 @@ public abstract class EditableTextView : ObjectView
         finally { _applying = false; }
     }
 
+    // TextBox.Changed is raised by the behavior engine from the resulting runtime change,
+    // so typed and scripted edits fire it the same way.
     private void OnUserEdit()
     {
         if (_applying || IsDisposed || Shell.Mode != CanvasMode.Interact)
             return;
-        var result = Shell.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(Editor.Text ?? "")));
-        if (result.Succeeded && ChangedSlot is { } slot)
-            Shell.RaiseObjectEvent(Id, slot);
+        Shell.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(Editor.Text ?? "")));
     }
 }
 
 public sealed class TextBoxView(ShellViewModel shell, ObjectId id)
-    : EditableTextView(shell, id, new TextBox())
-{
-    protected override string ChangedSlot => SlotNames.Changed;
-}
+    : EditableTextView(shell, id, new TextBox());
 
 public sealed class NoteView : EditableTextView
 {
@@ -110,8 +106,8 @@ public sealed class NoteView : EditableTextView
 }
 
 /// <summary>
-/// Shows the time in the clock's format. Ticks come from the host scheduler in M2;
-/// until then the time is refreshed only when the clock's properties change.
+/// Shows local time in the clock's format, refreshed by host-scheduler ticks (which carry UTC).
+/// The displayed time is projection state only; nothing about it is stored in the world.
 /// </summary>
 public sealed class ClockView : ObjectView
 {
@@ -120,20 +116,47 @@ public sealed class ClockView : ObjectView
         FontFamily = new FontFamily("monospace"),
         VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
     };
+    private string _format = "";
+    private DateTimeOffset _time = DateTimeOffset.UtcNow;
 
-    public ClockView(ShellViewModel shell, ObjectId id) : base(shell, id) => SetContent(_text);
+    public ClockView(ShellViewModel shell, ObjectId id) : base(shell, id)
+    {
+        SetContent(_text);
+        Shell.ClockTicked += OnTick;
+    }
+
+    public string DisplayedText => _text.Text ?? "";
+
+    private void OnTick(ObjectId clock, DateTimeOffset utcNow)
+    {
+        if (clock != Id)
+            return;
+        _time = utcNow;
+        Render();
+    }
 
     protected override void Update(ObjectSnapshot snapshot)
     {
-        var format = snapshot.GetProperty(PropertyKeys.Format).AsString();
+        _format = snapshot.GetProperty(PropertyKeys.Format).AsString();
+        Render();
+    }
+
+    private void Render()
+    {
         try
         {
-            _text.Text = DateTimeOffset.Now.ToString(format, CultureInfo.CurrentCulture);
+            _text.Text = _time.ToLocalTime().ToString(_format, CultureInfo.CurrentCulture);
         }
         catch (FormatException)
         {
-            _text.Text = $"invalid format '{format}'";
+            _text.Text = $"invalid format '{_format}'";
         }
+    }
+
+    public override void Dispose()
+    {
+        Shell.ClockTicked -= OnTick;
+        base.Dispose();
     }
 }
 

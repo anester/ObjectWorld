@@ -9,11 +9,37 @@ namespace ObjectWorld.Core.Threading;
 public sealed class ManualDispatcher : IWorldDispatcher
 {
     private readonly ConcurrentQueue<Action> _queue = new();
+    private readonly SemaphoreSlim _posted = new(0);
     private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
 
     public bool CheckAccess() => Environment.CurrentManagedThreadId == _ownerThreadId;
 
-    public void Post(Action action) => _queue.Enqueue(action);
+    public void Post(Action action)
+    {
+        _queue.Enqueue(action);
+        _posted.Release();
+    }
+
+    /// <summary>
+    /// Pumps posted work on the owner thread until <paramref name="condition"/> holds, sleeping while
+    /// idle. Used to drive background work (e.g. scripts) that marshals writes back to the owner.
+    /// </summary>
+    /// <returns>False if the timeout elapsed first.</returns>
+    public bool RunUntil(Func<bool> condition, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            RunPending();
+            if (condition())
+                return true;
+            var remaining = deadline - DateTime.UtcNow;
+            if (remaining <= TimeSpan.Zero)
+                return false;
+            // Wake on new work, or periodically so conditions set by other threads are re-checked.
+            _posted.Wait(remaining < TimeSpan.FromMilliseconds(20) ? remaining : TimeSpan.FromMilliseconds(20));
+        }
+    }
 
     public int PendingCount => _queue.Count;
 

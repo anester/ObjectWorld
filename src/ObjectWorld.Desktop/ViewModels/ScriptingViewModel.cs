@@ -1,0 +1,225 @@
+using System.Collections.Concurrent;
+using System.Text;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Scripting;
+
+namespace ObjectWorld.Desktop.ViewModels;
+
+/// <summary>
+/// Owns the scripting session for the shell's current world and exposes the C# workspace, behavior
+/// editing and safe mode. A new session is created whenever the world is replaced.
+/// </summary>
+public sealed class ScriptingViewModel : ObservableObject, IDisposable
+{
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(2);
+    private const int MaxOutputLength = 200_000;
+
+    private readonly ShellViewModel _shell;
+    private readonly ScriptCompiler _compiler;
+    private readonly TimeProvider? _time;
+    private readonly StringBuilder _output = new();
+    private readonly ConcurrentQueue<string> _printed = new();
+    private CancellationTokenSource? _runCancellation;
+    private string _workspaceText = "";
+    private string _status = "Idle";
+    private bool _isRunning;
+    private bool _safeMode;
+
+    public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null)
+    {
+        _shell = shell;
+        _compiler = compiler;
+        _time = time;
+        Session = StartSession(shell.World, trusted: true);
+        shell.ObjectEventRaised += OnObjectEvent;
+        shell.WorldReplaced += OnWorldReplaced;
+        shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
+    }
+
+    public ScriptingSession Session { get; private set; }
+
+    public string WorkspaceText
+    {
+        get => _workspaceText;
+        set => SetField(ref _workspaceText, value ?? "");
+    }
+
+    public string Output => _output.ToString();
+
+    public string Status
+    {
+        get => _status;
+        private set => SetField(ref _status, value);
+    }
+
+    public bool IsRunning
+    {
+        get => _isRunning;
+        private set => SetField(ref _isRunning, value);
+    }
+
+    /// <summary>Safe mode: no authored behavior runs and clocks are paused. Workspace runs still work.</summary>
+    public bool SafeMode
+    {
+        get => _safeMode;
+        set
+        {
+            if (SetField(ref _safeMode, value))
+                Session.SafeMode = value;
+        }
+    }
+
+    private ScriptingSession StartSession(WorldRuntime world, bool trusted)
+    {
+        var session = new ScriptingSession(world, _compiler, trusted, _time) { SafeMode = _safeMode };
+        session.Clocks.Ticked += _shell.PublishClockTick;
+        session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
+        return session;
+    }
+
+    private void OnWorldReplaced(object? sender, EventArgs e)
+    {
+        // The shell has already closed the old world, which releases scripts blocked on world writes.
+        _runCancellation?.Cancel();
+        var stopped = Session.Shutdown(ShutdownTimeout);
+        Session = StartSession(_shell.World, trusted: true);
+        if (!stopped)
+            _shell.ReportError("A script from the previous world did not stop when cancelled and may still be running. Restart ObjectWorld to be sure.");
+        UpdateStatus();
+        OnPropertyChanged(nameof(Session));
+    }
+
+    private void OnObjectEvent(object? sender, ObjectEvent e) => Session.Behaviors.Raise(e.Target, e.Slot);
+
+    // ---- Workspace ----
+
+    /// <summary>Compiles and runs the workspace text off the UI thread, with the shell selection bound to <c>Selected</c>.</summary>
+    public async Task<WorkspaceResult> RunAsync()
+    {
+        _runCancellation?.Dispose();
+        _runCancellation = new CancellationTokenSource();
+        var world = _shell.World;
+        IsRunning = true;
+        Append($"> Run ({DateTime.Now:HH:mm:ss})");
+        var result = await Session.Workspace.RunAsync(
+            _workspaceText, _shell.SelectedId,
+            line =>
+            {
+                _printed.Enqueue(line);
+                world.Dispatcher.Post(FlushPrinted);
+            },
+            _runCancellation.Token);
+        await OnDispatcher(world, () =>
+        {
+            // Printed lines always precede the result, whichever posted callback runs first.
+            FlushPrinted();
+            ReportResult(result);
+            IsRunning = false;
+            UpdateStatus();
+            return true;
+        });
+        return result;
+    }
+
+    /// <summary>Runs view-model updates on the world dispatcher, whatever thread the await resumed on.</summary>
+    private static Task<T> OnDispatcher<T>(WorldRuntime world, Func<T> action)
+    {
+        if (world.Dispatcher.CheckAccess())
+            return Task.FromResult(action());
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Dispatcher.Post(() =>
+        {
+            try { completion.SetResult(action()); }
+            catch (Exception ex) { completion.SetException(ex); }
+        });
+        return completion.Task;
+    }
+
+    /// <summary>Requests cooperative cancellation of the running workspace script.</summary>
+    public void Cancel() => _runCancellation?.Cancel();
+
+    public void ClearOutput()
+    {
+        _output.Clear();
+        OnPropertyChanged(nameof(Output));
+    }
+
+    private void ReportResult(WorkspaceResult result)
+    {
+        foreach (var diagnostic in result.Diagnostics)
+            Append(diagnostic.ToString());
+        switch (result.Outcome)
+        {
+            case WorkspaceOutcome.Completed when result.ReturnValue is not null:
+                Append($"=> {result.ReturnValue}");
+                break;
+            case WorkspaceOutcome.Completed:
+                Append("=> done");
+                break;
+            case WorkspaceOutcome.CompileFailed:
+                Append("Not run: fix the errors above.");
+                break;
+            case WorkspaceOutcome.Threw:
+                Append($"! {result.Exception!.GetType().Name}: {result.Exception.Message}");
+                Append(result.Message!);
+                break;
+            default:
+                Append(result.Message ?? result.Outcome.ToString());
+                break;
+        }
+    }
+
+    private void FlushPrinted()
+    {
+        while (_printed.TryDequeue(out var line))
+            Append(line);
+    }
+
+    private void Append(string line)
+    {
+        _output.AppendLine(line);
+        if (_output.Length > MaxOutputLength)
+            _output.Remove(0, _output.Length - MaxOutputLength);
+        OnPropertyChanged(nameof(Output));
+    }
+
+    private void UpdateStatus()
+    {
+        var current = Session.Scheduler.Current;
+        Status = current is not null ? $"Running: {current.Description}"
+            : _safeMode ? "Idle (safe mode: behaviors off)"
+            : "Idle";
+    }
+
+    // ---- Behavior editing ----
+
+    /// <summary>
+    /// Compiles candidate behavior source off the UI thread and binds it only if it compiles, so a
+    /// broken edit never replaces a working behavior.
+    /// </summary>
+    /// <returns>Formatted diagnostics on failure, or null when applied.</returns>
+    public async Task<string?> ApplyBehaviorAsync(ObjectId target, string slot, string source)
+    {
+        var world = _shell.World;
+        var compiled = await Task.Run(() => _compiler.Compile<BehaviorGlobals>(source));
+        if (!compiled.Succeeded)
+            return compiled.FormatErrors();
+        return await OnDispatcher(world, () =>
+        {
+            if (world.IsClosed)
+                return "The world was closed before the behavior could be applied.";
+            var result = _shell.Run(new BindBehaviorCommand(target, slot, source));
+            return result.Succeeded ? null : result.Error;
+        });
+    }
+
+    public void Dispose()
+    {
+        _shell.ObjectEventRaised -= OnObjectEvent;
+        _shell.WorldReplaced -= OnWorldReplaced;
+        _runCancellation?.Cancel();
+        Session.Shutdown(ShutdownTimeout);
+    }
+}

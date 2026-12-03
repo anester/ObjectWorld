@@ -1,0 +1,95 @@
+using System.Collections.Concurrent;
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Scripting;
+using Microsoft.CodeAnalysis.Scripting;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+
+namespace ObjectWorld.Scripting;
+
+public sealed record ScriptDiagnostic(DiagnosticSeverity Severity, string Id, int Line, int Column, string Message)
+{
+    public bool IsError => Severity == DiagnosticSeverity.Error;
+
+    public override string ToString() => $"({Line},{Column}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
+}
+
+public sealed record CompileResult(ScriptRunner<object>? Runner, ImmutableArray<ScriptDiagnostic> Diagnostics)
+{
+    public bool Succeeded => Runner is not null;
+
+    public string FormatErrors() => string.Join(Environment.NewLine, Diagnostics.Where(d => d.IsError));
+}
+
+/// <summary>
+/// Compiles C# script source against a globals type. Successful runners are cached by
+/// (globals type, source), never by invocation state, so live edits pick up new source while
+/// repeated invocations reuse compiled code.
+/// </summary>
+/// <remarks>
+/// Imports and references are a convenience surface, not a security boundary: scripts run with the
+/// process's full privileges and can reach any .NET API by its full name.
+/// </remarks>
+public sealed class ScriptCompiler : IBehaviorValidator
+{
+    private const int MaxCacheEntries = 512;
+
+    private static readonly string[] DefaultImports =
+    [
+        "System",
+        "System.Collections.Generic",
+        "System.Linq",
+        "System.Threading",
+        "System.Threading.Tasks",
+        "ObjectWorld.Core",
+        "ObjectWorld.Core.Handles",
+        "ObjectWorld.Core.Values",
+    ];
+
+    private readonly ScriptOptions _options = ScriptOptions.Default
+        .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly)
+        .WithImports(DefaultImports);
+
+    private readonly ConcurrentDictionary<(Type Globals, string Source), Lazy<CompileResult>> _cache = new();
+
+    public int CachedCount => _cache.Count;
+
+    public CompileResult Compile<TGlobals>(string source, CancellationToken cancellationToken = default)
+    {
+        if (_cache.Count >= MaxCacheEntries)
+            _cache.Clear();
+        var lazy = _cache.GetOrAdd((typeof(TGlobals), source),
+            key => new Lazy<CompileResult>(() => CompileUncached(key.Source, typeof(TGlobals), cancellationToken)));
+        var result = lazy.Value;
+        // Do not keep failures: the next attempt after a fix uses different source anyway.
+        if (!result.Succeeded)
+            _cache.TryRemove(new((typeof(TGlobals), source), lazy));
+        return result;
+    }
+
+    private CompileResult CompileUncached(string source, Type globalsType, CancellationToken cancellationToken)
+    {
+        var script = CSharpScript.Create<object>(source, _options, globalsType);
+        var diagnostics = script.Compile(cancellationToken)
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning)
+            .Select(ToDiagnostic)
+            .ToImmutableArray();
+        return diagnostics.Any(d => d.IsError)
+            ? new CompileResult(null, diagnostics)
+            : new CompileResult(script.CreateDelegate(cancellationToken), diagnostics);
+    }
+
+    private static ScriptDiagnostic ToDiagnostic(Diagnostic diagnostic)
+    {
+        var position = diagnostic.Location.GetLineSpan().StartLinePosition;
+        return new ScriptDiagnostic(diagnostic.Severity, diagnostic.Id, position.Line + 1, position.Character + 1, diagnostic.GetMessage());
+    }
+
+    /// <summary>Behavior gate for <see cref="Core.Runtime.WorldRuntime.BindBehavior"/>.</summary>
+    public string? Validate(ObjectSnapshot target, string slot, string source)
+    {
+        var result = Compile<BehaviorGlobals>(source);
+        return result.Succeeded ? null : result.FormatErrors();
+    }
+}

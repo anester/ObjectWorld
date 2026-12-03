@@ -39,7 +39,17 @@ public sealed class InspectorViewModel : ObservableObject
     public IReadOnlyList<PropertyRow> Properties { get; private set; } = [];
     public LinkRow? Parent { get; private set; }
     public IReadOnlyList<LinkRow> References { get; private set; } = [];
-    public IReadOnlyList<BehaviorRow> Behaviors { get; private set; } = [];
+
+    /// <summary>One editor per behavior slot the type declares, bound or not.</summary>
+    public IReadOnlyList<BehaviorSlotRow> Behaviors { get; private set; } = [];
+
+    /// <summary>
+    /// Compiles and binds behavior source; returns diagnostics on failure. Installed by the scripting
+    /// layer. Without it, behaviors can be viewed but not applied.
+    /// </summary>
+    public Func<ObjectId, string, string, Task<string?>>? BehaviorApplier { get; set; }
+
+    internal ShellViewModel Shell => _shell;
 
     /// <summary>Raised when the row set is replaced (new selection), as opposed to refreshed.</summary>
     public event EventHandler? RowsReplaced;
@@ -51,6 +61,7 @@ public sealed class InspectorViewModel : ObservableObject
         {
             NameRow = null;
             Properties = [];
+            Behaviors = [];
         }
         else
         {
@@ -60,6 +71,7 @@ public sealed class InspectorViewModel : ObservableObject
             var type = _shell.World.Types.Get(_snapshot.TypeKey);
             Properties = [.. type.Properties.Values.Select(p =>
                 new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v))))];
+            Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
         }
 
         Refresh();
@@ -78,13 +90,13 @@ public sealed class InspectorViewModel : ObservableObject
                 row.Refresh(obj.GetProperty(row.Key));
             Parent = obj.ParentId is { } parentId ? Link("parent", parentId) : null;
             References = [.. obj.References.Select(r => Link(r.Key, r.Value))];
-            Behaviors = [.. obj.Behaviors.Select(b => new BehaviorRow(b.Key, b.Value))];
+            foreach (var row in Behaviors)
+                row.Refresh(obj.Behaviors.GetValueOrDefault(row.Slot));
         }
         else
         {
             Parent = null;
             References = [];
-            Behaviors = [];
         }
 
         OnPropertyChanged(null);
@@ -175,14 +187,100 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 
 public sealed record LinkRow(string Label, ObjectId Target, string Display, Action Navigate);
 
-public sealed record BehaviorRow(string Slot, BehaviorRecord Behavior)
+/// <summary>
+/// Editor for one behavior slot. <see cref="Draft"/> is the edit buffer; applying compiles it first and,
+/// on failure, keeps the active behavior and shows the diagnostics in <see cref="Error"/>.
+/// </summary>
+public sealed class BehaviorSlotRow(InspectorViewModel owner, ObjectId target, string slot) : ObservableObject
 {
-    public string Summary
+    private BehaviorRecord? _active;
+    private string _draft = "";
+    private string? _error;
+    private bool _isApplying;
+    private bool _loaded;
+
+    public string Slot { get; } = slot;
+
+    /// <summary>The bound behavior, or null if the slot is empty.</summary>
+    public BehaviorRecord? Active => _active;
+
+    public bool IsBound => _active is not null;
+    public bool Enabled => _active?.Enabled ?? false;
+
+    public string Draft
     {
-        get
+        get => _draft;
+        set
         {
-            var firstLine = Behavior.Source.Split('\n', 2)[0].Trim();
-            return $"{(Behavior.Enabled ? "enabled" : "disabled")}: {firstLine}";
+            if (SetField(ref _draft, value ?? ""))
+                OnPropertyChanged(nameof(IsDirty));
         }
+    }
+
+    public bool IsDirty => _draft != (_active?.Source ?? "");
+
+    public string? Error
+    {
+        get => _error;
+        private set => SetField(ref _error, value);
+    }
+
+    public bool IsApplying
+    {
+        get => _isApplying;
+        private set => SetField(ref _isApplying, value);
+    }
+
+    public string Summary => _active is null ? "not set"
+        : $"{(_active.Enabled ? "enabled" : "disabled")}: {_active.Source.Split('\n', 2)[0].Trim()}";
+
+    internal void Refresh(BehaviorRecord? active)
+    {
+        var wasDirty = _loaded && IsDirty;
+        _active = active;
+        _loaded = true;
+        if (!wasDirty)
+            Draft = active?.Source ?? "";
+        OnPropertyChanged(null);
+    }
+
+    /// <summary>Compiles and binds the draft. Returns false and shows diagnostics if it does not compile.</summary>
+    public async Task<bool> ApplyAsync()
+    {
+        if (owner.BehaviorApplier is not { } apply)
+        {
+            Error = "Scripting is not available.";
+            return false;
+        }
+
+        IsApplying = true;
+        try
+        {
+            Error = await apply(target, Slot, _draft);
+            return Error is null;
+        }
+        finally
+        {
+            IsApplying = false;
+        }
+    }
+
+    public void SetEnabled(bool enabled)
+    {
+        if (_active is not null && _active.Enabled != enabled)
+            owner.Shell.Run(new SetBehaviorEnabledCommand(target, Slot, enabled));
+    }
+
+    public void Remove()
+    {
+        if (_active is not null)
+            owner.Shell.Run(new UnbindBehaviorCommand(target, Slot));
+        Revert();
+    }
+
+    public void Revert()
+    {
+        Error = null;
+        Draft = _active?.Source ?? "";
     }
 }

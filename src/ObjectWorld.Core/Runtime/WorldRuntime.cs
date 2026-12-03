@@ -19,7 +19,10 @@ public sealed class WorldRuntime : IWorldRuntime
     private readonly IWorldDispatcher _dispatcher;
     private readonly CommandApplier _applier;
     private readonly WorldRuntimeOptions _options;
-    private readonly Queue<WorldChange> _pendingChanges = new();
+    private static readonly AsyncLocal<object?> s_ambientOrigin = new();
+
+    private readonly Queue<(WorldChange Change, object? Origin)> _pendingChanges = new();
+    private readonly CancellationTokenSource _closing = new();
     private volatile WorldState _state;
     private bool _applying;
     private bool _publishing;
@@ -88,6 +91,37 @@ public sealed class WorldRuntime : IWorldRuntime
     public IWorldDispatcher Dispatcher => _dispatcher;
     public bool IsClosed => _closed;
 
+    /// <summary>Cancelled when the world is closed; background waits on the world should observe it.</summary>
+    public CancellationToken Closing => _closing.Token;
+
+    /// <summary>
+    /// Optional gate for behavior source bound through handles (<see cref="ObjectHandle.SetBehavior"/>).
+    /// The scripting layer installs a compiler here so invalid source never replaces a working behavior.
+    /// </summary>
+    public IBehaviorValidator? BehaviorValidator { get; set; }
+
+    /// <summary>
+    /// The origin tag of the command whose changes are being published, or null. Observers use it to
+    /// attribute changes, e.g. to count how deep a chain of behavior-triggered events has gone.
+    /// </summary>
+    public object? CurrentOrigin { get; private set; }
+
+    /// <summary>
+    /// Tags commands issued by the current async flow through handles or <see cref="Invoke"/>
+    /// with <paramref name="origin"/> until the returned scope is disposed.
+    /// </summary>
+    public static IDisposable BeginOrigin(object origin)
+    {
+        var previous = s_ambientOrigin.Value;
+        s_ambientOrigin.Value = origin;
+        return new OriginScope(previous);
+    }
+
+    private sealed class OriginScope(object? previous) : IDisposable
+    {
+        public void Dispose() => s_ambientOrigin.Value = previous;
+    }
+
     /// <summary>World revision; increases by one for every command that changes state.</summary>
     public long Revision => _state.Revision;
 
@@ -132,7 +166,8 @@ public sealed class WorldRuntime : IWorldRuntime
     /// Validates and applies a command on the owner dispatcher, then publishes its changes.
     /// Rejected commands return a failure result and leave the world unchanged.
     /// </summary>
-    public CommandResult Execute(WorldCommand command)
+    /// <param name="origin">Optional tag exposed as <see cref="CurrentOrigin"/> while this command's changes are published.</param>
+    public CommandResult Execute(WorldCommand command, object? origin = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         if (!_dispatcher.CheckAccess())
@@ -155,15 +190,50 @@ public sealed class WorldRuntime : IWorldRuntime
         }
 
         foreach (var change in applied.Changes)
-            _pendingChanges.Enqueue(change);
+            _pendingChanges.Enqueue((change, origin));
         PublishPendingChanges();
         return applied.Result;
     }
 
-    /// <summary>Executes a command and throws <see cref="WorldCommandException"/> if it is rejected.</summary>
-    public CommandResult ExecuteOrThrow(WorldCommand command)
+    /// <summary>
+    /// Executes a command from any thread. On the owner it runs directly; elsewhere it is queued to
+    /// the owner and the caller blocks until it has run. Safe for script threads, which the owner
+    /// never waits on. Never call this from code the owner is synchronously waiting for.
+    /// </summary>
+    public CommandResult Invoke(WorldCommand command)
     {
-        var result = Execute(command);
+        var origin = s_ambientOrigin.Value;
+        if (_dispatcher.CheckAccess())
+            return Execute(command, origin);
+
+        var pending = SubmitAsync(command, origin);
+        try
+        {
+            pending.Wait(_closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new WorldClosedException();
+        }
+        catch (AggregateException ex) when (ex.InnerException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex.InnerException);
+        }
+        return pending.Result;
+    }
+
+    /// <summary>Invokes a command and throws <see cref="WorldCommandException"/> if it is rejected.</summary>
+    public CommandResult InvokeOrThrow(WorldCommand command)
+    {
+        var result = Invoke(command);
+        result.ThrowIfFailed();
+        return result;
+    }
+
+    /// <summary>Executes a command and throws <see cref="WorldCommandException"/> if it is rejected.</summary>
+    public CommandResult ExecuteOrThrow(WorldCommand command, object? origin = null)
+    {
+        var result = Execute(command, origin);
         result.ThrowIfFailed();
         return result;
     }
@@ -172,7 +242,7 @@ public sealed class WorldRuntime : IWorldRuntime
     /// Queues a command from any thread; it runs on the dispatcher. Fails immediately when the
     /// bounded queue is full or the world is closed.
     /// </summary>
-    public Task<CommandResult> SubmitAsync(WorldCommand command)
+    public Task<CommandResult> SubmitAsync(WorldCommand command, object? origin = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         if (_closed)
@@ -189,7 +259,7 @@ public sealed class WorldRuntime : IWorldRuntime
             Interlocked.Decrement(ref _queuedCommands);
             try
             {
-                completion.SetResult(Execute(command));
+                completion.SetResult(Execute(command, origin));
             }
             catch (Exception ex)
             {
@@ -211,8 +281,9 @@ public sealed class WorldRuntime : IWorldRuntime
         try
         {
             var delivered = 0;
-            while (_pendingChanges.TryDequeue(out var change))
+            while (_pendingChanges.TryDequeue(out var pending))
             {
+                var change = pending.Change;
                 if (++delivered > _options.MaxChangesPerCascade)
                 {
                     var dropped = _pendingChanges.Count + 1;
@@ -222,11 +293,13 @@ public sealed class WorldRuntime : IWorldRuntime
                         WorldId, change.ObjectId);
                     break;
                 }
+                CurrentOrigin = pending.Origin;
                 Notify(change);
             }
         }
         finally
         {
+            CurrentOrigin = null;
             _publishing = false;
         }
     }
@@ -255,8 +328,11 @@ public sealed class WorldRuntime : IWorldRuntime
     /// </summary>
     public void Close()
     {
+        if (_closed)
+            return;
         _closed = true;
         Changed = null;
+        _closing.Cancel();
     }
 
     internal void ThrowIfClosed()
@@ -294,7 +370,8 @@ public sealed class WorldRuntime : IWorldRuntime
 
     public ObjectHandle Create(string typeKey, string? name = null)
     {
-        var result = ExecuteOrThrow(new CreateObjectCommand(typeKey, name));
+        ThrowIfClosed();
+        var result = InvokeOrThrow(new CreateObjectCommand(typeKey, name));
         return Get(result.ObjectId!.Value);
     }
 
@@ -309,7 +386,26 @@ public sealed class WorldRuntime : IWorldRuntime
         return [.. _state.Objects.Values.Select(o => Handles.Create(this, o))];
     }
 
-    public void Delete(ObjectId id) => ExecuteOrThrow(new DeleteCommand(id));
+    public void Delete(ObjectId id)
+    {
+        ThrowIfClosed();
+        InvokeOrThrow(new DeleteCommand(id));
+    }
+
+    /// <summary>
+    /// Binds behavior source after validating it with <see cref="BehaviorValidator"/>, if one is installed.
+    /// On validation failure nothing is bound and the previous behavior remains active.
+    /// </summary>
+    public void BindBehavior(ObjectId target, string slot, string source)
+    {
+        ThrowIfClosed();
+        var snapshot = GetSnapshot(target);
+        if (!Types.Get(snapshot.TypeKey).HasSlot(slot))
+            throw new WorldCommandException($"Type '{snapshot.TypeKey}' has no behavior slot '{slot}'.");
+        if (BehaviorValidator?.Validate(snapshot, slot, source) is { } error)
+            throw new BehaviorCompilationException(target, slot, error);
+        InvokeOrThrow(new BindBehaviorCommand(target, slot, source));
+    }
 
     internal WorldValue ToValue(object? value) => value switch
     {

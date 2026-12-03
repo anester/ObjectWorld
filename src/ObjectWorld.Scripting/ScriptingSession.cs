@@ -1,0 +1,102 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Scheduling;
+using ObjectWorld.Core.Schema;
+
+namespace ObjectWorld.Scripting;
+
+/// <summary>
+/// All live scripting services for one open world: compiler gate, script worker, behaviors, clock ticks
+/// and workspace. Created when a world opens and shut down when it closes, so no tick, subscription or
+/// queued script outlives its world.
+/// </summary>
+public sealed class ScriptingSession : IDisposable
+{
+    private bool _trusted;
+    private bool _safeMode;
+
+    public ScriptingSession(
+        WorldRuntime world,
+        ScriptCompiler compiler,
+        bool trusted,
+        TimeProvider? time = null,
+        BehaviorEngineOptions? options = null,
+        int queueCapacity = 256)
+    {
+        World = world;
+        Compiler = compiler;
+        Scheduler = new ScriptScheduler(queueCapacity);
+        Behaviors = new BehaviorEngine(world, compiler, Scheduler, options, time);
+        Clocks = new ClockScheduler(world, time);
+        Workspace = new ScriptWorkspace(world, compiler, Scheduler);
+
+        world.BehaviorValidator = compiler;
+        Clocks.Ticked += (id, _) => Behaviors.Raise(id, SlotNames.Tick);
+        _trusted = trusted;
+        ApplyPolicy();
+    }
+
+    public WorldRuntime World { get; }
+    public ScriptCompiler Compiler { get; }
+    public ScriptScheduler Scheduler { get; }
+    public BehaviorEngine Behaviors { get; }
+    public ClockScheduler Clocks { get; }
+    public ScriptWorkspace Workspace { get; }
+
+    /// <summary>
+    /// Whether the user has trusted this world for the session. Worlds created in this session are
+    /// trusted; opened worlds are not until the user says so. Untrusted worlds run no authored behavior.
+    /// </summary>
+    public bool Trusted
+    {
+        get => _trusted;
+        set
+        {
+            _trusted = value;
+            ApplyPolicy();
+        }
+    }
+
+    /// <summary>Safe mode disables all authored behavior and pauses clock timers.</summary>
+    public bool SafeMode
+    {
+        get => _safeMode;
+        set
+        {
+            _safeMode = value;
+            ApplyPolicy();
+        }
+    }
+
+    public bool BehaviorsActive => Behaviors.ExecutionEnabled;
+
+    private void ApplyPolicy()
+    {
+        Behaviors.ExecutionEnabled = _trusted && !_safeMode;
+        Clocks.Paused = _safeMode;
+    }
+
+    /// <summary>
+    /// Stops ticks and behaviors, cancels queued and running scripts, and waits a bounded time for the
+    /// worker. Close the world first so scripts blocked on world writes are released.
+    /// </summary>
+    /// <returns>False if a script did not stop; the host should recommend a restart.</returns>
+    public bool Shutdown(TimeSpan timeout)
+    {
+        Behaviors.Dispose();
+        Clocks.Dispose();
+        if (ReferenceEquals(World.BehaviorValidator, Compiler))
+            World.BehaviorValidator = null;
+        var stopped = Scheduler.Shutdown(timeout);
+        if (!stopped)
+        {
+            World.Diagnostics.Log(DiagnosticSeverity.Error, "scripting",
+                "A script did not stop after cancellation. It may keep running in the background; restart ObjectWorld to be sure.",
+                World.WorldId);
+        }
+        return stopped;
+    }
+
+    public void Dispose() => Shutdown(TimeSpan.FromSeconds(2));
+}

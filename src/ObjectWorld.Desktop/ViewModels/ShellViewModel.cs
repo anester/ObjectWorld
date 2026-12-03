@@ -56,8 +56,8 @@ public sealed class ShellViewModel : ObservableObject
     public event EventHandler? WorldReplaced;
 
     /// <summary>
-    /// Raised when an object fires a behavior slot in interact mode (for example a button click).
-    /// Behaviors are executed by the scripting layer in M2; until then the event is only logged.
+    /// Raised when user input fires a behavior slot in interact mode (a button click). The scripting
+    /// layer runs the behavior; with no subscriber the event is only logged.
     /// </summary>
     public event EventHandler<ObjectEvent>? ObjectEventRaised;
 
@@ -159,8 +159,13 @@ public sealed class ShellViewModel : ObservableObject
             return;
         }
         _world.Diagnostics.Log(DiagnosticSeverity.Info, Category,
-            $"{slot} fired (behaviors run once scripting is available).", _world.WorldId, target, slot);
+            $"{slot} fired, but scripting is not attached.", _world.WorldId, target, slot);
     }
+
+    /// <summary>Raised on the dispatcher for each clock tick, so clock views can refresh their display.</summary>
+    public event Action<ObjectId, DateTimeOffset>? ClockTicked;
+
+    public void PublishClockTick(ObjectId clock, DateTimeOffset utcNow) => ClockTicked?.Invoke(clock, utcNow);
 
     /// <summary>Closes the current world and opens a fresh empty one.</summary>
     public void NewWorld() => ReplaceWorld(_worldFactory());

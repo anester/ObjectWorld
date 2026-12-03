@@ -14,11 +14,13 @@ namespace ObjectWorld.Desktop.Views;
 public sealed class MainWindow : Window
 {
     private readonly ShellViewModel _shell;
+    private readonly ScriptingViewModel _scripting;
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
-    public MainWindow(ShellViewModel shell, RendererRegistry renderers)
+    public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers)
     {
         _shell = shell;
+        _scripting = scripting;
         Title = "ObjectWorld";
         Width = 1400;
         Height = 900;
@@ -38,20 +40,41 @@ public sealed class MainWindow : Window
         var diagnosticsList = new DiagnosticsView(shell) { FontFamily = new FontFamily("monospace"), FontSize = 12 };
         var diagnosticsHeader = new TextBlock { Text = "Diagnostics", FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4) };
         DockPanel.SetDock(diagnosticsHeader, Dock.Top);
-        var diagnostics = new DockPanel { Height = 150, Children = { diagnosticsHeader, diagnosticsList } };
+        var diagnostics = new DockPanel { Children = { diagnosticsHeader, diagnosticsList } };
+        var workspace = new WorkspaceView(scripting) { Margin = new Thickness(8, 0, 0, 0) };
 
-        var statusBar = new Border { Padding = new Thickness(8, 4), Child = _status };
+        var bottom = new Grid { Height = 280, ColumnDefinitions = new ColumnDefinitions("3*,4,2*") };
+        var bottomSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
+        Grid.SetColumn(bottomSplitter, 1);
+        Grid.SetColumn(diagnostics, 2);
+        bottom.Children.Add(workspace);
+        bottom.Children.Add(bottomSplitter);
+        bottom.Children.Add(diagnostics);
+
+        var warning = new TextBlock
+        {
+            Text = "Scripts run as C# with your full user permissions (files, network, processes). Only open and trust worlds you would run as a program.",
+            Foreground = Brushes.Gray,
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        var statusBar = new Border
+        {
+            Padding = new Thickness(8, 4),
+            Child = new DockPanel { Children = { WithDock(warning, Dock.Right), _status } },
+        };
         var toolbar = BuildToolbar();
 
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(statusBar, Dock.Bottom);
-        DockPanel.SetDock(diagnostics, Dock.Bottom);
+        DockPanel.SetDock(bottom, Dock.Bottom);
         DockPanel.SetDock(explorer, Dock.Left);
         DockPanel.SetDock(inspector, Dock.Right);
 
         Content = new DockPanel
         {
-            Children = { toolbar, statusBar, diagnostics, explorer, inspector, canvasScroller },
+            Children = { toolbar, statusBar, bottom, explorer, inspector, canvasScroller },
         };
 
         shell.PropertyChanged += (_, e) =>
@@ -62,10 +85,22 @@ public sealed class MainWindow : Window
         UpdateStatus();
 
         KeyDown += OnKeyDown;
-        Closed += (_, _) => ViewHost.Dispose();
+        Closed += (_, _) =>
+        {
+            // Close the world first so scripts blocked on world writes are released, then stop scripting.
+            ViewHost.Dispose();
+            _shell.World.Close();
+            _scripting.Dispose();
+        };
     }
 
     public WorldViewHost ViewHost { get; }
+
+    private static Control WithDock(Control control, Dock dock)
+    {
+        DockPanel.SetDock(control, dock);
+        return control;
+    }
 
     private Control BuildToolbar()
     {
@@ -78,6 +113,11 @@ public sealed class MainWindow : Window
         ToolTip.SetTip(interact, "Off: design mode (select, drag, resize). On: interact mode (buttons click, text boxes edit).");
         interact.IsCheckedChanged += (_, _) => _shell.Mode = interact.IsChecked == true ? CanvasMode.Interact : CanvasMode.Design;
         bar.Children.Add(interact);
+
+        var safeMode = new ToggleButton { Content = "Safe mode", Margin = new Thickness(2) };
+        ToolTip.SetTip(safeMode, "Disable all authored behaviors and pause clocks. Workspace scripts still run when you press Run.");
+        safeMode.IsCheckedChanged += (_, _) => _scripting.SafeMode = safeMode.IsChecked == true;
+        bar.Children.Add(safeMode);
         bar.Children.Add(Separator());
 
         foreach (var type in _shell.PaletteTypes)

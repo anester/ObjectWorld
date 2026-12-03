@@ -8,6 +8,7 @@ namespace ObjectWorld.Core.Handles;
 /// A lightweight, stateless view of a world object by ID. Every read goes to the runtime's current
 /// snapshot and every write is a runtime command, so direct manipulation, inspector edits and
 /// scripts share one mutation path. Wrapper instances are not identity; compare by <see cref="Id"/>.
+/// Reads are safe from any thread; writes from other threads block until the owner has applied them.
 /// </summary>
 public class ObjectHandle : IEquatable<ObjectHandle>
 {
@@ -65,10 +66,10 @@ public class ObjectHandle : IEquatable<ObjectHandle>
     // ---- Behaviors ----
 
     /// <summary>
-    /// Stores behavior source for a slot. Core does not compile; the scripting layer validates
-    /// candidates before binding them.
+    /// Binds behavior source to a slot. When scripting is active the candidate is compiled first;
+    /// if it fails, <see cref="BehaviorCompilationException"/> is thrown and the previous behavior stays.
     /// </summary>
-    public void SetBehavior(string slot, string source) => Run(new BindBehaviorCommand(Id, slot, source));
+    public void SetBehavior(string slot, string source) => World.BindBehavior(Id, slot, source);
 
     public BehaviorRecord? GetBehavior(string slot) =>
         Snapshot.Behaviors.TryGetValue(slot, out var behavior) ? behavior : null;
@@ -86,10 +87,11 @@ public class ObjectHandle : IEquatable<ObjectHandle>
 
     protected void Set(string key, WorldValue value) => Run(new SetPropertyCommand(Id, key, value));
 
+    // Writes may come from script threads; Invoke marshals them to the owner dispatcher.
     private void Run(WorldCommand command)
     {
         World.ThrowIfClosed();
-        World.ExecuteOrThrow(command);
+        World.InvokeOrThrow(command);
     }
 
     public bool Equals(ObjectHandle? other) =>

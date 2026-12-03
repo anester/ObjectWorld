@@ -123,6 +123,64 @@ public class RuntimeTests
         Assert.True(snapshot.Objects.ContainsKey(counter));
     }
 
+    [Fact]
+    public void Invoke_FromBackgroundThread_MarshalsToOwner()
+    {
+        CommandResult? result = null;
+        var background = new Thread(() => result = _world.Invoke(new CreateObjectCommand(TypeKeys.Counter, "marshaled")));
+        background.Start();
+
+        Assert.True(_world.ManualDispatcher().RunUntil(() => !background.IsAlive, TimeSpan.FromSeconds(10)));
+        Assert.True(result!.Succeeded);
+        Assert.Equal("marshaled", _world.GetSnapshot(result.ObjectId!.Value).Name);
+    }
+
+    [Fact]
+    public void Invoke_BlockedWhenWorldCloses_ThrowsWorldClosed()
+    {
+        Exception? error = null;
+        var background = new Thread(() => error = Record.Exception(() => _world.Invoke(new CreateObjectCommand(TypeKeys.Counter))));
+        background.Start();
+        Assert.True(SpinWait.SpinUntil(() => _world.QueuedCommandCount == 1, TimeSpan.FromSeconds(10)));
+
+        _world.Close();
+        background.Join();
+
+        Assert.IsType<WorldClosedException>(error);
+    }
+
+    [Fact]
+    public void Origin_IsVisibleToObservers_OnlyForItsOwnChanges()
+    {
+        var counter = _world.Execute(new CreateObjectCommand(TypeKeys.Counter)).ObjectId!.Value;
+        var label = _world.Execute(new CreateObjectCommand(TypeKeys.Label)).ObjectId!.Value;
+        var seen = new List<(ObjectId, object?)>();
+        _world.Changed += (_, c) =>
+        {
+            seen.Add((c.ObjectId, _world.CurrentOrigin));
+            if (c.ObjectId == counter)
+                _world.Execute(new SetPropertyCommand(label, PropertyKeys.Text, WorldValue.Of("follow-up")));
+        };
+
+        _world.ExecuteOrThrow(new SetPropertyCommand(counter, PropertyKeys.Value, WorldValue.Of(1L)), origin: "tag");
+
+        Assert.Equal([(counter, "tag"), (label, null)], seen);
+        Assert.Null(_world.CurrentOrigin);
+    }
+
+    [Fact]
+    public void AmbientOrigin_TagsCommandsIssuedThroughHandles()
+    {
+        var counter = _world.Create<Handles.CounterObject>();
+        object? seen = null;
+        _world.Changed += (_, _) => seen = _world.CurrentOrigin;
+
+        using (WorldRuntime.BeginOrigin("script"))
+            counter.Value = 5;
+
+        Assert.Equal("script", seen);
+    }
+
     // ---- Lifecycle ----
 
     [Fact]

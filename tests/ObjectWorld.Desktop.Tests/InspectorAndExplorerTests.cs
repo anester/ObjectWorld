@@ -103,7 +103,9 @@ public class InspectorTests
 
         var link = Assert.Single(_shell.Inspector.References);
         Assert.Equal("Count (counter)", link.Display);
-        Assert.Equal("enabled: counter.Value++;", Assert.Single(_shell.Inspector.Behaviors).Summary);
+        var click = Assert.Single(_shell.Inspector.Behaviors);
+        Assert.Equal("enabled: counter.Value++;", click.Summary);
+        Assert.Equal("counter.Value++;\nmore();", click.Draft);
 
         link.Navigate();
         Assert.Equal(counter.Id, _shell.SelectedId);

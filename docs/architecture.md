@@ -67,11 +67,48 @@ holds no world state: Avalonia controls are disposable projections that are neve
 - Object events (button click, text change) are raised through `ShellViewModel.ObjectEventRaised`.
   The scripting layer subscribes to it in M2.
 
+## Scripting and live behavior (M2)
+
+**Threading.** A `ScriptScheduler` runs one item at a time (a workspace run or a behavior
+invocation) on a background worker, through a bounded queue. Script code never runs on the UI
+thread. Handle reads use immutable snapshots and are safe on the worker. Handle writes call
+`WorldRuntime.Invoke`, which posts the command to the owner dispatcher and blocks the *worker* until
+it has been applied. The UI thread never waits on the worker, so this cannot deadlock. Closing a
+world cancels `WorldRuntime.Closing`, which releases any worker blocked in `Invoke` with
+`WorldClosedException`. A script therefore can never write into a world that has been replaced.
+
+**Compile gate.** `ScriptCompiler` compiles with Roslyn scripting against explicit globals types
+(`WorkspaceGlobals`, `BehaviorGlobals`). Successful runners are cached by (globals type, source).
+The compiler is installed as the world's `IBehaviorValidator`, so `ObjectHandle.SetBehavior`
+compiles the candidate first and throws `BehaviorCompilationException` without binding it. The
+inspector's editor does the same: it compiles off the UI thread and binds only on success. The raw
+`BindBehaviorCommand` does not compile, and persistence (M3) uses it on load. A stored source that
+fails to compile at invocation time disables its slot and logs the errors.
+
+**Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
+Clock.Tick from `ClockScheduler`. TextBox.Changed is derived from runtime changes to a text box's
+`text`, so scripted and typed edits behave alike. Each invocation reads the slot's *current* source
+when it runs, gets fresh globals, and executes under `WorldRuntime.BeginOrigin(invocation)`. Commands
+it issues carry that origin, and the runtime exposes it as `CurrentOrigin` while publishing their
+changes. That is how a Changed event triggered by a behavior knows its chain depth, which is capped
+by `MaxChainDepth`.
+
+**Clocks.** `ClockScheduler` (Core) derives timers from clock objects (`running`, `intervalMs`) through
+`TimeProvider`, which tests replace with a fake. A clock never has more than one undelivered tick.
+Timers are rebuilt when clocks change, removed on delete, paused in safe mode, and disposed with the
+session.
+
+**Session lifecycle.** `ScriptingSession` bundles everything above for one world. On world
+replacement or app exit, the world is closed first, then the session shuts down: behaviors and clocks
+stop, the queue is cancelled, and the worker gets a bounded wait.
+
 ## Trust boundaries
 
-These are planned and filled in with M2 and M3:
-
-- **Script trust:** authored C# runs with full user privileges. Loading a world never executes
-  source until the user trusts it for that session. There is no sandbox.
-- **Persistence:** world files contain data and source text only, never delegates, CLR type names
-  or UI state.
+- **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep
+  the API surface small, but any .NET API is reachable by its full name, so this is **not a sandbox**.
+  `ScriptingSession.Trusted` gates authored behaviors. Worlds created in the current session are
+  trusted. M3 makes opened worlds untrusted until the user trusts them for that session. Safe mode
+  disables behaviors and clocks regardless of trust. Neither safe mode nor cancellation can stop
+  malicious code that is already running.
+- **Persistence (M3):** world files will contain data and source text only, never delegates, CLR type
+  names, timers or UI state. Loading never executes source.

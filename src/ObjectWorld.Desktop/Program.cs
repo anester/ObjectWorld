@@ -5,6 +5,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
+using ObjectWorld.Scripting;
 
 namespace ObjectWorld.Desktop;
 
@@ -27,7 +28,8 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var shell = new ShellViewModel(() => WorldRuntime.CreateNew(new AvaloniaWorldDispatcher()));
-            desktop.MainWindow = new MainWindow(shell, RendererRegistry.CreateBuiltIn());
+            var scripting = new ScriptingViewModel(shell, new ScriptCompiler());
+            desktop.MainWindow = new MainWindow(shell, scripting, RendererRegistry.CreateBuiltIn());
         }
 
         base.OnFrameworkInitializationCompleted();
