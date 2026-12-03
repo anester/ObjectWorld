@@ -1,8 +1,9 @@
+using System.Collections.Concurrent;
 using System.Threading.Channels;
 
 namespace ObjectWorld.Scripting;
 
-/// <summary>One queued unit of script work: a workspace run or a behavior invocation.</summary>
+/// <summary>One queued unit of script work: a workspace run, a behavior invocation or an inspector action.</summary>
 public sealed class ScriptJob
 {
     private readonly CancellationTokenSource _cancellation;
@@ -50,31 +51,47 @@ public sealed class ScriptJob
 }
 
 /// <summary>
-/// Runs script work one item at a time on a background worker, through a bounded queue.
-/// Nothing here blocks the UI thread; script writes marshal to the world dispatcher.
+/// Runs script work on a single dedicated script thread, like a UI event loop: only one piece of
+/// script code executes at a time, but an <c>await</c> (a query, an HTTP call, a delay) yields the
+/// thread so other queued work can start. Jobs start in queue order through a bounded queue, and at
+/// most <c>maxConcurrent</c> are in flight. Nothing here blocks the UI thread; script writes marshal
+/// to the world dispatcher.
 /// </summary>
+/// <remarks>
+/// Code that blocks synchronously (a busy loop, <c>Thread.Sleep</c>, <c>.Result</c>) still blocks the
+/// script thread and therefore every other script, exactly as before.
+/// </remarks>
 public sealed class ScriptScheduler : IDisposable
 {
     private readonly Channel<ScriptJob> _queue;
     private readonly CancellationTokenSource _stop = new();
-    private readonly Task _worker;
-    private volatile ScriptJob? _current;
+    private readonly SemaphoreSlim _slots;
+    private readonly ConcurrentDictionary<ScriptJob, byte> _running = new();
+    private readonly ScriptEventLoop _loop = new();
+    private readonly Task _feeder;
 
-    public ScriptScheduler(int capacity = 256)
+    public ScriptScheduler(int capacity = 256, int maxConcurrent = 16)
     {
         Capacity = capacity;
+        _slots = new SemaphoreSlim(maxConcurrent, maxConcurrent);
         _queue = Channel.CreateBounded<ScriptJob>(new BoundedChannelOptions(capacity) { SingleReader = true });
-        _worker = Task.Run(RunAsync);
+        _feeder = Task.Run(FeedAsync);
     }
 
     public int Capacity { get; }
 
-    /// <summary>The job currently executing, if any.</summary>
-    public ScriptJob? Current => _current;
+    /// <summary>A running job, if any. With several in flight (awaiting), the earliest started.</summary>
+    public ScriptJob? Current => _running.Keys.FirstOrDefault();
+
+    /// <summary>All jobs currently in flight, including those awaiting IO.</summary>
+    public IReadOnlyCollection<ScriptJob> Running => [.. _running.Keys];
 
     public bool IsStopped => _stop.IsCancellationRequested;
 
-    /// <summary>Raised on the worker thread when a job starts or finishes.</summary>
+    /// <summary>The managed thread ID that script code runs on.</summary>
+    public int ScriptThreadId => _loop.ThreadId;
+
+    /// <summary>Raised (on an arbitrary thread) when a job starts or finishes.</summary>
     public event Action? StatusChanged;
 
     /// <returns>The queued job, or null if the queue is full or the scheduler has stopped.</returns>
@@ -89,7 +106,7 @@ public sealed class ScriptScheduler : IDisposable
         return null;
     }
 
-    private async Task RunAsync()
+    private async Task FeedAsync()
     {
         try
         {
@@ -97,28 +114,8 @@ public sealed class ScriptScheduler : IDisposable
             {
                 while (_queue.Reader.TryRead(out var job))
                 {
-                    if (job.Token.IsCancellationRequested)
-                    {
-                        job.Finish();
-                        continue;
-                    }
-
-                    _current = job;
-                    RaiseStatus();
-                    try
-                    {
-                        await job.Work(job.Token).ConfigureAwait(false);
-                    }
-                    catch
-                    {
-                        // Work items report their own outcomes; nothing may stop the worker loop.
-                    }
-                    finally
-                    {
-                        _current = null;
-                        job.Finish();
-                        RaiseStatus();
-                    }
+                    await _slots.WaitAsync(_stop.Token).ConfigureAwait(false);
+                    _loop.Post(_ => Start(job), null);
                 }
             }
         }
@@ -130,22 +127,119 @@ public sealed class ScriptScheduler : IDisposable
             abandoned.Finish();
     }
 
+    // On the script thread.
+    private void Start(ScriptJob job)
+    {
+        if (job.Token.IsCancellationRequested)
+        {
+            job.Finish();
+            _slots.Release();
+            return;
+        }
+
+        _running[job] = 0;
+        RaiseStatus();
+        Task work;
+        try
+        {
+            work = job.Work(job.Token);
+        }
+        catch (Exception ex)
+        {
+            work = Task.FromException(ex);
+        }
+
+        // Work items report their own outcomes; completion only tidies up.
+        work.ContinueWith(completed =>
+        {
+            _running.TryRemove(job, out _);
+            job.Finish();
+            _slots.Release();
+            RaiseStatus();
+        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
     private void RaiseStatus()
     {
         try { StatusChanged?.Invoke(); } catch { }
     }
 
     /// <summary>
-    /// Stops intake, cancels queued and running work, and waits up to <paramref name="timeout"/>
-    /// for the worker to finish.
+    /// Stops intake, cancels queued and running work, and waits up to <paramref name="timeout"/> for
+    /// running work to finish.
     /// </summary>
-    /// <returns>False if a running script did not stop in time; the host should offer a restart.</returns>
+    /// <returns>False if a script did not stop in time; the host should offer a restart.</returns>
     public bool Shutdown(TimeSpan timeout)
     {
+        var deadline = DateTime.UtcNow + timeout;
         _queue.Writer.TryComplete();
         _stop.Cancel();
-        return _worker.Wait(timeout);
+        foreach (var job in _running.Keys)
+            job.Cancel();
+
+        var remaining = deadline - DateTime.UtcNow;
+        var fed = _feeder.Wait(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+        var finished = SpinWait.SpinUntil(() => _running.IsEmpty, Max(deadline - DateTime.UtcNow));
+        var stopped = fed && finished && _loop.Stop(Max(deadline - DateTime.UtcNow));
+        return stopped;
     }
 
+    private static TimeSpan Max(TimeSpan t) => t > TimeSpan.Zero ? t : TimeSpan.Zero;
+
     public void Dispose() => Shutdown(TimeSpan.FromSeconds(2));
+
+    /// <summary>A single-threaded synchronization context: continuations of script code come back to it.</summary>
+    private sealed class ScriptEventLoop : SynchronizationContext
+    {
+        private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _work = new();
+        private readonly Thread _thread;
+
+        public ScriptEventLoop()
+        {
+            _thread = new Thread(Run) { IsBackground = true, Name = "ObjectWorld script thread" };
+            _thread.Start();
+        }
+
+        public int ThreadId => _thread.ManagedThreadId;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try
+            {
+                _work.Add((d, state));
+            }
+            catch (InvalidOperationException)
+            {
+                // Stopped: late continuations run on the thread pool instead of being lost.
+                ThreadPool.QueueUserWorkItem(_ => d(state));
+            }
+        }
+
+        public override void Send(SendOrPostCallback d, object? state) =>
+            throw new NotSupportedException("Synchronous Send to the script thread would deadlock; use Post.");
+
+        public override SynchronizationContext CreateCopy() => this;
+
+        private void Run()
+        {
+            SetSynchronizationContext(this);
+            foreach (var (callback, state) in _work.GetConsumingEnumerable())
+            {
+                try
+                {
+                    callback(state);
+                }
+                catch
+                {
+                    // Script failures are reported by their jobs; nothing may stop the loop.
+                }
+            }
+        }
+
+        public bool Stop(TimeSpan timeout)
+        {
+            _work.CompleteAdding();
+            return _thread.Join(timeout);
+        }
+    }
 }

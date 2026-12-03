@@ -39,6 +39,12 @@ public interface IRenderContext : INotifyPropertyChanged
 
     /// <summary>Host-originated object events such as clock ticks.</summary>
     event EventHandler<HostObjectEvent>? HostEventRaised;
+
+    /// <summary>
+    /// The data source published by an object's runtime companion, or null when the object does not
+    /// exist, has no runtime, its runtime is not a data source, or the world is closing.
+    /// </summary>
+    Data.IDataSource? GetDataSource(ObjectId id);
 }
 
 /// <summary>Renderer registrations an extension contributes; collected by the host at startup.</summary>

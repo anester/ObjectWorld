@@ -158,6 +158,21 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     /// <summary>Host-originated object events (clock ticks), raised on the dispatcher for renderers.</summary>
     public event EventHandler<HostObjectEvent>? HostEventRaised;
 
+    public Extensibility.Data.IDataSource? GetDataSource(ObjectId id)
+    {
+        if (_world.IsClosed || !_world.Contains(id) || _world.RuntimeProvider is not { } provider)
+            return null;
+        try
+        {
+            return provider.GetRuntime(id) as Extensibility.Data.IDataSource;
+        }
+        catch (Exception ex) when (ex is WorldException or ObjectNotFoundException)
+        {
+            ReportError($"Could not connect to the data source: {ex.Message}", id);
+            return null;
+        }
+    }
+
     public void PublishClockTick(ObjectId clock, DateTimeOffset utcNow) =>
         HostEventRaised?.Invoke(this, new HostObjectEvent(clock, SlotNames.Tick, utcNow));
 

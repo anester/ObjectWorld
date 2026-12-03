@@ -24,5 +24,8 @@ public interface IWorldRuntime
     IReadOnlyList<ObjectHandle> ListObjects();
     void Delete(ObjectId id);
 
+    /// <summary>The object's live runtime companion (e.g. a connection or data source), created on first use.</summary>
+    T GetRuntime<T>(ObjectId id) where T : class;
+
     event EventHandler<WorldChange> Changed;
 }

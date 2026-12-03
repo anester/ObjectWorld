@@ -55,7 +55,8 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
         if (cancellationToken.IsCancellationRequested)
             return new WorkspaceResult(WorkspaceOutcome.Canceled, [], Message: "Cancelled before it started.");
 
-        var compiled = compiler.Compile<WorkspaceGlobals>(code, cancellationToken);
+        // Compile on the pool so a slow first compile doesn't hold the script thread; resume on it to run.
+        var compiled = await Task.Run(() => compiler.Compile<WorkspaceGlobals>(code, cancellationToken), cancellationToken);
         if (!compiled.Succeeded)
             return new WorkspaceResult(WorkspaceOutcome.CompileFailed, compiled.Diagnostics);
 

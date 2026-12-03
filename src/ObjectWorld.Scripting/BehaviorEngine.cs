@@ -147,7 +147,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 !snapshot.Behaviors.TryGetValue(evt.Slot, out var behavior) || !behavior.Enabled)
                 return;
 
-            var compiled = _compiler.Compile<BehaviorGlobals>(behavior.Source, cancellationToken);
+            // Compile on the pool (cached after the first time); the behavior body then runs on the script thread.
+            var source = behavior.Source;
+            var compiled = await Task.Run(() => _compiler.Compile<BehaviorGlobals>(source, cancellationToken), cancellationToken);
             if (!compiled.Succeeded)
             {
                 Log(DiagnosticSeverity.Error, invocation, $"Behavior does not compile and has been disabled:\n{compiled.FormatErrors()}");

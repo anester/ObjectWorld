@@ -232,6 +232,34 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     requirement back. Warnings name the extension and version needed.
   - v1 files migrate with no changes.
 
+## Data and concurrent awaiting (E3)
+
+- **Script event loop.** `ScriptScheduler` now runs every job on a single dedicated script thread
+  with its own `SynchronizationContext`.
+  - Script code only ever runs on that thread, so synchronous sections never interleave. Awaits
+    resume there too, but while one job awaits, others start.
+  - Jobs start in queue order, and at most 16 are in flight. `Running` lists them; `Current` is one
+    of them.
+  - Compilation runs on the thread pool, so a first compile doesn't stall the loop.
+  - Shutdown cancels every in-flight job and reports `false` if any is still blocked when the time
+    runs out.
+  - The guarantee that one clock's Tick never overlaps itself is unchanged.
+- **`DataResult`** (`ObjectWorld.Extensibility.Data`) is the shared immutable table of `WorldValue`
+  cells.
+  - `DataResultBuilder` enforces the row cap (default 100,000), marks results truncated, and infers
+    each column's kind from its non-null values.
+  - `FromRows` builds a result from named rows; `ToWorldValue` gives a bounded list of row maps.
+  - Scripts import the namespace by default.
+- **Data sources.** `IDataSource` exposes `Current` and raises `ResultChanged` from any thread.
+  `DataSourceRuntime` is the base for companions that `Publish` results. Publishing is runtime
+  state: it changes no world revision.
+- **Binding.** A visual object names its source through an ordinary persisted reference, `source`.
+  - `IRenderContext.GetDataSource(id)` resolves it to the source's runtime.
+  - `DataSourceBinding` (Extensibility.Avalonia) follows reference changes, delivers results on the
+    UI thread (current source only), and unsubscribes on rebind or dispose.
+  - The view host now re-applies a view on `ReferencesChanged` as well as `PropertiesChanged`.
+  - Reference deletion rules mean a source can't be deleted while a viewer references it.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

@@ -197,11 +197,18 @@
       "objectworld.core": {
         "type": "Project"
       },
+      "objectworld.extensibility": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )"
+        }
+      },
       "objectworld.scripting": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp.Scripting": "[5.12.0, )",
-          "ObjectWorld.Core": "[1.0.0, )"
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
         }
       },
       "Microsoft.CodeAnalysis.CSharp.Scripting": {

@@ -155,8 +155,11 @@ The next click adds 10 without resetting the count.
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC
   timestamp, text for Changed, chain depth), `Print` (writes to Diagnostics) and `CancellationToken`.
-- Script bodies run on a background worker, one at a time. Handle writes are marshaled to the UI
-  thread and applied as ordinary runtime commands.
+- Script code runs on one background script thread, never the UI thread. Handle writes are marshaled
+  to the UI thread and applied as ordinary runtime commands. Only one piece of script code runs at a
+  time, but an `await` (a query, an HTTP call, `Task.Delay`) lets other behaviors run in the
+  meantime. Code that *blocks* instead of awaiting (`Thread.Sleep`, `.Result`, a busy loop) still
+  holds up every other script.
 - **Scripts are not transactional.** Each write is atomic, but changes made before an exception or
   cancellation stay applied.
 - Exceptions are logged with object and slot. A slot is disabled after 3 consecutive failures, or

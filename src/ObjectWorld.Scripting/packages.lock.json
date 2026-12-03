@@ -47,6 +47,12 @@
       },
       "objectworld.core": {
         "type": "Project"
+      },
+      "objectworld.extensibility": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )"
+        }
       }
     }
   }

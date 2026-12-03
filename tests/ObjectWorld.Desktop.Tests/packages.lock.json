@@ -420,7 +420,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp.Scripting": "[5.12.0, )",
-          "ObjectWorld.Core": "[1.0.0, )"
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
         }
       },
       "Avalonia": {

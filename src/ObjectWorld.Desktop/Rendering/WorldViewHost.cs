@@ -51,7 +51,7 @@ public sealed class WorldViewHost : IDisposable
             case WorldChangeKind.PropertiesChanged when change.ObjectId == _shell.World.DesktopId:
                 ApplyDesktop(_shell.World.GetSnapshot(change.ObjectId));
                 break;
-            case WorldChangeKind.PropertiesChanged when _views.TryGetValue(change.ObjectId, out var view):
+            case WorldChangeKind.PropertiesChanged or WorldChangeKind.ReferencesChanged when _views.TryGetValue(change.ObjectId, out var view):
                 view.Apply(_shell.World.GetSnapshot(change.ObjectId));
                 break;
         }

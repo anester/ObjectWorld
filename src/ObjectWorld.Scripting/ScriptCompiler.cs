@@ -47,6 +47,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
         "ObjectWorld.Core",
         "ObjectWorld.Core.Handles",
         "ObjectWorld.Core.Values",
+        "ObjectWorld.Extensibility.Data",
     ];
 
     private readonly ScriptOptions _options;
@@ -66,7 +67,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
             _assemblyLoader.RegisterDependency(assembly);
 
         _options = ScriptOptions.Default
-            .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly)
+            .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly, typeof(Extensibility.Data.DataResult).Assembly)
             .AddReferences(extensions)
             .WithImports([.. DefaultImports, .. extensionImports ?? []]);
     }

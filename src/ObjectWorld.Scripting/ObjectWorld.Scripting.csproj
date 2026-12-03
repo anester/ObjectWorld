@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
   </ItemGroup>
 </Project>
