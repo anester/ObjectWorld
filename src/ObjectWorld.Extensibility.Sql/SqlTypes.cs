@@ -1,0 +1,92 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using static ObjectWorld.Core.Schema.PropertyDefinition;
+
+namespace ObjectWorld.Extensibility.Sql;
+
+/// <summary>The property schemas shared by every SQL connector's connection and query types.</summary>
+public static class SqlTypes
+{
+    public const string Completed = "Completed";
+    public const string Failed = "Failed";
+
+    public static ObjectTypeDefinition Connection(string key, string displayName, SqlDialect dialect) =>
+        new(key, displayName, isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("connectionString", ValueKind.String, WorldValue.Of(""), validator: MaxLength(SecretNames.MaxLength))
+            {
+                Secret = true,
+                Description = "Name of the secret holding the connection string. Add secrets under Tools → Secrets; prefer a login that can only read.",
+            },
+            new PropertyDefinition("readOnly", ValueKind.Bool, WorldValue.Of(true))
+            {
+                Description = $"Keep data safe from queries that write. {dialect.ReadOnlyGuarantee}",
+            },
+            new PropertyDefinition("commandTimeoutSec", ValueKind.Int, WorldValue.Of(30L), validator: Range(1, 3600)),
+            new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(100_000L), validator: Range(1, 1_000_000))
+            {
+                Description = "Results are cut off after this many rows and marked truncated.",
+            },
+            new PropertyDefinition("serverVersion", ValueKind.String, WorldValue.Of(""), persisted: false)
+            {
+                Description = "Reported by the last successful Test connection.",
+            },
+        ])
+        {
+            Category = "Data",
+        };
+
+    public static ObjectTypeDefinition Query(string key, string displayName) =>
+        new(key, displayName, isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("sql", ValueKind.String, WorldValue.Of(""), validator: MaxLength(1_000_000))
+            {
+                Description = "The query. Reference parameters as @name; their values come from 'parameters', never from string concatenation.",
+            },
+            new PropertyDefinition("parameters", ValueKind.Map, WorldValue.Map([]))
+            {
+                Description = "Parameter values by name. Set from a script: query.SetParameter(\"status\", \"open\").",
+            },
+            new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
+            new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
+            new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false),
+            new PropertyDefinition("lastError", ValueKind.String, WorldValue.Of(""), persisted: false),
+        ],
+        [Completed, Failed])
+        {
+            Category = "Data",
+        };
+
+    /// <summary>
+    /// Registers a connector's connection and query types (<c>{prefix}.connection</c>, <c>{prefix}.query</c>)
+    /// with the shared runtimes, the Test connection and Run actions, and script imports.
+    /// </summary>
+    /// <param name="scriptNamespace">The connector's namespace, so scripts can name its handle types.</param>
+    public static void RegisterConnector<TConnection, TQuery>(
+        IExtensionBuilder builder,
+        SqlDialect dialect,
+        string prefix,
+        string displayPrefix,
+        Func<WorldRuntime, ObjectId, TConnection> connectionHandle,
+        Func<WorldRuntime, ObjectId, TQuery> queryHandle,
+        string scriptNamespace)
+        where TConnection : SqlConnectionObject
+        where TQuery : SqlQueryObject
+    {
+        builder.AddType(Connection($"{prefix}.connection", $"{displayPrefix} connection", dialect))
+            .WithHandle(connectionHandle)
+            .WithRuntime(context => new SqlConnectionRuntime(context, dialect))
+            .WithAction<TConnection>("test", "Test connection", async (connection, ct) => await connection.TestAsync(ct));
+
+        builder.AddType(Query($"{prefix}.query", $"{displayPrefix} query"))
+            .WithHandle(queryHandle)
+            .WithRuntime(context => new SqlQueryRuntime(context))
+            .WithAction<TQuery>("run", "Run", async (query, ct) => (await query.RunAsync(ct)).ToString());
+
+        builder.AddScriptImport("ObjectWorld.Extensibility.Sql");
+        builder.AddScriptImport(scriptNamespace);
+    }
+}

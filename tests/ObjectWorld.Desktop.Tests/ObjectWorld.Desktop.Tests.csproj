@@ -20,5 +20,6 @@
     <!-- Build order only: the extension is loaded from a copied folder, never referenced. -->
     <ProjectReference Include="..\ObjectWorld.TestExtension\ObjectWorld.TestExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.DataGrid\ObjectWorld.Extensions.DataGrid.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Postgres\ObjectWorld.Extensions.Postgres.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 </Project>

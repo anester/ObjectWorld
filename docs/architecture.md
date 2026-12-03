@@ -288,6 +288,39 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `artifacts/extensions/<ObjectWorldExtensionId>/` after build. The Desktop launch profile adds that
   folder with folder trust.
 
+## SQL connectors (E5)
+
+- **Shared layer as SDK.** `ObjectWorld.Extensibility.Sql` holds everything SQL connectors share:
+  - `SqlDialect`: driver, read-only strategy, version query, type mapping;
+  - `SqlExecutor`: pooled connection, read-only transaction, bound parameters, reader to capped
+    `DataResult`, cancellation;
+  - the types, runtimes (`SqlConnectionRuntime`, and `SqlQueryRuntime` as a `DataSourceRuntime`) and
+    handles (`SqlConnectionObject`, `SqlQueryObject`).
+
+  It is an SDK assembly, loaded once by the host (`ObjectWorld.Extensibility*` is shared by
+  `ExtensionLoadContext`), not a private copy per connector. Otherwise each connector's context
+  would hold its own `SqlQueryObject` and scripts would see two incompatible types. Each connector
+  registers subclasses (`MsSqlQueryObject`, `PgQueryObject`), so handle types stay unique while
+  `World.Find<SqlQueryObject>` works for both.
+- **Script references.** `ExtensionCatalog` adds shared SDK assemblies that a loaded extension
+  references to `ScriptAssemblies`, so Roslyn can bind handle base classes it inherits.
+- **Connectors.** `objectworld.mssql` (Microsoft.Data.SqlClient, including its native components
+  under `runtimes/`) and `objectworld.postgres` (Npgsql). Each driver is private to its connector's
+  load context.
+- **Read-only.** The base strategy opens a transaction and always rolls it back. PostgreSQL also
+  issues `SET TRANSACTION READ ONLY`, so the server refuses writes. `readOnly` defaults to true.
+- **Secrets.** The connection string is a secret property. It is resolved on every query, so an
+  updated secret applies immediately, and it is never logged (E4 redaction).
+- **Status.** `lastRunAt`, `rowCount`, `elapsedMs`, `lastError` and `serverVersion` are runtime-only
+  properties, so running queries never marks the world dirty.
+- **Tests.**
+  - `ObjectWorld.Extensibility.Sql.Tests` runs the shared layer through a test-only SQLite dialect.
+    SQLite can't interrupt a running statement, so only cancellation before start is covered there.
+  - `ObjectWorld.Extensions.Sql.IntegrationTests` loads the real connectors from copied folders and
+    runs scripts against SQL Server 2022 and PostgreSQL 17 containers: types, parameters,
+    read-only, mid-query cancellation, errors and Test connection. It skips when Docker is
+    unavailable, except for the loading and script-binding checks, which always run.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

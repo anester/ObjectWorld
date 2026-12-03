@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.mssql",
+  "name": "SQL Server",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.0",
+  "assembly": "ObjectWorld.Extensions.MsSql.dll",
+  "description": "Microsoft SQL Server connections and queries (Microsoft.Data.SqlClient). Read-only by default.",
+  "types": ["mssql.connection", "mssql.query"],
+  "uses": ["network", "database"]
+}

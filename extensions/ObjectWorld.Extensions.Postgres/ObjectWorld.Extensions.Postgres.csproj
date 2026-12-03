@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ObjectWorldExtensionId>objectworld.postgres</ObjectWorldExtensionId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The driver is private to this extension's load context. -->
+    <PackageReference Include="Npgsql" />
+    <!-- Shared with the host at run time: referenced, never copied. -->
+    <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Sql\ObjectWorld.Extensibility.Sql.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

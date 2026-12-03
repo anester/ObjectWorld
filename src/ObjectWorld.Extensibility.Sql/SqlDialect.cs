@@ -1,0 +1,69 @@
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Extensibility.Sql;
+
+/// <summary>What differs between SQL databases: driver, read-only strategy, version query and type mapping.</summary>
+public abstract class SqlDialect
+{
+    /// <summary>Display name, e.g. "SQL Server".</summary>
+    public abstract string Name { get; }
+
+    public abstract DbConnection CreateConnection(string connectionString);
+
+    /// <summary>A query returning one row, one column describing the server, e.g. <c>SELECT @@VERSION</c>.</summary>
+    public abstract string ServerVersionQuery { get; }
+
+    /// <summary>
+    /// Starts the transaction a read-only query runs in. The base implementation opens an ordinary
+    /// transaction that <see cref="SqlExecutor"/> always rolls back; dialects that can make the
+    /// server refuse writes (PostgreSQL) do so here.
+    /// </summary>
+    public virtual async Task<DbTransaction> BeginReadOnlyAsync(DbConnection connection, CancellationToken cancellationToken) =>
+        await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>How strongly <c>readOnly</c> is enforced, for the inspector and documentation.</summary>
+    public virtual string ReadOnlyGuarantee =>
+        "Each query runs in a transaction that is always rolled back: writes never persist, but they still take locks while running.";
+
+    /// <summary>Parameter placeholder prefix used in SQL text; both supported drivers accept <c>@name</c>.</summary>
+    public virtual string ParameterPrefix => "@";
+
+    /// <summary>Converts one non-null cell to a world value. Override for provider-specific types.</summary>
+    public virtual WorldValue ToWorldValue(object value) => value switch
+    {
+        bool b => WorldValue.Of(b),
+        byte or sbyte or short or ushort or int or uint or long => WorldValue.Of(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+        ulong u => u <= long.MaxValue ? WorldValue.Of((long)u) : WorldValue.Of(u.ToString(CultureInfo.InvariantCulture)),
+        float f => WorldValue.Of((double)f),
+        double d => double.IsFinite(d) ? WorldValue.Of(d) : WorldValue.Of(d.ToString(CultureInfo.InvariantCulture)),
+        // Decimals become doubles when that is exact enough to round-trip; otherwise text, so no digits are lost.
+        decimal m => (decimal)(double)m == m ? WorldValue.Of((double)m) : WorldValue.Of(m.ToString(CultureInfo.InvariantCulture)),
+        string s => WorldValue.Of(s),
+        char c => WorldValue.Of(c.ToString()),
+        Guid g => WorldValue.Of(g.ToString("D")),
+        DateTimeOffset dto => WorldValue.Of(dto),
+        // Naive date-times (no zone) are treated as UTC, as documented.
+        DateTime dt => WorldValue.Of(new DateTimeOffset(dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() : DateTime.SpecifyKind(dt, DateTimeKind.Utc))),
+        DateOnly date => WorldValue.Of(new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)),
+        TimeOnly time => WorldValue.Of(time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
+        TimeSpan span => WorldValue.Of(span.ToString("c", CultureInfo.InvariantCulture)),
+        byte[] bytes => WorldValue.Of($"<binary {bytes.Length} bytes>"),
+        Array array => WorldValue.List(array.Cast<object?>().Take(ValueLimits.MaxCollectionCount).Select(e => e is null or DBNull ? WorldValue.Null : ToWorldValue(e))),
+        _ => WorldValue.Of(value.ToString()),
+    };
+
+    /// <summary>Converts a parameter value to what the driver expects.</summary>
+    public virtual object ToParameterValue(WorldValue value) => value switch
+    {
+        NullValue => DBNull.Value,
+        BoolValue b => b.Value,
+        IntValue i => i.Value,
+        DoubleValue d => d.Value,
+        StringValue s => s.Value,
+        DateTimeValue t => t.Value,
+        _ => throw new ArgumentException($"{value.Kind} values cannot be used as SQL parameters."),
+    };
+}

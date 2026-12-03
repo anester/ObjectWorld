@@ -1,0 +1,342 @@
+{
+  "format": "objectworld",
+  "formatVersion": 2,
+  "worldId": "0b1ec701-0000-4000-8000-000000000000",
+  "rootId": "0b1ec701-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec701-0000-4000-8000-000000000002",
+  "revision": 18,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.0.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.postgres",
+      "version": "1.0.0",
+      "types": [
+        "pg.connection",
+        "pg.query"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": "// Orders sample. Needs the PostgreSQL and Data grid extensions, a database created with\n// samples/orders-postgres.sql, and a secret named \u0022orders-db\u0022 (Tools \u2192 Secrets).\nvar orders = World.Find\u003CSqlQueryObject\u003E(\u0022Open orders\u0022);\nvar result = await orders.RunAsync(CancellationToken);\n$\u0022{result} \u2014 total {Enumerable.Range(0, result.RowCount).Sum(r =\u003E result.GetValue(r, \u0022total\u0022).AsDouble()):N2}\u0022"
+  },
+  "objects": [
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b1ec701-0000-4000-8000-000000000002",
+        "0b1ec701-0000-4000-8000-000000000020",
+        "0b1ec701-0000-4000-8000-000000000021"
+      ],
+      "revision": 4,
+      "properties": {
+        "title": {
+          "kind": "string",
+          "value": "Orders sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b1ec701-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec701-0000-4000-8000-000000000010",
+        "0b1ec701-0000-4000-8000-000000000030",
+        "0b1ec701-0000-4000-8000-000000000040",
+        "0b1ec701-0000-4000-8000-000000000041",
+        "0b1ec701-0000-4000-8000-000000000042"
+      ],
+      "revision": 6,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 190
+        },
+        "text": {
+          "kind": "string",
+          "value": "Orders sample (PostgreSQL)\n\n1. Create a database with samples/orders-postgres.sql.\n2. Tools \u2192 Secrets: add \u0027orders-db\u0027 with its connection string.\n3. Select \u0027Orders DB\u0027 and click Test connection.\n4. Trust this world, switch to Interact mode, click Refresh.\n5. Type a status (open, shipped, cancelled) to filter."
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000030",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "Orders grid",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "width": {
+          "kind": "double",
+          "value": 640
+        },
+        "x": {
+          "kind": "double",
+          "value": 340
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {
+        "source": "0b1ec701-0000-4000-8000-000000000021"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000040",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Refresh",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "text": {
+          "kind": "string",
+          "value": "Refresh"
+        },
+        "width": {
+          "kind": "double",
+          "value": 100
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 230
+        }
+      },
+      "references": {
+        "query": "0b1ec701-0000-4000-8000-000000000021"
+      },
+      "behaviors": {
+        "Click": {
+          "source": "await World.Get\u003CSqlQueryObject\u003E(Self.GetReference(\u0022query\u0022)).RunAsync(CancellationToken);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000041",
+      "type": "textbox",
+      "typeVersion": 1,
+      "name": "Status filter",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "text": {
+          "kind": "string",
+          "value": "open"
+        },
+        "width": {
+          "kind": "double",
+          "value": 190
+        },
+        "x": {
+          "kind": "double",
+          "value": 130
+        },
+        "y": {
+          "kind": "double",
+          "value": 230
+        }
+      },
+      "references": {
+        "query": "0b1ec701-0000-4000-8000-000000000021"
+      },
+      "behaviors": {
+        "Changed": {
+          "source": "var query = World.Get\u003CSqlQueryObject\u003E(Self.GetReference(\u0022query\u0022));\nquery.SetParameter(\u0022status\u0022, Event.Text!.Trim());\nawait query.RunAsync(CancellationToken);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000042",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Status",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "text": {
+          "kind": "string",
+          "value": "Not run yet."
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 275
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000020",
+      "type": "pg.connection",
+      "typeVersion": 1,
+      "name": "Orders DB",
+      "parentId": "0b1ec701-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "commandTimeoutSec": {
+          "kind": "int",
+          "value": 30
+        },
+        "connectionString": {
+          "kind": "string",
+          "value": "orders-db"
+        },
+        "maxRows": {
+          "kind": "int",
+          "value": 100000
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000021",
+      "type": "pg.query",
+      "typeVersion": 1,
+      "name": "Open orders",
+      "parentId": "0b1ec701-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 5,
+      "properties": {
+        "parameters": {
+          "kind": "map",
+          "value": {
+            "status": {
+              "kind": "string",
+              "value": "open"
+            }
+          }
+        },
+        "sql": {
+          "kind": "string",
+          "value": "SELECT id, customer, total, status, created FROM orders WHERE status = @status ORDER BY created DESC"
+        }
+      },
+      "references": {
+        "connection": "0b1ec701-0000-4000-8000-000000000020",
+        "status": "0b1ec701-0000-4000-8000-000000000042"
+      },
+      "behaviors": {
+        "Completed": {
+          "source": "World.Get\u003CLabelObject\u003E(Self.GetReference(\u0022status\u0022)).Text = $\u0022{Event.Data!.ToString()}\u0022;",
+          "enabled": true
+        },
+        "Failed": {
+          "source": "World.Get\u003CLabelObject\u003E(Self.GetReference(\u0022status\u0022)).Text = \u0022Failed: \u0022 \u002B Event.Data!.ToString();",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

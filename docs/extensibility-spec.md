@@ -1,7 +1,8 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0–E4 are done (see [architecture.md](architecture.md#extensibility-e0));
-E5–E7 are not started. Product decisions are recorded in §11.
+**Status:** In progress. E0–E5 are done (see [architecture.md](architecture.md#extensibility-e0));
+E6–E7 are not started. Product decisions are recorded in §11. The E5 real-server integration tests
+exist but have not yet been run here, because the Docker engine was not running.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
@@ -29,6 +30,12 @@ E5–E7 are not started. Product decisions are recorded in §11.
 - The grid is a small purpose-built control (header buttons plus a virtualizing list) rather than
   Avalonia's DataGrid package. It is read-only, needs no data binding to dynamic columns, and keeps
   the extension's dependencies to the shared SDK.
+- The shared SQL layer (§8.1, `objectworld.sql`) is an SDK assembly, `ObjectWorld.Extensibility.Sql`,
+  loaded once by the host, rather than a library each connector bundles. A bundled copy would give
+  each connector's load context its own `SqlQueryObject` type, and scripts could not use them
+  interchangeably.
+- Query parameters are a `parameters` map property edited from scripts (`SetParameter`). The
+  inspector shows the map read-only for now.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

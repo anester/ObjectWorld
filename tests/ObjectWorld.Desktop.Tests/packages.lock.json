@@ -384,6 +384,7 @@
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )",
           "ObjectWorld.Extensibility.Avalonia": "[1.0.0, )",
+          "ObjectWorld.Extensibility.Sql": "[1.0.0, )",
           "ObjectWorld.Hosting": "[1.0.0, )",
           "ObjectWorld.Persistence": "[1.0.0, )",
           "ObjectWorld.Scripting": "[1.0.0, )"
@@ -399,6 +400,13 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
+        }
+      },
+      "objectworld.extensibility.sql": {
+        "type": "Project",
+        "dependencies": {
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )"
         }

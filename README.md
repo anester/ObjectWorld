@@ -70,10 +70,37 @@ uses the "ObjectWorld (dev extensions)" launch profile, which loads that folder 
 prompts. The dev loop is therefore: edit, `dotnet build`, `dotnet run`. Pass
 `-p:ObjectWorldDeployOnBuild=false` to skip the copy.
 
-Shipped so far: **Data grid** (`objectworld.datagrid`). It is a read-only, virtualized grid that
-shows whatever its `source` reference publishes. In interact mode, click a header to sort (saved
-with the world), select rows to raise `RowSelected` with the row as `Event.Data`, and press Ctrl+C
-to copy rows as tab-separated text.
+Arguments after `--` in `dotnet run` *replace* the profile's arguments. To open a file with the dev
+extensions, repeat them:
+`dotnet run --project src/ObjectWorld.Desktop -- --extensions artifacts/extensions --trust-extension-folder artifacts/extensions samples/orders.oworld.json`.
+
+Shipped so far:
+
+- **Data grid** (`objectworld.datagrid`): a read-only, virtualized grid that shows whatever its
+  `source` reference publishes. In interact mode, click a header to sort (saved with the world),
+  select rows to raise `RowSelected` with the row as `Event.Data`, and press Ctrl+C to copy rows as
+  tab-separated text.
+- **SQL Server** (`objectworld.mssql`) and **PostgreSQL** (`objectworld.postgres`): a *connection*
+  object (`connectionString` is a secret name, `readOnly` defaults to true, plus a timeout and a row
+  cap) and a *query* object (`sql`, `parameters`, a `connection` reference).
+  - Inspector actions: **Test connection** and **Run**.
+  - A query is a data source: point a grid's `source` at it.
+  - Events: `Completed` (`{rows, elapsedMs, truncated}`) and `Failed` (`{message}`).
+  - From scripts: `await World.Find<SqlQueryObject>("Q").RunAsync(CancellationToken)` and
+    `await World.Find<SqlConnectionObject>("DB").QueryAsync("SELECT …", new Dictionary<string, object?> { ["id"] = 1 })`.
+  - Parameters are always bound (`@name`), never concatenated into the SQL.
+  - **Read-only:** PostgreSQL runs each query in a `READ ONLY` transaction, so the server refuses
+    writes. SQL Server can't refuse writes, so each query runs in a transaction that is always rolled
+    back: writes never persist, but they take locks while running. Either way, prefer a database
+    login that can only read.
+- **Orders sample** (`samples/orders.oworld.json`, needs PostgreSQL): create the database with
+  `samples/orders-postgres.sql`, add a secret `orders-db`, open the sample, trust it, and click
+  Refresh. It shows a grid of orders and a status filter.
+
+The SQL connectors are tested two ways. `tests/ObjectWorld.Extensibility.Sql.Tests` runs the shared
+layer against SQLite, with no server needed. `tests/ObjectWorld.Extensions.Sql.IntegrationTests`
+runs against real SQL Server 2022 and PostgreSQL 17 in Docker and **skips itself when Docker isn't
+running**. Start Docker Desktop and run `dotnet test` to include them.
 
 ### Secrets
 

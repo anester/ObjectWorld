@@ -14,6 +14,8 @@
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
     <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
     <ProjectReference Include="..\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
+    <!-- Shared SDK for SQL connectors: must be in the host so every connector uses the same types. -->
+    <ProjectReference Include="..\ObjectWorld.Extensibility.Sql\ObjectWorld.Extensibility.Sql.csproj" />
     <ProjectReference Include="..\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
     <ProjectReference Include="..\ObjectWorld.Persistence\ObjectWorld.Persistence.csproj" />
     <ProjectReference Include="..\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />

@@ -234,6 +234,13 @@
           "ObjectWorld.Extensibility": "[1.0.0, )"
         }
       },
+      "objectworld.extensibility.sql": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )",
+          "ObjectWorld.Extensibility": "[1.0.0, )"
+        }
+      },
       "objectworld.hosting": {
         "type": "Project",
         "dependencies": {

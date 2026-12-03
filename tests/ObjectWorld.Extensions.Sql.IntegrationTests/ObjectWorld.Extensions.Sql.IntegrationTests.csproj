@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Real SQL Server and PostgreSQL in Docker (Testcontainers). Connectors are loaded from copied
+    extension folders into their own load contexts, as at startup. Without Docker every test is
+    reported as skipped, so `dotnet test` on a clean clone still passes.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Sql\ObjectWorld.Extensibility.Sql.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
+    <!-- Build order only: connectors are loaded from copied folders, never referenced. -->
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.MsSql\ObjectWorld.Extensions.MsSql.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Postgres\ObjectWorld.Extensions.Postgres.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+</Project>

@@ -102,7 +102,24 @@ public sealed partial class ExtensionCatalog
         _features.AddRange(builder.Features.Select(f => (source.Id, f)));
         _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
         if (source.Assembly is not null)
+        {
             _scriptAssemblies.Add(source.Assembly);
+            // Shared SDK assemblies the extension builds on (e.g. ObjectWorld.Extensibility.Sql) must be
+            // referenceable by scripts too, or its handle types' base classes would be unknown to Roslyn.
+            foreach (var name in source.Assembly.GetReferencedAssemblies().Where(ExtensionLoadContext.IsShared))
+            {
+                try
+                {
+                    var shared = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyName(name);
+                    if (!_scriptAssemblies.Contains(shared))
+                        _scriptAssemblies.Add(shared);
+                }
+                catch (FileNotFoundException)
+                {
+                    // Not part of this host (e.g. Avalonia types in a headless host); scripts don't need it.
+                }
+            }
+        }
         _records.Add(new ExtensionRecord(source.Id, ExtensionStatus.Registered, [.. builder.Types.Select(t => t.Definition.Key)]));
     }
 

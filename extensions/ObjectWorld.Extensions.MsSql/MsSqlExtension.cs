@@ -1,0 +1,36 @@
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Sql;
+
+[assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.MsSql.MsSqlExtension))]
+
+namespace ObjectWorld.Extensions.MsSql;
+
+public sealed class MsSqlExtension : IObjectWorldExtension
+{
+    public void Register(IExtensionBuilder builder) =>
+        SqlTypes.RegisterConnector(builder, new MsSqlDialect(), "mssql", "SQL Server",
+            (world, id) => new MsSqlConnectionObject(world, id),
+            (world, id) => new MsSqlQueryObject(world, id),
+            "ObjectWorld.Extensions.MsSql");
+}
+
+/// <summary>
+/// SQL Server cannot make a session refuse writes, so read-only queries run in a transaction that is
+/// always rolled back (the base behavior): writes never persist, but they take locks while running.
+/// </summary>
+public sealed class MsSqlDialect : SqlDialect
+{
+    public override string Name => "SQL Server";
+
+    public override string ServerVersionQuery => "SELECT @@VERSION";
+
+    public override DbConnection CreateConnection(string connectionString) => new SqlConnection(connectionString);
+}
+
+public sealed class MsSqlConnectionObject(WorldRuntime world, ObjectId id) : SqlConnectionObject(world, id);
+
+public sealed class MsSqlQueryObject(WorldRuntime world, ObjectId id) : SqlQueryObject(world, id);
