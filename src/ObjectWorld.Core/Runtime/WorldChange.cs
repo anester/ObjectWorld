@@ -1,0 +1,24 @@
+using System.Collections.Immutable;
+
+namespace ObjectWorld.Core.Runtime;
+
+public enum WorldChangeKind
+{
+    Created,
+    Deleted,
+    PropertiesChanged,
+    Renamed,
+    Reparented,
+    ChildrenChanged,
+    ReferencesChanged,
+    BehaviorsChanged,
+}
+
+/// <summary>Published after a command has been applied, in application order.</summary>
+/// <param name="ChangedKeys">Property, reference or slot names affected; empty when not applicable.</param>
+public sealed record WorldChange(
+    WorldChangeKind Kind,
+    ObjectId ObjectId,
+    ImmutableArray<string> ChangedKeys,
+    long ObjectRevision,
+    long WorldRevision);

@@ -1,0 +1,362 @@
+using System.Collections.Immutable;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Core.Runtime;
+
+internal sealed record WorldState(ImmutableDictionary<ObjectId, ObjectSnapshot> Objects, long Revision);
+
+internal readonly record struct ApplyResult(CommandResult Result, WorldState State, ImmutableArray<WorldChange> Changes);
+
+/// <summary>
+/// Validates and applies one command to an immutable world state. Pure: it never publishes
+/// events or runs user code, so a rejected command cannot leave partial changes behind.
+/// </summary>
+internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId)
+{
+    public const int MaxNameLength = 200;
+    public const int MaxReferenceNameLength = 100;
+    public const int MaxBehaviorSourceLength = 1_000_000;
+
+    public ApplyResult Apply(WorldState state, WorldCommand command)
+    {
+        var tx = new Transaction(state);
+        string? error;
+        try
+        {
+            error = command switch
+            {
+                CreateObjectCommand c => Create(tx, c),
+                SetPropertyCommand c => SetProperties(tx, c.Target, new Dictionary<string, WorldValue> { [c.Key] = c.Value }),
+                SetPropertiesCommand c => SetProperties(tx, c.Target, c.Values),
+                RenameCommand c => Rename(tx, c),
+                ReparentCommand c => Reparent(tx, c),
+                DeleteCommand c => Delete(tx, c),
+                SetReferenceCommand c => SetReference(tx, c),
+                BindBehaviorCommand c => BindBehavior(tx, c),
+                UnbindBehaviorCommand c => UnbindBehavior(tx, c),
+                SetBehaviorEnabledCommand c => SetBehaviorEnabled(tx, c),
+                null => "Command is null.",
+                _ => $"Unsupported command '{command.GetType().Name}'.",
+            };
+        }
+        catch (WorldValueException ex)
+        {
+            error = ex.Message;
+        }
+
+        return error is null
+            ? new ApplyResult(CommandResult.Success(tx.ResultId), tx.Commit(), tx.Changes)
+            : new ApplyResult(CommandResult.Failure(error), state, []);
+    }
+
+    private string? Create(Transaction tx, CreateObjectCommand c)
+    {
+        if (!registry.TryGet(c.TypeKey, out var type))
+            return $"Unknown object type '{c.TypeKey}'.";
+        if (!type.IsUserCreatable)
+            return $"Objects of type '{type.Key}' cannot be created.";
+
+        var id = c.Id ?? ObjectId.New();
+        if (id.IsEmpty)
+            return "Object ID cannot be empty.";
+        if (tx.Contains(id))
+            return $"An object with ID {id} already exists.";
+
+        var parentId = c.ParentId ?? (type.IsVisual ? desktopId : rootId);
+        if (!tx.TryGet(parentId, out var parent))
+            return $"Parent {parentId} does not exist.";
+        var parentType = registry.Get(parent.TypeKey);
+        if (!parentType.Accepts(type))
+            return $"A {parentType.Key} cannot contain a {type.Key}.";
+
+        if (ValidateName(c.Name, out var name) is { } nameError)
+            return nameError;
+
+        var properties = type.Properties.ToImmutableSortedDictionary(p => p.Key, p => p.Value.DefaultValue, StringComparer.Ordinal);
+        foreach (var (key, value) in c.InitialProperties ?? new Dictionary<string, WorldValue>())
+        {
+            if (ValidateProperty(type, key, value, out var coerced) is { } propertyError)
+                return propertyError;
+            properties = properties.SetItem(key, coerced);
+        }
+
+        tx.Add(new ObjectSnapshot(
+            id, type.Key, name, parentId, [], properties,
+            ImmutableSortedDictionary.Create<string, ObjectId>(StringComparer.Ordinal),
+            ImmutableSortedDictionary.Create<string, BehaviorRecord>(StringComparer.Ordinal),
+            Revision: 1));
+        tx.Emit(WorldChangeKind.Created, id);
+        tx.Update(parentId, p => p with { Children = p.Children.Add(id) }, WorldChangeKind.ChildrenChanged);
+        tx.ResultId = id;
+        return null;
+    }
+
+    private string? SetProperties(Transaction tx, ObjectId target, IReadOnlyDictionary<string, WorldValue> values)
+    {
+        if (!tx.TryGet(target, out var obj))
+            return NotFound(target);
+        var type = registry.Get(obj.TypeKey);
+
+        var properties = obj.Properties;
+        var changed = new List<string>();
+        foreach (var (key, value) in values)
+        {
+            if (ValidateProperty(type, key, value, out var coerced) is { } error)
+                return error;
+            if (!properties[key].Equals(coerced))
+            {
+                properties = properties.SetItem(key, coerced);
+                changed.Add(key);
+            }
+        }
+
+        if (changed.Count > 0)
+            tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed);
+        return null;
+    }
+
+    private string? Rename(Transaction tx, RenameCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (ValidateName(c.NewName, out var name) is { } error)
+            return error;
+        if (name != obj.Name)
+            tx.Update(c.Target, o => o with { Name = name }, WorldChangeKind.Renamed, ["name"]);
+        return null;
+    }
+
+    private string? Reparent(Transaction tx, ReparentCommand c)
+    {
+        if (c.Target == rootId || c.Target == desktopId)
+            return "The world root and desktop cannot be moved.";
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (!tx.TryGet(c.NewParentId, out var newParent))
+            return $"Parent {c.NewParentId} does not exist.";
+
+        var parentType = registry.Get(newParent.TypeKey);
+        var type = registry.Get(obj.TypeKey);
+        if (!parentType.Accepts(type))
+            return $"A {parentType.Key} cannot contain a {type.Key}.";
+
+        // Walk up from the new parent: reaching the target means the move would create a cycle.
+        for (ObjectId? cursor = c.NewParentId; cursor is { } current; cursor = tx.Get(current).ParentId)
+        {
+            if (current == c.Target)
+                return "An object cannot be moved into itself or one of its descendants.";
+        }
+
+        var oldParentId = obj.ParentId!.Value;
+        var siblings = newParent.Children.Remove(c.Target);
+        var index = c.Index ?? siblings.Length;
+        if (index < 0 || index > siblings.Length)
+            return $"Index {index} is out of range (0-{siblings.Length}).";
+
+        if (oldParentId == c.NewParentId)
+        {
+            if (newParent.Children.IndexOf(c.Target) == index)
+                return null;
+            tx.Update(oldParentId, p => p with { Children = siblings.Insert(index, c.Target) }, WorldChangeKind.ChildrenChanged);
+            return null;
+        }
+
+        tx.Update(c.Target, o => o with { ParentId = c.NewParentId }, WorldChangeKind.Reparented, ["parent"]);
+        tx.Update(oldParentId, p => p with { Children = p.Children.Remove(c.Target) }, WorldChangeKind.ChildrenChanged);
+        tx.Update(c.NewParentId, p => p with { Children = siblings.Insert(index, c.Target) }, WorldChangeKind.ChildrenChanged);
+        return null;
+    }
+
+    private string? Delete(Transaction tx, DeleteCommand c)
+    {
+        if (c.Target == rootId || c.Target == desktopId)
+            return "The world root and desktop cannot be deleted.";
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (!obj.Children.IsEmpty && !c.Subtree)
+            return $"Object {c.Target} has {obj.Children.Length} children; move or delete them first, or delete the subtree.";
+
+        // Deepest first, so delete events never mention a parent before its children.
+        var doomed = new List<ObjectId>();
+        CollectPostOrder(tx, c.Target, doomed);
+        var doomedSet = doomed.ToHashSet();
+
+        foreach (var other in tx.Objects.Values)
+        {
+            if (doomedSet.Contains(other.Id))
+                continue;
+            foreach (var (refName, refTarget) in other.References)
+            {
+                if (doomedSet.Contains(refTarget))
+                    return $"Cannot delete: {Describe(other)} references it through '{refName}'. Clear that reference first.";
+            }
+            foreach (var (key, value) in other.Properties)
+            {
+                if (ReferencesAny(value, doomedSet))
+                    return $"Cannot delete: property '{key}' of {Describe(other)} references it. Clear that value first.";
+            }
+        }
+
+        foreach (var id in doomed)
+        {
+            tx.Emit(WorldChangeKind.Deleted, id);
+            tx.Remove(id);
+        }
+        tx.Update(obj.ParentId!.Value, p => p with { Children = p.Children.Remove(c.Target) }, WorldChangeKind.ChildrenChanged);
+        return null;
+    }
+
+    private string? SetReference(Transaction tx, SetReferenceCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (!IsValidReferenceName(c.Name))
+            return $"Reference name '{c.Name}' is invalid; use 1-{MaxReferenceNameLength} letters, digits or underscores.";
+
+        if (c.Value is not { } value)
+        {
+            if (obj.References.ContainsKey(c.Name))
+                tx.Update(c.Target, o => o with { References = o.References.Remove(c.Name) }, WorldChangeKind.ReferencesChanged, [c.Name]);
+            return null;
+        }
+
+        if (!tx.Contains(value))
+            return $"Reference target {value} does not exist.";
+        if (!obj.References.TryGetValue(c.Name, out var existing) || existing != value)
+            tx.Update(c.Target, o => o with { References = o.References.SetItem(c.Name, value) }, WorldChangeKind.ReferencesChanged, [c.Name]);
+        return null;
+    }
+
+    private string? BindBehavior(Transaction tx, BindBehaviorCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (ValidateSlot(obj, c.Slot) is { } error)
+            return error;
+        if (c.Source is null)
+            return "Behavior source cannot be null.";
+        if (c.Source.Length > MaxBehaviorSourceLength)
+            return $"Behavior source exceeds {MaxBehaviorSourceLength} characters.";
+
+        var record = new BehaviorRecord(c.Source, c.Enabled);
+        if (!obj.Behaviors.TryGetValue(c.Slot, out var existing) || existing != record)
+            tx.Update(c.Target, o => o with { Behaviors = o.Behaviors.SetItem(c.Slot, record) }, WorldChangeKind.BehaviorsChanged, [c.Slot]);
+        return null;
+    }
+
+    private string? UnbindBehavior(Transaction tx, UnbindBehaviorCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (ValidateSlot(obj, c.Slot) is { } error)
+            return error;
+        if (obj.Behaviors.ContainsKey(c.Slot))
+            tx.Update(c.Target, o => o with { Behaviors = o.Behaviors.Remove(c.Slot) }, WorldChangeKind.BehaviorsChanged, [c.Slot]);
+        return null;
+    }
+
+    private string? SetBehaviorEnabled(Transaction tx, SetBehaviorEnabledCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (!obj.Behaviors.TryGetValue(c.Slot, out var existing))
+            return $"{Describe(obj)} has no behavior bound to '{c.Slot}'.";
+        if (existing.Enabled != c.Enabled)
+            tx.Update(c.Target, o => o with { Behaviors = o.Behaviors.SetItem(c.Slot, existing with { Enabled = c.Enabled }) }, WorldChangeKind.BehaviorsChanged, [c.Slot]);
+        return null;
+    }
+
+    private string? ValidateSlot(ObjectSnapshot obj, string slot) =>
+        registry.Get(obj.TypeKey).HasSlot(slot) ? null : $"Type '{obj.TypeKey}' has no behavior slot '{slot}'.";
+
+    private static string? ValidateProperty(ObjectTypeDefinition type, string key, WorldValue? value, out WorldValue coerced)
+    {
+        coerced = WorldValue.Null;
+        if (!type.Properties.TryGetValue(key, out var definition))
+            return $"Type '{type.Key}' has no property '{key}'.";
+        if (value is null)
+            return $"Value for '{key}' cannot be a CLR null; use WorldValue.Null.";
+        return definition.Validate(value, out coerced) is { } error ? $"Invalid value for '{key}': {error}" : null;
+    }
+
+    private static string? ValidateName(string? raw, out string? name)
+    {
+        name = string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
+        return name is { Length: > MaxNameLength } ? $"Names must be at most {MaxNameLength} characters." : null;
+    }
+
+    private static bool IsValidReferenceName(string? name) =>
+        !string.IsNullOrEmpty(name) && name.Length <= MaxReferenceNameLength &&
+        name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_');
+
+    private static void CollectPostOrder(Transaction tx, ObjectId id, List<ObjectId> into)
+    {
+        foreach (var child in tx.Get(id).Children)
+            CollectPostOrder(tx, child, into);
+        into.Add(id);
+    }
+
+    private static bool ReferencesAny(WorldValue value, HashSet<ObjectId> targets) => value switch
+    {
+        ReferenceValue r => targets.Contains(r.Target),
+        ListValue l => l.Items.Any(i => ReferencesAny(i, targets)),
+        MapValue m => m.Entries.Values.Any(v => ReferencesAny(v, targets)),
+        _ => false,
+    };
+
+    private static string NotFound(ObjectId id) => $"Object {id} does not exist.";
+
+    private static string Describe(ObjectSnapshot obj) =>
+        obj.Name is null ? $"{obj.TypeKey} {obj.Id}" : $"{obj.TypeKey} '{obj.Name}' ({obj.Id})";
+
+    /// <summary>Accumulates changes against a builder; bumps each touched object's revision once.</summary>
+    private sealed class Transaction(WorldState state)
+    {
+        private readonly ImmutableDictionary<ObjectId, ObjectSnapshot>.Builder _objects = state.Objects.ToBuilder();
+        private readonly HashSet<ObjectId> _touched = [];
+        private readonly ImmutableArray<WorldChange>.Builder _changes = ImmutableArray.CreateBuilder<WorldChange>();
+        private readonly long _revision = state.Revision + 1;
+
+        public ObjectId? ResultId { get; set; }
+
+        public IReadOnlyDictionary<ObjectId, ObjectSnapshot> Objects => _objects;
+
+        public ImmutableArray<WorldChange> Changes => _changes.ToImmutable();
+
+        public bool Contains(ObjectId id) => _objects.ContainsKey(id);
+
+        public bool TryGet(ObjectId id, out ObjectSnapshot obj) => _objects.TryGetValue(id, out obj!);
+
+        public ObjectSnapshot Get(ObjectId id) => _objects[id];
+
+        public void Add(ObjectSnapshot obj)
+        {
+            _objects.Add(obj.Id, obj);
+            _touched.Add(obj.Id);
+        }
+
+        public void Remove(ObjectId id) => _objects.Remove(id);
+
+        public void Update(ObjectId id, Func<ObjectSnapshot, ObjectSnapshot> change, WorldChangeKind kind, IEnumerable<string>? keys = null)
+        {
+            var current = _objects[id];
+            var updated = change(current);
+            if (_touched.Add(id))
+                updated = updated with { Revision = current.Revision + 1 };
+            _objects[id] = updated;
+            Emit(kind, id, keys);
+        }
+
+        public void Emit(WorldChangeKind kind, ObjectId id, IEnumerable<string>? keys = null)
+        {
+            var revision = _objects.TryGetValue(id, out var obj) ? obj.Revision : 0;
+            _changes.Add(new WorldChange(kind, id, [.. keys ?? []], revision, _revision));
+        }
+
+        /// <summary>A command that changed nothing keeps the original state and world revision.</summary>
+        public WorldState Commit() =>
+            _changes.Count == 0 ? state : new WorldState(_objects.ToImmutable(), _revision);
+    }
+}

@@ -1,0 +1,56 @@
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Core.Schema;
+
+/// <summary>Schema for one built-in property: its kind, default and validation rule.</summary>
+public sealed class PropertyDefinition
+{
+    private readonly Func<WorldValue, string?>? _validator;
+
+    public PropertyDefinition(
+        string name,
+        ValueKind kind,
+        WorldValue defaultValue,
+        bool allowNull = false,
+        Func<WorldValue, string?>? validator = null)
+    {
+        Name = name;
+        Kind = kind;
+        AllowNull = allowNull;
+        _validator = validator;
+
+        var error = Validate(defaultValue, out var coerced);
+        if (error is not null)
+            throw new ArgumentException($"Default for property '{name}' is invalid: {error}", nameof(defaultValue));
+        DefaultValue = coerced;
+    }
+
+    public string Name { get; }
+    public ValueKind Kind { get; }
+    public WorldValue DefaultValue { get; }
+    public bool AllowNull { get; }
+
+    /// <summary>
+    /// Validates a candidate value, coercing Int to Double where the schema expects Double.
+    /// Returns an error message, or null when the value is acceptable.
+    /// </summary>
+    public string? Validate(WorldValue value, out WorldValue coerced)
+    {
+        coerced = value;
+        if (value.IsNull)
+            return AllowNull ? null : $"'{Name}' does not accept null.";
+
+        if (Kind == ValueKind.Double && value is IntValue i)
+            coerced = WorldValue.Of((double)i.Value);
+        else if (value.Kind != Kind)
+            return $"'{Name}' expects a {Kind} value but got {value.Kind}.";
+
+        return _validator?.Invoke(coerced);
+    }
+
+    public static Func<WorldValue, string?> Range(double min, double max) =>
+        v => v.AsDouble() is var d && (d < min || d > max) ? $"must be between {min} and {max}." : null;
+
+    public static Func<WorldValue, string?> MaxLength(int max) =>
+        v => v.AsString().Length > max ? $"must be at most {max} characters." : null;
+}

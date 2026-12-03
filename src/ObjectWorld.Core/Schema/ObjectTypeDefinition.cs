@@ -1,0 +1,64 @@
+using System.Collections.Immutable;
+
+namespace ObjectWorld.Core.Schema;
+
+/// <summary>What kinds of children an object type may contain.</summary>
+public enum ContainmentKind
+{
+    None,
+
+    /// <summary>The world root: holds the desktop and nonvisual objects.</summary>
+    WorldRoot,
+
+    /// <summary>Desktop and panels: hold visual objects.</summary>
+    Visual,
+}
+
+/// <summary>
+/// Describes a supported object type by stable key. CLR type names are never persisted;
+/// <see cref="Key"/> is what appears in world documents.
+/// </summary>
+public sealed class ObjectTypeDefinition
+{
+    public ObjectTypeDefinition(
+        string key,
+        string displayName,
+        bool isVisual,
+        bool isUserCreatable,
+        ContainmentKind containment,
+        IEnumerable<PropertyDefinition> properties,
+        IEnumerable<string>? behaviorSlots = null,
+        string? renderKey = null)
+    {
+        Key = key;
+        DisplayName = displayName;
+        IsVisual = isVisual;
+        IsUserCreatable = isUserCreatable;
+        Containment = containment;
+        Properties = properties.ToImmutableSortedDictionary(p => p.Name, p => p, StringComparer.Ordinal);
+        BehaviorSlots = [.. behaviorSlots ?? []];
+        RenderKey = renderKey ?? (isVisual ? key : null);
+    }
+
+    public string Key { get; }
+    public string DisplayName { get; }
+    public bool IsVisual { get; }
+    public bool IsUserCreatable { get; }
+    public ContainmentKind Containment { get; }
+    public ImmutableSortedDictionary<string, PropertyDefinition> Properties { get; }
+    public ImmutableArray<string> BehaviorSlots { get; }
+    public string? RenderKey { get; }
+
+    public bool IsContainer => Containment != ContainmentKind.None;
+
+    public bool HasSlot(string slot) => BehaviorSlots.Contains(slot);
+
+    public bool Accepts(ObjectTypeDefinition child) => child.IsUserCreatable && Containment switch
+    {
+        ContainmentKind.WorldRoot => !child.IsVisual,
+        ContainmentKind.Visual => child.IsVisual,
+        _ => false,
+    };
+
+    public override string ToString() => Key;
+}

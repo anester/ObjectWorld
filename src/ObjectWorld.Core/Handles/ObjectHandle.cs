@@ -1,0 +1,109 @@
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Core.Handles;
+
+/// <summary>
+/// A lightweight, stateless view of a world object by ID. Every read goes to the runtime's current
+/// snapshot and every write is a runtime command, so direct manipulation, inspector edits and
+/// scripts share one mutation path. Wrapper instances are not identity; compare by <see cref="Id"/>.
+/// </summary>
+public class ObjectHandle : IEquatable<ObjectHandle>
+{
+    protected internal ObjectHandle(WorldRuntime world, ObjectId id)
+    {
+        World = world;
+        Id = id;
+    }
+
+    public WorldRuntime World { get; }
+    public ObjectId Id { get; }
+
+    /// <summary>The current state. Throws if the object was deleted or the world was closed.</summary>
+    public ObjectSnapshot Snapshot => World.GetSnapshot(Id);
+
+    public bool Exists => !World.IsClosed && World.Contains(Id);
+    public string TypeKey => Snapshot.TypeKey;
+    public long Revision => Snapshot.Revision;
+    public ObjectId? ParentId => Snapshot.ParentId;
+    public IReadOnlyList<ObjectId> Children => Snapshot.Children;
+
+    public string? Name
+    {
+        get => Snapshot.Name;
+        set => Run(new RenameCommand(Id, value));
+    }
+
+    // ---- Generic property API (inspector and dynamic access) ----
+
+    public WorldValue GetProperty(string key) => Snapshot.GetProperty(key);
+
+    public void SetProperty(string key, object? value) =>
+        Run(new SetPropertyCommand(Id, key, World.ToValue(value)));
+
+    public IReadOnlyDictionary<string, WorldValue> Properties => Snapshot.Properties;
+
+    // ---- Named references ----
+
+    public ObjectId GetReference(string name) =>
+        Snapshot.References.TryGetValue(name, out var target)
+            ? target
+            : throw new KeyNotFoundException($"{this} has no reference named '{name}'.");
+
+    public ObjectId? TryGetReference(string name) =>
+        Snapshot.References.TryGetValue(name, out var target) ? target : null;
+
+    public void SetReference(string name, ObjectId target) => Run(new SetReferenceCommand(Id, name, target));
+
+    public void SetReference(string name, ObjectHandle target) => SetReference(name, target.Id);
+
+    public void ClearReference(string name) => Run(new SetReferenceCommand(Id, name, null));
+
+    public IReadOnlyDictionary<string, ObjectId> References => Snapshot.References;
+
+    // ---- Behaviors ----
+
+    /// <summary>
+    /// Stores behavior source for a slot. Core does not compile; the scripting layer validates
+    /// candidates before binding them.
+    /// </summary>
+    public void SetBehavior(string slot, string source) => Run(new BindBehaviorCommand(Id, slot, source));
+
+    public BehaviorRecord? GetBehavior(string slot) =>
+        Snapshot.Behaviors.TryGetValue(slot, out var behavior) ? behavior : null;
+
+    public void ClearBehavior(string slot) => Run(new UnbindBehaviorCommand(Id, slot));
+
+    public void SetBehaviorEnabled(string slot, bool enabled) => Run(new SetBehaviorEnabledCommand(Id, slot, enabled));
+
+    // ---- Typed accessors for subclasses ----
+
+    protected string GetString(string key) => GetProperty(key).AsString();
+    protected long GetInt(string key) => GetProperty(key).AsInt();
+    protected double GetDouble(string key) => GetProperty(key).AsDouble();
+    protected bool GetBool(string key) => GetProperty(key).AsBool();
+
+    protected void Set(string key, WorldValue value) => Run(new SetPropertyCommand(Id, key, value));
+
+    private void Run(WorldCommand command)
+    {
+        World.ThrowIfClosed();
+        World.ExecuteOrThrow(command);
+    }
+
+    public bool Equals(ObjectHandle? other) =>
+        other is not null && ReferenceEquals(World, other.World) && Id == other.Id;
+
+    public override bool Equals(object? obj) => Equals(obj as ObjectHandle);
+
+    public override int GetHashCode() => Id.GetHashCode();
+
+    public override string ToString()
+    {
+        var snapshot = World.TryGetSnapshot(Id);
+        return snapshot is null ? $"<deleted {Id}>"
+            : snapshot.Name is null ? $"{snapshot.TypeKey} {Id}"
+            : $"{snapshot.TypeKey} '{snapshot.Name}' ({Id})";
+    }
+}

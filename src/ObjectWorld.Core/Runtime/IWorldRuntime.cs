@@ -1,0 +1,28 @@
+using ObjectWorld.Core.Handles;
+
+namespace ObjectWorld.Core.Runtime;
+
+/// <summary>The script- and UI-facing world API. Handles returned here delegate all state to the runtime.</summary>
+public interface IWorldRuntime
+{
+    Guid WorldId { get; }
+    ObjectHandle Root { get; }
+    ObjectHandle Desktop { get; }
+
+    ObjectHandle Get(ObjectId id);
+    T Get<T>(ObjectId id) where T : ObjectHandle;
+
+    /// <summary>Finds the single object with this name; throws if none or several match.</summary>
+    ObjectHandle Find(string uniqueName);
+    T Find<T>(string uniqueName) where T : ObjectHandle;
+    IReadOnlyList<ObjectHandle> FindAll(string name);
+
+    /// <summary>Creates an object; visual objects go under the desktop, others under the world root.</summary>
+    T Create<T>(string? name = null) where T : ObjectHandle;
+    ObjectHandle Create(string typeKey, string? name = null);
+
+    IReadOnlyList<ObjectHandle> ListObjects();
+    void Delete(ObjectId id);
+
+    event EventHandler<WorldChange> Changed;
+}

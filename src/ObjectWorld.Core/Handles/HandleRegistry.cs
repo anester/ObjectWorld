@@ -1,0 +1,46 @@
+using System.Diagnostics.CodeAnalysis;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+
+namespace ObjectWorld.Core.Handles;
+
+/// <summary>
+/// Maps type keys to typed handle factories, so handles are created explicitly rather than by
+/// reflection over constructors. Types without a factory get a generic <see cref="ObjectHandle"/>.
+/// </summary>
+public sealed class HandleRegistry
+{
+    private readonly Dictionary<string, Func<WorldRuntime, ObjectId, ObjectHandle>> _factories = new(StringComparer.Ordinal);
+    private readonly Dictionary<Type, string> _typeKeys = [];
+
+    public void Register<T>(string typeKey, Func<WorldRuntime, ObjectId, T> factory) where T : ObjectHandle
+    {
+        if (!_factories.TryAdd(typeKey, factory))
+            throw new InvalidOperationException($"A handle is already registered for type '{typeKey}'.");
+        if (!_typeKeys.TryAdd(typeof(T), typeKey))
+            throw new InvalidOperationException($"{typeof(T).Name} is already registered for type '{_typeKeys[typeof(T)]}'.");
+    }
+
+    public bool TryGetTypeKey(Type handleType, [NotNullWhen(true)] out string? typeKey) =>
+        _typeKeys.TryGetValue(handleType, out typeKey);
+
+    internal ObjectHandle Create(WorldRuntime world, ObjectSnapshot snapshot) =>
+        _factories.TryGetValue(snapshot.TypeKey, out var factory)
+            ? factory(world, snapshot.Id)
+            : new ObjectHandle(world, snapshot.Id);
+
+    public static HandleRegistry CreateBuiltIn()
+    {
+        var registry = new HandleRegistry();
+        registry.Register(TypeKeys.World, (w, id) => new WorldObject(w, id));
+        registry.Register(TypeKeys.Desktop, (w, id) => new DesktopObject(w, id));
+        registry.Register(TypeKeys.Panel, (w, id) => new PanelObject(w, id));
+        registry.Register(TypeKeys.Label, (w, id) => new LabelObject(w, id));
+        registry.Register(TypeKeys.Button, (w, id) => new ButtonObject(w, id));
+        registry.Register(TypeKeys.TextBox, (w, id) => new TextBoxObject(w, id));
+        registry.Register(TypeKeys.Note, (w, id) => new NoteObject(w, id));
+        registry.Register(TypeKeys.Clock, (w, id) => new ClockObject(w, id));
+        registry.Register(TypeKeys.Counter, (w, id) => new CounterObject(w, id));
+        return registry;
+    }
+}

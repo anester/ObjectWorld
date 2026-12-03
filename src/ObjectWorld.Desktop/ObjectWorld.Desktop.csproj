@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Persistence\ObjectWorld.Persistence.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
+  </ItemGroup>
+</Project>
