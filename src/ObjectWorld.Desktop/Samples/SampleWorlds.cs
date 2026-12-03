@@ -15,12 +15,14 @@ public static class SampleWorlds
 {
     public const string CounterFileName = "counter.oworld.json";
 
-    public const string CounterWorkspace = """
+    // Multi-line literals take their line endings from how this file was checked out (CRLF with
+    // core.autocrlf on Windows), so every embedded source is normalized to "\n" for reproducible output.
+    public static readonly string CounterWorkspace = """
         // Workspace: run with Ctrl+Enter. Globals: World, Selected, Print, CancellationToken.
         var count = World.Find<CounterObject>("Count");
         Print($"The counter is at {count.Value}.");
         World.ListObjects().Count
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static ObjectId Id(int n) => new(Guid.Parse($"0b1ec700-0000-4000-8000-{n:D12}"));
 
@@ -34,7 +36,8 @@ public static class SampleWorlds
             world.ExecuteOrThrow(new CreateObjectCommand(type, name, parent, Id(id),
                 props.ToDictionary(p => p.Key, p => WorldValue.FromObject(p.Value))));
         void Ref(int from, string name, int to) => world.ExecuteOrThrow(new SetReferenceCommand(Id(from), name, Id(to)));
-        void Behave(int on, string slot, string source) => world.ExecuteOrThrow(new BindBehaviorCommand(Id(on), slot, source));
+        void Behave(int on, string slot, string source) =>
+            world.ExecuteOrThrow(new BindBehaviorCommand(Id(on), slot, source.ReplaceLineEndings("\n")));
 
         world.ExecuteOrThrow(new SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of("Counter sample")));
 
