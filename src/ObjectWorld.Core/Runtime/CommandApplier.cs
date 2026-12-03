@@ -5,7 +5,8 @@ using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Core.Runtime;
 
-internal sealed record WorldState(ImmutableDictionary<ObjectId, ObjectSnapshot> Objects, long Revision);
+/// <param name="PersistentRevision">The last revision that changed saved state; runtime-only property changes leave it alone.</param>
+internal sealed record WorldState(ImmutableDictionary<ObjectId, ObjectSnapshot> Objects, long Revision, long PersistentRevision);
 
 internal readonly record struct ApplyResult(CommandResult Result, WorldState State, ImmutableArray<WorldChange> Changes);
 
@@ -86,7 +87,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             id, type.Key, name, parentId, [], properties,
             ImmutableSortedDictionary.Create<string, ObjectId>(StringComparer.Ordinal),
             ImmutableSortedDictionary.Create<string, BehaviorRecord>(StringComparer.Ordinal),
-            Revision: 1));
+            Revision: 1) { TypeVersion = type.SchemaVersion });
         tx.Emit(WorldChangeKind.Created, id);
         tx.Update(parentId, p => p with { Children = p.Children.Add(id) }, WorldChangeKind.ChildrenChanged);
         tx.ResultId = id;
@@ -112,8 +113,10 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             }
         }
 
+        // Runtime-only properties (Persisted = false) change the world but not what would be saved.
         if (changed.Count > 0)
-            tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed);
+            tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed,
+                persistent: changed.Any(k => type.Properties[k].Persisted));
         return null;
     }
 
@@ -318,6 +321,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         private readonly HashSet<ObjectId> _touched = [];
         private readonly ImmutableArray<WorldChange>.Builder _changes = ImmutableArray.CreateBuilder<WorldChange>();
         private readonly long _revision = state.Revision + 1;
+        private bool _persistent;
 
         public ObjectId? ResultId { get; set; }
 
@@ -333,14 +337,20 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
 
         public void Add(ObjectSnapshot obj)
         {
+            _persistent = true;
             _objects.Add(obj.Id, obj);
             _touched.Add(obj.Id);
         }
 
-        public void Remove(ObjectId id) => _objects.Remove(id);
-
-        public void Update(ObjectId id, Func<ObjectSnapshot, ObjectSnapshot> change, WorldChangeKind kind, IEnumerable<string>? keys = null)
+        public void Remove(ObjectId id)
         {
+            _persistent = true;
+            _objects.Remove(id);
+        }
+
+        public void Update(ObjectId id, Func<ObjectSnapshot, ObjectSnapshot> change, WorldChangeKind kind, IEnumerable<string>? keys = null, bool persistent = true)
+        {
+            _persistent |= persistent;
             var current = _objects[id];
             var updated = change(current);
             if (_touched.Add(id))
@@ -357,6 +367,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
 
         /// <summary>A command that changed nothing keeps the original state and world revision.</summary>
         public WorldState Commit() =>
-            _changes.Count == 0 ? state : new WorldState(_objects.ToImmutable(), _revision);
+            _changes.Count == 0 ? state
+            : new WorldState(_objects.ToImmutable(), _revision, _persistent ? _revision : state.PersistentRevision);
     }
 }

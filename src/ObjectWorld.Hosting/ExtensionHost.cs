@@ -141,7 +141,7 @@ public static class ExtensionHost
             try
             {
                 var (assembly, extension) = ExtensionLoadContext.LoadExtension(m.Id, m.AssemblyPath(d.Folder));
-                sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types));
+                sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types, Version: m.Version));
                 loading[m.Id] = d;
             }
             catch (ExtensionLoadException ex)

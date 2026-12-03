@@ -17,7 +17,7 @@ public sealed class ExtensionHostTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_root, recursive: true); } catch (UnauthorizedAccessException) { } // loaded DLLs stay locked
+        try { Directory.Delete(_root, recursive: true); } catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { } // loaded extension DLLs stay locked
     }
 
     private string Root(string name = "extensions") => Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
@@ -71,7 +71,7 @@ public sealed class ExtensionHostTests : IDisposable
 
         var info = Only(result);
         Assert.Equal(ExtensionState.Loaded, info.State);
-        Assert.Equal(["test.greeter"], info.RegisteredTypes);
+        Assert.Equal(["test.filereader", "test.greeter"], info.RegisteredTypes!.Order());
         Assert.True(result.Catalog.CreateTypeRegistry().TryGet("test.greeter", out _));
         Assert.Contains("ObjectWorld.TestExtension", result.Catalog.ScriptImports);
         Assert.Empty(ExtensionHost.PendingApproval(ExtensionHost.Discover(options), _approvals, options));
@@ -183,7 +183,7 @@ public sealed class ExtensionHostTests : IDisposable
     public void ManifestTypeMismatch_FailsRegistration()
     {
         var options = Options(Root());
-        Install(options.Roots[0], editManifest: m => m["types"] = new JsonArray("test.greeter", "test.undeclared"));
+        Install(options.Roots[0], editManifest: m => m["types"] = new JsonArray("test.greeter", "test.filereader", "test.undeclared"));
         var discovered = ExtensionHost.Discover(options).Single();
         _approvals.Approve(discovered.Id, discovered.Manifest!.Version, discovered.Hash!);
 

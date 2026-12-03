@@ -116,7 +116,7 @@ public sealed class App : Application
         var loaded = ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, approvals, hostOptions);
         var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), loaded.Catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
-        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler()) { SafeMode = startup.SafeMode };
+        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog) { SafeMode = startup.SafeMode };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions);
 

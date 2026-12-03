@@ -15,7 +15,8 @@ public sealed record ExtensionSource(
     IObjectWorldExtension Extension,
     Assembly? Assembly = null,
     bool IsBuiltIn = false,
-    IReadOnlyList<string>? DeclaredTypes = null);
+    IReadOnlyList<string>? DeclaredTypes = null,
+    string Version = "0.0.0");
 
 public enum ExtensionStatus
 {
@@ -31,7 +32,9 @@ public sealed record ExtensionRecord(string Id, ExtensionStatus Status, IReadOnl
 /// </summary>
 public sealed partial class ExtensionCatalog
 {
-    private readonly List<ObjectTypeDefinition> _types = [];
+    private readonly List<(ObjectTypeDefinition Type, TypeOwner? Owner)> _types = [];
+    private readonly Dictionary<string, Func<ObjectRuntimeContext, IObjectRuntime>> _runtimes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<ObjectActionDefinition>> _actions = new(StringComparer.Ordinal);
     private readonly List<ExtensionRecord> _records = [];
     private readonly List<(string ExtensionId, object Feature)> _features = [];
     private readonly List<string> _scriptImports = [];
@@ -58,10 +61,16 @@ public sealed partial class ExtensionCatalog
     public TypeRegistry CreateTypeRegistry()
     {
         var registry = new TypeRegistry();
-        foreach (var type in _types)
-            registry.Register(type);
+        foreach (var (type, owner) in _types)
+            registry.Register(type, owner);
         return registry;
     }
+
+    /// <summary>Runtime companion factory for a type, if it has one.</summary>
+    public Func<ObjectRuntimeContext, IObjectRuntime>? RuntimeFactory(string typeKey) => _runtimes.GetValueOrDefault(typeKey);
+
+    /// <summary>Inspector actions declared for a type.</summary>
+    public IReadOnlyList<ObjectActionDefinition> ActionsFor(string typeKey) => _actions.GetValueOrDefault(typeKey) ?? [];
 
     /// <summary>Feature registrations of one kind (e.g. renderers) from all registered extensions.</summary>
     public IEnumerable<T> GetFeatures<T>() where T : class => _features.Select(f => f.Feature).OfType<T>();
@@ -83,8 +92,12 @@ public sealed partial class ExtensionCatalog
         // Validated: apply everything at once.
         foreach (var registration in builder.Types)
         {
-            _types.Add(registration.Definition);
+            _types.Add((registration.Definition, source.IsBuiltIn ? null : new TypeOwner(source.Id, source.Version)));
             registration.ApplyHandle?.Invoke(Handles);
+            if (registration.RuntimeFactory is { } runtime)
+                _runtimes[registration.Definition.Key] = runtime;
+            if (registration.Actions.Count > 0)
+                _actions[registration.Definition.Key] = [.. registration.Actions];
         }
         _features.AddRange(builder.Features.Select(f => (source.Id, f)));
         _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
@@ -101,7 +114,7 @@ public sealed partial class ExtensionCatalog
             var key = registration.Definition.Key;
             if (!source.IsBuiltIn && !NamespacedKey().IsMatch(key))
                 throw new ExtensionRegistrationException($"Type key '{key}' must be namespaced and lower case, like 'vendor.name'.");
-            if (!keys.Add(key) || _types.Any(t => t.Key == key))
+            if (!keys.Add(key) || _types.Any(t => t.Type.Key == key))
                 throw new ExtensionRegistrationException($"Type key '{key}' is already registered.");
             if (registration.Definition.IsVisual && key != TypeKeys.Desktop && !BuiltInTypes.HasGeometry(registration.Definition))
                 throw new ExtensionRegistrationException(
@@ -167,6 +180,26 @@ public sealed partial class ExtensionCatalog
                 throw new ExtensionRegistrationException($"Type '{Definition.Key}' already has a handle.");
             HandleType = typeof(THandle);
             ApplyHandle = handles => handles.Register(Definition.Key, factory);
+            return this;
+        }
+
+        public Func<ObjectRuntimeContext, IObjectRuntime>? RuntimeFactory { get; private set; }
+        public List<ObjectActionDefinition> Actions { get; } = [];
+
+        public ITypeRegistration WithRuntime(Func<ObjectRuntimeContext, IObjectRuntime> factory)
+        {
+            if (RuntimeFactory is not null)
+                throw new ExtensionRegistrationException($"Type '{Definition.Key}' already has a runtime.");
+            RuntimeFactory = factory ?? throw new ArgumentNullException(nameof(factory));
+            return this;
+        }
+
+        public ITypeRegistration WithAction(ObjectActionDefinition action)
+        {
+            ArgumentNullException.ThrowIfNull(action);
+            if (string.IsNullOrWhiteSpace(action.Id) || Actions.Any(a => a.Id == action.Id))
+                throw new ExtensionRegistrationException($"Type '{Definition.Key}' has a missing or duplicate action id '{action.Id}'.");
+            Actions.Add(action);
             return this;
         }
     }

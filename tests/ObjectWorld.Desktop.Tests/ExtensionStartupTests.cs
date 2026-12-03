@@ -29,7 +29,7 @@ public sealed class ExtensionStartupTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_dir, recursive: true); } catch (UnauthorizedAccessException) { }
+        try { Directory.Delete(_dir, recursive: true); } catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { } // loaded extension DLLs stay locked
     }
 
     [Fact]
@@ -61,6 +61,54 @@ public sealed class ExtensionStartupTests : IDisposable
         shell.PumpUntil(() => run.IsCompleted);
         Assert.Equal(WorkspaceOutcome.Completed, (await run).Outcome);
         Assert.Contains("=> EXTENSIONS WORK!", scripting.Output);
+    }
+
+    // Synchronous on purpose: the deterministic dispatcher belongs to the test thread (see ManualDispatcher).
+    private static T Pump<T>(ShellViewModel shell, Task<T> task)
+    {
+        shell.PumpUntil(() => task.IsCompleted);
+        return task.GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void InspectorAction_RunsInUntrustedWorld_RuntimeStateKeepsDocumentClean()
+    {
+        var discovered = ExtensionHost.Discover(_options);
+        var d = discovered.Single();
+        _approvals.Approve(d.Id, d.Manifest!.Version, d.Hash!);
+        var environment = new WorldEnvironment(new ManualDispatcher(),
+            ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, _approvals, _options).Catalog);
+        var shell = new ShellViewModel(() => environment.CreateWorld());
+        using var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog);
+        var dialogs = new FakeDialogs();
+        using var document = new DocumentViewModel(shell, scripting, environment.CreateFileStore(), dialogs,
+            new DocumentOptions { RecoveryDirectory = Path.Combine(_dir, "recovery") }, environment: environment);
+
+        var file = Path.Combine(_dir, "data.txt");
+        File.WriteAllText(file, "hello world");
+        var reader = shell.World.Create("test.filereader", "Reader");
+        reader.SetProperty("path", file);
+        reader.SetBehavior("Completed", "Print(\"behavior ran\");");
+        var label = shell.World.Create<Core.Handles.LabelObject>("Out");
+        var worldPath = Path.Combine(_dir, "reader.oworld.json");
+        dialogs.SavePaths.Enqueue(worldPath);
+        Assert.True(Pump(shell, document.SaveAsync()));
+
+        Assert.True(Pump(shell, document.OpenAsync(worldPath)));
+        Assert.False(scripting.IsTrusted);
+        shell.SelectedId = shell.World.Find("Reader").Id;
+
+        var action = Assert.Single(shell.Inspector.Actions);
+        Assert.Equal("Read file", action.Label);
+        Assert.Contains(shell.Inspector.Properties, p => p.Key == "lastLength" && p.IsRuntimeOnly);
+        Assert.True(Pump(shell, action.RunAsync()));
+        shell.PumpUntil(() => scripting.Output.Contains("=> Read file: 11 bytes"));
+
+        Assert.Equal(11L, shell.World.Find("Reader").GetProperty("lastLength").AsInt());
+        Assert.False(document.IsDirty);                                   // runtime-only change
+        Assert.Equal(0, scripting.Session.Behaviors.CompletedInvocations); // untrusted: Completed did not run
+        Assert.Contains("lastLength", shell.Inspector.Properties.Select(p => p.Key));
+        Assert.Equal("11", shell.Inspector.Properties.Single(p => p.Key == "lastLength").Text);
     }
 
     [Fact]

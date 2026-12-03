@@ -1,11 +1,12 @@
 {
   "format": "objectworld",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "worldId": "0b1ec700-0000-4000-8000-000000000000",
   "rootId": "0b1ec700-0000-4000-8000-000000000001",
   "desktopId": "0b1ec700-0000-4000-8000-000000000002",
   "revision": 24,
   "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
   "metadata": {
     "workspace": "// Workspace: run with Ctrl\u002BEnter. Globals: World, Selected, Print, CancellationToken.\nvar count = World.Find\u003CCounterObject\u003E(\u0022Count\u0022);\nPrint($\u0022The counter is at {count.Value}.\u0022);\nWorld.ListObjects().Count"
   },
@@ -13,6 +14,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000001",
       "type": "world",
+      "typeVersion": 1,
       "name": "World",
       "children": [
         "0b1ec700-0000-4000-8000-000000000002",
@@ -32,6 +34,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000002",
       "type": "desktop",
+      "typeVersion": 1,
       "name": "Desktop",
       "parentId": "0b1ec700-0000-4000-8000-000000000001",
       "children": [
@@ -60,6 +63,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000010",
       "type": "note",
+      "typeVersion": 1,
       "name": "Read me",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -92,6 +96,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000021",
       "type": "label",
+      "typeVersion": 1,
       "name": "CountLabel",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -128,6 +133,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000022",
       "type": "button",
+      "typeVersion": 1,
       "name": "Increment",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -168,6 +174,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000023",
       "type": "button",
+      "typeVersion": 1,
       "name": "Reset",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -208,6 +215,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000030",
       "type": "panel",
+      "typeVersion": 1,
       "name": "Clock panel",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [
@@ -243,6 +251,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000031",
       "type": "clock",
+      "typeVersion": 1,
       "name": "Clock",
       "parentId": "0b1ec700-0000-4000-8000-000000000030",
       "children": [],
@@ -291,6 +300,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000032",
       "type": "label",
+      "typeVersion": 1,
       "name": "Uptime",
       "parentId": "0b1ec700-0000-4000-8000-000000000030",
       "children": [],
@@ -327,6 +337,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000040",
       "type": "textbox",
+      "typeVersion": 1,
       "name": "Name",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -366,6 +377,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000041",
       "type": "label",
+      "typeVersion": 1,
       "name": "Greeting",
       "parentId": "0b1ec700-0000-4000-8000-000000000002",
       "children": [],
@@ -402,6 +414,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000020",
       "type": "counter",
+      "typeVersion": 1,
       "name": "Count",
       "parentId": "0b1ec700-0000-4000-8000-000000000001",
       "children": [],
@@ -418,6 +431,7 @@
     {
       "id": "0b1ec700-0000-4000-8000-000000000033",
       "type": "counter",
+      "typeVersion": 1,
       "name": "Ticks",
       "parentId": "0b1ec700-0000-4000-8000-000000000001",
       "children": [],

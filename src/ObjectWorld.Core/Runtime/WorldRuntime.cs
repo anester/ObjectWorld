@@ -72,7 +72,7 @@ public sealed class WorldRuntime : IWorldRuntime
         var objects = ImmutableDictionary<ObjectId, ObjectSnapshot>.Empty.Add(rootId, root).Add(desktopId, desktop);
 
         return new WorldRuntime(
-            worldId, rootId, desktopId, new WorldState(objects, Revision: 1), dispatcher, registry,
+            worldId, rootId, desktopId, new WorldState(objects, Revision: 1, PersistentRevision: 1), dispatcher, registry,
             handles ?? HandleRegistry.CreateBuiltIn(), options,
             diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
     }
@@ -98,7 +98,7 @@ public sealed class WorldRuntime : IWorldRuntime
         options ??= new WorldRuntimeOptions();
         return new WorldRuntime(
             snapshot.WorldId, snapshot.RootId, snapshot.DesktopId,
-            new WorldState(snapshot.Objects, snapshot.Revision), dispatcher, registry,
+            new WorldState(snapshot.Objects, snapshot.Revision, snapshot.Revision), dispatcher, registry,
             handles ?? HandleRegistry.CreateBuiltIn(), options,
             diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
     }
@@ -153,6 +153,28 @@ public sealed class WorldRuntime : IWorldRuntime
     /// <summary>World revision; increases by one for every command that changes state.</summary>
     public long Revision => _state.Revision;
 
+    /// <summary>The last revision that changed saved state (ignores runtime-only properties). Drives dirty tracking.</summary>
+    public long PersistentRevision => _state.PersistentRevision;
+
+    /// <summary>Creates and owns runtime companions; installed by the host for each world session.</summary>
+    public IObjectRuntimeProvider? RuntimeProvider { get; set; }
+
+    /// <summary>
+    /// The live, non-persistent companion of an object (a connection, client or cache), created on
+    /// first use. Safe from any thread.
+    /// </summary>
+    /// <exception cref="WorldException">The type has no runtime of type <typeparamref name="T"/>, or no host is installed.</exception>
+    public T GetRuntime<T>(ObjectId id) where T : class
+    {
+        ThrowIfClosed();
+        var provider = RuntimeProvider ?? throw new WorldException("No runtime host is installed for this world.");
+        return provider.GetRuntime(id) as T
+            ?? throw new WorldException($"Object {id} ({GetSnapshot(id).TypeKey}) has no runtime of type {typeof(T).Name}.");
+    }
+
+    /// <summary>The origin tag of the current async flow (see <see cref="BeginOrigin"/>), or null.</summary>
+    public static object? AmbientOrigin => s_ambientOrigin.Value;
+
     public ObjectHandle Root => Get(RootId);
     public ObjectHandle Desktop => Get(DesktopId);
 
@@ -174,7 +196,7 @@ public sealed class WorldRuntime : IWorldRuntime
     public WorldSnapshot CaptureSnapshot()
     {
         var state = _state;
-        return new WorldSnapshot(WorldId, RootId, DesktopId, state.Revision, state.Objects);
+        return new WorldSnapshot(WorldId, RootId, DesktopId, state.Revision, state.Objects) { PersistentRevision = state.PersistentRevision };
     }
 
     public ObjectSnapshot? TryGetSnapshot(ObjectId id) =>

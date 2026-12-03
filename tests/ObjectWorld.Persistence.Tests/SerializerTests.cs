@@ -117,7 +117,7 @@ public class SerializerTests
         world.Create<ButtonObject>("Increment").Text = "Click me";
         var json = JsonNode.Parse(WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch))!;
 
-        Assert.Equal(1, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(WorldFormat.CurrentVersion, json["formatVersion"]!.GetValue<int>());
         var button = json["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<string>() == "button")!;
         Assert.Equal("string", button["properties"]!["text"]!["kind"]!.GetValue<string>());
         Assert.Equal("Click me", button["properties"]!["text"]!["value"]!.GetValue<string>());

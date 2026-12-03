@@ -32,7 +32,7 @@ public sealed class WorldFileStore(TimeProvider? time = null, Func<Core.Schema.T
     /// later is safe even if the world keeps changing.
     /// </summary>
     /// <exception cref="IOException">The write failed; the existing file, if any, is untouched.</exception>
-    public async Task<SaveOutcome> SaveAsync(string path, WorldSnapshot snapshot, WorldMetadata metadata, CancellationToken cancellationToken = default)
+    public async Task<SaveOutcome> SaveAsync(string path, WorldSnapshot snapshot, WorldMetadata metadata, CancellationToken cancellationToken = default, Core.Schema.TypeRegistry? registry = null)
     {
         path = Path.GetFullPath(path);
         await _saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -42,7 +42,7 @@ public sealed class WorldFileStore(TimeProvider? time = null, Func<Core.Schema.T
             if (_lastSaved.TryGetValue(path, out var last) && last.WorldId == snapshot.WorldId && last.Revision > snapshot.Revision)
                 return SaveOutcome.Superseded;
 
-            var bytes = await Task.Run(() => WorldDocumentSerializer.Serialize(snapshot, metadata, _time.GetUtcNow()), cancellationToken)
+            var bytes = await Task.Run(() => WorldDocumentSerializer.Serialize(snapshot, metadata, _time.GetUtcNow(), registry), cancellationToken)
                 .ConfigureAwait(false);
             await Task.Run(() => WriteAtomically(path, bytes), cancellationToken).ConfigureAwait(false);
             _lastSaved[path] = (snapshot.WorldId, snapshot.Revision);

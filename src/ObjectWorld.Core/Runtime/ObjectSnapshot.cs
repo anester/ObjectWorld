@@ -21,6 +21,13 @@ public sealed record ObjectSnapshot(
     ImmutableSortedDictionary<string, BehaviorRecord> Behaviors,
     long Revision)
 {
+    /// <summary>
+    /// The type's schema version this object's properties follow. Set from
+    /// <see cref="Schema.ObjectTypeDefinition.SchemaVersion"/> on creation; persisted so older records
+    /// can be migrated on load.
+    /// </summary>
+    public int TypeVersion { get; init; } = 1;
+
     public WorldValue GetProperty(string key) =>
         Properties.TryGetValue(key, out var value)
             ? value
@@ -35,6 +42,9 @@ public sealed record WorldSnapshot(
     long Revision,
     ImmutableDictionary<ObjectId, ObjectSnapshot> Objects)
 {
+    /// <summary>The last revision that changed saved state. Compare with a saved value to know if the world is dirty.</summary>
+    public long PersistentRevision { get; init; } = Revision;
+
     public ObjectSnapshot Root => Objects[RootId];
     public ObjectSnapshot Desktop => Objects[DesktopId];
 }

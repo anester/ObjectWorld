@@ -15,17 +15,19 @@ namespace ObjectWorld.Persistence;
 /// data and behavior source: no CLR type names, delegates, UI or timer state.
 /// </summary>
 /// <remarks>
-/// Document shape (version 1):
+/// Document shape (version 2):
 /// <code>
-/// { "format": "objectworld", "formatVersion": 1, "worldId", "rootId", "desktopId", "revision", "savedAt",
+/// { "format": "objectworld", "formatVersion": 2, "worldId", "rootId", "desktopId", "revision", "savedAt",
+///   "requires": [ { "extension": "acme.data", "version": "1.2.0", "types": ["acme.sqlquery"] } ],
 ///   "metadata": { "workspace": "..." },
-///   "objects": [ { "id", "type", "name"?, "parentId"?, "children": [ids in z-order], "revision",
+///   "objects": [ { "id", "type", "typeVersion", "name"?, "parentId"?, "children": [ids in z-order], "revision",
 ///                  "properties": { key: { "kind": "...", "value": ... } },
 ///                  "references": { name: id },
 ///                  "behaviors": { slot: { "source": "...", "enabled": true } } } ] }
 /// </code>
 /// Geometry is stored as the double properties x, y, width and height. Child order is z-order,
-/// back to front.
+/// back to front. Runtime-only properties (<c>Persisted = false</c>) are not written.
+/// Version 1 had no <c>requires</c> or <c>typeVersion</c>; it loads as version 2 with every type at version 1.
 /// </remarks>
 public static class WorldDocumentSerializer
 {
@@ -33,20 +35,28 @@ public static class WorldDocumentSerializer
     // differently on Windows and Linux.
     private static readonly JsonWriterOptions WriterOptions = new() { Indented = true, NewLine = "\n" };
 
-    /// <summary>Upgrades older documents in place, one version step at a time. None exist yet.</summary>
-    private static readonly Dictionary<int, Action<JsonObject>> Migrations = [];
+    /// <summary>Upgrades older documents in place, one version step at a time.</summary>
+    private static readonly Dictionary<int, Action<JsonObject>> Migrations = new()
+    {
+        // v1 → v2: absent "typeVersion" already reads as 1 and absent "requires" as none.
+        [1] = _ => { },
+    };
 
     // ---------------- Writing ----------------
 
-    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt)
+    /// <param name="registry">
+    /// The world's type registry: identifies runtime-only properties to skip and which extensions to
+    /// list under <c>requires</c>. Without it, every property is written and no requirements are listed.
+    /// </param>
+    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry = null)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer, WriterOptions))
-            Write(writer, snapshot, metadata, savedAt);
+            Write(writer, snapshot, metadata, savedAt, registry);
         return buffer.WrittenSpan.ToArray();
     }
 
-    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt)
+    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry)
     {
         w.WriteStartObject();
         w.WriteString("format", WorldFormat.FormatName);
@@ -57,6 +67,26 @@ public static class WorldDocumentSerializer
         w.WriteNumber("revision", snapshot.Revision);
         w.WriteString("savedAt", savedAt.ToUniversalTime());
 
+        // Which extensions provide the types in use, so a world opened without one can say what it needs.
+        var requirements = snapshot.Objects.Values
+            .Select(o => (o.TypeKey, Owner: registry?.OwnerOf(o.TypeKey)))
+            .Where(t => t.Owner is not null)
+            .GroupBy(t => t.Owner!)
+            .OrderBy(g => g.Key.ExtensionId, StringComparer.Ordinal);
+        w.WriteStartArray("requires");
+        foreach (var group in requirements)
+        {
+            w.WriteStartObject();
+            w.WriteString("extension", group.Key.ExtensionId);
+            w.WriteString("version", group.Key.Version);
+            w.WriteStartArray("types");
+            foreach (var key in group.Select(t => t.TypeKey).Distinct().Order(StringComparer.Ordinal))
+                w.WriteStringValue(key);
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+
         w.WriteStartObject("metadata");
         w.WriteString("workspace", metadata.WorkspaceText);
         w.WriteEndObject();
@@ -64,7 +94,7 @@ public static class WorldDocumentSerializer
         // Pre-order from the root: parents before children, siblings in z-order. Stable diffs.
         w.WriteStartArray("objects");
         foreach (var obj in PreOrder(snapshot))
-            WriteObject(w, obj);
+            WriteObject(w, obj, registry);
         w.WriteEndArray();
 
         w.WriteEndObject();
@@ -82,11 +112,13 @@ public static class WorldDocumentSerializer
         }
     }
 
-    private static void WriteObject(Utf8JsonWriter w, ObjectSnapshot obj)
+    private static void WriteObject(Utf8JsonWriter w, ObjectSnapshot obj, TypeRegistry? registry)
     {
+        var type = registry is not null && registry.TryGet(obj.TypeKey, out var t) ? t : null;
         w.WriteStartObject();
         w.WriteString("id", obj.Id.Value);
         w.WriteString("type", obj.TypeKey);
+        w.WriteNumber("typeVersion", obj.TypeVersion);
         if (obj.Name is not null)
             w.WriteString("name", obj.Name);
         if (obj.ParentId is { } parent)
@@ -100,6 +132,8 @@ public static class WorldDocumentSerializer
         w.WriteStartObject("properties");
         foreach (var (key, value) in obj.Properties)
         {
+            if (type?.Properties.TryGetValue(key, out var definition) == true && !definition.Persisted)
+                continue;
             w.WritePropertyName(key);
             WriteValue(w, value);
         }
@@ -272,17 +306,60 @@ public static class WorldDocumentSerializer
                     unknownTypes[obj.TypeKey] = unknownTypes.GetValueOrDefault(obj.TypeKey) + 1;
             }
 
-            // Unknown types become inert placeholders; visual if they sit in a visual container.
+            var requirements = ReadRequirements(root);
+            var ownerOf = requirements.SelectMany(r => r.Types.Select(t => (Type: t, Owner: new TypeOwner(r.Extension, r.Version))))
+                .GroupBy(t => t.Type).ToDictionary(g => g.Key, g => g.First().Owner, StringComparer.Ordinal);
+
+            // Unknown types become inert placeholders; visual if they sit in a visual container. The
+            // owning extension (from "requires") is kept, so saving writes the requirement back unchanged.
             foreach (var (typeKey, count) in unknownTypes)
             {
                 var visual = records.Values.Any(o => o.TypeKey == typeKey && o.ParentId is { } p &&
                     records.TryGetValue(p, out var parent) && registry.TryGet(parent.TypeKey, out var pt) &&
                     pt.Containment == ContainmentKind.Visual);
-                registry.Register(ObjectTypeDefinition.Placeholder(typeKey, visual));
-                _warnings.Add($"{count} object(s) of unknown type '{typeKey}' were preserved read-only.");
+                var owner = ownerOf.GetValueOrDefault(typeKey);
+                registry.Register(ObjectTypeDefinition.Placeholder(typeKey, visual), owner);
+                _warnings.Add(owner is null
+                    ? $"{count} object(s) of unknown type '{typeKey}' were preserved read-only."
+                    : $"{count} object(s) of type '{typeKey}' need extension '{owner.ExtensionId}' {owner.Version}, which is not loaded. They were preserved read-only.");
             }
 
-            // Fill in properties added to built-in schemas since the file was written; keep extras.
+            // Installed extensions older than the ones the world was saved with still load; say so.
+            foreach (var requirement in requirements)
+            {
+                var installed = requirement.Types.Select(registry.OwnerOf).FirstOrDefault(o => o is not null && o.ExtensionId == requirement.Extension);
+                if (installed is not null && CompareVersions(installed.Version, requirement.Version) < 0)
+                    _warnings.Add($"This world was saved with extension '{requirement.Extension}' {requirement.Version}; {installed.Version} is installed.");
+            }
+
+            // Schema versions: migrate older records; a record newer than the installed type turns the
+            // whole type into a read-only placeholder for this world rather than being down-converted.
+            foreach (var newer in records.Values
+                .Where(o => registry.Get(o.TypeKey) is { IsPlaceholder: false } t && o.TypeVersion > t.SchemaVersion)
+                .GroupBy(o => o.TypeKey).ToList())
+            {
+                var type = registry.Get(newer.Key);
+                registry.ReplaceWithPlaceholder(newer.Key);
+                _warnings.Add($"{newer.Count()} object(s) of type '{newer.Key}' were saved by a newer version of its extension (schema {newer.Max(o => o.TypeVersion)}, installed {type.SchemaVersion}). They were preserved read-only.");
+            }
+            foreach (var (id, obj) in records.ToList())
+            {
+                var type = registry.Get(obj.TypeKey);
+                if (type.IsPlaceholder || obj.TypeVersion >= type.SchemaVersion)
+                    continue;
+                if (type.MigrateProperties is null)
+                    throw new WorldLoadException($"Object {id} ({obj.TypeKey}) uses schema version {obj.TypeVersion}, but the installed type (version {type.SchemaVersion}) provides no migration.");
+                var properties = obj.Properties.ToDictionary(StringComparer.Ordinal);
+                type.MigrateProperties(obj.TypeVersion, properties);
+                records[id] = obj with
+                {
+                    Properties = properties.ToImmutableSortedDictionary(StringComparer.Ordinal),
+                    TypeVersion = type.SchemaVersion,
+                };
+            }
+
+            // Fill in properties added to schemas since the file was written (and runtime-only ones,
+            // which are never written); keep extras.
             foreach (var (id, obj) in records.ToList())
             {
                 var type = registry.Get(obj.TypeKey);
@@ -306,6 +383,25 @@ public static class WorldDocumentSerializer
 
             return new LoadedWorld(snapshot, registry, metadata, version, _warnings);
         }
+
+        private sealed record Requirement(string Extension, string Version, IReadOnlyList<string> Types);
+
+        private List<Requirement> ReadRequirements(JsonObject root)
+        {
+            if (root["requires"] is not JsonArray array)
+                return [];
+            return [.. array.Select(node =>
+            {
+                var entry = node as JsonObject ?? throw Malformed("Each 'requires' entry must be an object.");
+                var types = (entry["types"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? throw Malformed("Null type in 'requires'.")).ToList();
+                return new Requirement(Str(entry, "extension")!, Str(entry, "version")!, types);
+            })];
+        }
+
+        private static int CompareVersions(string a, string b) =>
+            System.Version.TryParse(a.Split('-', '+')[0], out var va) && System.Version.TryParse(b.Split('-', '+')[0], out var vb)
+                ? va.CompareTo(vb)
+                : string.CompareOrdinal(a, b);
 
         private ObjectSnapshot ReadObject(JsonObject node)
         {
@@ -336,7 +432,10 @@ public static class WorldDocumentSerializer
             return new ObjectSnapshot(
                 id, typeKey, Str(node, "name", required: false), parent, children,
                 properties.ToImmutable(), references.ToImmutable(), behaviors.ToImmutable(),
-                node["revision"] is null ? 1 : Int(node, "revision"));
+                node["revision"] is null ? 1 : Int(node, "revision"))
+            {
+                TypeVersion = node["typeVersion"] is null ? 1 : checked((int)Int(node, "typeVersion")),
+            };
         }
 
         private WorldValue ReadValue(JsonNode? node, string where, int depth)

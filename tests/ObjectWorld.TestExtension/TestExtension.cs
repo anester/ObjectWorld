@@ -20,6 +20,7 @@ public sealed class TestExtension : IObjectWorldExtension
         builder.AddType(new ObjectTypeDefinition(GreeterKey, "Greeter", isVisual: false, isUserCreatable: true, ContainmentKind.None,
                 [new PropertyDefinition("greeting", ValueKind.String, WorldValue.Of("hello"))]))
             .WithHandle((world, id) => new GreeterObject(world, id));
+        FileReaderType.Register(builder);
         builder.AddScriptImport("ObjectWorld.TestExtension");
     }
 }

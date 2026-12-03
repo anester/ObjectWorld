@@ -43,6 +43,14 @@ public sealed class InspectorView : ScrollViewer
 
         _root.Children.Add(_identity);
         _root.Children.Add(Editor(_inspector.NameRow!));
+        if (_inspector.Actions.Count > 0)
+        {
+            _root.Children.Add(Heading("Actions"));
+            var actions = new WrapPanel();
+            foreach (var action in _inspector.Actions)
+                actions.Children.Add(ActionButton(action));
+            _root.Children.Add(actions);
+        }
         _root.Children.Add(Heading("Properties"));
         foreach (var row in _inspector.Properties)
             _root.Children.Add(Editor(row));
@@ -72,6 +80,15 @@ public sealed class InspectorView : ScrollViewer
             _links.Children.Add(Link(reference));
         if (_links.Children.Count == 0)
             _links.Children.Add(new TextBlock { Text = "none", Foreground = Brushes.Gray });
+    }
+
+    private static Control ActionButton(ActionRow action)
+    {
+        var button = new Button { Content = action.Label, Margin = new Thickness(0, 0, 4, 4) };
+        ToolTip.SetTip(button, "Runs now, even in an untrusted world. The result appears in the workspace output.");
+        button.Click += async (_, _) => await action.RunAsync();
+        action.PropertyChanged += (_, _) => button.IsEnabled = !action.IsRunning;
+        return button;
     }
 
     private static Control BehaviorEditor(BehaviorSlotRow row)
@@ -221,6 +238,16 @@ public sealed class InspectorView : ScrollViewer
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*") };
         var label = new TextBlock { Text = row.Key, VerticalAlignment = VerticalAlignment.Center };
+        if (row.IsRuntimeOnly)
+        {
+            label.FontStyle = FontStyle.Italic;
+            label.Foreground = Brushes.Gray;
+        }
+        var tip = row.IsRuntimeOnly ? "Runtime-only: not saved with the world." : null;
+        if (row.Description is { } description)
+            tip = tip is null ? description : $"{description}\n{tip}";
+        if (tip is not null)
+            ToolTip.SetTip(label, tip);
         Grid.SetColumn(input, 1);
         grid.Children.Add(label);
         grid.Children.Add(input);

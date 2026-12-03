@@ -1,0 +1,57 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+
+namespace ObjectWorld.Extensibility;
+
+/// <summary>
+/// Live, non-persistent state that the host keeps beside a world object: a connection pool, an HTTP
+/// client, the last result. Created lazily on first use, after the world is active; disposed when the
+/// object is deleted or the world closes. Never serialized.
+/// </summary>
+/// <remarks>
+/// Runtimes may run on any thread. They never mutate world state directly: write through handles
+/// (which marshal to the world dispatcher) and raise events through <see cref="ObjectRuntimeContext.Events"/>.
+/// Every IO operation should observe <see cref="ObjectRuntimeContext.WorldClosing"/>.
+/// </remarks>
+public interface IObjectRuntime : IAsyncDisposable
+{
+    /// <summary>Called on the world dispatcher after the object's properties change.</summary>
+    void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys);
+}
+
+/// <summary>Convenience base with no-op change handling and disposal.</summary>
+public abstract class ObjectRuntime(ObjectRuntimeContext context) : IObjectRuntime
+{
+    protected ObjectRuntimeContext Context { get; } = context;
+
+    /// <summary>The object this runtime belongs to.</summary>
+    protected ObjectHandle Self => Context.World.Get(Context.Id);
+
+    public virtual void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys) { }
+
+    public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+/// <summary>What the host gives a runtime companion.</summary>
+/// <param name="WorldClosing">Cancelled when the world closes; IO must observe it.</param>
+public sealed record ObjectRuntimeContext(
+    WorldRuntime World,
+    ObjectId Id,
+    IObjectEventSink Events,
+    IExtensionServices Services,
+    CancellationToken WorldClosing);
+
+/// <summary>Host facilities available to runtimes and actions. Grows in later SDK minor versions.</summary>
+public interface IExtensionServices
+{
+    DiagnosticsLog Diagnostics { get; }
+    TimeProvider Time { get; }
+}
+
+/// <summary>
+/// A named, parameterless operation shown as a button in the inspector (e.g. "Test connection").
+/// Runs on the script worker; its result is shown in the workspace output.
+/// </summary>
+public sealed record ObjectActionDefinition(string Id, string Label, Func<ObjectHandle, CancellationToken, Task<object?>> Run);

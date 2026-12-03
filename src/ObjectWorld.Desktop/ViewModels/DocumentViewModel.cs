@@ -82,7 +82,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         : Path.GetFileName(_filePath);
 
     /// <summary>True when the world or workspace text has changed since the last save or open.</summary>
-    public bool IsDirty => _shell.World.Revision != _savedRevision || _scripting.WorkspaceText != _savedWorkspace;
+    public bool IsDirty => _shell.World.PersistentRevision != _savedRevision || _scripting.WorkspaceText != _savedWorkspace;
 
     public string WindowTitle => $"{DisplayName}{(IsDirty ? " *" : "")} — ObjectWorld";
 
@@ -244,7 +244,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         IsBusy = true;
         try
         {
-            await _store.SaveAsync(path, snapshot, new WorldMetadata(workspace));
+            await _store.SaveAsync(path, snapshot, new WorldMetadata(workspace), registry: world.Types);
         }
         catch (Exception ex)
         {
@@ -269,7 +269,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             FilePath = path;
             _openedFrom = null;
             // Only what the snapshot contained is clean; edits made during the save keep the world dirty.
-            _savedRevision = snapshot.Revision;
+            _savedRevision = snapshot.PersistentRevision;
             _savedWorkspace = workspace;
             RaiseDirtyChanged();
             TryDelete(autosave);
@@ -298,7 +298,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void MarkClean()
     {
-        _savedRevision = _shell.World.Revision;
+        _savedRevision = _shell.World.PersistentRevision;
         _savedWorkspace = _scripting.WorkspaceText;
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         RaiseDirtyChanged();
@@ -324,7 +324,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         var world = _shell.World;
         var snapshot = world.CaptureSnapshot();
         var path = AutosavePath;
-        PendingAutosave = _store.SaveAsync(path, snapshot, new WorldMetadata(_scripting.WorkspaceText))
+        PendingAutosave = _store.SaveAsync(path, snapshot, new WorldMetadata(_scripting.WorkspaceText), registry: world.Types)
             .ContinueWith(t =>
             {
                 if (t.Exception is { } ex)

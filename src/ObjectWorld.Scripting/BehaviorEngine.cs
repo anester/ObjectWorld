@@ -4,6 +4,7 @@ using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Scripting;
 
@@ -27,7 +28,7 @@ public sealed record BehaviorEngineOptions
 /// TextBox.Changed is derived from runtime text changes so scripted edits fire it too. Invocations run
 /// one at a time on the <see cref="ScriptScheduler"/>, each with fresh globals.
 /// </summary>
-public sealed class BehaviorEngine : IDisposable
+public sealed class BehaviorEngine : IObjectEventSink, IDisposable
 {
     private const string Category = "behavior";
 
@@ -65,10 +66,33 @@ public sealed class BehaviorEngine : IDisposable
     public event Action<BehaviorEvent>? InvocationCompleted;
 
     /// <summary>Raises a slot on an object. Call on the world dispatcher.</summary>
-    public void Raise(ObjectId source, string slot, string? text = null)
+    public void Raise(ObjectId source, string slot, string? text = null) =>
+        RaiseCore(source, slot, text, null, _world.CurrentOrigin);
+
+    /// <summary>The thread-safe sink extensions' runtime companions raise events through.</summary>
+    public IObjectEventSink Events => this;
+
+    void IObjectEventSink.Raise(ObjectId source, string slot, WorldValue? data)
     {
-        var depth = _world.CurrentOrigin is Invocation cause ? cause.Event.Depth + 1 : 0;
-        Enqueue(new Invocation(source, new BehaviorEvent(slot, source, _time.GetUtcNow(), text, depth)));
+        // Capture the caller's flow origin now: a runtime method called from a behavior counts as a hop.
+        var cause = WorldRuntime.AmbientOrigin;
+        if (_world.Dispatcher.CheckAccess())
+            RaiseCore(source, slot, null, data, cause ?? _world.CurrentOrigin);
+        else
+            _world.Dispatcher.Post(() => RaiseCore(source, slot, null, data, cause));
+    }
+
+    private void RaiseCore(ObjectId source, string slot, string? text, WorldValue? data, object? cause)
+    {
+        if (_world.IsClosed)
+            return;
+        if (_world.TryGetSnapshot(source) is { } obj && !_world.Types.Get(obj.TypeKey).HasSlot(slot))
+        {
+            _world.Diagnostics.Log(DiagnosticSeverity.Warning, Category, $"Ignored event '{slot}': type '{obj.TypeKey}' does not declare that slot.", _world.WorldId, source, slot);
+            return;
+        }
+        var depth = cause is Invocation parent ? parent.Event.Depth + 1 : 0;
+        Enqueue(new Invocation(source, new BehaviorEvent(slot, source, _time.GetUtcNow(), text, depth, data)));
     }
 
     private void OnWorldChanged(object? sender, WorldChange change)

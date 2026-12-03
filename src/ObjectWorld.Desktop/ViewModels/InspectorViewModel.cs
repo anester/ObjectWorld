@@ -2,6 +2,7 @@ using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Values;
+using ObjectWorld.Extensibility;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
@@ -49,6 +50,15 @@ public sealed class InspectorViewModel : ObservableObject
     /// </summary>
     public Func<ObjectId, string, string, Task<string?>>? BehaviorApplier { get; set; }
 
+    /// <summary>Inspector actions declared by a type key; installed by the scripting layer.</summary>
+    public Func<string, IReadOnlyList<ObjectActionDefinition>>? ActionsProvider { get; set; }
+
+    /// <summary>Runs an action on the script worker; installed by the scripting layer.</summary>
+    public Func<ObjectId, ObjectActionDefinition, Task<bool>>? ActionRunner { get; set; }
+
+    /// <summary>Buttons for the selected object's type, e.g. "Test connection".</summary>
+    public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
+
     internal ShellViewModel Shell => _shell;
 
     /// <summary>Raised when the row set is replaced (new selection), as opposed to refreshed.</summary>
@@ -62,6 +72,7 @@ public sealed class InspectorViewModel : ObservableObject
             NameRow = null;
             Properties = [];
             Behaviors = [];
+            Actions = [];
         }
         else
         {
@@ -70,8 +81,14 @@ public sealed class InspectorViewModel : ObservableObject
                 commit: v => _shell.Run(new RenameCommand(id, v.AsStringOrNull())));
             var type = _shell.World.Types.Get(_snapshot.TypeKey);
             Properties = [.. type.Properties.Values.Select(p =>
-                new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v))))];
+                new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
+                {
+                    IsRuntimeOnly = !p.Persisted,
+                    Description = p.Description,
+                })];
             Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
+            Actions = type.IsPlaceholder ? []
+                : [.. (ActionsProvider?.Invoke(type.Key) ?? []).Select(a => new ActionRow(a, () => ActionRunner?.Invoke(id, a) ?? Task.FromResult(false)))];
         }
 
         Refresh();
@@ -121,6 +138,11 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 
     public string Key { get; } = key;
     public ValueKind Kind { get; } = kind;
+
+    /// <summary>Not saved with the world (e.g. last-run status).</summary>
+    public bool IsRuntimeOnly { get; init; }
+
+    public string? Description { get; init; }
     public bool IsEditable { get; } = ValueText.IsEditable(kind);
     public WorldValue Value => _value;
 
@@ -186,6 +208,36 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 }
 
 public sealed record LinkRow(string Label, ObjectId Target, string Display, Action Navigate);
+
+/// <summary>An inspector action button. Runs one at a time; the result appears in the workspace output.</summary>
+public sealed class ActionRow(ObjectActionDefinition action, Func<Task<bool>> run) : ObservableObject
+{
+    private bool _isRunning;
+
+    public string Id => action.Id;
+    public string Label => action.Label;
+
+    public bool IsRunning
+    {
+        get => _isRunning;
+        private set => SetField(ref _isRunning, value);
+    }
+
+    public async Task<bool> RunAsync()
+    {
+        if (_isRunning)
+            return false;
+        IsRunning = true;
+        try
+        {
+            return await run();
+        }
+        finally
+        {
+            IsRunning = false;
+        }
+    }
+}
 
 /// <summary>
 /// Editor for one behavior slot. <see cref="Draft"/> is the edit buffer; applying compiles it first and,

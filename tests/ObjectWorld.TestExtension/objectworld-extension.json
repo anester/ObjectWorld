@@ -6,6 +6,6 @@
   "sdk": "1.0",
   "assembly": "ObjectWorld.TestExtension.dll",
   "description": "Greeter type used to test loading, isolation and scripting.",
-  "types": ["test.greeter"],
+  "types": ["test.greeter", "test.filereader"],
   "uses": []
 }

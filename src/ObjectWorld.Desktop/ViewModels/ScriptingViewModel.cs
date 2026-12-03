@@ -3,6 +3,8 @@ using System.Text;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Runtime;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Hosting;
 using ObjectWorld.Scripting;
 
 namespace ObjectWorld.Desktop.ViewModels;
@@ -18,27 +20,36 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private readonly ShellViewModel _shell;
     private readonly ScriptCompiler _compiler;
+    private readonly ExtensionCatalog? _catalog;
     private readonly TimeProvider? _time;
     private readonly StringBuilder _output = new();
     private readonly ConcurrentQueue<string> _printed = new();
     private CancellationTokenSource? _runCancellation;
+    private ScriptJob? _actionJob;
     private string _workspaceText = "";
     private string _status = "Idle";
     private bool _isRunning;
     private bool _safeMode;
 
-    public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null)
+    /// <param name="catalog">Source of runtime companions and inspector actions; none when omitted.</param>
+    public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null, ExtensionCatalog? catalog = null)
     {
         _shell = shell;
         _compiler = compiler;
+        _catalog = catalog;
         _time = time;
-        Session = StartSession(shell.World, trusted: true);
+        (Session, Runtimes) = StartSession(shell.World, trusted: true);
         shell.ObjectEventRaised += OnObjectEvent;
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
+        shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
+        shell.Inspector.ActionRunner = RunActionAsync;
     }
 
     public ScriptingSession Session { get; private set; }
+
+    /// <summary>Runtime companions of the current world's objects; null without a catalog.</summary>
+    public ObjectRuntimeManager? Runtimes { get; private set; }
 
     public string WorkspaceText
     {
@@ -71,23 +82,34 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         }
     }
 
-    private ScriptingSession StartSession(WorldRuntime world, bool trusted)
+    private (ScriptingSession, ObjectRuntimeManager?) StartSession(WorldRuntime world, bool trusted)
     {
         var session = new ScriptingSession(world, _compiler, trusted, _time) { SafeMode = _safeMode };
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
-        return session;
+        var runtimes = _catalog is null ? null
+            : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System));
+        return (session, runtimes);
+    }
+
+    /// <summary>Stops scripts, then disposes runtime companions. The world must already be closed.</summary>
+    private bool StopSession()
+    {
+        var stopped = Session.Shutdown(ShutdownTimeout);
+        // Bounded per companion (ObjectRuntimeManager); the world is closed, so nothing waits on the UI thread.
+        var disposed = Runtimes?.ShutdownAsync().GetAwaiter().GetResult() ?? true;
+        return stopped && disposed;
     }
 
     private void OnWorldReplaced(object? sender, EventArgs e)
     {
         // The shell has already closed the old world, which releases scripts blocked on world writes.
         _runCancellation?.Cancel();
-        var stopped = Session.Shutdown(ShutdownTimeout);
+        var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
-        Session = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        (Session, Runtimes) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
         if (!stopped)
-            _shell.ReportError("A script from the previous world did not stop when cancelled and may still be running. Restart ObjectWorld to be sure.");
+            _shell.ReportError("A script or extension runtime from the previous world did not stop cleanly and may still be running. Restart ObjectWorld to be sure.");
         UpdateStatus();
         OnPropertyChanged(nameof(Session));
         OnPropertyChanged(nameof(IsTrusted));
@@ -139,8 +161,60 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         return result;
     }
 
-    /// <summary>Requests cooperative cancellation of the running workspace script.</summary>
-    public void Cancel() => _runCancellation?.Cancel();
+    /// <summary>Requests cooperative cancellation of the running workspace script or inspector action.</summary>
+    public void Cancel()
+    {
+        _runCancellation?.Cancel();
+        _actionJob?.Cancel();
+    }
+
+    // ---- Inspector actions ----
+
+    /// <summary>
+    /// Runs an extension action (e.g. "Test connection") on the script worker. Actions are explicit user
+    /// requests, so they run even in untrusted worlds; behaviors triggered by them still follow trust.
+    /// </summary>
+    /// <returns>True when the action completed without throwing.</returns>
+    public Task<bool> RunActionAsync(ObjectId target, ObjectActionDefinition action)
+    {
+        var world = _shell.World;
+        var name = world.TryGetSnapshot(target) is { } obj ? obj.Name ?? obj.TypeKey : target.ToString();
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Append($"> {action.Label}: {name} ({DateTime.Now:HH:mm:ss})");
+
+        var job = Session.Scheduler.TryEnqueue($"{action.Label} on {name}", async ct =>
+        {
+            string line;
+            var ok = false;
+            try
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, world.Closing);
+                var result = await action.Run(world.Get(target), linked.Token).ConfigureAwait(false);
+                line = $"=> {action.Label}: {result ?? "done"}";
+                ok = true;
+            }
+            catch (OperationCanceledException)
+            {
+                line = $"{action.Label} was cancelled.";
+            }
+            catch (Exception ex)
+            {
+                line = $"! {action.Label} failed: {ex.GetType().Name}: {ex.Message}";
+                world.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Error, "action", $"{action.Label} failed.", world.WorldId, target, exception: ex);
+            }
+            world.Dispatcher.Post(() => Append(line));
+            done.TrySetResult(ok);
+        });
+
+        if (job is null)
+        {
+            Append($"! {action.Label} not run: the script queue is full or stopped.");
+            return Task.FromResult(false);
+        }
+        _actionJob = job;
+        job.Completion.ContinueWith(_ => done.TrySetResult(false), TaskScheduler.Default);
+        return done.Task;
+    }
 
     public void ClearOutput()
     {
@@ -223,6 +297,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _shell.ObjectEventRaised -= OnObjectEvent;
         _shell.WorldReplaced -= OnWorldReplaced;
         _runCancellation?.Cancel();
-        Session.Shutdown(ShutdownTimeout);
+        _actionJob?.Cancel();
+        StopSession();
     }
 }

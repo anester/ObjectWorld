@@ -52,6 +52,21 @@ public sealed class ObjectTypeDefinition
     public bool IsContainer => Containment != ContainmentKind.None;
 
     /// <summary>
+    /// Version of this type's property schema, recorded per object in world files. Bump it when
+    /// properties are renamed or reinterpreted, and supply <see cref="MigrateProperties"/>.
+    /// </summary>
+    public int SchemaVersion { get; init; } = 1;
+
+    /// <summary>
+    /// Upgrades a loaded object's properties from an older <see cref="SchemaVersion"/>, in place.
+    /// Called with the stored version; properties the current schema lacks are then filled with defaults.
+    /// </summary>
+    public Action<int, IDictionary<string, Values.WorldValue>>? MigrateProperties { get; init; }
+
+    /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
+    public string? Category { get; init; }
+
+    /// <summary>
     /// True for a stand-in created on load for a type key this build does not know. Its data is
     /// preserved and saved back unchanged, but it has no schema: properties cannot be edited and no
     /// behaviors run.

@@ -1,7 +1,7 @@
 # ObjectWorld extensibility: design specification
 
-**Status:** In progress. E0 and E1 are done (see [architecture.md](architecture.md#extensibility-e0));
-E2–E7 are not started. Product decisions are recorded in §11.
+**Status:** In progress. E0–E2 are done (see [architecture.md](architecture.md#extensibility-e0));
+E3–E7 are not started. Product decisions are recorded in §11.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
@@ -10,6 +10,12 @@ E2–E7 are not started. Product decisions are recorded in §11.
   the first extension onward.
 - Visual types must declare `x`, `y`, `width` and `height` (`BuiltInTypes.GeometryProperties`).
   The catalog enforces this.
+- `requires` entries also list the extension's `types` (§7.3). That way a world opened without the
+  extension can say which objects need it, and saving writes the requirement back unchanged.
+- The event sink (`IObjectEventSink`) and the runtime provider hook live in Core rather than
+  Extensibility, because the behavior engine (Scripting) implements the sink.
+- A world record whose `typeVersion` is older than the installed schema, for a type with no
+  `MigrateProperties`, is rejected with an explanation instead of being loaded unmigrated.
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

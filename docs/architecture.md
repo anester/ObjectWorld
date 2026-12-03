@@ -198,6 +198,40 @@ outcome becomes an `ExtensionInfo` with an `ExtensionState`.
 Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search root, and
 `--trust-extension-folder <dir>` skips approval under that folder (for your own build output).
 
+## Nonvisual runtime (E2)
+
+- **Runtime companions.** A type registers `WithRuntime(ctx => …)`, and an `IObjectRuntime` is created
+  per object by `ObjectRuntimeManager` (Hosting).
+  - The manager installs itself as `WorldRuntime.RuntimeProvider`; handles reach a companion with
+    `World.GetRuntime<T>(Id)`.
+  - Creation is lazy and happens once per object, even under concurrency. It never happens during
+    load, and never for placeholders. A failing factory is logged and retried on the next use.
+  - Companions get `OnPropertiesChanged` on the dispatcher. They are disposed when their object is
+    deleted, and all of them at world close, each with a bounded wait (2 s) that is reported if it
+    expires.
+  - `ObjectRuntimeContext.WorldClosing` is the world's `Closing` token.
+  - `ScriptingViewModel` creates one manager per world session and shuts it down after the script
+    worker.
+- **Events.** `IObjectEventSink` (Core) is implemented by `BehaviorEngine`. It can be called from any
+  thread and marshals to the dispatcher.
+  - It captures the caller's `WorldRuntime.AmbientOrigin`, so an event raised by a runtime method
+    called from a behavior counts as a chain hop.
+  - `BehaviorEvent.Data` carries the payload. Undeclared slots are ignored with a warning.
+- **Actions.** A type registers `WithAction(...)`, and the inspector shows a button per action.
+  `ScriptingViewModel.RunActionAsync` runs it on the script worker, linked to Cancel and to world
+  close. It runs in untrusted worlds because it is an explicit user request; behaviors triggered by
+  its events still follow trust.
+- **Runtime-only properties.** `PropertyDefinition(persisted: false)` properties change `Revision` but
+  not `PersistentRevision`, and dirty tracking uses the latter. They are not written to files and
+  reset to their defaults on load. The inspector shows them in italics.
+- **Format v2.** Each object record has a `typeVersion`, and the document has a top-level `requires`
+  list (extension, version, types) computed from `TypeRegistry.OwnerOf`.
+  - An older `typeVersion` runs the type's `MigrateProperties`; if there is none, the file is rejected.
+  - A newer `typeVersion` turns the type into a placeholder for that world.
+  - A missing extension's types become placeholders that keep their owner, so saving writes the
+    requirement back. Warnings name the extension and version needed.
+  - v1 files migrate with no changes.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

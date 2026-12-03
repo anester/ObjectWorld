@@ -52,4 +52,22 @@ public interface ITypeRegistration
 
     /// <summary>Registers the typed handle scripts use for this type (<c>World.Get&lt;T&gt;</c>, <c>World.Create&lt;T&gt;</c>).</summary>
     ITypeRegistration WithHandle<THandle>(Func<WorldRuntime, ObjectId, THandle> factory) where THandle : ObjectHandle;
+
+    /// <summary>Registers the runtime companion created lazily for each object of this type.</summary>
+    ITypeRegistration WithRuntime(Func<ObjectRuntimeContext, IObjectRuntime> factory);
+
+    /// <summary>Adds an inspector action. Ids must be unique per type.</summary>
+    ITypeRegistration WithAction(ObjectActionDefinition action);
+}
+
+public static class TypeRegistrationExtensions
+{
+    /// <summary>Adds an inspector action that receives the object's typed handle.</summary>
+    public static ITypeRegistration WithAction<THandle>(
+        this ITypeRegistration registration, string id, string label, Func<THandle, CancellationToken, Task<object?>> run)
+        where THandle : ObjectHandle =>
+        registration.WithAction(new ObjectActionDefinition(id, label, (handle, ct) =>
+            handle is THandle typed
+                ? run(typed, ct)
+                : throw new InvalidOperationException($"Action '{id}' expects a {typeof(THandle).Name}, got {handle.GetType().Name}.")));
 }

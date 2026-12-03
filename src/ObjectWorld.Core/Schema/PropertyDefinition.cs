@@ -7,16 +7,22 @@ public sealed class PropertyDefinition
 {
     private readonly Func<WorldValue, string?>? _validator;
 
+    /// <param name="persisted">
+    /// False for runtime-only state (e.g. a last-run status): not saved, reset to the default on load,
+    /// and changing it does not mark the world as having unsaved changes.
+    /// </param>
     public PropertyDefinition(
         string name,
         ValueKind kind,
         WorldValue defaultValue,
         bool allowNull = false,
-        Func<WorldValue, string?>? validator = null)
+        Func<WorldValue, string?>? validator = null,
+        bool persisted = true)
     {
         Name = name;
         Kind = kind;
         AllowNull = allowNull;
+        Persisted = persisted;
         _validator = validator;
 
         var error = Validate(defaultValue, out var coerced);
@@ -29,6 +35,10 @@ public sealed class PropertyDefinition
     public ValueKind Kind { get; }
     public WorldValue DefaultValue { get; }
     public bool AllowNull { get; }
+    public bool Persisted { get; }
+
+    /// <summary>Help text shown in the inspector.</summary>
+    public string? Description { get; init; }
 
     /// <summary>
     /// Validates a candidate value, coercing Int to Double where the schema expects Double.

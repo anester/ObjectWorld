@@ -1,6 +1,7 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Scripting;
 
@@ -37,4 +38,5 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
 /// <param name="Timestamp">UTC time the event was raised.</param>
 /// <param name="Text">For TextBox.Changed, the new text; otherwise null.</param>
 /// <param name="Depth">How many behavior-triggered hops led here; 0 for user input and clock ticks.</param>
-public sealed record BehaviorEvent(string Slot, ObjectId SourceId, DateTimeOffset Timestamp, string? Text = null, int Depth = 0);
+/// <param name="Data">Payload from the raiser, e.g. <c>{ rows: 42, elapsedMs: 120 }</c> from a query runtime; null when none.</param>
+public sealed record BehaviorEvent(string Slot, ObjectId SourceId, DateTimeOffset Timestamp, string? Text = null, int Depth = 0, WorldValue? Data = null);
