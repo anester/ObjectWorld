@@ -29,7 +29,9 @@ namespace ObjectWorld.Persistence;
 /// </remarks>
 public static class WorldDocumentSerializer
 {
-    private static readonly JsonWriterOptions WriterOptions = new() { Indented = true };
+    // Fixed "\n": the default is Environment.NewLine, which would make the same world serialize
+    // differently on Windows and Linux.
+    private static readonly JsonWriterOptions WriterOptions = new() { Indented = true, NewLine = "\n" };
 
     /// <summary>Upgrades older documents in place, one version step at a time. None exist yet.</summary>
     private static readonly Dictionary<int, Action<JsonObject>> Migrations = [];

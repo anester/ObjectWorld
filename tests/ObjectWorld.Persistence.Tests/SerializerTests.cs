@@ -104,6 +104,13 @@ public class SerializerTests
     }
 
     [Fact]
+    public void Output_IsPlatformIndependent()
+    {
+        var bytes = WorldDocumentSerializer.Serialize(CounterWorld().CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch);
+        Assert.DoesNotContain((byte)'\r', bytes);
+    }
+
+    [Fact]
     public void Format_UsesTaggedValuesAndStableTypeKeys()
     {
         var world = NewWorld();
