@@ -104,7 +104,7 @@ public class RenderingTests
     public void DesignModeDrag_MovesObjectThroughRuntime() // A03 (input side)
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
+        var window = TestApp.CreateWindow(shell);
         window.Show();
         var label = shell.World.Create<LabelObject>();
         label.X = 100;
@@ -120,14 +120,14 @@ public class RenderingTests
 
         Assert.Equal(label.Id, shell.SelectedId);
         Assert.Equal((160.0, 140.0), (label.X, label.Y));
-        window.Close();
+        window.CloseAndFlush();
     }
 
     [AvaloniaFact]
     public void InteractMode_PointerDoesNotDragOrSelect()
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
+        var window = TestApp.CreateWindow(shell);
         window.Show();
         var note = shell.World.Create<NoteObject>();
         note.X = 100;
@@ -142,20 +142,44 @@ public class RenderingTests
 
         Assert.Null(shell.SelectedId);
         Assert.Equal(100, note.X);
-        window.Close();
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void ClosingWithUnsavedChanges_Prompts_AndCancelKeepsWindowOpen()
+    {
+        var shell = TestApp.CreateShell();
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
+        var dialogs = new FakeDialogs();
+        dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Cancel);
+        dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Discard);
+        var document = new DocumentViewModel(shell, scripting, new Persistence.WorldFileStore(), dialogs,
+            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") });
+        var window = new MainWindow(shell, scripting, RendererRegistry.CreateBuiltIn(), document);
+        window.Show();
+        shell.World.Create<NoteObject>();
+
+        window.CloseAndFlush();
+        Assert.True(window.IsVisible);
+        Assert.False(shell.World.IsClosed);
+
+        window.CloseAndFlush();
+        Assert.False(window.IsVisible);
+        Assert.True(shell.World.IsClosed);
+        Assert.Equal(2, dialogs.UnsavedPrompts);
     }
 
     [AvaloniaFact]
     public void MainWindow_BuildsAndClosesCleanly()
     {
         var shell = TestApp.CreateShell();
-        var window = new MainWindow(shell, new ScriptingViewModel(shell, TestApp.Compiler), RendererRegistry.CreateBuiltIn());
+        var window = TestApp.CreateWindow(shell);
         window.Show();
         shell.CreateFromPalette(TypeKeys.Panel);
         shell.CreateFromPalette(TypeKeys.Clock);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
-        window.Close();
+        window.CloseAndFlush();
         Assert.Empty(window.ViewHost.Views);
     }
 }

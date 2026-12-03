@@ -102,13 +102,57 @@ session.
 replacement or app exit, the world is closed first, then the session shuts down: behaviors and clocks
 stop, the queue is cancelled, and the worker gets a bounded wait.
 
+## Persistence (M3)
+
+**Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 1). It contains the world
+ID, root and desktop IDs, the world revision, and one record per object. Each record has ID, stable
+type key (never a CLR name), optional name, parent ID, ordered child IDs (z-order), revision, tagged
+properties (`{"kind","value"}`), named references and behavior source with its enabled flag.
+Workspace text goes in `metadata`. Objects are written in pre-order so diffs stay stable.
+
+**Load pipeline** (nothing is executed at any stage):
+
+1. Parse with size and depth limits.
+2. Check the format name and version. Newer versions are rejected; older ones would pass through
+   the `Migrations` table, which is empty because v1 is the first format.
+3. Pass 1: read every record, keeping references as IDs.
+4. Register inert placeholder types for unknown type keys. Fill in built-in properties missing from
+   older files and keep unrecognized ones.
+5. Pass 2: `WorldGraphValidator` checks the whole graph: root and desktop, parent and child
+   consistency, reachability (no orphans or cycles), containment rules, reference targets, property
+   values against the schema, and behavior slots.
+6. `WorldRuntime.Restore` builds the runtime, publishing no events. The shell then replaces the
+   world and renderers rebuild. Only after that does the scripting session start, **untrusted**.
+
+**Placeholders.** An unknown type keeps all of its data and is saved back unchanged. It has no
+schema, so property edits, reparenting and behavior binding are rejected. It renders as a
+`PlaceholderView` that can be selected but not dragged.
+
+**Save pipeline.**
+
+1. Capture an immutable snapshot on the dispatcher.
+2. Serialize it and write it off-thread through `WorldFileStore`, which serializes saves and drops an
+   older snapshot of the same world aimed at the same path.
+3. Write a temp file in the destination directory, flush it to disk, then `File.Replace` it over the
+   existing file, which keeps a `.bak`, or `File.Move` it if there is none.
+
+Dirty state compares the world revision and workspace text with the values captured *in the saved
+snapshot*, so edits made during a save keep the document dirty. Autosave restarts a one-shot
+`TimeProvider` timer on every change and writes to the recovery folder, never to the user's file.
+
+**Lifecycle.** `DocumentViewModel` handles New, Open and window close, prompting before discarding
+unsaved changes. Replacing a world always closes the old one first: handles fail, blocked script
+writes are released, and the old session's timers, subscriptions and worker are shut down.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep
   the API surface small, but any .NET API is reachable by its full name, so this is **not a sandbox**.
   `ScriptingSession.Trusted` gates authored behaviors. Worlds created in the current session are
-  trusted. M3 makes opened worlds untrusted until the user trusts them for that session. Safe mode
-  disables behaviors and clocks regardless of trust. Neither safe mode nor cancellation can stop
-  malicious code that is already running.
-- **Persistence (M3):** world files will contain data and source text only, never delegates, CLR type
-  names, timers or UI state. Loading never executes source.
+  trusted. Worlds opened from a file are untrusted until the user trusts them, and trust resets on
+  every open. Safe mode disables behaviors and clocks regardless of trust. Neither safe mode nor
+  cancellation can stop malicious code that is already running.
+- **Persistence:** world files contain data and source text only, never delegates, CLR type names,
+  timers or UI state. Loading only parses and validates; no authored source is compiled or run until
+  trust. Behavior source in a file is untrusted input: trusting a world means agreeing to run it as a
+  program.

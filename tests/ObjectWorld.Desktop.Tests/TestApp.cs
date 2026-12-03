@@ -29,6 +29,22 @@ public static class TestApp
         return (shell, new ScriptingViewModel(shell, Compiler, time), time);
     }
 
+    /// <summary>A main window whose prompts are scripted (unsaved changes are discarded on close).</summary>
+    public static Views.MainWindow CreateWindow(ShellViewModel shell, ScriptingViewModel? scripting = null)
+    {
+        scripting ??= new ScriptingViewModel(shell, Compiler);
+        var document = new DocumentViewModel(shell, scripting, new Persistence.WorldFileStore(), new FakeDialogs(),
+            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") });
+        return new Views.MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), document);
+    }
+
+    /// <summary>Closes a window, letting a deferred close (after the unsaved-changes prompt) run.</summary>
+    public static void CloseAndFlush(this Views.MainWindow window)
+    {
+        window.Close();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
     public static ManualDispatcher Dispatcher(this ShellViewModel shell) => (ManualDispatcher)shell.World.Dispatcher;
 
     public static void PumpUntil(this ShellViewModel shell, Func<bool> condition) =>

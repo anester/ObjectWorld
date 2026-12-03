@@ -16,7 +16,7 @@ A persistent, live object environment inspired by Smalltalk, with C# syntax. See
 | M0: skeleton and core graph | Done |
 | M1: desktop projection | Done |
 | M2: C# workspace and live behavior | Done |
-| M3: persistent worlds | Not started |
+| M3: persistent worlds | Done |
 | M4: MVP polish | Not started |
 
 ## Requirements
@@ -39,13 +39,14 @@ dotnet run --project src/ObjectWorld.Desktop
 
 ```text
 src/ObjectWorld.Core          Object model, values, schemas, commands, events, runtime, handles, clock scheduler
-src/ObjectWorld.Persistence   (empty until M3) Versioned JSON snapshots
+src/ObjectWorld.Persistence   Versioned JSON world format, validation, atomic save with backup
 src/ObjectWorld.Scripting     Roslyn compiler, script worker, behavior engine, workspace, per-world session
 src/ObjectWorld.Desktop       Avalonia shell: canvas, explorer, inspector, workspace, diagnostics
   ViewModels/                 Shell, explorer, inspector, scripting, drag/resize coalescing (no Avalonia dependency)
   Rendering/                  Renderer registry, per-type views, view-tree reconciliation
   Views/                      Main window and panes (built in C#, no XAML)
 tests/ObjectWorld.Core.Tests       Core invariants, commands, events, threading
+tests/ObjectWorld.Persistence.Tests Round trips, malformed/future files, unknown types, atomic save, ordering
 tests/ObjectWorld.Scripting.Tests  Real Roslyn compilation, behaviors, workspace, clocks, cancellation
 tests/ObjectWorld.Desktop.Tests    View models and Avalonia headless rendering, input and end-to-end scripting
 ```
@@ -137,11 +138,39 @@ production dispatcher. Check these by hand on a real window:
 8. Run `while (true) { CancellationToken.ThrowIfCancellationRequested(); await Task.Delay(100); }`.
    The UI stays responsive, the status shows Running, and Cancel stops it.
 9. Bring to front / Send to back reorders overlapping objects. New world clears everything.
+10. Run the counter example, click a few times, Save (Ctrl+S), and close the app. Reopen it and use
+    File → Open: the counter and label show the saved value, a yellow banner says behaviors are not
+    running, and clicks do nothing. Trust the world: clicks continue from the saved value.
+11. Edit any object, then close the window: you are asked to save. Cancel keeps the window open.
+12. Open a text file renamed to `.oworld.json`: an error explains why, and the current world stays open.
 
-## Known limitations (M2)
+## Saving and opening worlds
 
-- No persistence yet: worlds exist only for the current run. Workspace text is not saved.
+- **File → Save / Save as** writes a `.oworld.json` file: versioned JSON with every object's ID, type,
+  name, hierarchy and z-order, properties, references and behavior source, plus the workspace text.
+  No compiled code, UI state or timers are stored.
+- Saves write to a temporary file, flush it, and swap it in. The previous version is kept next to it
+  as `<name>.oworld.json.bak` (**File → Open backup of this world**). A failed save leaves the existing
+  file untouched and your changes still open. Durability on power loss is only as good as the file
+  system's guarantee for a flushed write followed by a rename.
+- **Autosave** writes a recovery copy after 30 s without changes, never over your saved file, to
+  `%LOCALAPPDATA%\ObjectWorld\Recovery`. **File → Open recovery file** opens one as an untitled copy.
+  A manual save removes it.
+- **Opening never runs code.** An opened world is untrusted for the session: a banner offers to trust
+  it. Trust resets every time a file is opened. **Open in safe mode** also pauses clocks and keeps
+  behaviors off after trusting.
+- Unknown types and properties from newer builds are kept, read-only, and saved back unchanged.
+  Files from a newer format version, and corrupt or inconsistent files, are rejected with an
+  explanation, and the current world stays open.
+- The title bar shows `*` when there are unsaved changes, including workspace text. New, Open and
+  closing the window prompt to save.
+
+## Known limitations (M3)
+
 - Each distinct compiled source loads a small assembly that is not unloaded until the process exits.
+- Recovery files are not offered automatically on startup: open them from the File menu. Files from
+  discarded worlds stay in the recovery folder until you delete them.
+- Safe mode stays on after an "Open in safe mode" until you toggle it off.
 - The inspector edits built-in schema properties and behaviors. References are read-only there:
   set them from the workspace.
 - Objects can't be dragged from one container into another yet.

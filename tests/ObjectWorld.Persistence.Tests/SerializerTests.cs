@@ -1,0 +1,270 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using static ObjectWorld.Persistence.Tests.TestSupport;
+
+namespace ObjectWorld.Persistence.Tests;
+
+public class SerializerTests
+{
+    private static WorldRuntime CounterWorld()
+    {
+        var world = NewWorld();
+        var count = world.Create<CounterObject>("Count");
+        count.Value = 7;
+        var panel = world.Create<PanelObject>("Tools");
+        var label = world.Create<LabelObject>("CountLabel");
+        label.Text = "7 \"quoted\" ✓\nline two";
+        world.ExecuteOrThrow(new ReparentCommand(label.Id, panel.Id));
+        var button = world.Create<ButtonObject>("Increment");
+        button.X = 12.5;
+        button.SetReference("counter", count);
+        button.SetReference("label", label);
+        button.SetBehavior(SlotNames.Click, "var c = World.Get<CounterObject>(Self.GetReference(\"counter\"));\nc.Value++;");
+        world.Create<NoteObject>(); // unnamed
+        world.Create<ClockObject>("Clock").Running = false;
+        return world;
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesTheWholeGraph() // A08
+    {
+        var snapshot = CounterWorld().CaptureSnapshot();
+        var loaded = RoundTrip(snapshot, new WorldMetadata("Print(1);"));
+
+        AssertGraphEqual(snapshot, loaded.Snapshot);
+        Assert.Equal("Print(1);", loaded.Metadata.WorkspaceText);
+        Assert.Equal(1, loaded.BehaviorCount);
+        Assert.Empty(loaded.Warnings);
+    }
+
+    [Fact]
+    public void RoundTrip_RestoredRuntimeBehavesLikeTheOriginal()
+    {
+        var snapshot = CounterWorld().CaptureSnapshot();
+        var loaded = RoundTrip(snapshot);
+
+        var restored = WorldRuntime.Restore(loaded.Snapshot, new InlineDispatcher(), loaded.Registry);
+        var count = restored.Find<CounterObject>("Count");
+        count.Value++;
+
+        Assert.Equal(8, count.Value);
+        Assert.Equal(snapshot.Revision + 1, restored.Revision);
+        Assert.Equal(restored.Find("Increment").GetReference("counter"), count.Id);
+    }
+
+    [Fact]
+    public void CyclicReferences_RoundTrip() // A09
+    {
+        var world = NewWorld();
+        var a = world.Create<CounterObject>("A");
+        var b = world.Create<CounterObject>("B");
+        a.SetReference("other", b);
+        b.SetReference("other", a);
+        a.SetReference("self", a);
+
+        var loaded = RoundTrip(world.CaptureSnapshot()).Snapshot;
+
+        Assert.Equal(b.Id, loaded.Objects[a.Id].References["other"]);
+        Assert.Equal(a.Id, loaded.Objects[b.Id].References["other"]);
+        Assert.Equal(a.Id, loaded.Objects[a.Id].References["self"]);
+    }
+
+    [Fact]
+    public void EveryValueKind_RoundTrips()
+    {
+        var world = NewWorld();
+        var counter = world.Create<CounterObject>();
+        var value = WorldValue.FromObject(new Dictionary<string, object?>
+        {
+            ["null"] = null,
+            ["bool"] = true,
+            ["int"] = long.MaxValue,
+            ["double"] = 0.1 + 0.2,
+            ["whole"] = 40.0,
+            ["string"] = "tab\t\"q\" \u0001",
+            ["time"] = new DateTimeOffset(2026, 12, 3, 9, 30, 15, 123, TimeSpan.FromHours(-5)),
+            ["ref"] = counter.Id,
+            ["list"] = new object?[] { 1, "two", new[] { 3.5 } },
+        });
+        // Use a placeholder-free route: stash the value in a known Double-free slot via a raw snapshot.
+        var snapshot = world.CaptureSnapshot();
+        var obj = snapshot.Objects[counter.Id];
+        snapshot = snapshot with { Objects = snapshot.Objects.SetItem(counter.Id, obj with { Properties = obj.Properties.SetItem("extra", value) }) };
+
+        var loaded = RoundTrip(snapshot);
+
+        Assert.Equal(value, loaded.Snapshot.Objects[counter.Id].Properties["extra"]);
+        Assert.Contains(loaded.Warnings, w => w.Contains("extra"));
+    }
+
+    [Fact]
+    public void Format_UsesTaggedValuesAndStableTypeKeys()
+    {
+        var world = NewWorld();
+        world.Create<ButtonObject>("Increment").Text = "Click me";
+        var json = JsonNode.Parse(WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch))!;
+
+        Assert.Equal(1, json["formatVersion"]!.GetValue<int>());
+        var button = json["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<string>() == "button")!;
+        Assert.Equal("string", button["properties"]!["text"]!["kind"]!.GetValue<string>());
+        Assert.Equal("Click me", button["properties"]!["text"]!["value"]!.GetValue<string>());
+        Assert.DoesNotContain("ObjectWorld.Core", json.ToJsonString());
+    }
+
+    // ---- Malformed and unsupported input (A13) ----
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[1,2,3]")]
+    [InlineData("{}")]
+    [InlineData("""{"format":"something-else","formatVersion":1}""")]
+    [InlineData("""{"formatVersion":"one"}""")]
+    public void MalformedDocuments_AreRejected(string text) =>
+        Assert.Throws<WorldLoadException>(() => WorldDocumentSerializer.Deserialize(Encoding.UTF8.GetBytes(text)));
+
+    [Fact]
+    public void FutureFormatVersion_IsRejectedWithClearMessage()
+    {
+        var json = Mutate(CounterWorld(), doc => doc["formatVersion"] = 99);
+        var ex = Assert.Throws<WorldLoadException>(() => WorldDocumentSerializer.Deserialize(json));
+        Assert.Contains("newer version", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("dangling reference")]
+    [InlineData("child cycle")]
+    [InlineData("duplicate id")]
+    [InlineData("wrong value kind")]
+    [InlineData("invalid property value")]
+    [InlineData("missing desktop")]
+    [InlineData("bad guid")]
+    [InlineData("unknown value kind")]
+    [InlineData("non-finite double")]
+    [InlineData("undeclared slot")]
+    [InlineData("counter under desktop")]
+    public void InconsistentDocuments_AreRejected(string corruption)
+    {
+        var json = Mutate(CounterWorld(), doc =>
+        {
+            var objects = doc["objects"]!.AsArray();
+            JsonObject Find(string type) => objects.Single(o => o!["type"]!.GetValue<string>() == type)!.AsObject();
+            switch (corruption)
+            {
+                case "dangling reference":
+                    Find("button")["references"]!["counter"] = Guid.NewGuid().ToString();
+                    break;
+                case "child cycle":
+                    var panel = Find("panel");
+                    var label = Find("label");
+                    panel["parentId"] = label["id"]!.GetValue<string>();
+                    label["children"]!.AsArray().Add(panel["id"]!.GetValue<string>());
+                    break;
+                case "duplicate id":
+                    objects.Add(Find("note").DeepClone());
+                    break;
+                case "wrong value kind":
+                    Find("label")["properties"]!["text"] = JsonNode.Parse("""{"kind":"int","value":5}""");
+                    break;
+                case "invalid property value":
+                    Find("label")["properties"]!["width"] = JsonNode.Parse("""{"kind":"double","value":-10}""");
+                    break;
+                case "missing desktop":
+                    objects.Remove(Find("desktop"));
+                    break;
+                case "bad guid":
+                    Find("note")["id"] = "not-a-guid";
+                    break;
+                case "unknown value kind":
+                    Find("label")["properties"]!["text"] = JsonNode.Parse("""{"kind":"blob","value":"x"}""");
+                    break;
+                case "non-finite double":
+                    Find("label")["properties"]!["x"] = JsonNode.Parse("""{"kind":"double","value":"NaN"}""");
+                    break;
+                case "undeclared slot":
+                    Find("label")["behaviors"] = JsonNode.Parse("""{"Click":{"source":"x","enabled":true}}""");
+                    break;
+                case "counter under desktop":
+                    var counter = Find("counter");
+                    var world = Find("world");
+                    var desktop = Find("desktop");
+                    var id = counter["id"]!.GetValue<string>();
+                    world["children"]!.AsArray().Remove(world["children"]!.AsArray().Single(c => c!.GetValue<string>() == id));
+                    desktop["children"]!.AsArray().Add(id);
+                    counter["parentId"] = desktop["id"]!.GetValue<string>();
+                    break;
+            }
+        });
+
+        Assert.Throws<WorldLoadException>(() => WorldDocumentSerializer.Deserialize(json));
+    }
+
+    [Fact]
+    public void ExcessiveNesting_IsRejected()
+    {
+        var deep = string.Concat(Enumerable.Repeat("[", 500)) + string.Concat(Enumerable.Repeat("]", 500));
+        Assert.Throws<WorldLoadException>(() => WorldDocumentSerializer.Deserialize(Encoding.UTF8.GetBytes(deep)));
+    }
+
+    // ---- Forward compatibility: never silently drop data ----
+
+    [Fact]
+    public void UnknownTypes_ArePreservedAsInertPlaceholders_AndRoundTrip()
+    {
+        var json = Mutate(CounterWorld(), doc =>
+        {
+            var objects = doc["objects"]!.AsArray();
+            var desktop = objects.Single(o => o!["type"]!.GetValue<string>() == "desktop")!;
+            var id = Guid.NewGuid().ToString();
+            desktop["children"]!.AsArray().Add(id);
+            var slider = JsonNode.Parse("""
+                {"type":"slider","name":"Future","children":[],"revision":3,
+                 "properties":{"x":{"kind":"double","value":5},"min":{"kind":"int","value":0}},
+                 "references":{},"behaviors":{"Moved":{"source":"Print(1);","enabled":true}}}
+                """)!;
+            slider["id"] = id;
+            slider["parentId"] = desktop["id"]!.GetValue<string>();
+            objects.Add(slider);
+        });
+
+        var loaded = WorldDocumentSerializer.Deserialize(json);
+        var slider = loaded.Snapshot.Objects.Values.Single(o => o.TypeKey == "slider");
+        Assert.True(loaded.Registry.Get("slider").IsPlaceholder);
+        Assert.True(loaded.Registry.Get("slider").IsVisual);
+        Assert.Contains(loaded.Warnings, w => w.Contains("slider"));
+
+        // Inert: edits and behavior binding are rejected; data survives a save.
+        var world = WorldRuntime.Restore(loaded.Snapshot, new InlineDispatcher(), loaded.Registry);
+        Assert.False(world.Execute(new SetPropertyCommand(slider.Id, "min", WorldValue.Of(1L))).Succeeded);
+        Assert.False(world.Execute(new ReparentCommand(slider.Id, world.Find("Tools").Id)).Succeeded);
+        var again = RoundTrip(world.CaptureSnapshot());
+        AssertObjectEqual(slider, again.Snapshot.Objects[slider.Id]);
+    }
+
+    [Fact]
+    public void MissingBuiltInProperties_GetDefaults()
+    {
+        var json = Mutate(CounterWorld(), doc =>
+        {
+            var label = doc["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<string>() == "label")!;
+            label["properties"]!.AsObject().Remove("fontSize");
+        });
+
+        var loaded = WorldDocumentSerializer.Deserialize(json);
+        var label = loaded.Snapshot.Objects.Values.Single(o => o.TypeKey == TypeKeys.Label);
+        Assert.Equal(14.0, label.GetProperty(PropertyKeys.FontSize).AsDouble());
+    }
+
+    private static byte[] Mutate(WorldRuntime world, Action<JsonObject> change)
+    {
+        var doc = JsonNode.Parse(WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch))!.AsObject();
+        change(doc);
+        return Encoding.UTF8.GetBytes(doc.ToJsonString());
+    }
+}

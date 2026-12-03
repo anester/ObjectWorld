@@ -51,6 +51,19 @@ public sealed class ObjectTypeDefinition
 
     public bool IsContainer => Containment != ContainmentKind.None;
 
+    /// <summary>
+    /// True for a stand-in created on load for a type key this build does not know. Its data is
+    /// preserved and saved back unchanged, but it has no schema: properties cannot be edited and no
+    /// behaviors run.
+    /// </summary>
+    public bool IsPlaceholder { get; private init; }
+
+    public static ObjectTypeDefinition Placeholder(string key, bool isVisual) =>
+        new(key, $"{key} (unknown type)", isVisual, isUserCreatable: false, ContainmentKind.None, [])
+        {
+            IsPlaceholder = true,
+        };
+
     public bool HasSlot(string slot) => BehaviorSlots.Contains(slot);
 
     public bool Accepts(ObjectTypeDefinition child) => child.IsUserCreatable && Containment switch

@@ -192,5 +192,8 @@ public sealed class PlaceholderView : ObjectView
     public PlaceholderView(ShellViewModel shell, ObjectId id) : base(shell, id) =>
         SetContent(new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Child = _text });
 
-    protected override void Update(ObjectSnapshot snapshot) => _text.Text = $"{snapshot.TypeKey} (no renderer)";
+    protected override void Update(ObjectSnapshot snapshot) =>
+        _text.Text = Shell.World.Types.TryGet(snapshot.TypeKey, out var type) && type.IsPlaceholder
+            ? $"{snapshot.TypeKey}\n(unknown type, preserved read-only)"
+            : $"{snapshot.TypeKey} (no renderer)";
 }

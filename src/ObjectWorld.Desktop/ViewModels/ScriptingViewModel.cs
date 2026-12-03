@@ -84,12 +84,28 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         // The shell has already closed the old world, which releases scripts blocked on world writes.
         _runCancellation?.Cancel();
         var stopped = Session.Shutdown(ShutdownTimeout);
-        Session = StartSession(_shell.World, trusted: true);
+        // Trust is per session and per open: an opened world starts untrusted every time.
+        Session = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
         if (!stopped)
             _shell.ReportError("A script from the previous world did not stop when cancelled and may still be running. Restart ObjectWorld to be sure.");
         UpdateStatus();
         OnPropertyChanged(nameof(Session));
+        OnPropertyChanged(nameof(IsTrusted));
     }
+
+    /// <summary>Whether authored behaviors may run in this world (subject to safe mode).</summary>
+    public bool IsTrusted => Session.Trusted;
+
+    /// <summary>Trusts the current world for the rest of this session; its behaviors start running.</summary>
+    public void TrustWorld()
+    {
+        Session.Trusted = true;
+        OnPropertyChanged(nameof(IsTrusted));
+        UpdateStatus();
+    }
+
+    /// <summary>Number of behaviors bound in the current world.</summary>
+    public int BehaviorCount => _shell.World.CaptureSnapshot().Objects.Values.Sum(o => o.Behaviors.Count);
 
     private void OnObjectEvent(object? sender, ObjectEvent e) => Session.Behaviors.Raise(e.Target, e.Slot);
 
@@ -111,7 +127,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
                 world.Dispatcher.Post(FlushPrinted);
             },
             _runCancellation.Token);
-        await OnDispatcher(world, () =>
+        await world.Dispatcher.InvokeAsync(() =>
         {
             // Printed lines always precede the result, whichever posted callback runs first.
             FlushPrinted();
@@ -121,20 +137,6 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             return true;
         });
         return result;
-    }
-
-    /// <summary>Runs view-model updates on the world dispatcher, whatever thread the await resumed on.</summary>
-    private static Task<T> OnDispatcher<T>(WorldRuntime world, Func<T> action)
-    {
-        if (world.Dispatcher.CheckAccess())
-            return Task.FromResult(action());
-        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        world.Dispatcher.Post(() =>
-        {
-            try { completion.SetResult(action()); }
-            catch (Exception ex) { completion.SetException(ex); }
-        });
-        return completion.Task;
     }
 
     /// <summary>Requests cooperative cancellation of the running workspace script.</summary>
@@ -190,6 +192,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         var current = Session.Scheduler.Current;
         Status = current is not null ? $"Running: {current.Description}"
             : _safeMode ? "Idle (safe mode: behaviors off)"
+            : !Session.Trusted ? "Idle (untrusted: behaviors off)"
             : "Idle";
     }
 
@@ -206,7 +209,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         var compiled = await Task.Run(() => _compiler.Compile<BehaviorGlobals>(source));
         if (!compiled.Succeeded)
             return compiled.FormatErrors();
-        return await OnDispatcher(world, () =>
+        return await world.Dispatcher.InvokeAsync(() =>
         {
             if (world.IsClosed)
                 return "The world was closed before the behavior could be applied.";

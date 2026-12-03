@@ -7,6 +7,7 @@ using Avalonia.Media;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.ViewModels;
 
 namespace ObjectWorld.Desktop.Rendering;
@@ -75,13 +76,19 @@ public abstract class ObjectView : Border, IDisposable
 
     public void Apply(ObjectSnapshot snapshot)
     {
-        Canvas.SetLeft(this, snapshot.GetProperty(PropertyKeys.X).AsDouble());
-        Canvas.SetTop(this, snapshot.GetProperty(PropertyKeys.Y).AsDouble());
-        Width = snapshot.GetProperty(PropertyKeys.Width).AsDouble();
-        Height = snapshot.GetProperty(PropertyKeys.Height).AsDouble();
+        // Placeholders for unknown types may lack geometry (or store it oddly); fall back to defaults.
+        Canvas.SetLeft(this, Geometry(snapshot, PropertyKeys.X, 0));
+        Canvas.SetTop(this, Geometry(snapshot, PropertyKeys.Y, 0));
+        Width = Geometry(snapshot, PropertyKeys.Width, 120);
+        Height = Geometry(snapshot, PropertyKeys.Height, 40);
         Update(snapshot);
         UpdateChrome();
     }
+
+    private static double Geometry(ObjectSnapshot snapshot, string key, double fallback) =>
+        snapshot.Properties.TryGetValue(key, out var value) && value.Kind is ValueKind.Double or ValueKind.Int
+            ? value.AsDouble()
+            : fallback;
 
     protected abstract void Update(ObjectSnapshot snapshot);
 
@@ -120,7 +127,10 @@ public abstract class ObjectView : Border, IDisposable
             return;
 
         Shell.SelectedId = Id;
+        e.Handled = true;
         var snapshot = Shell.World.GetSnapshot(Id);
+        if (Shell.World.Types.Get(snapshot.TypeKey).IsPlaceholder)
+            return; // Unknown types are read-only: selectable, not movable.
         _session = session;
         _pointerStart = e.GetPosition(container);
         _valueStart = (snapshot.GetProperty(firstKey).AsDouble(), snapshot.GetProperty(secondKey).AsDouble());

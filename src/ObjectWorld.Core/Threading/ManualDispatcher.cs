@@ -6,6 +6,11 @@ namespace ObjectWorld.Core.Threading;
 /// Deterministic dispatcher: the creating thread is the owner, and posted work runs only when
 /// <see cref="RunPending"/> is called on it. Intended for tests and headless hosts.
 /// </summary>
+/// <remarks>
+/// Async tests must not <c>await</c> an incomplete task between using this dispatcher and writing to
+/// the world: the test may resume on another thread, where writes marshal to an owner nobody pumps
+/// and block forever. Pump with <see cref="RunUntil"/> until the task completes, then await it.
+/// </remarks>
 public sealed class ManualDispatcher : IWorldDispatcher
 {
     private readonly ConcurrentQueue<Action> _queue = new();

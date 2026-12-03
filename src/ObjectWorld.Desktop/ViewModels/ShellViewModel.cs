@@ -167,14 +167,28 @@ public sealed class ShellViewModel : ObservableObject
 
     public void PublishClockTick(ObjectId clock, DateTimeOffset utcNow) => ClockTicked?.Invoke(clock, utcNow);
 
-    /// <summary>Closes the current world and opens a fresh empty one.</summary>
-    public void NewWorld() => ReplaceWorld(_worldFactory());
+    /// <summary>
+    /// Whether the current world may run authored behavior as soon as it opens. True for worlds created
+    /// in this session; false for worlds opened from a file until the user trusts them.
+    /// </summary>
+    public bool WorldTrustedOnOpen { get; private set; } = true;
 
-    public void ReplaceWorld(WorldRuntime world)
+    /// <summary>The dispatcher every world in this shell is owned by.</summary>
+    public Core.Threading.IWorldDispatcher Dispatcher => _world.Dispatcher;
+
+    /// <summary>Closes the current world and opens a fresh empty one.</summary>
+    public void NewWorld() => ReplaceWorld(_worldFactory(), trusted: true);
+
+    /// <summary>
+    /// Closes the current world and shows <paramref name="world"/> instead. The old world is closed
+    /// first, so its handles fail and scripts blocked on it are released before anything else runs.
+    /// </summary>
+    public void ReplaceWorld(WorldRuntime world, bool trusted)
     {
         _world.Changed -= OnWorldChanged;
         _world.Close();
         _world = world;
+        WorldTrustedOnOpen = trusted;
         _world.Changed += OnWorldChanged;
         _cascadeIndex = 0;
         SelectedId = null;

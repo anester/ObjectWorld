@@ -75,6 +75,32 @@ public sealed class WorldRuntime : IWorldRuntime
             diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
     }
 
+    /// <summary>
+    /// Rebuilds a world from a persisted snapshot, keeping its identity and revisions. The graph is
+    /// validated first; no change events are published and no behavior runs while restoring.
+    /// </summary>
+    /// <param name="registry">Must include placeholder definitions for any unknown type keys in the snapshot.</param>
+    /// <exception cref="InvalidWorldException">The graph violates an invariant.</exception>
+    public static WorldRuntime Restore(
+        WorldSnapshot snapshot,
+        IWorldDispatcher dispatcher,
+        TypeRegistry registry,
+        HandleRegistry? handles = null,
+        WorldRuntimeOptions? options = null,
+        DiagnosticsLog? diagnostics = null)
+    {
+        var errors = WorldGraphValidator.Validate(snapshot, registry);
+        if (errors.Count > 0)
+            throw new InvalidWorldException(errors);
+
+        options ??= new WorldRuntimeOptions();
+        return new WorldRuntime(
+            snapshot.WorldId, snapshot.RootId, snapshot.DesktopId,
+            new WorldState(snapshot.Objects, snapshot.Revision), dispatcher, registry,
+            handles ?? HandleRegistry.CreateBuiltIn(), options,
+            diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
+    }
+
     private static ObjectSnapshot NewSnapshot(ObjectTypeDefinition type, ObjectId id, string name, ObjectId? parentId) =>
         new(id, type.Key, name, parentId, [],
             type.Properties.ToImmutableSortedDictionary(p => p.Key, p => p.Value.DefaultValue, StringComparer.Ordinal),
