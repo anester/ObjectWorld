@@ -47,7 +47,7 @@ public sealed record StartupOptions(
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
-            string Value() => i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder.");
+            string Value() => i + 1 < args.Count ? ResolveFolder(args[++i]) : throw new ArgumentException($"{arg} needs a folder.");
             switch (arg.ToLowerInvariant())
             {
                 case "--safe-mode": safeMode = true; break;
@@ -61,6 +61,28 @@ public sealed record StartupOptions(
             }
         }
         return new StartupOptions(world, safeMode, noExtensions, folders, trusted);
+    }
+
+    /// <summary>
+    /// A relative folder is looked up from the current directory, then from the app's folder and each
+    /// of its parents, so <c>artifacts/extensions</c> finds the repository's folder however the app is
+    /// started (IDEs differ in the working directory they use). Unfound folders stay relative to the
+    /// current directory and are reported at startup.
+    /// </summary>
+    public static string ResolveFolder(string folder, string? currentDirectory = null, string? appDirectory = null)
+    {
+        if (Path.IsPathRooted(folder))
+            return Path.GetFullPath(folder);
+        var fromCurrent = Path.GetFullPath(folder, currentDirectory ?? Environment.CurrentDirectory);
+        if (Directory.Exists(fromCurrent))
+            return fromCurrent;
+        for (var dir = new DirectoryInfo(appDirectory ?? AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, folder);
+            if (Directory.Exists(candidate))
+                return Path.GetFullPath(candidate);
+        }
+        return fromCurrent;
     }
 
     public ExtensionHostOptions ToHostOptions() => new()
@@ -125,6 +147,12 @@ public sealed class App : Application
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions);
 
         LogExtensionSummary(shell, loaded.Extensions, approvals);
+        var missing = startup.ExtensionFolders.Concat(startup.TrustedExtensionFolders).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(f => !Directory.Exists(f)).ToList();
+        foreach (var folder in missing)
+            shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "extensions", $"Extension folder not found: {folder}", shell.World.WorldId);
+        if (missing.Count > 0)
+            shell.ShowStatus($"Extension folder not found: {missing[0]}. Build the solution, or check --extensions.", isError: true);
         if (startup.WorldPath is { } path)
             window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
         return window;

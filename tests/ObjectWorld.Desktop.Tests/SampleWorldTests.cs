@@ -96,4 +96,24 @@ public class SampleWorldTests
         Assert.Equal(Hosting.ExtensionHostOptions.DefaultRoots.Count + 2, roots.Count);
         Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--extensions"]));
     }
+
+    [Fact]
+    public void RelativeExtensionFolder_IsFoundFromTheAppFolder_WhateverTheWorkingDirectory()
+    {
+        var repo = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "objectworld-tests", "resolve", Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var extensions = Directory.CreateDirectory(Path.Combine(repo, "artifacts", "extensions")).FullName;
+            var app = Directory.CreateDirectory(Path.Combine(repo, "src", "App", "bin", "Debug")).FullName;
+            var elsewhere = Directory.CreateDirectory(Path.Combine(repo, "elsewhere")).FullName;
+
+            Assert.Equal(extensions, StartupOptions.ResolveFolder(Path.Combine("artifacts", "extensions"), elsewhere, app)); // e.g. the IDE runs in bin
+            Assert.Equal(extensions, StartupOptions.ResolveFolder(Path.Combine("artifacts", "extensions"), repo, app)); // from the repository root
+            Assert.Equal(Path.Combine(elsewhere, "missing"), StartupOptions.ResolveFolder("missing", elsewhere, app)); // reported at startup
+        }
+        finally
+        {
+            Directory.Delete(repo, recursive: true);
+        }
+    }
 }
