@@ -52,6 +52,12 @@ public static class BuiltInTypes
         return registry;
     }
 
+    /// <summary>Category of the built-in controls (panel, label, button, text box, note).</summary>
+    public const string ControlsCategory = "Controls";
+
+    /// <summary>Category of the built-in clock and counter.</summary>
+    public const string LogicCategory = "Logic";
+
     public static IEnumerable<ObjectTypeDefinition> Definitions()
     {
         yield return new(TypeKeys.World, "World", isVisual: false, isUserCreatable: false, ContainmentKind.WorldRoot,
@@ -61,21 +67,21 @@ public static class BuiltInTypes
             [Size(PropertyKeys.Width, 1600), Size(PropertyKeys.Height, 1000)]);
 
         yield return new(TypeKeys.Panel, "Panel", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
-            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200)]);
+            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200)]) { Category = ControlsCategory };
 
         yield return new(TypeKeys.Label, "Label", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200))]);
+            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200))]) { Category = ControlsCategory };
 
         yield return new(TypeKeys.Button, "Button", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(100, 32), Text(PropertyKeys.Text, "Button")],
-            [SlotNames.Click]);
+            [SlotNames.Click]) { Category = ControlsCategory };
 
         yield return new(TypeKeys.TextBox, "Text box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(200, 32), Text(PropertyKeys.Text, "")],
-            [SlotNames.Changed]);
+            [SlotNames.Changed]) { Category = ControlsCategory };
 
         yield return new(TypeKeys.Note, "Note", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(200, 150), Text(PropertyKeys.Text, "")]);
+            [.. Geometry(200, 150), Text(PropertyKeys.Text, "")]) { Category = ControlsCategory };
 
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
@@ -84,10 +90,10 @@ public static class BuiltInTypes
                 Text(PropertyKeys.Format, "HH:mm:ss", 100),
                 new(PropertyKeys.Running, ValueKind.Bool, WorldValue.Of(true)),
             ],
-            [SlotNames.Tick]);
+            [SlotNames.Tick]) { Category = LogicCategory };
 
         yield return new(TypeKeys.Counter, "Counter", isVisual: false, isUserCreatable: true, ContainmentKind.None,
-            [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L))]);
+            [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L))]) { Category = LogicCategory };
     }
 
     /// <summary>The geometry every visual type must declare (x, y, width, height), with the built-in validation.</summary>

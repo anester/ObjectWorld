@@ -32,6 +32,7 @@ public sealed class RedisExtension : IObjectWorldExtension
         ])
     {
         Category = "Data",
+        Capabilities = [DataSources.ConnectionCapability],
     };
 
     public static ObjectTypeDefinition Command { get; } = new(CommandKey, "Redis command", isVisual: false, isUserCreatable: true, ContainmentKind.None,

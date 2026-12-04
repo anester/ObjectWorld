@@ -144,7 +144,10 @@ public sealed class App : Application
             SafeMode = startup.SafeMode,
         };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
-        var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions);
+        var settings = new UserSettingsStore(UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
+        var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings);
+        if (settings.LoadError is { } settingsError)
+            shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);
 
         LogExtensionSummary(shell, loaded.Extensions, approvals);
         var missing = startup.ExtensionFolders.Concat(startup.TrustedExtensionFolders).Distinct(StringComparer.OrdinalIgnoreCase)

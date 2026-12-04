@@ -11,6 +11,12 @@ public static class DataSources
     /// </summary>
     public const string Capability = "data-source";
 
+    /// <summary>
+    /// Capability of types that data sources run against: database connections, API endpoints.
+    /// The shell groups them together; nothing else depends on it.
+    /// </summary>
+    public const string ConnectionCapability = "connection";
+
     public const string AutoRunProperty = "autoRun";
     public const string RefreshSecProperty = "refreshSec";
 

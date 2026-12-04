@@ -40,6 +40,7 @@ public sealed class HttpExtension : IObjectWorldExtension
         ])
     {
         Category = "Web",
+        Capabilities = [DataSources.ConnectionCapability],
     };
 
     public static ObjectTypeDefinition Request { get; } = new("http.request", "HTTP request", isVisual: false, isUserCreatable: true, ContainmentKind.None,

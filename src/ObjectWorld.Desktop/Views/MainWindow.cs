@@ -7,25 +7,27 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Hosting;
 using ObjectWorld.Persistence;
 
 namespace ObjectWorld.Desktop.Views;
 
-/// <summary>The trusted host shell: toolbar, explorer, canvas, inspector and diagnostics.</summary>
+/// <summary>The trusted host shell: menus, ribbons, explorer, canvas, inspector and diagnostics.</summary>
 public sealed class MainWindow : Window
 {
     private readonly ShellViewModel _shell;
     private readonly ScriptingViewModel _scripting;
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ExtensionsViewModel _extensions;
-    private ToggleButton _safeModeToggle = null!;
     private bool _closeConfirmed;
 
     /// <param name="document">Document workflow; by default one using real file dialogs and the local file system.</param>
     /// <param name="environment">Extension catalog and dispatcher; built-ins only when omitted.</param>
     /// <param name="extensions">What was found and loaded at startup, for Help → Extensions.</param>
+    /// <param name="settings">Per-user favorites; in memory with the defaults when omitted.</param>
     public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
-        DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null)
+        DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null,
+        UserSettingsStore? settings = null)
     {
         _shell = shell;
         _scripting = scripting;
@@ -78,7 +80,9 @@ public sealed class MainWindow : Window
             Child = new DockPanel { Children = { WithDock(warning, Dock.Right), _status } },
         };
         var menu = BuildMenu();
-        var toolbar = BuildToolbar();
+        Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings ?? new UserSettingsStore(null, RibbonViewModel.DefaultFavorites));
+        _scripting.PropertyChanged += (_, _) => Ribbon.RefreshState();
+        var toolbar = new RibbonView(Ribbon);
         var trustBanner = BuildTrustBanner();
 
         DockPanel.SetDock(menu, Dock.Top);
@@ -113,6 +117,7 @@ public sealed class MainWindow : Window
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
             Document.OnCleanExit();
             Document.Dispose();
+            Ribbon.Dispose();
             Tools.Dispose();
             ViewHost.Dispose();
             _shell.World.Close();
@@ -123,6 +128,7 @@ public sealed class MainWindow : Window
     public WorldViewHost ViewHost { get; }
     public DocumentViewModel Document { get; }
     public HostToolsViewModel Tools { get; }
+    public RibbonViewModel Ribbon { get; }
 
     /// <summary>The explorer plus a tab for each open extension panel.</summary>
     private Control BuildLeftDock(Control explorer)
@@ -269,7 +275,6 @@ public sealed class MainWindow : Window
             var count = _scripting.BehaviorCount;
             text.Text = $"Opened from a file: its {count} behavior{(count == 1 ? "" : "s")} will not run until you trust it. " +
                 "Trusted scripts run with your full user permissions. Only trust worlds from sources you trust.";
-            _safeModeToggle.IsChecked = _scripting.SafeMode;
         }
         _scripting.PropertyChanged += (_, e) =>
         {
@@ -286,44 +291,43 @@ public sealed class MainWindow : Window
         return control;
     }
 
-    private Control BuildToolbar()
+    /// <summary>The host's own ribbon commands; types, panels and extension commands are added by the ribbon.</summary>
+    private IReadOnlyList<ShellCommand> BuildHostCommands()
     {
-        var bar = new WrapPanel { Margin = new Thickness(8, 6), Orientation = Orientation.Horizontal };
+        bool HasSelection() => _shell.SelectedSnapshot is { } s && s.TypeKey is not (Core.Schema.TypeKeys.Desktop or Core.Schema.TypeKeys.World);
+        bool CanArrange() => HasSelection() && _shell.SelectedSnapshot!.ParentId is not null && _shell.World.Types.Get(_shell.SelectedSnapshot.TypeKey).IsVisual;
+        const string world = RibbonGroups.World, mode = RibbonGroups.Mode, arrange = RibbonGroups.Arrange;
+        return
+        [
+            new("world.new", "New", world, () => Document.NewAsync(), description: "Close this world and start an empty one (Ctrl+N)"),
+            new("world.open", "Open…", world, () => Document.OpenAsync(), description: "Open a world file (Ctrl+O)"),
+            new("world.open-safe", "Open in safe mode…", world, () => Document.OpenAsync(safeMode: true), description: "Open a world with all behaviors disabled"),
+            new("world.sample", "Open sample world", world, () => Document.OpenSampleAsync()),
+            new("world.save", "Save", world, () => Document.SaveAsync(), description: "Save this world (Ctrl+S)"),
+            new("world.save-as", "Save as…", world, () => Document.SaveAsAsync(), description: "Save to a new file (Ctrl+Shift+S)"),
+            new("world.backup", "Open backup of this world", world, () => Document.OpenBackupAsync()),
+            new("world.recovery", "Open recovery (autosave) file…", world, () => Document.OpenRecoveryAsync()),
 
-        bar.Children.Add(ToolButton("New", () => _ = Document.NewAsync()));
-        bar.Children.Add(ToolButton("Open…", () => _ = Document.OpenAsync()));
-        bar.Children.Add(ToolButton("Save", () => _ = Document.SaveAsync()));
-        bar.Children.Add(Separator());
+            new("mode.interact", "Interact mode", mode,
+                () => _shell.Mode = _shell.Mode == CanvasMode.Interact ? CanvasMode.Design : CanvasMode.Interact,
+                isChecked: () => _shell.Mode == CanvasMode.Interact,
+                description: "Off: design mode (select, drag, resize). On: interact mode (buttons click, text boxes edit)."),
+            new("mode.safe", "Safe mode", mode, () => _scripting.SafeMode = !_scripting.SafeMode, isChecked: () => _scripting.SafeMode,
+                description: "Disable all authored behaviors and pause clocks. Workspace scripts still run when you press Run."),
+            new("mode.trust", "Trust this world", mode, () => _scripting.TrustWorld(), canExecute: () => !_scripting.IsTrusted,
+                description: "Let this world's behaviors run for this session. Only trust worlds from sources you trust."),
 
-        var interact = new ToggleButton { Content = "Interact mode", Margin = new Thickness(2) };
-        ToolTip.SetTip(interact, "Off: design mode (select, drag, resize). On: interact mode (buttons click, text boxes edit).");
-        interact.IsCheckedChanged += (_, _) => _shell.Mode = interact.IsChecked == true ? CanvasMode.Interact : CanvasMode.Design;
-        bar.Children.Add(interact);
+            new("arrange.front", "Bring to front", arrange, () => { _shell.BringToFront(); }, canExecute: CanArrange),
+            new("arrange.back", "Send to back", arrange, () => { _shell.SendToBack(); }, canExecute: CanArrange),
+            new("arrange.delete", "Delete", arrange, () => { _shell.DeleteSelected(); }, canExecute: HasSelection, description: "Delete the selected object and its children (Delete)"),
 
-        var safeMode = _safeModeToggle = new ToggleButton { Content = "Safe mode", Margin = new Thickness(2) };
-        ToolTip.SetTip(safeMode, "Disable all authored behaviors and pause clocks. Workspace scripts still run when you press Run.");
-        safeMode.IsCheckedChanged += (_, _) => _scripting.SafeMode = safeMode.IsChecked == true;
-        bar.Children.Add(safeMode);
-        bar.Children.Add(Separator());
-
-        foreach (var type in _shell.PaletteTypes)
-            bar.Children.Add(ToolButton($"+ {type.DisplayName}", () => _shell.CreateFromPalette(type.Key)));
-        bar.Children.Add(Separator());
-
-        bar.Children.Add(ToolButton("Bring to front", () => _shell.BringToFront()));
-        bar.Children.Add(ToolButton("Send to back", () => _shell.SendToBack()));
-        bar.Children.Add(ToolButton("Delete", () => _shell.DeleteSelected()));
-        return bar;
+            new("tools.secrets", "Secrets…", RibbonGroups.Tools, async () =>
+            {
+                await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
+                _shell.Inspector.RefreshSecretNames();
+            }, description: "Connection strings and API keys, stored encrypted for your user"),
+        ];
     }
-
-    private static Button ToolButton(string text, Action onClick)
-    {
-        var button = new Button { Content = text, Margin = new Thickness(2) };
-        button.Click += (_, _) => onClick();
-        return button;
-    }
-
-    private static Control Separator() => new Border { Width = 1, Margin = new Thickness(6, 4), Background = Brushes.Gray };
 
     private void UpdateStatus()
     {

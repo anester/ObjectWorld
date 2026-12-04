@@ -41,7 +41,7 @@ public static class SqlTypes
         ])
         {
             Category = "Data",
-            Capabilities = [ConnectionCapability],
+            Capabilities = [ConnectionCapability, DataSources.ConnectionCapability],
         };
 
     public static ObjectTypeDefinition Query(string key, string displayName, string connectionKey) =>

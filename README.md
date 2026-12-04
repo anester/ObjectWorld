@@ -40,6 +40,11 @@ dotnet run --project src/ObjectWorld.Desktop
 Package versions are pinned in `Directory.Packages.props`, and the full package graph is locked in
 each project's `packages.lock.json`.
 
+**`run.bat`** is the easiest way to run with every extension. It builds the extensions in
+`extensions/`, then starts the app with them loaded and trusted. You can pass a world file and
+`--safe-mode`, e.g. `run.bat samples\orders.oworld.json`. It stops if ObjectWorld is already
+running, because a running copy locks the files the build replaces.
+
 ### Quick start
 
 ```sh
@@ -216,8 +221,16 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 
 ## Using the shell
 
-- **Palette** (toolbar `+ Type` buttons) creates objects. Visual objects land on the desktop, or inside
-  the selected panel. Counters are nonvisual and appear only in the explorer.
+- **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
+  - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
+    Connections (every database connection and API endpoint), Queries (every query, command and
+    request), Arrange, Panels and Tools. Extension types are placed automatically.
+  - The **top row** holds your **favorites**. Click ☆ next to any dropdown item to pin it. Right-click
+    a favorite to remove it or move it left or right. What doesn't fit goes into **»**.
+  - The basic tools are pinned at first; favorites are saved per user in
+    `%LOCALAPPDATA%\ObjectWorld\settings.json`.
+- **`+ Type`** items create objects. Visual objects land on the desktop, or inside the selected panel.
+  Nonvisual ones (counters, connections, queries) appear only in the explorer.
 - **Design mode** (default): click to select, drag to move, and drag the blue corner handle to resize.
   Buttons do not fire and text cannot be edited.
 - **Interact mode** (`Interact mode` toggle): buttons click and run their Click behavior, and text boxes

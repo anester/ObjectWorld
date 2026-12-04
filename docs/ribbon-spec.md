@@ -1,6 +1,15 @@
 # Ribbons: favorites bar and tool groups
 
-**Status:** draft for review (2026-12-04). Replaces the current two-row toolbar.
+**Status:** implemented 2026-12-04 (decisions in §9). Replaced the two-row toolbar.
+
+Implemented in:
+
+- `ShellCommand`, `RibbonGroups` and `RibbonViewModel`, in `Desktop/ViewModels/RibbonViewModel.cs`;
+- `RibbonView`;
+- `UserSettingsStore` (Hosting);
+- host commands in `MainWindow.BuildHostCommands`.
+
+Tests are in `Desktop.Tests/RibbonTests` and `Hosting.Tests/UserSettingsStoreTests`.
 **Builds on:** [architecture.md](architecture.md) (shell, host UI) and [extensibility-spec.md](extensibility-spec.md).
 
 ## 1. Problem
@@ -42,9 +51,9 @@ Non-goals for this version:
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
 │ File  View  Tools  Help                                                  (menu bar)  │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ ★  New  Open…  Save │ ⏵ Interact │ Safe mode │ + Button  + Data grid  + SQL Server query  … »│  favorites
+│ ★ New  Open…  Save │ Interact │ Safe mode │ + Panel  + Label  + Button  + Text box  …  Delete  » │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ World ▾  Mode ▾  Controls ▾  Data views ▾  Databases ▾  Web ▾  Arrange ▾  Panels ▾  Tools ▾ │  groups
+│ World ▾  Mode ▾  Controls ▾  Time & logic ▾  Data views ▾  Connections ▾  Queries ▾  Arrange ▾  Panels ▾  Tools ▾ │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -53,52 +62,50 @@ Non-goals for this version:
   - The groups row scrolls horizontally if the window is very narrow.
 - **Favorites ribbon.**
   - Toggles (Interact, Safe mode) show their state: pressed when on.
-  - Commands that can't run right now are disabled, not hidden: Delete with nothing selected, or
-    Arrange with no visual selection.
+  - Commands that can't run right now are disabled, not hidden. Examples are Delete with nothing
+    selected, and Trust when the world is already trusted.
 - **Group dropdowns.**
-  - Each opens a menu: item label, optional description as tooltip, and a **☆/★** at the right
-    edge to add or remove it from favorites.
-  - Long groups use section headers. Databases, for example, is split per connector (§4).
+  - Each opens a menu of items with a description as a tooltip.
+  - Every item has a **☆/★** at its right edge to add it to favorites or remove it.
+  - Toggle items show a check mark.
 - **Right-click** any favorite for *Remove from favorites*, *Move left* and *Move right*.
 - **Empty favorites:** if you remove them all, the top ribbon shows a gray hint ("Star a tool in the
   menus below to pin it here") rather than collapsing. That keeps the layout stable.
 
 ## 4. Groups (bottom ribbon)
 
-Proposed groups and their contents with today's built-ins and extensions:
-
-| Group | Contents | Source |
+| Group | Contents today | Rule |
 |---|---|---|
 | **World** | New, Open…, Open in safe mode…, Open sample world, Save, Save as…, Open backup, Open recovery file | Host |
 | **Mode** | Interact mode (toggle), Safe mode (toggle), Trust this world | Host |
-| **Controls** | + Panel, + Label, + Button, + Text box, + Note | Built-in types, category *Controls* |
-| **Time & logic** | + Clock, + Counter | Built-in types, category *Logic* |
-| **Data views** | + Data grid (later: charts, forms) | Visual types, category *Data* |
-| **Databases** | **SQL Server:** + connection, + query · **PostgreSQL:** + connection, + query · **Redis:** + connection, + command | Nonvisual types, category *Data* |
-| **Web** | **HTTP:** + endpoint, + request | Category *Web* |
+| **Controls** | + Panel, + Label, + Button, + Text box, + Note | Category *Controls* |
+| **Time & logic** | + Clock, + Counter | Category *Logic* |
+| **Data views** | + Data grid (later: charts, forms) | Visual types in category *Data* |
+| **Connections** | + SQL Server connection, + PostgreSQL connection, + Redis connection, + HTTP endpoint | Capability `connection` |
+| **Queries** | + SQL Server query, + PostgreSQL query, + Redis command, + HTTP request | Capability `data-source` (nonvisual) |
 | **Arrange** | Bring to front, Send to back, Delete | Host (selection) |
 | **Panels** | SQL schema, … (same as View menu) | Extension panels |
 | **Tools** | Secrets…, Test all SQL connections, … | Host and extension commands |
 
-Rules:
+Rules for types, applied in order (first match wins):
 
-- **Type groups come from `ObjectTypeDefinition.Category`.**
-  - The built-ins get categories they lack today: Panel, Label, Button, Text box and Note become
-    *Controls*; Clock and Counter become *Logic*.
-  - A category is split by kind: visual types go to a "views" group and nonvisual types to a
-    "sources" group, when both exist. That is how *Data* becomes **Data views** and **Databases**.
-  - A category with only one kind keeps its plain name (*Web*).
-- **Known categories have a fixed order and display name** (table above). Unknown categories from
-  extensions, e.g. *Test* or *Files*, appear after **Web**, alphabetically, named after the category.
-- **Types without a category** go to **Other**, the last type group, shown only when non-empty.
-- **Sections within a group** come from a new optional `ObjectTypeDefinition.Family`. Examples are
-  "SQL Server", "PostgreSQL", "Redis" and "HTTP", set by the connectors. Items in a family are
-  labelled by the rest of their display name ("connection", "query"). Without a family, items are
-  listed flat, alphabetically.
-- **Empty groups are hidden**, e.g. Panels when no extension contributes one.
+1. **Queries:** nonvisual types with the `data-source` capability (`DataSources.Capability`). These
+   produce data for a grid.
+2. **Connections:** types with the new `connection` capability (`DataSources.ConnectionCapability`).
+   These are what queries run against. The SQL connections, the Redis connection and the HTTP
+   endpoint declare it.
+3. **By category:**
+   - *Controls* goes to **Controls** and *Logic* to **Time & logic**. The built-ins get these
+     categories, which they lack today.
+   - Visual types in *Data* go to **Data views**.
+   - Any other category (e.g. *Test* or *Files* from an extension) gets its own group, named after
+     the category. These groups follow **Queries**, alphabetically.
+4. **Other:** types without a category. This is the last type group, shown only when non-empty.
 
-Menus stay. **File** and **Tools** keep their items, and **View** keeps panels. The ribbon and the
-menus show the same commands.
+Within a group, items are sorted alphabetically by label. Empty groups are hidden, e.g. Panels when
+no extension contributes one.
+
+The menu bar stays as it is: File, View (panels), Tools and Help.
 
 ## 5. Command model
 
@@ -107,11 +114,11 @@ The host defines a `ShellCommand`:
 | Field | Meaning |
 |---|---|
 | `Id` | Stable string, used for favorites |
-| `Label`, `Description` | Shown in the ribbon, menus and tooltips |
-| `Group`, `Section` | Where it appears in the bottom ribbon |
+| `Label`, `Description` | Shown in the ribbon and in tooltips |
+| `Group` | Which dropdown it appears in |
 | `Execute` | What it does |
 | `CanExecute` | Re-evaluated on selection, mode, trust or world changes |
-| `IsToggle`, `IsChecked` | For Interact and Safe mode |
+| `IsToggle`, `IsChecked` | For Interact, Safe mode and panels |
 
 Command IDs:
 
@@ -120,19 +127,27 @@ Command IDs:
 - An extension panel is `panel:{extensionId}/{panelId}`, and an extension command is
   `tool:{extensionId}/{commandId}`.
 
-A `CommandRegistry` builds the list from host actions, the type registry (user-creatable types),
-and `HostToolsViewModel` (panels and commands). It is rebuilt when the world is replaced, because
-a loaded world can carry placeholder types. Placeholders are never offered.
+A `RibbonViewModel` builds the list from host actions (supplied by the window), the world's types
+(user-creatable, never placeholders) and `HostToolsViewModel` (panels and commands). It is rebuilt
+when the world is replaced.
 
-No new extension SDK API is needed. The only addition is `Family` on type definitions (SDK 1.3,
-optional), so connectors can form sections.
+No new SDK API is needed. The only addition is the `connection` capability string, which any type
+can declare.
 
 ## 6. Favorites
 
+- **Personal only.** Favorites are never stored in or suggested by world files.
 - **Storage:** `%LOCALAPPDATA%\ObjectWorld\settings.json`, next to the extension approvals, as
-  `{"favorites": ["world.new", "world.open", …]}`. The list is in order. It is written on every
-  change; a corrupt file is replaced by the defaults, with a diagnostics warning.
-- **Defaults on first run:** New, Open…, Save, Interact mode, Safe mode, Delete.
+  `{"favorites": ["world.new", "world.open", …]}`. The list is in order and written on every change.
+  A corrupt file is replaced by the defaults, with a diagnostics warning.
+- **Defaults on first run:**
+  - New, Open…, Save;
+  - Interact mode, Safe mode;
+  - the basic set of built-in tools: + Panel, + Label, + Button, + Text box, + Note, + Clock,
+    + Counter;
+  - Delete.
+
+  Any of them can be unpinned.
 - **Unavailable favorites are kept but hidden.** If an extension isn't loaded this session, its
   favorites stay in the file and reappear when it loads, matching how missing extensions never
   destroy data.
@@ -146,33 +161,25 @@ optional), so connectors can form sections.
 - **Keyboard.** The existing shortcuts stay: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S and Delete.
   Dropdowns open with Enter or Space when focused. Alt access keys stay on the menu bar.
 - **Theming.** Both ribbons use the app theme. The canvas remains light.
-- **Safe mode and trust.** Commands are never hidden for trust reasons. Running a behavior isn't a
-  ribbon command.
+- **Safe mode and trust.** Commands are never hidden for trust reasons.
 
 ## 8. Implementation plan
 
-1. **`ShellCommand` and `CommandRegistry`** (Desktop/ViewModels), plus built-in categories and the
-   optional `Family` field. Unit tests cover grouping, ordering, sections, placeholders, unknown
-   categories and the CanExecute refresh.
-2. **`FavoritesStore`** (Hosting, next to `ExtensionApprovalStore`). Tests cover defaults, order,
+1. **The connection capability** on the SQL connections, the Redis connection and the HTTP
+   endpoint, plus the built-in categories.
+2. **`UserSettingsStore`** (Hosting, next to `ExtensionApprovalStore`). Tests cover defaults, order,
    corrupt files and unknown IDs being kept.
-3. **Views:**
-   - `RibbonView`, with a favorites row with overflow and a groups row of `DropDownButton`s, replacing
-     `BuildToolbar`;
-   - the menus rebuilt from the same registry.
-   - Headless tests: starring adds a favorite, a favorite runs its command, toggles reflect state,
-     Delete is disabled without a selection, and narrow widths overflow.
-4. **Connectors set `Family`** (SQL Server, PostgreSQL, Redis, HTTP). Docs are updated, with
-   screenshots checked in the running app.
+3. **`ShellCommand` and `RibbonViewModel`** (Desktop/ViewModels). Tests cover grouping, ordering,
+   placeholders, unknown categories, favorites and the CanExecute refresh.
+4. **`RibbonView`**, replacing `BuildToolbar`. It has a favorites row with overflow and a groups row
+   of dropdown buttons. Headless tests: starring adds a favorite, a favorite runs its command,
+   toggles reflect state, Delete is disabled without a selection, and narrow widths overflow.
+5. **Docs**, checked in the running app.
 
-## 9. Questions for you
+## 9. Decisions (2026-12-04)
 
-1. **Groups:** do the ten groups in §4 match how you think about the tools? In particular:
-   - should **Databases** and **Web** merge into one **Connections** group?
-   - should **Time & logic** fold into **Controls**?
-2. **Default favorites:** New, Open, Save, Interact, Safe mode, Delete. Would you rather start with
-   some creation tools pinned (Button, Data grid, SQL Server query)?
-3. **Menu bar:** keep it (recommended, for keyboard access and discoverability), or let the ribbons
-   replace File/View/Tools, keeping only a ☰ menu?
-4. **Favorites per world:** personal only (recommended), or should a world also be able to suggest
-   favorites for whoever opens it?
+1. **Groups:** all connections go in one group and all queries in another (§4), rather than grouping
+   by technology.
+2. **Default favorites** include the basic built-in tools; the user can unpin them.
+3. **The menu bar stays.**
+4. **Favorites are personal only.**

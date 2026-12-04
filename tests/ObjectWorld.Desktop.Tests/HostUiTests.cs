@@ -182,6 +182,8 @@ public class HostUiTests
         var environment = new WorldEnvironment(new ManualDispatcher(), catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
         using var tools = HostToolsViewModel.FromCatalog(shell, catalog);
+        Assert.Equal(RibbonGroups.Connections, RibbonGroups.For(shell.World.Types.Get("pg.connection")));
+        Assert.Equal(RibbonGroups.Queries, RibbonGroups.For(shell.World.Types.Get("pg.query")));
 
         var test = Assert.Single(tools.Commands);
         Assert.Equal("objectworld.sqltools/test-connections", test.Id);

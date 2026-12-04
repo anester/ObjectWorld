@@ -49,6 +49,9 @@ public class HttpToGridTests
         var shell = new ShellViewModel(() => environment.CreateWorld());
         using var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog);
         using var host = new WorldViewHost(shell, environment.CreateRenderers());
+        Assert.Equal(RibbonGroups.Connections, RibbonGroups.For(shell.World.Types.Get("http.endpoint")));
+        Assert.Equal(RibbonGroups.Queries, RibbonGroups.For(shell.World.Types.Get("http.request")));
+        Assert.Equal(RibbonGroups.DataViews, RibbonGroups.For(shell.World.Types.Get("grid.datagrid")));
 
         var api = shell.World.Create("http.endpoint", "Shop API");
         api.SetProperty("baseUrl", baseUrl);
