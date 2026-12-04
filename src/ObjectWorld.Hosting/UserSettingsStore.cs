@@ -16,6 +16,7 @@ public sealed record ShellLayout
     public int? WindowX { get; init; }
     public int? WindowY { get; init; }
     public bool Maximized { get; init; }
+    public bool SnapToGrid { get; init; }
 }
 
 /// <summary>

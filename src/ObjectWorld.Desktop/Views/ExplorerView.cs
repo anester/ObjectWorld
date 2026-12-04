@@ -15,12 +15,15 @@ namespace ObjectWorld.Desktop.Views;
 public sealed class ExplorerView : DockPanel
 {
     private readonly ShellViewModel _shell;
+    private readonly EditOperations? _edits;
     private readonly ListBox _list;
     private bool _syncing;
 
-    public ExplorerView(ShellViewModel shell)
+    /// <param name="edits">Adds Cut, Copy, Paste and Duplicate to the context menu.</param>
+    public ExplorerView(ShellViewModel shell, EditOperations? edits = null)
     {
         _shell = shell;
+        _edits = edits;
         var explorer = shell.Explorer;
 
         var search = new TextBox { PlaceholderText = "Search name, type or ID", Margin = new Thickness(0, 0, 0, 6) };
@@ -105,17 +108,19 @@ public sealed class ExplorerView : DockPanel
             item.Click += (_, _) => action();
             return item;
         }
-        var menu = new ContextMenu
+        var items = new List<object> { Item("Rename", () => _shell.Inspector.RequestRename()) };
+        if (_edits is { } edits)
         {
-            ItemsSource = new object[]
-            {
-                Item("Rename", () => _shell.Inspector.RequestRename()),
-                Item("Delete", () => _shell.DeleteSelected()),
-                new Separator(),
-                Item("Bring to front", () => _shell.BringToFront()),
-                Item("Send to back", () => _shell.SendToBack()),
-            },
-        };
+            items.Add(Item("Duplicate", () => edits.Duplicate()));
+            items.Add(Item("Cut", () => _ = edits.CutAsync()));
+            items.Add(Item("Copy", () => _ = edits.CopyAsync()));
+            items.Add(Item("Paste", () => _ = edits.PasteAsync()));
+        }
+        items.Add(Item("Delete", () => _shell.DeleteSelected()));
+        items.Add(new Separator());
+        items.Add(Item("Bring to front", () => _shell.BringToFront()));
+        items.Add(Item("Send to back", () => _shell.SendToBack()));
+        var menu = new ContextMenu { ItemsSource = items };
         // Only for objects, not headings or empty space.
         menu.Opening += (_, e) => e.Cancel = _list.SelectedItem is not ExplorerNode { IsHeader: false };
         return menu;

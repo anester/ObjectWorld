@@ -8,7 +8,20 @@
 | 2. Inspector and explorer | Done |
 | 3. Icons | Done |
 | 4. Undo and redo | Done, except the saved point (below) |
-| 5. Clipboard, duplicate, nudge, snap | Not started |
+| 5. Clipboard, duplicate, nudge, snap | Done, with two differences (below) |
+
+Phase 5 is `EditOperations` and `ClipboardFragment` (the wrapper around a small world document),
+`ShellViewModel.SnapToGrid`, the Edit menu and ribbon items, the explorer's context menu, and the
+Ctrl+C/X/V/D and arrow-key shortcuts. Arrows are handled on the tunnelling pass, because keyboard
+navigation claims them first. Tests are in `Desktop.Tests/ClipboardTests`.
+
+It differs from §7.3 in two ways:
+
+- The clipboard carries plain text only (the JSON wrapper), not a separate
+  `application/x-objectworld-fragment` format.
+- Holding Alt does not suspend snapping yet.
+
+Snapping applies to canvas drags and resizes. Values typed into the inspector are taken as they are.
 
 Phase 4 is `UndoManager`, owned by `ShellViewModel.History`, plus `RestoreObjectsCommand` in core.
 

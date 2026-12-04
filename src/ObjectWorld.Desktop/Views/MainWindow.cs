@@ -52,7 +52,16 @@ public sealed class MainWindow : Window
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         Panes = new PaneLayoutViewModel(shell, settings);
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
-        var explorer = BuildLeftDock(new ExplorerView(shell));
+        Edits = new EditOperations(shell, () => Clipboard is { } clipboard ? new AvaloniaClipboard(clipboard) : null);
+        shell.SnapToGrid = Panes.Layout.SnapToGrid;
+        shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ShellViewModel.SnapToGrid))
+                return;
+            Panes.SetSnapToGrid(shell.SnapToGrid);
+            ShowGrid();
+        };
+        var explorer = BuildLeftDock(new ExplorerView(shell, Edits));
         var inspector = new InspectorView(shell.Inspector);
         Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane());
         shell.Inspector.RenameRequested += (_, _) =>
@@ -82,6 +91,7 @@ public sealed class MainWindow : Window
             Children = { menu, toolbar, trustBanner, statusBar, Frame },
         };
         RestorePlacement();
+        ShowGrid();
         shell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.StatusMessage))
@@ -95,6 +105,7 @@ public sealed class MainWindow : Window
         UpdateStatus();
 
         KeyDown += OnKeyDown;
+        AddHandler(KeyDownEvent, OnArrowKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -120,6 +131,36 @@ public sealed class MainWindow : Window
     public HostToolsViewModel Tools { get; }
     public RibbonViewModel Ribbon { get; }
     public PaneLayoutViewModel Panes { get; }
+    public EditOperations Edits { get; }
+
+    private IBrush? _plainCanvas;
+
+    /// <summary>Faint dots every grid step while snapping is on; the plain desktop color otherwise.</summary>
+    private void ShowGrid()
+    {
+        var canvas = ViewHost.DesktopCanvas;
+        _plainCanvas ??= canvas.Background;
+        if (!_shell.SnapToGrid)
+        {
+            canvas.Background = _plainCanvas;
+            return;
+        }
+        var size = ShellViewModel.GridSize;
+        var color = (_plainCanvas as ISolidColorBrush)?.Color ?? Color.FromRgb(0xE4, 0xE9, 0xEF);
+        canvas.Background = new DrawingBrush
+        {
+            TileMode = TileMode.Tile,
+            DestinationRect = new RelativeRect(0, 0, size, size, RelativeUnit.Absolute),
+            Drawing = new DrawingGroup
+            {
+                Children =
+                {
+                    new GeometryDrawing { Brush = new SolidColorBrush(color), Geometry = new RectangleGeometry(new Rect(0, 0, size, size)) },
+                    new GeometryDrawing { Brush = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC)), Geometry = new RectangleGeometry(new Rect(0, 0, 1, 1)) },
+                },
+            },
+        };
+    }
     public PaneFrame Frame { get; }
 
     /// <summary>Workspace and Diagnostics as tabs, with a collapse button; hidden until asked for.</summary>
@@ -364,7 +405,18 @@ public sealed class MainWindow : Window
         }
         _shell.History.PropertyChanged += (_, _) => SyncEdit();
         SyncEdit();
-        var edit = new MenuItem { Header = "_Edit", ItemsSource = new object[] { undo, redo } };
+        var edit = new MenuItem
+        {
+            Header = "_Edit",
+            ItemsSource = new object[]
+            {
+                undo, redo, new Separator(),
+                Item("Cu_t", () => Edits.CutAsync(), "Ctrl+X"),
+                Item("_Copy", () => Edits.CopyAsync(), "Ctrl+C"),
+                Item("_Paste", () => Edits.PasteAsync(), "Ctrl+V"),
+                Item("_Duplicate", () => { Edits.Duplicate(); return Task.CompletedTask; }, "Ctrl+D"),
+            },
+        };
         return new Menu { ItemsSource = new[] { file, edit, view, tools, help } };
     }
 
@@ -462,9 +514,20 @@ public sealed class MainWindow : Window
             new("edit.redo", "Redo", RibbonGroups.Edit, () => { _shell.History.Redo(); }, canExecute: () => _shell.History.CanRedo,
                 description: "Redo the edit you last undid (Ctrl+Y)") { Icon = "ArrowRedo" },
 
+            new("edit.cut", "Cut", RibbonGroups.Edit, () => Edits.CutAsync(), canExecute: () => Edits.CanCopy,
+                description: "Copy the selected object and remove it (Ctrl+X)") { Icon = "Cut" },
+            new("edit.copy", "Copy", RibbonGroups.Edit, () => Edits.CopyAsync(), canExecute: () => Edits.CanCopy,
+                description: "Copy the selected object with its children, behaviors and references (Ctrl+C)") { Icon = "Copy" },
+            new("edit.paste", "Paste", RibbonGroups.Edit, () => Edits.PasteAsync(),
+                description: "Paste copied objects into the selected panel or onto the desktop (Ctrl+V)") { Icon = "ClipboardPaste" },
+            new("edit.duplicate", "Duplicate", RibbonGroups.Edit, () => { Edits.Duplicate(); }, canExecute: () => Edits.CanCopy,
+                description: "Make a copy of the selected object next to it (Ctrl+D)") { Icon = "CopyAdd" },
+
             new("arrange.front", "Bring to front", arrange, () => { _shell.BringToFront(); }, canExecute: CanArrange) { Icon = "ArrowUp" },
             new("arrange.back", "Send to back", arrange, () => { _shell.SendToBack(); }, canExecute: CanArrange) { Icon = "ArrowDown" },
             new("arrange.delete", "Delete", arrange, () => { _shell.DeleteSelected(); }, canExecute: HasSelection, description: "Delete the selected object and its children (Delete)") { Icon = "Delete" },
+            new("arrange.snap", "Snap to grid", arrange, () => _shell.SnapToGrid = !_shell.SnapToGrid, isChecked: () => _shell.SnapToGrid,
+                description: "Moves and resizes on the canvas land on an 8px grid. Arrow keys nudge the selection 1px (10px with Shift).") { Icon = "GridDots" },
 
             new("tools.secrets", "Secrets…", RibbonGroups.Tools, async () =>
             {
@@ -479,6 +542,24 @@ public sealed class MainWindow : Window
         _status.Text = _shell.StatusMessage ?? "Ready";
         _status.Foreground = _shell.StatusIsError ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Brushes.Gray;
     }
+
+    /// <summary>
+    /// Arrow keys nudge the selection in design mode, unless a list, text box or other control has focus.
+    /// Handled on the way down (tunnel), before keyboard navigation claims the arrows.
+    /// </summary>
+    private void OnArrowKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) || _shell.Mode != CanvasMode.Design || !OnCanvasOrWindow(e.Source)
+            || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+            return;
+        var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 10 : 1;
+        var (dx, dy) = e.Key switch { Key.Left => (-step, 0), Key.Right => (step, 0), Key.Up => (0, -step), _ => (0, step) };
+        e.Handled = Edits.Nudge(dx, dy);
+    }
+
+    private bool OnCanvasOrWindow(object? source) =>
+        source == this || (source is Visual visual &&
+            (visual == ViewHost.DesktopCanvas || Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(visual).Contains(ViewHost.DesktopCanvas)));
 
     private static Func<Task<bool>> Toggle(Action toggle) => () =>
     {
@@ -503,6 +584,10 @@ public sealed class MainWindow : Window
                 Key.Z when e.Source is not TextBox && e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Toggle(() => _shell.History.Redo()),
                 Key.Z when e.Source is not TextBox => Toggle(() => _shell.History.Undo()),
                 Key.Y when e.Source is not TextBox => Toggle(() => _shell.History.Redo()),
+                Key.C when e.Source is not TextBox => Edits.CopyAsync,
+                Key.X when e.Source is not TextBox => Edits.CutAsync,
+                Key.V when e.Source is not TextBox => Edits.PasteAsync,
+                Key.D when e.Source is not TextBox => Toggle(() => Edits.Duplicate()),
                 _ => null,
             };
             if (command is not null)

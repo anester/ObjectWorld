@@ -120,7 +120,35 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     /// Renderers call this both for design-mode edits (drag, resize: undoable) and for interact-mode
     /// input (typing into a text box, sorting a grid: using the world, not editing it).
     /// </summary>
-    CommandResult IRenderContext.Run(WorldCommand command) => _mode == CanvasMode.Design ? Run(command) : RunUnrecorded(command);
+    CommandResult IRenderContext.Run(WorldCommand command) => _mode == CanvasMode.Design ? Run(Snap(command)) : RunUnrecorded(command);
+
+    /// <summary>Grid spacing for <see cref="SnapToGrid"/>, in pixels.</summary>
+    public const double GridSize = 8;
+
+    private bool _snapToGrid;
+
+    /// <summary>When on, design-mode drags and resizes on the canvas land on an 8px grid.</summary>
+    public bool SnapToGrid
+    {
+        get => _snapToGrid;
+        set => SetField(ref _snapToGrid, value);
+    }
+
+    /// <summary>Rounds a canvas move or resize to the grid; any other command is left alone.</summary>
+    private WorldCommand Snap(WorldCommand command)
+    {
+        if (!_snapToGrid || command is not SetPropertiesCommand set
+            || !set.Values.Keys.All(k => k is PropertyKeys.X or PropertyKeys.Y or PropertyKeys.Width or PropertyKeys.Height))
+            return command;
+        return set with
+        {
+            Values = set.Values.ToDictionary(v => v.Key, v =>
+            {
+                var rounded = Math.Round(v.Value.AsDouble() / GridSize) * GridSize;
+                return WorldValue.Of(v.Key is PropertyKeys.Width or PropertyKeys.Height ? Math.Max(GridSize, rounded) : rounded);
+            }),
+        };
+    }
 
     /// <summary>Executes a command without recording it for undo, e.g. for extension panels.</summary>
     public CommandResult RunUnrecorded(WorldCommand command)

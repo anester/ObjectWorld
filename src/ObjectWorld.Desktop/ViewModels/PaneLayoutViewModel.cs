@@ -96,6 +96,8 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public void ResizeDeveloper(double height) =>
         Update(height < MinDeveloperHeight ? _layout with { DeveloperCollapsed = true } : _layout with { DeveloperHeight = height, DeveloperCollapsed = false });
 
+    public void SetSnapToGrid(bool on) => Update(_layout with { SnapToGrid = on });
+
     /// <summary>Records the window's placement; called when it closes.</summary>
     public void SaveWindow(double width, double height, int x, int y, bool maximized) =>
         Update(_layout with { WindowWidth = width, WindowHeight = height, WindowX = x, WindowY = y, Maximized = maximized });

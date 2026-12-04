@@ -174,7 +174,7 @@ public sealed class UndoManager : ObservableObject
         if (steps.Count == 0)
             return;
         Add(new UndoStep(
-            steps.Count == 1 ? steps[0].Description : _groupDescription ?? steps[0].Description,
+            _groupDescription ?? steps[0].Description,
             [.. Enumerable.Reverse(steps).SelectMany(s => s.Undo)],
             [.. steps.SelectMany(s => s.Redo)],
             [.. steps.SelectMany(s => s.Expected)],
@@ -206,6 +206,9 @@ public sealed class UndoManager : ObservableObject
             case CreateObjectCommand when result.ObjectId is { } id && after.Objects.TryGetValue(id, out var created):
                 return Step($"Create {Name(created)}", [new DeleteCommand(id, Subtree: true)],
                     [new RestoreObjectsCommand(Subtree(after, id), after.Objects[created.ParentId!.Value].Children.IndexOf(id))]);
+
+            case RestoreObjectsCommand c when result.ObjectId is { } restored && after.Objects.TryGetValue(restored, out var pasted):
+                return Step($"Paste {Name(pasted)}", [new DeleteCommand(restored, Subtree: true)], [c]);
 
             case DeleteCommand c when before.Objects.TryGetValue(c.Target, out var deleted):
                 return Step($"Delete {Name(deleted)}",

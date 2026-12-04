@@ -258,6 +258,16 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - reference picks and behavior code.
 
   What clocks, scripts, queries and interact-mode input change is never undone.
+- **Copy, cut, paste, duplicate** (Edit menu, Edit ribbon group, explorer context menu, Ctrl+C / X /
+  V / D) work on the selected object and everything inside it.
+  - **Pasted copies** get new IDs and land in the selected panel or on the desktop, cascading 16px
+    per paste.
+  - **References inside the copy** follow the copies; references to objects outside it are kept
+    when the target exists.
+  - **Pasting into another world** disables any behaviors that came with the copy until you enable
+    them.
+- **Arrow keys** nudge the selected object 1px, or 10px with Shift, in design mode. **Snap to grid**
+  (in the Arrange group) rounds canvas moves and resizes to 8px and shows a faint grid.
 - **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
   - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
     Connections (every database connection and API endpoint), Queries (every query, command and
