@@ -80,9 +80,7 @@ public sealed class ExtensionStartupTests : IDisposable
             ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, _approvals, _options).Catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
         using var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog);
-        var dialogs = new FakeDialogs();
-        using var document = new DocumentViewModel(shell, scripting, environment.CreateFileStore(), dialogs,
-            new DocumentOptions { RecoveryDirectory = Path.Combine(_dir, "recovery") }, environment: environment);
+        using var document = TestApp.CreateDocument(shell, scripting, environment);
 
         var file = Path.Combine(_dir, "data.txt");
         File.WriteAllText(file, "hello world");
@@ -91,10 +89,9 @@ public sealed class ExtensionStartupTests : IDisposable
         reader.SetBehavior("Completed", "Print(\"behavior ran\");");
         var label = shell.World.Create<Core.Handles.LabelObject>("Out");
         var worldPath = Path.Combine(_dir, "reader.oworld.json");
-        dialogs.SavePaths.Enqueue(worldPath);
-        Assert.True(Pump(shell, document.SaveAsync()));
+        File.WriteAllBytes(worldPath, Persistence.WorldDocumentSerializer.Serialize(shell.World.CaptureSnapshot(), Persistence.WorldMetadata.Empty, DateTimeOffset.UtcNow, shell.World.Types));
 
-        Assert.True(Pump(shell, document.OpenAsync(worldPath)));
+        Assert.True(Pump(shell, document.ImportAsync(worldPath))); // imported worlds start untrusted
         Assert.False(scripting.IsTrusted);
         shell.SelectedId = shell.World.Find("Reader").Id;
 

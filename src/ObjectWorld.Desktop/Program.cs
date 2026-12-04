@@ -7,6 +7,7 @@ using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
 using ObjectWorld.Hosting;
+using ObjectWorld.Persistence;
 
 namespace ObjectWorld.Desktop;
 
@@ -18,8 +19,9 @@ namespace ObjectWorld.Desktop;
 /// <item><c>--extensions &lt;dir&gt;</c>: also search this folder for extensions (repeatable).</item>
 /// <item><c>--trust-extension-folder &lt;dir&gt;</c>: load extensions under this folder without approval,
 /// for your own build output (repeatable).</item>
+/// <item><c>--library &lt;dir&gt;</c>: use this world library instead of <c>Documents\ObjectWorld</c>.</item>
 /// </list>
-/// A world given on the command line opens untrusted, like any opened file.
+/// A world file given on the command line is imported into the library (untrusted) and opened.
 /// </summary>
 public static class Program
 {
@@ -36,7 +38,8 @@ public sealed record StartupOptions(
     bool SafeMode,
     bool NoExtensions,
     IReadOnlyList<string> ExtensionFolders,
-    IReadOnlyList<string> TrustedExtensionFolders)
+    IReadOnlyList<string> TrustedExtensionFolders,
+    string? LibraryPath = null)
 {
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -44,6 +47,7 @@ public sealed record StartupOptions(
         bool safeMode = false, noExtensions = false;
         var folders = new List<string>();
         var trusted = new List<string>();
+        string? library = null;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -54,13 +58,14 @@ public sealed record StartupOptions(
                 case "--no-extensions": noExtensions = true; break;
                 case "--extensions": folders.Add(Value()); break;
                 case "--trust-extension-folder": trusted.Add(Value()); break;
+                case "--library": library = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 default:
                     if (!arg.StartsWith("--", StringComparison.Ordinal))
                         world ??= arg;
                     break;
             }
         }
-        return new StartupOptions(world, safeMode, noExtensions, folders, trusted);
+        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library);
     }
 
     /// <summary>
@@ -145,7 +150,11 @@ public sealed class App : Application
         };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
         var settings = new UserSettingsStore(UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
-        var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings);
+        var library = new WorldLibrary(startup.LibraryPath ?? WorldLibrary.DefaultRoot, registryFactory: environment.Catalog.CreateTypeRegistry);
+        var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
+
+        // Open the library world first, so the startup messages below are logged into it.
+        _ = window.Document.StartAsync(startup.WorldPath is { } path ? Path.GetFullPath(path) : null);
         if (settings.LoadError is { } settingsError)
             shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);
 
@@ -156,8 +165,6 @@ public sealed class App : Application
             shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "extensions", $"Extension folder not found: {folder}", shell.World.WorldId);
         if (missing.Count > 0)
             shell.ShowStatus($"Extension folder not found: {missing[0]}. Build the solution, or check --extensions.", isError: true);
-        if (startup.WorldPath is { } path)
-            window.Opened += async (_, _) => await window.Document.OpenAsync(Path.GetFullPath(path), startup.SafeMode);
         return window;
     }
 

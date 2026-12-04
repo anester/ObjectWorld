@@ -39,8 +39,7 @@ public sealed class PaneLayoutTests : IDisposable
         var environment = new WorldEnvironment(new ManualDispatcher(), catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
         var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
-        var document = new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new FakeDialogs(),
-            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") }, environment: environment);
+        var document = TestApp.CreateDocument(shell, scripting, environment);
         var settings = new UserSettingsStore(_settingsPath, RibbonViewModel.DefaultFavorites);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), document, environment, settings: settings) { Width = width, Height = height };
         window.Show();

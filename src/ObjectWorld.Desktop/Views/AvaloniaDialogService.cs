@@ -10,7 +10,7 @@ namespace ObjectWorld.Desktop.Views;
 
 public sealed class AvaloniaDialogService(Window owner) : IDialogService
 {
-    private static readonly FilePickerFileType WorldFiles = new("ObjectWorld world") { Patterns = [$"*{WorldFormat.FileExtension}", "*.bak"] };
+    private static readonly FilePickerFileType WorldFiles = new("ObjectWorld world") { Patterns = [$"*{WorldFormat.FileExtension}"] };
 
     public async Task<string?> PickOpenPathAsync(string title, string? startDirectory)
     {
@@ -28,7 +28,7 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
     {
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save world",
+            Title = "Export world",
             SuggestedFileName = suggestedFileName,
             DefaultExtension = WorldFormat.FileExtension.TrimStart('.'),
             FileTypeChoices = [WorldFiles],
@@ -46,10 +46,38 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return await owner.StorageProvider.TryGetFolderFromPathAsync(directory);
     }
 
-    public Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName) =>
-        ShowChoiceAsync("Unsaved changes", $"Save changes to {documentName}?",
-            [("Save", UnsavedChoice.Save), ("Don't save", UnsavedChoice.Discard), ("Cancel", UnsavedChoice.Cancel)],
-            UnsavedChoice.Cancel);
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
+        ShowChoiceAsync(title, message, [(confirmLabel, true), ("Cancel", false)], false);
+
+    public async Task<string?> PromptTextAsync(string title, string label, string initial)
+    {
+        var box = new TextBox { Text = initial, MinWidth = 360 };
+        var ok = new Button { Content = "OK", MinWidth = 90, IsDefault = true };
+        var cancel = new Button { Content = "Cancel", MinWidth = 90, IsCancel = true };
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(16),
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = label },
+                    box,
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok, cancel } },
+                },
+            },
+        };
+        ok.Click += (_, _) => dialog.Close(box.Text);
+        cancel.Click += (_, _) => dialog.Close(null);
+        dialog.Opened += (_, _) => { box.Focus(); box.SelectAll(); };
+        return await dialog.ShowDialog<string?>(owner);
+    }
 
     public Task ShowErrorAsync(string title, string message) =>
         ShowChoiceAsync(title, message, [("OK", true)], true);

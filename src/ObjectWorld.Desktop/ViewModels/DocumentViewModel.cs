@@ -1,45 +1,63 @@
+using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 using ObjectWorld.Persistence;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
 public sealed record DocumentOptions
 {
-    /// <summary>How long the world must be idle (no changes) before an autosave is written.</summary>
-    public TimeSpan AutosaveIdle { get; init; } = TimeSpan.FromSeconds(30);
-
-    /// <summary>Where autosaves go. Never the user's saved file.</summary>
-    public string RecoveryDirectory { get; init; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ObjectWorld", "Recovery");
+    /// <summary>Quiet time after the last change before the world is written (spec 1b §3).</summary>
+    public TimeSpan AutosaveDelay { get; init; } = TimeSpan.FromSeconds(3);
 }
 
+public enum SaveState
+{
+    Saved,
+
+    /// <summary>Changes are waiting for the autosave countdown.</summary>
+    Pending,
+
+    /// <summary>The last save failed; changes are kept in memory and retried on the next change or Save now.</summary>
+    Failed,
+}
+
+/// <summary>A built-in sample world the library can hold a copy of.</summary>
+public sealed record SampleWorld(string Key, string Title, Func<WorldEnvironment, WorldRuntime> Create, string Workspace);
+
 /// <summary>
-/// The world as a document: file path, dirty state, save/open/new with unsaved-change prompts,
-/// backups and idle autosave. Loading never executes authored source; opened worlds start untrusted.
+/// The open world as a member of the <see cref="WorldLibrary"/> (spec 1b): new, open, samples,
+/// import, export, duplicate, rename, earlier versions. Worlds save themselves a few seconds after
+/// each change and whenever you leave them; there are no unsaved-changes prompts. Trust comes from
+/// the library and is stored there when you trust a world. Loading never executes authored source.
 /// </summary>
 public sealed class DocumentViewModel : ObservableObject, IDisposable
 {
     private const string Category = "document";
 
+    public static IReadOnlyList<SampleWorld> Samples { get; } =
+    [
+        new("counter", "Counter sample", Desktop.Samples.SampleWorlds.CreateCounterWorld, Desktop.Samples.SampleWorlds.CounterWorkspace),
+    ];
+
     private readonly ShellViewModel _shell;
     private readonly WorldEnvironment _environment;
     private readonly ScriptingViewModel _scripting;
-    private readonly WorldFileStore _store;
     private readonly IDialogService _dialogs;
     private readonly DocumentOptions _options;
-    private readonly TimeProvider _time;
     private readonly ITimer _autosaveTimer;
-    private string? _filePath;
-    private string? _openedFrom;
     private long _savedRevision;
     private string _savedWorkspace = "";
-    private bool _isBusy;
+    private SaveState _state = SaveState.Saved;
+    private Guid? _openedId;
+    private string? _saveError;
 
     public DocumentViewModel(
         ShellViewModel shell,
         ScriptingViewModel scripting,
-        WorldFileStore store,
+        WorldLibrary library,
         IDialogService dialogs,
         DocumentOptions? options = null,
         TimeProvider? time = null,
@@ -48,303 +66,351 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _shell = shell;
         _environment = environment ?? WorldEnvironment.BuiltIn(shell.Dispatcher);
         _scripting = scripting;
-        _store = store;
+        Library = library;
         _dialogs = dialogs;
         _options = options ?? new DocumentOptions();
-        _time = time ?? TimeProvider.System;
-        _autosaveTimer = _time.CreateTimer(_ => _shell.Dispatcher.Post(AutosaveNow), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _autosaveTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(() => SaveNow()), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
-        MarkClean();
-        shell.WorldChanged += (_, _) => OnContentChanged();
-        shell.WorldReplaced += (_, _) => RaiseDirtyChanged();
+        MarkSaved();
+        shell.WorldChanged += (_, change) => OnContentChanged(change);
+        shell.WorldReplaced += (_, _) => RaiseTitle();
         scripting.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ScriptingViewModel.WorkspaceText))
-                OnContentChanged();
+                OnContentChanged(null);
+            else if (e.PropertyName == nameof(ScriptingViewModel.IsTrusted) && _scripting.IsTrusted)
+                RememberTrust();
         };
     }
 
-    public string? FilePath
-    {
-        get => _filePath;
-        private set
-        {
-            if (SetField(ref _filePath, value))
-            {
-                OnPropertyChanged(nameof(DisplayName));
-                OnPropertyChanged(nameof(WindowTitle));
-            }
-        }
-    }
+    public WorldLibrary Library { get; }
 
-    public string DisplayName => _filePath is null
-        ? _openedFrom is null ? "Untitled" : $"Untitled (recovered from {Path.GetFileName(_openedFrom)})"
-        : Path.GetFileName(_filePath);
+    /// <summary>The open world's library ID, or null before a library world is open.</summary>
+    public Guid? CurrentId => _openedId is { } id && id == _shell.World.WorldId && Library.Find(id) is { InTrash: false } ? id : null;
 
-    /// <summary>True when the world or workspace text has changed since the last save or open.</summary>
+    public string Title => _shell.World.IsClosed ? "" : WorldLibrary.TitleOf(_shell.World.CaptureSnapshot());
+
+    public string WindowTitle => $"{Title} — ObjectWorld";
+
+    /// <summary>True while changes are not yet written to the library.</summary>
     public bool IsDirty => _shell.World.PersistentRevision != _savedRevision || _scripting.WorkspaceText != _savedWorkspace;
 
-    public string WindowTitle => $"{DisplayName}{(IsDirty ? " *" : "")} — ObjectWorld";
-
-    public bool IsBusy
+    public SaveState State
     {
-        get => _isBusy;
-        private set => SetField(ref _isBusy, value);
-    }
-
-    /// <summary>The recovery file for the current world; distinct from any user-saved file.</summary>
-    public string AutosavePath
-    {
-        get
+        get => _state;
+        private set
         {
-            var stem = _filePath is null ? "untitled" : Path.GetFileName(_filePath)[..^WorldFormat.FileExtension.Length].Trim('.');
-            if (stem.Length == 0)
-                stem = "world";
-            return Path.Combine(_options.RecoveryDirectory, $"{stem}-{_shell.World.WorldId:N}{WorldFormat.FileExtension}");
+            if (SetField(ref _state, value))
+                OnPropertyChanged(nameof(SaveStatus));
         }
     }
 
-    /// <summary>The most recent autosave write, for tests and shutdown.</summary>
-    public Task? PendingAutosave { get; private set; }
-
-    // ---------------- Commands ----------------
-
-    public async Task<bool> NewAsync()
+    /// <summary>"Saved", "Saving…" or "Not saved: …", for the status bar.</summary>
+    public string SaveStatus => _state switch
     {
-        if (!await ConfirmDiscardChangesAsync())
-            return false;
-        // The prompt may have saved, so this can resume on any thread; world replacement belongs on the owner.
-        return await _shell.Dispatcher.InvokeAsync(() =>
-        {
-            _shell.NewWorld();
-            _scripting.WorkspaceText = "";
-            _openedFrom = null;
-            FilePath = null;
-            MarkClean();
+        SaveState.Saved => "Saved",
+        SaveState.Pending => "Saving…",
+        _ => $"Not saved: {_saveError}",
+    };
+
+    /// <summary>The last worlds opened, newest first, without the current one.</summary>
+    public IReadOnlyList<LibraryEntry> RecentWorlds(int count = 10) =>
+        [.. Library.Worlds.Where(w => w.Id != CurrentId).Take(count)];
+
+    // ---------------- Opening ----------------
+
+    /// <summary>
+    /// At startup: imports <paramref name="importPath"/> if given (a file passed on the command line),
+    /// else reopens the most recent world, else creates one.
+    /// </summary>
+    public async Task<bool> StartAsync(string? importPath = null)
+    {
+        if (Library.IndexWarning is { } warning)
+            _shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, Category, warning, _shell.World.WorldId);
+        if (importPath is not null && await ImportAsync(importPath))
             return true;
-        });
+        foreach (var recent in Library.Worlds)
+        {
+            if (Open(recent.Id))
+                return true;
+        }
+        return New();
     }
 
-    /// <summary>Opens a world file. The current world is kept if the file cannot be loaded.</summary>
-    /// <param name="path">File to open; prompts when null.</param>
-    /// <param name="safeMode">Open with all authored behavior disabled and clocks paused.</param>
-    /// <param name="asRecovery">Open a backup or autosave as an untitled copy, so saving never overwrites it.</param>
-    public async Task<bool> OpenAsync(string? path = null, bool safeMode = false, bool asRecovery = false)
+    /// <summary>Creates "Untitled world" (or "… 2") in the library, trusted, and opens it.</summary>
+    public bool New()
     {
-        if (!await ConfirmDiscardChangesAsync())
-            return false;
-        path ??= await _dialogs.PickOpenPathAsync(
-            asRecovery ? "Open recovery file" : "Open world",
-            asRecovery ? _options.RecoveryDirectory : DirectoryOf(_filePath));
-        if (path is null)
-            return false;
+        Leave();
+        var world = _environment.CreateWorld();
+        world.ExecuteOrThrow(new SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of(Library.NextUntitledTitle())));
+        Library.Add(world.CaptureSnapshot(), WorldMetadata.Empty, "created", trusted: true, world.Types);
+        Show(world.WorldId, world, trusted: true, workspace: "");
+        return true;
+    }
 
-        IsBusy = true;
+    /// <summary>Opens a library world; the current one is saved first. On failure the current world stays.</summary>
+    public bool Open(Guid id)
+    {
+        if (id == CurrentId)
+            return true;
+        LoadedWorld loaded;
+        WorldRuntime runtime;
         try
         {
-            LoadedWorld loaded;
-            WorldRuntime runtime;
-            try
-            {
-                loaded = await _store.LoadAsync(path);
-                runtime = _environment.Restore(loaded);
-            }
-            catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException)
-            {
-                // A13: nothing was opened or written; the current world stays as it was.
-                await _shell.Dispatcher.InvokeAsync(() =>
-                {
-                    _shell.ReportError($"Could not open {Path.GetFileName(path)}: {FirstLine(ex.Message)}");
-                    return true;
-                });
-                await _dialogs.ShowErrorAsync("Could not open world", ex.Message);
-                return false;
-            }
-
-            return await _shell.Dispatcher.InvokeAsync(() =>
-            {
-                if (safeMode)
-                    _scripting.SafeMode = true;
-                _shell.ReplaceWorld(runtime, trusted: false);
-                _scripting.WorkspaceText = loaded.Metadata.WorkspaceText;
-                _store.ResetSaveOrdering(path);
-                _openedFrom = asRecovery ? path : null;
-                FilePath = asRecovery ? null : path;
-                OnPropertyChanged(nameof(DisplayName));
-                MarkClean();
-
-                var log = runtime.Diagnostics;
-                foreach (var warning in loaded.Warnings)
-                    log.Log(DiagnosticSeverity.Warning, Category, warning, runtime.WorldId);
-                log.Log(DiagnosticSeverity.Info, Category,
-                    $"Opened {Path.GetFileName(path)} (format {loaded.FormatVersion}, {loaded.Snapshot.Objects.Count} objects, {loaded.BehaviorCount} behaviors). " +
-                    (loaded.BehaviorCount > 0 ? "Behaviors will not run until you trust this world." : ""),
-                    runtime.WorldId);
-                return true;
-            });
+            loaded = Library.Open(id);
+            runtime = _environment.Restore(loaded);
         }
-        finally
+        catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException)
         {
-            IsBusy = false;
+            _shell.ReportError($"Could not open '{Library.Find(id)?.Title ?? id.ToString()}': {FirstLine(ex.Message)}");
+            _ = _dialogs.ShowErrorAsync("Could not open world", ex.Message);
+            return false;
         }
+        Leave();
+        var trusted = Library.IsTrusted(id, loaded.Snapshot);
+        Show(id, runtime, trusted, loaded.Metadata.WorkspaceText);
+        foreach (var warning in loaded.Warnings)
+            runtime.Diagnostics.Log(DiagnosticSeverity.Warning, Category, warning, runtime.WorldId);
+        if (Library.TrustLostReason(id, loaded.Snapshot) is { } reason)
+            _shell.ShowStatus($"'{Title}' is untrusted again: {reason} Review it, then trust it.", isError: true);
+        return true;
     }
 
     /// <summary>
-    /// Opens the built-in counter sample as an untitled world. It is generated by the app itself rather
-    /// than read from a file, so it starts trusted.
+    /// Opens the library's copy of a sample, creating it the first time. A copy you renamed is left
+    /// alone and a fresh one is made.
     /// </summary>
-    public async Task<bool> OpenSampleAsync()
+    public bool OpenSample(string key = "counter")
     {
-        if (!await ConfirmDiscardChangesAsync())
-            return false;
-        return await _shell.Dispatcher.InvokeAsync(() =>
+        var sample = Samples.FirstOrDefault(s => s.Key == key) ?? throw new ArgumentException($"No sample '{key}'.", nameof(key));
+        if (Library.FindSample(key) is { } existing && existing.Title == sample.Title)
         {
-            _shell.ReplaceWorld(Samples.SampleWorlds.CreateCounterWorld(_environment), trusted: true);
-            _scripting.WorkspaceText = Samples.SampleWorlds.CounterWorkspace;
-            _openedFrom = null;
-            FilePath = null;
-            MarkClean();
-            return true;
-        });
-    }
-
-    /// <summary>Opens the <c>.bak</c> kept from the previous save of the current file.</summary>
-    public Task<bool> OpenBackupAsync()
-    {
-        if (_filePath is null || !File.Exists(WorldFileStore.BackupPathFor(_filePath)))
-        {
-            _shell.ReportError("There is no backup for this world. Backups are created when a saved file is saved again.");
-            return Task.FromResult(false);
+            if (existing.InTrash)
+                Library.Restore(existing.Id);
+            return Open(existing.Id);
         }
-        return OpenAsync(WorldFileStore.BackupPathFor(_filePath), asRecovery: true);
+        var world = sample.Create(_environment);
+        world.ExecuteOrThrow(new SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of(sample.Title)));
+        var snapshot = world.CaptureSnapshot();
+        if (Library.Find(snapshot.WorldId) is not null)
+        {
+            // The sample's fixed ID is taken by the renamed copy: this copy gets its own.
+            world = _environment.Restore(new LoadedWorld(snapshot with { WorldId = Guid.NewGuid() }, world.Types, WorldMetadata.Empty, WorldFormat.CurrentVersion, []));
+            snapshot = world.CaptureSnapshot();
+        }
+        Leave();
+        Library.Add(snapshot, new WorldMetadata(sample.Workspace), $"sample:{key}", trusted: true, world.Types);
+        Show(snapshot.WorldId, world, trusted: true, sample.Workspace);
+        return true;
     }
 
-    /// <summary>Opens an autosave from the recovery folder as an untitled copy.</summary>
-    public Task<bool> OpenRecoveryAsync() => OpenAsync(path: null, asRecovery: true);
-
-    public Task<bool> SaveAsync() => _filePath is null ? SaveAsAsync() : SaveToAsync(_filePath);
-
-    public async Task<bool> SaveAsAsync()
+    /// <summary>Copies a world file into the library, untrusted, and opens it.</summary>
+    /// <param name="path">File to import; prompts when null.</param>
+    public async Task<bool> ImportAsync(string? path = null)
     {
-        var suggested = (_filePath is null ? "world" : Path.GetFileName(_filePath)[..^WorldFormat.FileExtension.Length]) + WorldFormat.FileExtension;
-        var path = await _dialogs.PickSavePathAsync(suggested, DirectoryOf(_filePath));
+        path ??= await _dialogs.PickOpenPathAsync("Import world", null);
+        if (path is null)
+            return false;
+        LibraryEntry entry;
+        try
+        {
+            entry = Library.Import(path);
+        }
+        catch (Exception ex) when (ex is WorldLoadException or IOException or UnauthorizedAccessException)
+        {
+            _shell.ReportError($"Could not import {Path.GetFileName(path)}: {FirstLine(ex.Message)}");
+            await _dialogs.ShowErrorAsync("Could not import world", ex.Message);
+            return false;
+        }
+        var opened = Open(entry.Id);
+        if (opened)
+            _shell.World.Diagnostics.Log(DiagnosticSeverity.Info, Category,
+                $"Imported {Path.GetFileName(path)} as '{entry.Title}'. Its behaviors will not run until you trust it.", _shell.World.WorldId);
+        return opened;
+    }
+
+    /// <summary>Saves, then writes a copy of the current world to a file you choose.</summary>
+    public async Task<bool> ExportAsync()
+    {
+        if (CurrentId is not { } id || !SaveNow())
+            return false;
+        var path = await _dialogs.PickSavePathAsync(WorldLibrary.ExportFileName(Title), null);
         if (path is null)
             return false;
         if (!path.EndsWith(WorldFormat.FileExtension, StringComparison.OrdinalIgnoreCase))
             path = Path.ChangeExtension(path, null) + WorldFormat.FileExtension;
-        return await SaveToAsync(path);
-    }
-
-    private async Task<bool> SaveToAsync(string path)
-    {
-        // Capture on the dispatcher: the snapshot is consistent and immutable, so it can be written later.
-        var (world, snapshot, workspace) = await _shell.Dispatcher.InvokeAsync(() =>
-            (_shell.World, _shell.World.CaptureSnapshot(), _scripting.WorkspaceText));
-
-        IsBusy = true;
         try
         {
-            await _store.SaveAsync(path, snapshot, new WorldMetadata(workspace), registry: world.Types);
+            Library.Export(id, path);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await _shell.Dispatcher.InvokeAsync(() =>
-            {
-                _shell.ReportError($"Save failed: {ex.Message}. Your changes are still open and unsaved.");
-                return true;
-            });
-            await _dialogs.ShowErrorAsync("Save failed", $"{ex.Message}\n\nThe existing file was left as it was. Your changes are still open and unsaved.");
+            _shell.ReportError($"Export failed: {ex.Message}");
             return false;
         }
-        finally
-        {
-            IsBusy = false;
-        }
+        _shell.ShowStatus($"Exported '{Title}' to {path}.");
+        return true;
+    }
 
-        return await _shell.Dispatcher.InvokeAsync(() =>
+    /// <summary>Saves, then opens a copy titled "&lt;title&gt; copy".</summary>
+    public bool Duplicate()
+    {
+        if (CurrentId is not { } id || !SaveNow())
+            return false;
+        return Open(Library.Duplicate(id).Id);
+    }
+
+    /// <summary>Changes the open world's title (one undo step).</summary>
+    public void Rename(string title)
+    {
+        if (!string.IsNullOrWhiteSpace(title))
+            _shell.Run(new SetPropertyCommand(_shell.World.RootId, PropertyKeys.Title, WorldValue.Of(title.Trim())));
+    }
+
+    public async Task<bool> RenameAsync()
+    {
+        if (await _dialogs.PromptTextAsync("Rename world", "Title", Title) is not { } title || string.IsNullOrWhiteSpace(title))
+            return false;
+        Rename(title);
+        return true;
+    }
+
+    /// <summary>Moves a world to the trash; trashing the open one switches to the most recent other world, or a new one.</summary>
+    public void MoveToTrash(Guid id)
+    {
+        if (id == CurrentId)
         {
-            if (!ReferenceEquals(world, _shell.World))
-                return true; // A different world was opened meanwhile; its state is unaffected.
-            var autosave = AutosavePath;
-            FilePath = path;
-            _openedFrom = null;
-            // Only what the snapshot contained is clean; edits made during the save keep the world dirty.
-            _savedRevision = snapshot.PersistentRevision;
-            _savedWorkspace = workspace;
-            RaiseDirtyChanged();
-            TryDelete(autosave);
-            TryDelete(AutosavePath);
-            world.Diagnostics.Log(DiagnosticSeverity.Info, Category, $"Saved {Path.GetFileName(path)}.", world.WorldId);
+            SaveNow();
+            if (Library.Worlds.FirstOrDefault(w => w.Id != id) is { } next && Open(next.Id))
+            {
+                if (Library.Find(id) is not null) // leaving may have discarded it as an empty untitled world
+                    Library.MoveToTrash(id);
+            }
+            else
+            {
+                Library.MoveToTrash(id);
+                New();
+            }
+            return;
+        }
+        Library.MoveToTrash(id);
+    }
+
+    /// <summary>Earlier versions of the open world, newest first.</summary>
+    public IReadOnlyList<WorldVersion> Versions => CurrentId is { } id ? Library.Versions(id) : [];
+
+    /// <summary>Makes an earlier version current; the version it replaces is kept in history.</summary>
+    public bool RestoreVersion(WorldVersion version)
+    {
+        if (CurrentId is not { } id || !SaveNow())
+            return false;
+        try
+        {
+            var loaded = Library.RestoreVersion(id, version);
+            var runtime = _environment.Restore(loaded);
+            Show(id, runtime, Library.IsTrusted(id, loaded.Snapshot), loaded.Metadata.WorkspaceText);
+            _shell.ShowStatus($"Restored the version saved {version.SavedAt.ToLocalTime():g}.");
             return true;
-        });
+        }
+        catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException or IOException)
+        {
+            _shell.ReportError($"Could not restore that version: {FirstLine(ex.Message)}");
+            return false;
+        }
+    }
+
+    // ---------------- Saving ----------------
+
+    /// <summary>Writes the open world now (Ctrl+S, autosave, leaving). False when the write failed.</summary>
+    public bool SaveNow()
+    {
+        _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        if (CurrentId is null || _shell.World.IsClosed)
+            return true;
+        if (!IsDirty && _state == SaveState.Saved)
+            return true;
+        var world = _shell.World;
+        var snapshot = world.CaptureSnapshot();
+        var workspace = _scripting.WorkspaceText;
+        try
+        {
+            Library.Save(snapshot, new WorldMetadata(workspace), world.Types);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _saveError = ex.Message;
+            State = SaveState.Failed;
+            OnPropertyChanged(nameof(SaveStatus));
+            _shell.ReportError($"Could not save '{Title}': {ex.Message}. Your changes are kept and will be saved again on the next change.");
+            return false;
+        }
+        _savedRevision = snapshot.PersistentRevision;
+        _savedWorkspace = workspace;
+        State = SaveState.Saved;
+        RaiseTitle();
+        return true;
     }
 
     /// <summary>
-    /// Asks what to do with unsaved changes. Returns true when it is fine to replace or close the world.
+    /// Leaving the open world (switching, closing the app): saves it, or removes it when it is still an
+    /// empty untitled world you never used, so trying New leaves nothing behind.
     /// </summary>
-    public async Task<bool> ConfirmDiscardChangesAsync()
+    public void Leave()
     {
-        if (!IsDirty)
-            return true;
-        return await _dialogs.ConfirmUnsavedAsync(DisplayName) switch
+        if (CurrentId is not { } id || _shell.World.IsClosed)
+            return;
+        var entry = Library.Find(id)!;
+        var snapshot = _shell.World.CaptureSnapshot();
+        if (entry.Origin == "created" && snapshot.Objects.Count <= 2 && _scripting.WorkspaceText.Length == 0
+            && WorldLibrary.TitleOf(snapshot).StartsWith(WorldLibrary.UntitledTitle, StringComparison.Ordinal))
         {
-            UnsavedChoice.Save => await SaveAsync(),
-            UnsavedChoice.Discard => true,
-            _ => false,
-        };
+            _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            Library.DeletePermanently(id);
+            return;
+        }
+        SaveNow();
     }
 
-    // ---------------- Dirty tracking and autosave ----------------
+    private void OnContentChanged(WorldChange? change)
+    {
+        if (change is { ObjectId: var id } && id == _shell.World.RootId)
+            RaiseTitle(); // the title may have changed
+        if (!IsDirty || CurrentId is null)
+            return;
+        State = SaveState.Pending;
+        _autosaveTimer.Change(_options.AutosaveDelay, Timeout.InfiniteTimeSpan); // restart the countdown
+    }
 
-    private void MarkClean()
+    private void RememberTrust()
+    {
+        if (CurrentId is { } id && _shell.World.CaptureSnapshot() is var snapshot && !Library.IsTrusted(id, snapshot))
+            Library.Trust(id, snapshot);
+    }
+
+    private void Show(Guid id, WorldRuntime world, bool trusted, string workspace)
+    {
+        _openedId = id;
+        _shell.ReplaceWorld(world, trusted);
+        _scripting.WorkspaceText = workspace;
+        MarkSaved();
+    }
+
+    private void MarkSaved()
     {
         _savedRevision = _shell.World.PersistentRevision;
         _savedWorkspace = _scripting.WorkspaceText;
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        RaiseDirtyChanged();
+        State = SaveState.Saved;
+        RaiseTitle();
     }
 
-    private void OnContentChanged()
+    private void RaiseTitle()
     {
-        RaiseDirtyChanged();
-        if (IsDirty)
-            _autosaveTimer.Change(_options.AutosaveIdle, Timeout.InfiniteTimeSpan); // restart the idle countdown
-    }
-
-    private void RaiseDirtyChanged()
-    {
-        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(CurrentId));
     }
-
-    private void AutosaveNow()
-    {
-        if (!IsDirty || _shell.World.IsClosed)
-            return;
-        var world = _shell.World;
-        var snapshot = world.CaptureSnapshot();
-        var path = AutosavePath;
-        PendingAutosave = _store.SaveAsync(path, snapshot, new WorldMetadata(_scripting.WorkspaceText), registry: world.Types)
-            .ContinueWith(t =>
-            {
-                if (t.Exception is { } ex)
-                    world.Diagnostics.Log(DiagnosticSeverity.Warning, Category, $"Autosave to {path} failed.", world.WorldId, exception: ex.GetBaseException());
-            }, TaskScheduler.Default);
-    }
-
-    /// <summary>Call on a clean exit: removes the autosave, which is only needed after a crash.</summary>
-    public void OnCleanExit()
-    {
-        if (!IsDirty)
-            TryDelete(AutosavePath);
-    }
-
-    private static void TryDelete(string path)
-    {
-        try { File.Delete(path); } catch { }
-    }
-
-    private static string? DirectoryOf(string? path) => path is null ? null : Path.GetDirectoryName(path);
 
     private static string FirstLine(string text) => text.Split('\n', 2)[0];
 

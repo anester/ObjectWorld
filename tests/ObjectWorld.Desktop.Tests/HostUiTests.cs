@@ -145,8 +145,7 @@ public class HostUiTests
         var (shell, _, _, catalog) = Create();
         var environment = new WorldEnvironment(shell.Dispatcher, catalog);
         using var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
-        var document = new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new FakeDialogs(),
-            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") }, environment: environment);
+        var document = TestApp.CreateDocument(shell, scripting, environment);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), document, environment);
         window.Show();
         var tabs = window.Frame.LeftPane.GetLogicalDescendants().OfType<TabControl>().Single();

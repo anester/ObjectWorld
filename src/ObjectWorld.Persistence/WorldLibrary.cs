@@ -48,7 +48,12 @@ public sealed class WorldLibrary
 
     public WorldLibrary(string root, TimeProvider? time = null, Func<TypeRegistry>? registryFactory = null)
     {
+        if (string.IsNullOrWhiteSpace(root))
+            throw new ArgumentException("The library folder is empty.", nameof(root));
         Root = Path.GetFullPath(root);
+        // A drive root (from a mangled --library argument, say) would scatter Worlds and Trash folders across it.
+        if (string.Equals(Path.TrimEndingDirectorySeparator(Root), Path.TrimEndingDirectorySeparator(Path.GetPathRoot(Root) ?? ""), StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"A drive root ({Root}) cannot be the world library; use a folder.", nameof(root));
         _time = time ?? TimeProvider.System;
         _registryFactory = registryFactory;
         Directory.CreateDirectory(WorldsDirectory);

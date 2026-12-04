@@ -1,31 +1,26 @@
 using Microsoft.Extensions.Time.Testing;
+using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Persistence;
 
 namespace ObjectWorld.Desktop.Tests;
 
-/// <summary>Scripted answers for the document workflow's prompts.</summary>
-internal sealed class FakeDialogs : IDialogService
+/// <summary>Scripted answers for every prompt the document workflow can show.</summary>
+public sealed class FakeDialogs : IDialogService
 {
     public Queue<string?> OpenPaths { get; } = new();
     public Queue<string?> SavePaths { get; } = new();
-    public Queue<UnsavedChoice> UnsavedChoices { get; } = new();
+    public Queue<string?> Prompts { get; } = new();
+    public Queue<bool> Confirms { get; } = new();
     public List<string> Errors { get; } = [];
-    public int UnsavedPrompts { get; private set; }
 
     public Task<string?> PickOpenPathAsync(string title, string? startDirectory) => Task.FromResult(OpenPaths.Dequeue());
     public Task<string?> PickSavePathAsync(string suggestedFileName, string? startDirectory) => Task.FromResult(SavePaths.Dequeue());
-
-    /// <summary>Answer used when no choice was queued.</summary>
-    public UnsavedChoice DefaultUnsavedChoice { get; init; } = UnsavedChoice.Discard;
-
-    public Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName)
-    {
-        UnsavedPrompts++;
-        return Task.FromResult(UnsavedChoices.TryDequeue(out var choice) ? choice : DefaultUnsavedChoice);
-    }
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) => Task.FromResult(!Confirms.TryDequeue(out var answer) || answer);
+    public Task<string?> PromptTextAsync(string title, string label, string initial) => Task.FromResult(Prompts.TryDequeue(out var text) ? text : null);
 
     public Task ShowErrorAsync(string title, string message)
     {
@@ -35,352 +30,267 @@ internal sealed class FakeDialogs : IDialogService
     }
 }
 
+/// <summary>Spec 1b: the open world as a member of the library.</summary>
 public sealed class DocumentTests : IDisposable
 {
-    private const string ClickSource = """
-        var counter = World.Get<CounterObject>(Self.GetReference("counter"));
-        counter.Value++;
-        World.Get<LabelObject>(Self.GetReference("label")).Text = counter.Value.ToString();
-        """;
-
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "objectworld-tests", Guid.NewGuid().ToString("N"));
-    private readonly ShellViewModel _shell;
-    private readonly ScriptingViewModel _scripting;
-    private readonly FakeTimeProvider _time;
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "objectworld-tests", "library", Guid.NewGuid().ToString("N"));
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
     private readonly FakeDialogs _dialogs = new();
-    private readonly DocumentViewModel _document;
-
-    public DocumentTests()
-    {
-        Directory.CreateDirectory(_dir);
-        (_shell, _scripting, _time) = TestApp.CreateScriptedShell();
-        _document = new DocumentViewModel(_shell, _scripting, new WorldFileStore(), _dialogs,
-            new DocumentOptions { RecoveryDirectory = Path.Combine(_dir, "recovery"), AutosaveIdle = TimeSpan.FromSeconds(30) },
-            _time);
-    }
+    private readonly List<IDisposable> _cleanup = [];
 
     public void Dispose()
     {
-        _document.Dispose();
-        _shell.World.Close();
-        _scripting.Dispose();
-        foreach (var file in Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories))
-            File.SetAttributes(file, FileAttributes.Normal);
-        Directory.Delete(_dir, recursive: true);
+        foreach (var item in _cleanup)
+            item.Dispose();
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
     }
 
-    private string PathFor(string name) => Path.Combine(_dir, name + WorldFormat.FileExtension);
-
-    // These tests stay synchronous on purpose: the deterministic dispatcher belongs to the test thread,
-    // and an await could resume the test elsewhere, leaving nobody to pump it.
-    private T Pump<T>(Task<T> task)
+    private sealed record App(ShellViewModel Shell, ScriptingViewModel Scripting, DocumentViewModel Document)
     {
-        _shell.PumpUntil(() => task.IsCompleted);
-        return task.GetAwaiter().GetResult(); // already complete: does not block
+        public WorldLibrary Library => Document.Library;
     }
 
-    private void Pump(Task task)
+    /// <summary>A fresh app over the same library folder, as after a restart.</summary>
+    private App Start(bool start = true)
     {
-        _shell.PumpUntil(() => task.IsCompleted);
-        task.GetAwaiter().GetResult();
+        var shell = TestApp.CreateShell();
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler, _time);
+        var document = new DocumentViewModel(shell, scripting, new WorldLibrary(_root, _time), _dialogs, time: _time);
+        _cleanup.Add(scripting);
+        _cleanup.Add(document);
+        if (start)
+            Assert.True(document.StartAsync().GetAwaiter().GetResult());
+        return new App(shell, scripting, document);
     }
 
-    private void BuildCounterWorld(long startValue = 0)
+    private static void Restart(App app)
     {
-        var world = _shell.World;
-        var count = world.Create<CounterObject>("Count");
-        count.Value = startValue;
-        var label = world.Create<LabelObject>("CountLabel");
-        var button = world.Create<ButtonObject>("Increment");
-        button.SetReference("counter", count);
-        button.SetReference("label", label);
-        button.SetBehavior(SlotNames.Click, ClickSource);
-    }
-
-    private void Click()
-    {
-        var before = _scripting.Session.Behaviors.CompletedInvocations;
-        _shell.RaiseObjectEvent(_shell.World.Find("Increment").Id, SlotNames.Click);
-        _shell.PumpUntil(() => _scripting.Session.Behaviors.CompletedInvocations > before && _scripting.Session.Scheduler.Current is null);
+        app.Document.Leave();
+        app.Shell.World.Close();
     }
 
     [Fact]
-    public void CounterWorld_SurvivesRestart_AndResumesAfterTrust() // A08, A14, spec §5.3
+    public void AnEmptyLibrary_StartsWithATrustedUntitledWorld()
     {
-        BuildCounterWorld();
-        Click();
-        Click();
-        _scripting.WorkspaceText = "Print(\"saved workspace\");";
-        var worldId = _shell.World.WorldId;
-        var path = PathFor("counter");
-        _dialogs.SavePaths.Enqueue(path);
-        Assert.True(Pump(_document.SaveAsync()));
-        Assert.False(_document.IsDirty);
-
-        // "Restart": a brand new world, then open the saved file.
-        Assert.True(Pump(_document.NewAsync()));
-        Assert.True(Pump(_document.OpenAsync(path)));
-
-        Assert.Equal(worldId, _shell.World.WorldId);
-        Assert.Equal(2, _shell.World.Find<CounterObject>("Count").Value);
-        Assert.Equal(ClickSource, _shell.World.Find("Increment").GetBehavior(SlotNames.Click)!.Source);
-        Assert.Equal("Print(\"saved workspace\");", _scripting.WorkspaceText);
-        Assert.False(_document.IsDirty);
-
-        // Untrusted after open: clicking does nothing.
-        Assert.False(_scripting.IsTrusted);
-        _shell.RaiseObjectEvent(_shell.World.Find("Increment").Id, SlotNames.Click);
-        _shell.Dispatcher().RunPending();
-        Assert.Equal(0, _scripting.Session.Behaviors.CompletedInvocations);
-        Assert.Equal(2, _shell.World.Find<CounterObject>("Count").Value);
-
-        // Trusted: resumes from the saved value.
-        _scripting.TrustWorld();
-        Click();
-        Assert.Equal(3, _shell.World.Find<CounterObject>("Count").Value);
-        Assert.Equal("3", _shell.World.Find<LabelObject>("CountLabel").Text);
+        var app = Start();
+        Assert.Equal("Untitled world", app.Document.Title);
+        Assert.Equal("Untitled world — ObjectWorld", app.Document.WindowTitle);
+        Assert.NotNull(app.Document.CurrentId);
+        Assert.True(app.Scripting.IsTrusted);
+        Assert.Single(app.Library.Worlds);
     }
 
     [Fact]
-    public void BehaviorEdit_RoundTrips()
+    public void Startup_ReopensTheLastWorld_WithItsContentAndWorkspace()
     {
-        BuildCounterWorld();
-        _shell.World.Find("Increment").SetBehavior(SlotNames.Click, ClickSource.Replace("counter.Value++", "counter.Value += 10"));
-        var path = PathFor("edited");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
+        var app = Start();
+        app.Document.Rename("Dashboard");
+        app.Shell.World.Create<LabelObject>("Hello");
+        app.Scripting.WorkspaceText = "Print(42);";
+        Restart(app);
 
-        Pump(_document.NewAsync());
-        Pump(_document.OpenAsync(path));
-        _scripting.TrustWorld();
-        Click();
-
-        Assert.Equal(10, _shell.World.Find<CounterObject>("Count").Value);
+        var again = Start();
+        Assert.Equal("Dashboard", again.Document.Title);
+        Assert.NotNull(again.Shell.World.Find("Hello"));
+        Assert.Equal("Print(42);", again.Scripting.WorkspaceText);
     }
 
     [Fact]
-    public void TrustResetsOnEveryOpen()
+    public void Changes_AreSavedAfterAQuietPeriod_AndCtrlSSavesAtOnce()
     {
-        BuildCounterWorld();
-        var path = PathFor("trust");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
+        var app = Start();
+        app.Document.Rename("Autosaved");
+        var label = app.Shell.World.Create<LabelObject>("L");
+        Assert.Equal(SaveState.Pending, app.Document.State);
+        Assert.Equal("Saving…", app.Document.SaveStatus);
 
-        Pump(_document.OpenAsync(path));
-        _scripting.TrustWorld();
-        Assert.True(_scripting.IsTrusted);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        label.Text = "still typing"; // restarts the countdown
+        _time.Advance(TimeSpan.FromSeconds(2));
+        app.Shell.Dispatcher().RunPending();
+        Assert.Equal(SaveState.Pending, app.Document.State);
 
-        Pump(_document.OpenAsync(path));
-        Assert.False(_scripting.IsTrusted);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        app.Shell.Dispatcher().RunPending();
+        Assert.Equal(SaveState.Saved, app.Document.State);
+        Assert.False(app.Document.IsDirty);
+        Assert.Contains("still typing", File.ReadAllText(app.Library.PathOf(app.Document.CurrentId!.Value)));
 
-        Pump(_document.NewAsync());
-        Assert.True(_scripting.IsTrusted); // worlds created in this session are trusted
+        label.Text = "now";
+        Assert.True(app.Document.SaveNow());
+        Assert.Contains("\"now\"", File.ReadAllText(app.Library.PathOf(app.Document.CurrentId!.Value)));
     }
 
     [Fact]
-    public void OpenInSafeMode_DisablesBehaviorsEvenWhenTrusted()
+    public void AnUntouchedUntitledWorld_IsDiscardedWhenLeft_AnythingElseIsKept()
     {
-        BuildCounterWorld();
-        var path = PathFor("safe");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
+        var app = Start();
+        var first = app.Document.CurrentId!.Value;
+        Assert.True(app.Document.New()); // leaving the empty first world discards it
+        Assert.Null(app.Library.Find(first));
 
-        Pump(_document.OpenAsync(path, safeMode: true));
-        _scripting.TrustWorld();
-        _shell.RaiseObjectEvent(_shell.World.Find("Increment").Id, SlotNames.Click);
-        _shell.Dispatcher().RunPending();
-
-        Assert.True(_scripting.SafeMode);
-        Assert.False(_scripting.Session.BehaviorsActive);
-        Assert.Equal(0, _scripting.Session.Behaviors.CompletedInvocations);
+        app.Shell.World.Create<LabelObject>("Keep me");
+        var kept = app.Document.CurrentId!.Value;
+        app.Document.New();
+        Assert.NotNull(app.Library.Find(kept));
+        Assert.Equal(2, app.Library.Worlds.Count); // the kept one and the new untitled one
     }
 
     [Fact]
-    public void CorruptOrFutureFile_KeepsCurrentWorld() // A13
+    public async Task Imports_AreUntrusted_UntilTrustedOnce_WhichIsRemembered()
     {
-        BuildCounterWorld(startValue: 5);
-        var world = _shell.World;
-        var corrupt = PathFor("corrupt");
-        File.WriteAllText(corrupt, "{ this is not json");
-        var future = PathFor("future");
-        File.WriteAllText(future, """{"format":"objectworld","formatVersion":42}""");
-        _dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Discard);
-        _dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Discard);
+        var source = TestApp.CreateShell();
+        var button = source.World.Create<ButtonObject>("Go");
+        button.SetBehavior(SlotNames.Click, "Print(1);");
+        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}.oworld.json");
+        File.WriteAllBytes(file, WorldDocumentSerializer.Serialize(source.World.CaptureSnapshot(), WorldMetadata.Empty, _time.GetUtcNow()));
 
-        Assert.False(Pump(_document.OpenAsync(corrupt)));
-        Assert.False(Pump(_document.OpenAsync(future)));
+        var app = Start();
+        _dialogs.OpenPaths.Enqueue(file);
+        Assert.True(await app.Document.ImportAsync());
+        Assert.False(app.Scripting.IsTrusted);
+        Assert.Equal("imported", app.Library.Find(app.Document.CurrentId!.Value)!.Origin);
 
-        Assert.Same(world, _shell.World);
-        Assert.False(world.IsClosed);
-        Assert.Equal(5, world.Find<CounterObject>("Count").Value);
-        Assert.Equal(2, _dialogs.Errors.Count);
-        Assert.Contains("newer version", _dialogs.Errors[1]);
-        Assert.Equal("{ this is not json", File.ReadAllText(corrupt));
+        app.Scripting.TrustWorld();
+        Restart(app);
+        var again = Start();
+        Assert.True(again.Scripting.IsTrusted); // never re-trusted
     }
 
     [Fact]
-    public void DirtyTracking_FollowsWorldAndWorkspace()
+    public void YourOwnWorlds_StayTrusted_ButOutsideEditsToTheirCodeAreNot()
     {
-        Assert.False(_document.IsDirty);
-        Assert.Equal("Untitled — ObjectWorld", _document.WindowTitle);
+        var app = Start();
+        app.Document.Rename("Mine");
+        var button = app.Shell.World.Create<ButtonObject>("Go");
+        app.Shell.Run(new BindBehaviorCommand(button.Id, SlotNames.Click, "Print(1);")); // edited in the app
+        Restart(app);
 
-        _shell.World.Create<NoteObject>();
-        Assert.True(_document.IsDirty);
-        Assert.EndsWith("* — ObjectWorld", _document.WindowTitle);
+        var again = Start();
+        Assert.True(again.Scripting.IsTrusted);
+        var id = again.Document.CurrentId!.Value;
+        Restart(again);
 
-        var path = PathFor("dirty");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
-        Assert.False(_document.IsDirty);
-        Assert.Equal("dirty.oworld.json — ObjectWorld", _document.WindowTitle);
-
-        _scripting.WorkspaceText = "changed";
-        Assert.True(_document.IsDirty);
+        var path = again.Library.PathOf(id);
+        File.WriteAllText(path, File.ReadAllText(path).Replace("Print(1);", "Print(2);"));
+        var third = Start();
+        Assert.False(third.Scripting.IsTrusted);
+        Assert.Contains("changed outside", third.Shell.StatusMessage);
     }
 
     [Fact]
-    public void ChangeDuringSave_LeavesWorldDirty() // A16
+    public void Samples_OpenTheirLibraryCopy_UnlessYouRenamedIt()
     {
-        var note = _shell.World.Create<NoteObject>();
-        var path = PathFor("racing");
-        _dialogs.SavePaths.Enqueue(path);
+        var app = Start();
+        Assert.True(app.Document.OpenSample("counter"));
+        var sample = app.Document.CurrentId!.Value;
+        Assert.Equal("Counter sample", app.Document.Title);
+        Assert.True(app.Scripting.IsTrusted);
 
-        var save = _document.SaveAsync(); // snapshot captured synchronously on this (owner) thread
-        note.Text = "edited while saving";
-        Assert.True(Pump(save));
+        app.Document.New();
+        app.Document.OpenSample("counter");
+        Assert.Equal(sample, app.Document.CurrentId); // the same copy, not another
 
-        Assert.True(_document.IsDirty);
-        var saved = Pump(new WorldFileStore().LoadAsync(path));
-        Assert.Equal("", saved.Snapshot.Objects[note.Id].GetProperty("text").AsString());
+        app.Document.Rename("My counter");
+        app.Document.New();
+        app.Document.OpenSample("counter");
+        Assert.NotEqual(sample, app.Document.CurrentId); // yours is left alone
+        Assert.Equal(["Counter sample", "My counter"], app.Library.Worlds.Select(w => w.Title).Order());
     }
 
     [Fact]
-    public void FailedSave_StaysDirty_AndReportsError() // A16
+    public async Task Duplicate_Export_AndRenameViaPrompt()
     {
-        _shell.World.Create<NoteObject>();
-        var path = PathFor("readonly");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
+        var app = Start();
+        app.Document.Rename("Report");
+        app.Shell.World.Create<LabelObject>("Body");
+
+        Assert.True(app.Document.Duplicate());
+        Assert.Equal("Report copy", app.Document.Title);
+        Assert.NotNull(app.Shell.World.Find("Body"));
+
+        var exported = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        _dialogs.SavePaths.Enqueue(exported);
+        Assert.True(await app.Document.ExportAsync());
+        Assert.True(File.Exists(exported + ".oworld.json")); // the extension is added
+
+        _dialogs.Prompts.Enqueue("Report v2");
+        Assert.True(await app.Document.RenameAsync());
+        Assert.Equal("Report v2 — ObjectWorld", app.Document.WindowTitle);
+    }
+
+    [Fact]
+    public void ACorruptWorld_DoesNotReplaceTheOpenOne()
+    {
+        var app = Start();
+        app.Shell.World.Create<LabelObject>("Current");
+        var current = app.Document.CurrentId!.Value;
+        app.Document.New();
+        var broken = app.Document.CurrentId!.Value;
+        app.Shell.World.Create<LabelObject>("Doomed");
+        app.Document.Open(current);
+        File.WriteAllText(app.Library.PathOf(broken), "{ not a world");
+
+        Assert.False(app.Document.Open(broken));
+        Assert.Equal(current, app.Document.CurrentId);
+        Assert.Contains(_dialogs.Errors, e => e.StartsWith("Could not open world"));
+    }
+
+    [Fact]
+    public void AFailedSave_KeepsTheChanges_AndSaysSo()
+    {
+        var app = Start();
+        app.Shell.World.Create<LabelObject>("L");
+        var path = app.Library.PathOf(app.Document.CurrentId!.Value);
+        app.Document.SaveNow();
         File.SetAttributes(path, FileAttributes.ReadOnly);
-        var original = File.ReadAllBytes(path);
-
-        _shell.World.Create<NoteObject>();
-        Assert.False(Pump(_document.SaveAsync()));
-
-        Assert.True(_document.IsDirty);
-        Assert.Contains("Save failed", _shell.StatusMessage);
-        Assert.Single(_dialogs.Errors);
-        Assert.Equal(original, File.ReadAllBytes(path));
-    }
-
-    [Theory]
-    [InlineData(UnsavedChoice.Cancel, false)]
-    [InlineData(UnsavedChoice.Discard, true)]
-    public void UnsavedChanges_ArePromptedBeforeReplacingWorld(UnsavedChoice choice, bool replaced)
-    {
-        var world = _shell.World;
-        world.Create<NoteObject>();
-        _dialogs.UnsavedChoices.Enqueue(choice);
-
-        Assert.Equal(replaced, Pump(_document.NewAsync()));
-        Assert.Equal(replaced, !ReferenceEquals(world, _shell.World));
-        Assert.Equal(1, _dialogs.UnsavedPrompts);
+        try
+        {
+            app.Shell.World.Create<LabelObject>("More");
+            Assert.False(app.Document.SaveNow());
+            Assert.Equal(SaveState.Failed, app.Document.State);
+            Assert.StartsWith("Not saved:", app.Document.SaveStatus);
+            Assert.True(app.Document.IsDirty);
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+        Assert.True(app.Document.SaveNow());
+        Assert.Equal(SaveState.Saved, app.Document.State);
     }
 
     [Fact]
-    public void UnsavedChanges_SaveChoice_SavesThenProceeds()
+    public void EarlierVersions_CanBeRestored()
     {
-        _shell.World.Create<NoteObject>("Keep me");
-        var path = PathFor("prompted");
-        _dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Save);
-        _dialogs.SavePaths.Enqueue(path);
+        var app = Start();
+        var label = app.Shell.World.Create<LabelObject>("L");
+        label.Text = "morning";
+        app.Document.SaveNow();
+        _time.Advance(TimeSpan.FromMinutes(10));
+        label.Text = "afternoon";
+        app.Document.SaveNow();
 
-        Assert.True(Pump(_document.NewAsync()));
-
-        var saved = Pump(new WorldFileStore().LoadAsync(path));
-        Assert.Contains(saved.Snapshot.Objects.Values, o => o.Name == "Keep me");
+        Assert.Equal(2, app.Document.Versions.Count); // the world as created, and as it was this morning
+        var version = app.Document.Versions[0];
+        Assert.True(app.Document.RestoreVersion(version));
+        Assert.Equal("morning", app.Shell.World.Find<LabelObject>("L")!.Text);
+        Assert.True(app.Scripting.IsTrusted);
     }
 
     [Fact]
-    public void CleanWorld_IsReplacedWithoutPrompt()
+    public void TrashingTheOpenWorld_SwitchesToAnother()
     {
-        Assert.True(Pump(_document.NewAsync()));
-        Assert.Equal(0, _dialogs.UnsavedPrompts);
-    }
+        var app = Start();
+        app.Document.Rename("Older");
+        app.Shell.World.Create<LabelObject>("A");
+        var older = app.Document.CurrentId!.Value;
+        app.Document.New();
+        app.Document.Rename("Newer");
+        var newer = app.Document.CurrentId!.Value;
 
-    [Fact]
-    public void Autosave_WritesRecoveryFileAfterIdle_NotTheSavedFile()
-    {
-        var note = _shell.World.Create<NoteObject>();
-        var path = PathFor("auto");
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
-        var savedBytes = File.ReadAllBytes(path);
-
-        note.Text = "unsaved edit";
-        _time.Advance(TimeSpan.FromSeconds(10));
-        _shell.Dispatcher().RunPending();
-        Assert.Null(_document.PendingAutosave);
-        Assert.False(File.Exists(_document.AutosavePath));
-
-        _time.Advance(TimeSpan.FromSeconds(25));
-        _shell.Dispatcher().RunPending();
-        Pump(_document.PendingAutosave!);
-
-        Assert.True(File.Exists(_document.AutosavePath));
-        Assert.Equal(savedBytes, File.ReadAllBytes(path));
-        Assert.True(_document.IsDirty); // autosave does not count as saving
-
-        // Recovery opens as an untitled copy, so Save cannot overwrite the autosave.
-        var autosave = _document.AutosavePath;
-        _dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Discard);
-        _dialogs.OpenPaths.Enqueue(autosave);
-        Assert.True(Pump(_document.OpenRecoveryAsync()));
-        Assert.Null(_document.FilePath);
-        Assert.Contains("recovered", _document.DisplayName);
-        Assert.Equal("unsaved edit", _shell.World.Get<NoteObject>(note.Id).Text);
-    }
-
-    [Fact]
-    public void ManualSave_RemovesAutosave()
-    {
-        _shell.World.Create<NoteObject>();
-        _time.Advance(TimeSpan.FromSeconds(31));
-        _shell.Dispatcher().RunPending();
-        Pump(_document.PendingAutosave!);
-        var autosave = _document.AutosavePath;
-        Assert.True(File.Exists(autosave));
-
-        _dialogs.SavePaths.Enqueue(PathFor("manual"));
-        Pump(_document.SaveAsync());
-
-        Assert.False(File.Exists(autosave));
-    }
-
-    [Fact]
-    public void Backup_OpensPreviousSave()
-    {
-        var count = _shell.World.Create<CounterObject>("Count");
-        var path = PathFor("backed");
-        count.Value = 1;
-        _dialogs.SavePaths.Enqueue(path);
-        Pump(_document.SaveAsync());
-        count.Value = 2;
-        Pump(_document.SaveAsync());
-
-        Assert.True(Pump(_document.OpenBackupAsync()));
-
-        Assert.Equal(1, _shell.World.Find<CounterObject>("Count").Value);
-        Assert.Null(_document.FilePath);
-    }
-
-    [Fact]
-    public void SaveAs_AddsExtension()
-    {
-        _dialogs.SavePaths.Enqueue(Path.Combine(_dir, "plain"));
-        Pump(_document.SaveAsAsync());
-
-        Assert.Equal(PathFor("plain"), _document.FilePath);
-        Assert.True(File.Exists(PathFor("plain")));
+        app.Document.MoveToTrash(newer);
+        Assert.Equal(older, app.Document.CurrentId);
+        Assert.Equal(["Newer"], app.Library.Trash.Select(w => w.Title));
     }
 }

@@ -90,14 +90,10 @@ public sealed class SecretTests : IDisposable
         Assert.DoesNotContain(SecretValue, _scripting.Output);
         Assert.Contains("=> ••••••", _scripting.Output);
 
-        // The world file holds the secret's name only.
-        var dialogs = new FakeDialogs();
-        using var document = new DocumentViewModel(_shell, _scripting, _environment.CreateFileStore(), dialogs,
-            new DocumentOptions { RecoveryDirectory = Path.Combine(_dir, "recovery") }, environment: _environment);
-        var path = Path.Combine(_dir, "secrets.oworld.json");
-        dialogs.SavePaths.Enqueue(path);
-        Assert.True(Pump(document.SaveAsync()));
-        var file = File.ReadAllText(path, Encoding.UTF8);
+        // The world file in the library holds the secret's name only.
+        using var document = TestApp.CreateDocument(_shell, _scripting, _environment);
+        var entry = document.Library.Add(_shell.World.CaptureSnapshot(), new Persistence.WorldMetadata(_scripting.WorkspaceText), "created", trusted: true, _shell.World.Types);
+        var file = File.ReadAllText(document.Library.PathOf(entry.Id), Encoding.UTF8);
         Assert.Contains("\"orders-db\"", file);
         Assert.DoesNotContain("Hunter2", file);
     }

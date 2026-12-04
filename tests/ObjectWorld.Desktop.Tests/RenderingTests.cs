@@ -146,27 +146,21 @@ public class RenderingTests
     }
 
     [AvaloniaFact]
-    public void ClosingWithUnsavedChanges_Prompts_AndCancelKeepsWindowOpen()
+    public void Closing_SavesTheWorld_WithoutAsking()
     {
         var shell = TestApp.CreateShell();
         var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
-        var dialogs = new FakeDialogs();
-        dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Cancel);
-        dialogs.UnsavedChoices.Enqueue(UnsavedChoice.Discard);
-        var document = new DocumentViewModel(shell, scripting, new Persistence.WorldFileStore(), dialogs,
-            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") });
+        var document = TestApp.CreateDocument(shell, scripting);
         var window = new MainWindow(shell, scripting, RendererRegistry.CreateBuiltIn(), document);
         window.Show();
-        shell.World.Create<NoteObject>();
-
-        window.CloseAndFlush();
-        Assert.True(window.IsVisible);
-        Assert.False(shell.World.IsClosed);
+        Assert.True(document.New());
+        var id = document.CurrentId!.Value;
+        shell.World.Create<NoteObject>("Remember me");
 
         window.CloseAndFlush();
         Assert.False(window.IsVisible);
         Assert.True(shell.World.IsClosed);
-        Assert.Equal(2, dialogs.UnsavedPrompts);
+        Assert.Contains("Remember me", File.ReadAllText(document.Library.PathOf(id)));
     }
 
     [AvaloniaFact]

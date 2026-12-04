@@ -19,22 +19,24 @@ public sealed class MainWindow : Window
     private readonly ScriptingViewModel _scripting;
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ExtensionsViewModel _extensions;
-    private bool _closeConfirmed;
 
     /// <param name="document">Document workflow; by default one using real file dialogs and the local file system.</param>
     /// <param name="environment">Extension catalog and dispatcher; built-ins only when omitted.</param>
     /// <param name="extensions">What was found and loaded at startup, for Help → Extensions.</param>
     /// <param name="settings">Per-user favorites; in memory with the defaults when omitted.</param>
+    /// <param name="library">The world library when <paramref name="document"/> is omitted; a scratch one in the temp folder otherwise.</param>
     public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
         DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null,
-        UserSettingsStore? settings = null)
+        UserSettingsStore? settings = null, WorldLibrary? library = null)
     {
         _shell = shell;
         _scripting = scripting;
         _extensions = extensions ?? ExtensionsViewModel.Empty();
         environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
-        Document = document ?? new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new AvaloniaDialogService(this),
-            environment: environment);
+        Dialogs = new AvaloniaDialogService(this);
+        Document = document ?? new DocumentViewModel(shell, scripting,
+            library ?? new WorldLibrary(Path.Combine(Path.GetTempPath(), "ObjectWorld", "ScratchLibrary"), registryFactory: environment.Catalog.CreateTypeRegistry),
+            Dialogs, environment: environment);
         Title = Document.WindowTitle;
         Width = 1400;
         Height = 900;
@@ -73,7 +75,7 @@ public sealed class MainWindow : Window
         var statusBar = new Border
         {
             Padding = new Thickness(8, 4),
-            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), _status } },
+            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), WithDock(BuildSaveIndicator(), Dock.Right), _status } },
         };
         var menu = BuildMenu();
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
@@ -106,7 +108,6 @@ public sealed class MainWindow : Window
 
         KeyDown += OnKeyDown;
         AddHandler(KeyDownEvent, OnArrowKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        Closing += OnClosing;
         Closed += (_, _) =>
         {
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
@@ -115,7 +116,7 @@ public sealed class MainWindow : Window
                 Panes.SaveWindow(Width, Height, Position.X, Position.Y, maximized: false);
             else if (WindowState == WindowState.Maximized)
                 Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
-            Document.OnCleanExit();
+            Document.Leave(); // save, or drop an empty untitled world
             Document.Dispose();
             Ribbon.Dispose();
             Panes.Dispose();
@@ -188,6 +189,25 @@ public sealed class MainWindow : Window
 
     public const string PermissionsWarning =
         "Scripts run as C# with your full user permissions (files, network, processes). Only open and trust worlds you would run as a program.";
+
+    /// <summary>"Saved", "Saving…" or "Not saved: …" in the status bar.</summary>
+    private Control BuildSaveIndicator()
+    {
+        var text = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        ToolTip.SetTip(text, "Worlds save themselves a few seconds after each change. Ctrl+S saves right away.");
+        void Sync()
+        {
+            text.Text = Document.SaveStatus;
+            text.Foreground = Document.State == SaveState.Failed ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Brushes.Gray;
+        }
+        Document.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(DocumentViewModel.SaveStatus) or nameof(DocumentViewModel.State))
+                Sync();
+        };
+        Sync();
+        return text;
+    }
 
     /// <summary>"Trusted" or "Untrusted: behaviors off" in the status bar; the full warning is its tooltip.</summary>
     private Control BuildTrustIndicator()
@@ -298,18 +318,72 @@ public sealed class MainWindow : Window
 
     private static TextBlock TabHeader(string text) => new() { Text = text, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
 
-    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    public IDialogService Dialogs { get; }
+
+    /// <summary>Open world… : the library dialog.</summary>
+    public Task ShowLibraryAsync() => new LibraryWindow(new LibraryViewModel(Document, Dialogs)).ShowDialog(this);
+
+    /// <summary>Lists earlier versions of the open world and restores the chosen one.</summary>
+    private async Task ShowVersionsAsync()
     {
-        if (_closeConfirmed || !Document.IsDirty)
-            return;
-        // Closing must be cancelled synchronously; ask, then close again if the user agrees.
-        e.Cancel = true;
-        if (await Document.ConfirmDiscardChangesAsync())
+        var versions = Document.Versions;
+        if (versions.Count == 0)
         {
-            _closeConfirmed = true;
-            // Re-entering Close from inside Closing is not reliable; close on the next dispatcher turn.
-            Avalonia.Threading.Dispatcher.UIThread.Post(Close);
+            _shell.ShowStatus("This world has no earlier versions yet. One is kept at most every 5 minutes while you work.");
+            return;
         }
+        var list = new ListBox
+        {
+            ItemsSource = versions.Select(v => v.SavedAt.ToLocalTime().ToString("f", System.Globalization.CultureInfo.CurrentCulture)).ToList(),
+            SelectedIndex = 0,
+            Height = 260,
+        };
+        var restore = new Button { Content = "Restore", IsDefault = true };
+        var cancel = new Button { Content = "Cancel", IsCancel = true };
+        var dialog = new Window
+        {
+            Title = "Restore an earlier version",
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(16),
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "The current version is kept in the history too, so you can come back to it.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray },
+                    list,
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { restore, cancel } },
+                },
+            },
+        };
+        restore.Click += (_, _) => dialog.Close(list.SelectedIndex);
+        cancel.Click += (_, _) => dialog.Close(-1);
+        if (await dialog.ShowDialog<int>(this) is var index and >= 0 && index < versions.Count)
+            Document.RestoreVersion(versions[index]);
+    }
+
+    /// <summary>File → Recent worlds: the last 10 opened, rebuilt each time it opens.</summary>
+    private MenuItem RecentMenu()
+    {
+        var recent = new MenuItem { Header = "_Recent worlds" };
+        void Fill()
+        {
+            var worlds = Document.RecentWorlds(10);
+            recent.ItemsSource = worlds.Count == 0
+                ? new object[] { new MenuItem { Header = "No other worlds yet", IsEnabled = false } }
+                : worlds.Select(w =>
+                {
+                    var item = new MenuItem { Header = w.Title };
+                    item.Click += (_, _) => Document.Open(w.Id);
+                    return (object)item;
+                }).ToArray();
+        }
+        recent.SubmenuOpened += (_, _) => Fill();
+        Fill();
+        return recent;
     }
 
     private Control BuildMenu()
@@ -328,16 +402,23 @@ public sealed class MainWindow : Window
             Header = "_File",
             ItemsSource = new object[]
             {
-                Item("_New world", Document.NewAsync, "Ctrl+N"),
-                Item("_Open…", () => Document.OpenAsync(), "Ctrl+O"),
-                Item("Open in _safe mode…", () => Document.OpenAsync(safeMode: true)),
-                Item("Open sa_mple world", Document.OpenSampleAsync),
+                Item("_New world", () => { Document.New(); return Task.CompletedTask; }, "Ctrl+N"),
+                Item("_Open world…", ShowLibraryAsync, "Ctrl+O"),
+                RecentMenu(),
                 new Separator(),
-                Item("_Save", Document.SaveAsync, "Ctrl+S"),
-                Item("Save _as…", Document.SaveAsAsync, "Ctrl+Shift+S"),
+                Item("_Duplicate world", () => { Document.Duplicate(); return Task.CompletedTask; }),
+                Item("_Rename world…", Document.RenameAsync),
+                Item("Restore an _earlier version…", ShowVersionsAsync),
                 new Separator(),
-                Item("Open _backup of this world", Document.OpenBackupAsync),
-                Item("Open _recovery (autosave) file…", Document.OpenRecoveryAsync),
+                Item("_Import world…", () => Document.ImportAsync()),
+                Item("E_xport world…", Document.ExportAsync),
+                new MenuItem
+                {
+                    Header = "Open sa_mple world",
+                    ItemsSource = DocumentViewModel.Samples.Select(s => Item(s.Title, () => { Document.OpenSample(s.Key); return Task.CompletedTask; })).ToList(),
+                },
+                new Separator(),
+                Item("_Save now", () => { Document.SaveNow(); return Task.CompletedTask; }, "Ctrl+S"),
                 new Separator(),
                 Item("E_xit", () => { Close(); return Task.CompletedTask; }),
             },
@@ -491,14 +572,14 @@ public sealed class MainWindow : Window
         const string world = RibbonGroups.World, mode = RibbonGroups.Mode, arrange = RibbonGroups.Arrange;
         return
         [
-            new("world.new", "New", world, () => Document.NewAsync(), description: "Close this world and start an empty one (Ctrl+N)") { Icon = "DocumentAdd" },
-            new("world.open", "Open…", world, () => Document.OpenAsync(), description: "Open a world file (Ctrl+O)") { Icon = "FolderOpen" },
-            new("world.open-safe", "Open in safe mode…", world, () => Document.OpenAsync(safeMode: true), description: "Open a world with all behaviors disabled") { Icon = "Shield" },
-            new("world.sample", "Open sample world", world, () => Document.OpenSampleAsync()) { Icon = "Document" },
-            new("world.save", "Save", world, () => Document.SaveAsync(), description: "Save this world (Ctrl+S)") { Icon = "Save" },
-            new("world.save-as", "Save as…", world, () => Document.SaveAsAsync(), description: "Save to a new file (Ctrl+Shift+S)") { Icon = "Save" },
-            new("world.backup", "Open backup of this world", world, () => Document.OpenBackupAsync()) { Icon = "Document" },
-            new("world.recovery", "Open recovery (autosave) file…", world, () => Document.OpenRecoveryAsync()) { Icon = "Document" },
+            new("world.new", "New", world, () => { Document.New(); }, description: "Create a new world in your library (Ctrl+N)") { Icon = "DocumentAdd" },
+            new("world.open", "Open…", world, ShowLibraryAsync, description: "Open a world from your library (Ctrl+O)") { Icon = "FolderOpen" },
+            new("world.save", "Save now", world, () => { Document.SaveNow(); }, description: "Worlds save themselves a few seconds after each change; this saves right away (Ctrl+S)") { Icon = "Save" },
+            new("world.duplicate", "Duplicate world", world, () => { Document.Duplicate(); }) { Icon = "CopyAdd" },
+            new("world.rename", "Rename world…", world, Document.RenameAsync) { Icon = "TextT" },
+            new("world.import", "Import world…", world, () => Document.ImportAsync(), description: "Bring a world file into your library; it starts untrusted") { Icon = "ArrowDown" },
+            new("world.export", "Export world…", world, Document.ExportAsync, description: "Save a copy of this world to a file") { Icon = "Send" },
+            new("world.sample", "Open sample world", world, () => { Document.OpenSample(); }) { Icon = "Document" },
 
             new("mode.interact", "Interact mode", mode,
                 () => _shell.Mode = _shell.Mode == CanvasMode.Interact ? CanvasMode.Design : CanvasMode.Interact,
@@ -573,10 +654,9 @@ public sealed class MainWindow : Window
         {
             Func<Task<bool>>? command = e.Key switch
             {
-                Key.S when e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Document.SaveAsAsync,
-                Key.S => Document.SaveAsync,
-                Key.O => () => Document.OpenAsync(),
-                Key.N => Document.NewAsync,
+                Key.S => Toggle(() => Document.SaveNow()),
+                Key.O => async () => { await ShowLibraryAsync(); return true; },
+                Key.N => Toggle(() => Document.New()),
                 Key.D1 => Toggle(Panes.ToggleLeft),
                 Key.D2 => Toggle(Panes.ToggleInspector),
                 Key.OemTilde => Toggle(Panes.ToggleDeveloper),

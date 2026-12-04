@@ -33,10 +33,15 @@ public static class TestApp
     public static Views.MainWindow CreateWindow(ShellViewModel shell, ScriptingViewModel? scripting = null)
     {
         scripting ??= new ScriptingViewModel(shell, Compiler);
-        var document = new DocumentViewModel(shell, scripting, new Persistence.WorldFileStore(), new FakeDialogs(),
-            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") });
-        return new Views.MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), document);
+        return new Views.MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), CreateDocument(shell, scripting));
     }
+
+    /// <summary>A document over a fresh library in the temp folder; never the user's own library.</summary>
+    public static DocumentViewModel CreateDocument(ShellViewModel shell, ScriptingViewModel scripting, WorldEnvironment? environment = null, IDialogService? dialogs = null) =>
+        new(shell, scripting,
+            new Persistence.WorldLibrary(Path.Combine(Path.GetTempPath(), "objectworld-tests", "library", Guid.NewGuid().ToString("N")),
+                registryFactory: environment is null ? null : environment.Catalog.CreateTypeRegistry),
+            dialogs ?? new FakeDialogs(), environment: environment);
 
     /// <summary>Closes a window, letting a deferred close (after the unsaved-changes prompt) run.</summary>
     public static void CloseAndFlush(this Views.MainWindow window)

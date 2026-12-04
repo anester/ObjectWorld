@@ -51,8 +51,7 @@ public class RibbonTests
         var environment = new WorldEnvironment(new ManualDispatcher(), catalog);
         var shell = new ShellViewModel(() => environment.CreateWorld());
         var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
-        var document = new DocumentViewModel(shell, scripting, environment.CreateFileStore(), new FakeDialogs(),
-            new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") }, environment: environment);
+        var document = TestApp.CreateDocument(shell, scripting, environment);
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), document, environment, settings: settings) { Width = width };
         window.Show();
@@ -105,7 +104,7 @@ public class RibbonTests
     {
         var s = Create();
         Assert.Equal(
-            ["New", "Open…", "Save", "Undo", "Redo", "Interact mode", "Safe mode", "+ Panel", "+ Label", "+ Button", "+ Text box", "+ Note", "+ Clock", "+ Counter", "Delete"],
+            ["New", "Open…", "Save now", "Undo", "Redo", "Interact mode", "Safe mode", "+ Panel", "+ Label", "+ Button", "+ Text box", "+ Note", "+ Clock", "+ Counter", "Delete"],
             s.Ribbon.Favorites.Select(f => f.Label));
         s.Window.CloseAndFlush();
     }
@@ -115,7 +114,7 @@ public class RibbonTests
     {
         var settings = new UserSettingsStore(null, ["world.new", "create:gone.type", "world.save"]);
         var s = Create(settings);
-        Assert.Equal(["New", "Save"], s.Ribbon.Favorites.Select(f => f.Label)); // the missing type is hidden...
+        Assert.Equal(["New", "Save now"], s.Ribbon.Favorites.Select(f => f.Label)); // the missing type is hidden...
 
         s.Ribbon.MoveFavorite("world.save", -1); // ...and skipped over when moving
         Assert.Equal(["world.save", "create:gone.type", "world.new"], settings.Favorites);
@@ -123,7 +122,7 @@ public class RibbonTests
         s.Ribbon.RemoveFavorite("world.new");
         s.Ribbon.ToggleFavorite("create:demo.query");
         Assert.Equal(["world.save", "create:gone.type", "create:demo.query"], settings.Favorites);
-        Assert.Equal(["Save", "+ Demo query"], s.Ribbon.Favorites.Select(f => f.Label));
+        Assert.Equal(["Save now", "+ Demo query"], s.Ribbon.Favorites.Select(f => f.Label));
         s.Window.CloseAndFlush();
     }
 

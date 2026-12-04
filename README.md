@@ -41,24 +41,26 @@ Package versions are pinned in `Directory.Packages.props`, and the full package 
 each project's `packages.lock.json`.
 
 **`run.bat`** is the easiest way to run with every extension. It builds the extensions in
-`extensions/`, then starts the app with them loaded and trusted. You can pass a world file and
-`--safe-mode`, e.g. `run.bat samples\orders.oworld.json`. It stops if ObjectWorld is already
+`extensions/`, then starts the app with them loaded and trusted. You can pass a world file to import
+and `--safe-mode`, e.g. `run.bat samples\orders.oworld.json`. It stops if ObjectWorld is already
 running, because a running copy locks the files the build replaces.
 
 ### Quick start
 
-```sh
-dotnet run --project src/ObjectWorld.Desktop -- samples/counter.oworld.json
-```
+Start the app (`run.bat`), choose **File → Open sample world → Counter sample**, switch on
+**Interact mode** and click **Increment**. The sample lives in your library from then on.
 
-The sample opens untrusted. Click **Trust this world** in the banner, switch on **Interact mode** and
-click **Increment**. It is also available from **File → Open sample world**, which starts trusted.
+To try a world file, import it: `run.bat samples\counter.oworld.json`, or **File → Import world…**.
+Imported worlds start untrusted; click **Trust this world** in the banner once.
 
 ### Command line
 
 ```text
-ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--trust-extension-folder <dir>]... [world.oworld.json]
+ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--trust-extension-folder <dir>]... [--library <dir>] [world.oworld.json]
 ```
+
+- A world file given on the command line is imported into the library (untrusted) and opened.
+- `--library <dir>` uses another world library instead of `Documents\ObjectWorld`, e.g. for experiments.
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a
   world whose behaviors misbehave: open it, fix or disable the behavior, and save.
@@ -212,7 +214,7 @@ matches the generator. After changing the sample, regenerate it with
 
 ```text
 src/ObjectWorld.Core          Object model, values, schemas, commands, events, runtime, handles, clock scheduler
-src/ObjectWorld.Persistence   Versioned JSON world format, validation, atomic save with backup
+src/ObjectWorld.Persistence   Versioned JSON world format, validation, the world library (index, history, trash)
 src/ObjectWorld.Scripting     Roslyn compiler, script worker, behavior engine, workspace, per-world session
 src/ObjectWorld.Extensibility          Extension SDK: entry point and registration API (Core only)
 src/ObjectWorld.Extensibility.Avalonia  Extension SDK for visual types: ObjectView base, render context
@@ -369,39 +371,51 @@ production dispatcher. Check these by hand on a real window:
 8. Run `while (true) { CancellationToken.ThrowIfCancellationRequested(); await Task.Delay(100); }`.
    The UI stays responsive, the status shows Running, and Cancel stops it.
 9. Bring to front / Send to back reorders overlapping objects. New world clears everything.
-10. Run the counter example, click a few times, Save (Ctrl+S), and close the app. Reopen it and use
-    File → Open: the counter and label show the saved value, a yellow banner says behaviors are not
-    running, and clicks do nothing. Trust the world: clicks continue from the saved value.
-11. Edit any object, then close the window: you are asked to save. Cancel keeps the window open.
-12. Open a text file renamed to `.oworld.json`: an error explains why, and the current world stays open.
+10. Open the counter sample, click a few times, and close the app. Reopen it: the same world opens,
+    trusted, with the saved value, and clicks continue from it.
+11. Edit any object, then close the window: no prompt, and the edit is there next time.
+12. Import a text file renamed to `.oworld.json`: an error explains why, and the current world stays
+    open.
 
-## Saving and opening worlds
+## The world library
 
-- **File → Save / Save as** writes a `.oworld.json` file: versioned JSON with every object's ID, type,
-  name, hierarchy and z-order, properties, references and behavior source, plus the workspace text.
-  No compiled code, UI state or timers are stored.
-- Saves write to a temporary file, flush it, and swap it in. The previous version is kept next to it
-  as `<name>.oworld.json.bak` (**File → Open backup of this world**). A failed save leaves the existing
-  file untouched and your changes still open. Durability on power loss is only as good as the file
-  system's guarantee for a flushed write followed by a rename.
-- **Autosave** writes a recovery copy after 30 s without changes, never over your saved file, to
-  `%LOCALAPPDATA%\ObjectWorld\Recovery`. **File → Open recovery file** opens one as an untitled copy.
-  A manual save removes it.
-- **Opening never runs code.** An opened world is untrusted for the session: a banner offers to trust
-  it. Trust resets every time a file is opened. **Open in safe mode** also pauses clocks and keeps
-  behaviors off after trusting.
-- Unknown types and properties from newer builds are kept, read-only, and saved back unchanged.
-  Files from a newer format version, and corrupt or inconsistent files, are rejected with an
-  explanation, and the current world stays open.
-- The title bar shows `*` when there are unsaved changes, including workspace text. New, Open and
-  closing the window prompt to save.
+All worlds live in one library folder, `Documents\ObjectWorld`
+([docs/spec-1b-world-library.md](docs/spec-1b-world-library.md)). You never choose where to save.
+
+- **New world** (Ctrl+N) creates "Untitled world" in the library. Rename it with **File → Rename
+  world…**, or with the Title in the inspector when nothing is selected. An untitled world you leave
+  empty is discarded when you move on.
+- **Saving is automatic:**
+  - a world saves itself 3 seconds after your last change, and whenever you switch worlds or close
+    the app; **Ctrl+S** saves right away;
+  - the status bar shows Saved / Saving… / Not saved;
+  - there are no unsaved-changes prompts.
+- **History:** up to 10 earlier versions per world, kept at least 5 minutes apart. Get one back with
+  **File → Restore an earlier version…**.
+- **Open world…** (Ctrl+O) lists your worlds, most recently opened first, with search.
+  - Open, Rename, Duplicate, Export and Delete are available from the list.
+  - **Delete** moves a world to the **Trash** tab, where you can restore it, delete it permanently or
+    empty the trash.
+- **File → Recent worlds** lists the last 10.
+- **Import world…** copies a `.oworld.json` file into the library. **Export world…** writes a copy out.
+  Loose files are never opened directly.
+- **Trust is remembered per world:**
+  - worlds you create, duplicate or open as samples are trusted;
+  - imported worlds start untrusted until you trust them once;
+  - if a world's behavior code is changed outside ObjectWorld, it becomes untrusted again.
+- **Samples:** **File → Open sample world** opens the library's copy of a sample. A fresh copy is only
+  made if you renamed yours.
+- **Files:** each world is a versioned JSON file, `Worlds\<world id>.oworld.json`, holding every
+  object's ID, type, name, hierarchy, properties, references and behavior source, plus the workspace
+  text. No compiled code, UI state or timers are stored.
+  - Saves are atomic: a temporary file is flushed and then swapped in.
+  - Opening never runs code.
+  - Unknown types and properties from newer builds are kept, read-only, and saved back unchanged.
 
 ## Known limitations
 
 - Each distinct compiled source loads a small assembly that is not unloaded until the process exits.
-- Recovery files are not offered automatically on startup: open them from the File menu. Files from
-  discarded worlds stay in the recovery folder until you delete them.
-- Safe mode stays on after an "Open in safe mode" until you toggle it off.
+- Two ObjectWorld windows on the same library at once are not coordinated; the last save wins.
 - The inspector edits built-in schema properties and behaviors. References are read-only there:
   set them from the workspace.
 - Objects can't be dragged from one container into another yet.

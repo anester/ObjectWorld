@@ -201,6 +201,13 @@ public sealed class WorldLibraryTests : IDisposable
         Assert.Null(library.FindSample("counter"));
     }
 
+    [Theory]
+    [InlineData("C:\\")]
+    [InlineData("\\")]
+    [InlineData(" ")]
+    public void ADriveRootOrEmptyPath_IsRefused(string root) =>
+        Assert.Throws<ArgumentException>(() => new WorldLibrary(root, _time));
+
     [Fact]
     public void ALostIndex_IsRebuiltFromTheFiles_WithEverythingUntrusted()
     {

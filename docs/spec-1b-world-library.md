@@ -1,6 +1,18 @@
 # Spec 1b: World library
 
-**Status:** agreed 2026-12-04. Comes before Spec 2.
+**Status:** implemented 2026-12-04.
+
+Implemented in:
+
+- `WorldLibrary` (Persistence);
+- `DocumentViewModel` and `LibraryViewModel` / `LibraryWindow` (Desktop);
+- the File menu and World ribbon group in `MainWindow`;
+- `--library` in `Program`.
+
+Tests are in `Persistence.Tests/WorldLibraryTests`, `Desktop.Tests/DocumentTests` and
+`Desktop.Tests/LibraryDialogTests`.
+
+A drive root is refused as a library folder. The only built-in sample so far is the counter.
 **Idea:** the app keeps all your worlds in one library folder. You never choose where to save:
 worlds are created there, save themselves, and come and go through import and export. Loose files
 are no longer opened directly.
