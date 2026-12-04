@@ -34,9 +34,13 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
         _worldFactory = worldFactory;
         _world = worldFactory();
         _world.Changed += OnWorldChanged;
+        History = new UndoManager(() => _world);
         Explorer = new ExplorerViewModel(this);
         Inspector = new InspectorViewModel(this);
     }
+
+    /// <summary>Undo and redo of the user's own edits; cleared when another world opens.</summary>
+    public UndoManager History { get; }
 
     public WorldRuntime World => _world;
     public ExplorerViewModel Explorer { get; }
@@ -107,10 +111,19 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     }
 
     /// <summary>
-    /// Executes a command on behalf of the user. Failures are surfaced in the status bar and the
-    /// diagnostics log rather than thrown.
+    /// Executes a command as a user edit: recorded for undo. Failures are surfaced in the status bar
+    /// and the diagnostics log rather than thrown.
     /// </summary>
-    public CommandResult Run(WorldCommand command)
+    public CommandResult Run(WorldCommand command) => History.Execute(command, RunUnrecorded);
+
+    /// <summary>
+    /// Renderers call this both for design-mode edits (drag, resize: undoable) and for interact-mode
+    /// input (typing into a text box, sorting a grid: using the world, not editing it).
+    /// </summary>
+    CommandResult IRenderContext.Run(WorldCommand command) => _mode == CanvasMode.Design ? Run(command) : RunUnrecorded(command);
+
+    /// <summary>Executes a command without recording it for undo, e.g. for extension panels.</summary>
+    public CommandResult RunUnrecorded(WorldCommand command)
     {
         // Clear the previous message first: errors reported while this command's changes are being
         // published (e.g. a failing renderer) must survive the command's own success.
@@ -224,6 +237,7 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
         WorldTrustedOnOpen = trusted;
         _world.Changed += OnWorldChanged;
         _cascadeIndex = 0;
+        History.Clear();
         SelectedId = null;
         StatusMessage = null;
         OnPropertyChanged(nameof(World));

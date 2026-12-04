@@ -353,7 +353,19 @@ public sealed class MainWindow : Window
                 Item("_About ObjectWorld", () => AboutWindow().ShowDialog(this)),
             },
         };
-        return new Menu { ItemsSource = new[] { file, view, tools, help } };
+        var undo = Item("_Undo", () => { _shell.History.Undo(); return Task.CompletedTask; }, "Ctrl+Z");
+        var redo = Item("_Redo", () => { _shell.History.Redo(); return Task.CompletedTask; }, "Ctrl+Y");
+        void SyncEdit()
+        {
+            undo.Header = _shell.History.UndoDescription is { } u ? $"_Undo {u}" : "_Undo";
+            redo.Header = _shell.History.RedoDescription is { } r ? $"_Redo {r}" : "_Redo";
+            undo.IsEnabled = _shell.History.CanUndo;
+            redo.IsEnabled = _shell.History.CanRedo;
+        }
+        _shell.History.PropertyChanged += (_, _) => SyncEdit();
+        SyncEdit();
+        var edit = new MenuItem { Header = "_Edit", ItemsSource = new object[] { undo, redo } };
+        return new Menu { ItemsSource = new[] { file, edit, view, tools, help } };
     }
 
     private static Window AboutWindow()
@@ -445,6 +457,11 @@ public sealed class MainWindow : Window
             new("mode.trust", "Trust this world", mode, () => _scripting.TrustWorld(), canExecute: () => !_scripting.IsTrusted,
                 description: "Let this world's behaviors run for this session. Only trust worlds from sources you trust.") { Icon = "ShieldCheckmark" },
 
+            new("edit.undo", "Undo", RibbonGroups.Edit, () => { _shell.History.Undo(); }, canExecute: () => _shell.History.CanUndo,
+                description: "Undo your last edit (Ctrl+Z). Changes made by scripts, clocks and queries are not undone.") { Icon = "ArrowUndo" },
+            new("edit.redo", "Redo", RibbonGroups.Edit, () => { _shell.History.Redo(); }, canExecute: () => _shell.History.CanRedo,
+                description: "Redo the edit you last undid (Ctrl+Y)") { Icon = "ArrowRedo" },
+
             new("arrange.front", "Bring to front", arrange, () => { _shell.BringToFront(); }, canExecute: CanArrange) { Icon = "ArrowUp" },
             new("arrange.back", "Send to back", arrange, () => { _shell.SendToBack(); }, canExecute: CanArrange) { Icon = "ArrowDown" },
             new("arrange.delete", "Delete", arrange, () => { _shell.DeleteSelected(); }, canExecute: HasSelection, description: "Delete the selected object and its children (Delete)") { Icon = "Delete" },
@@ -482,6 +499,10 @@ public sealed class MainWindow : Window
                 Key.D1 => Toggle(Panes.ToggleLeft),
                 Key.D2 => Toggle(Panes.ToggleInspector),
                 Key.OemTilde => Toggle(Panes.ToggleDeveloper),
+                // Text boxes keep their own undo; elsewhere these undo world edits.
+                Key.Z when e.Source is not TextBox && e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Toggle(() => _shell.History.Redo()),
+                Key.Z when e.Source is not TextBox => Toggle(() => _shell.History.Undo()),
+                Key.Y when e.Source is not TextBox => Toggle(() => _shell.History.Redo()),
                 _ => null,
             };
             if (command is not null)

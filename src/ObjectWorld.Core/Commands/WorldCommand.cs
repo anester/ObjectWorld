@@ -39,6 +39,14 @@ public sealed record UnbindBehaviorCommand(ObjectId Target, string Slot) : World
 
 public sealed record SetBehaviorEnabledCommand(ObjectId Target, string Slot, bool Enabled) : WorldCommand;
 
+/// <summary>
+/// Re-creates objects exactly as captured: same IDs, types, names, properties, references, behaviors
+/// and child order. <paramref name="Objects"/> is one subtree in pre-order: the first is its root, whose
+/// <see cref="Runtime.ObjectSnapshot.ParentId"/> must exist; it is inserted at <paramref name="Index"/>
+/// among that parent's children (clamped). Used to undo a delete and to redo a create.
+/// </summary>
+public sealed record RestoreObjectsCommand(IReadOnlyList<Runtime.ObjectSnapshot> Objects, int Index) : WorldCommand;
+
 public sealed record CommandResult(bool Succeeded, string? Error = null, ObjectId? ObjectId = null)
 {
     public static CommandResult Success(ObjectId? objectId = null) => new(true, null, objectId);

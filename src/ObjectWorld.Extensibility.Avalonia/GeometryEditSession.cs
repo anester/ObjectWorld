@@ -13,25 +13,34 @@ namespace ObjectWorld.Extensibility.Avalonia;
 public sealed class GeometryEditSession
 {
     private readonly WorldRuntime _world;
+    private readonly Func<WorldCommand, CommandResult> _execute;
     private readonly ObjectId _target;
     private readonly string _firstKey;
     private readonly string _secondKey;
     private (double First, double Second)? _pending;
     private bool _flushScheduled;
 
-    private GeometryEditSession(WorldRuntime world, ObjectId target, string firstKey, string secondKey)
+    private GeometryEditSession(WorldRuntime world, ObjectId target, string firstKey, string secondKey, Func<WorldCommand, CommandResult>? execute)
     {
         _world = world;
+        _execute = execute ?? (command => world.Execute(command));
         _target = target;
         _firstKey = firstKey;
         _secondKey = secondKey;
     }
 
     public static GeometryEditSession Move(WorldRuntime world, ObjectId target) =>
-        new(world, target, PropertyKeys.X, PropertyKeys.Y);
+        new(world, target, PropertyKeys.X, PropertyKeys.Y, null);
 
     public static GeometryEditSession Resize(WorldRuntime world, ObjectId target) =>
-        new(world, target, PropertyKeys.Width, PropertyKeys.Height);
+        new(world, target, PropertyKeys.Width, PropertyKeys.Height, null);
+
+    /// <summary>A move whose commands go through <paramref name="execute"/>, e.g. the host's, so they count as user edits (undo).</summary>
+    public static GeometryEditSession Move(WorldRuntime world, ObjectId target, Func<WorldCommand, CommandResult> execute) =>
+        new(world, target, PropertyKeys.X, PropertyKeys.Y, execute);
+
+    public static GeometryEditSession Resize(WorldRuntime world, ObjectId target, Func<WorldCommand, CommandResult> execute) =>
+        new(world, target, PropertyKeys.Width, PropertyKeys.Height, execute);
 
     public int CommandsExecuted { get; private set; }
     public CommandResult? LastResult { get; private set; }
@@ -57,7 +66,7 @@ public sealed class GeometryEditSession
         if (_pending is not { } pending || _world.IsClosed || !_world.Contains(_target))
             return;
         _pending = null;
-        LastResult = _world.Execute(new SetPropertiesCommand(_target, new Dictionary<string, WorldValue>
+        LastResult = _execute(new SetPropertiesCommand(_target, new Dictionary<string, WorldValue>
         {
             [_firstKey] = WorldValue.Of(pending.First),
             [_secondKey] = WorldValue.Of(pending.Second),

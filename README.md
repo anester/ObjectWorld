@@ -252,6 +252,12 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   settings.
 - **Status bar** shows the latest message, whether the world is trusted, and the problems badge. The
   full script-permissions warning is in the trust banner and Help → About.
+- **Undo / redo** (Edit menu, Edit ribbon group, Ctrl+Z / Ctrl+Y) covers your own edits:
+  - moving, resizing, property and name changes;
+  - create and delete (a deleted panel comes back with its children, references and behaviors);
+  - reference picks and behavior code.
+
+  What clocks, scripts, queries and interact-mode input change is never undone.
 - **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
   - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
     Connections (every database connection and API endpoint), Queries (every query, command and

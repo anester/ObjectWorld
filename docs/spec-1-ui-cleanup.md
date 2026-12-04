@@ -7,8 +7,24 @@
 | 1. Panes | Done |
 | 2. Inspector and explorer | Done |
 | 3. Icons | Done |
-| 4. Undo and redo | Not started |
+| 4. Undo and redo | Done, except the saved point (below) |
 | 5. Clipboard, duplicate, nudge, snap | Not started |
+
+Phase 4 is `UndoManager`, owned by `ShellViewModel.History`, plus `RestoreObjectsCommand` in core.
+
+- **What is recorded:**
+  - `ShellViewModel.Run` records user edits.
+  - `RunUnrecorded` is used by extension panels.
+  - Renderers' `IRenderContext.Run` records only in design mode, so drags are recorded and
+    interact-mode input is not. Drags now go through the render context (new
+    `GeometryEditSession` overloads).
+- **Merging:** consecutive edits of the same properties of one object within 1s merge into one
+  step, which is how a drag becomes one step.
+- **Controls:** Edit menu items name the step ("Undo Move label"), the Edit ribbon group holds Undo
+  and Redo, and the shortcuts are Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z outside text boxes.
+- **Not done yet:** undoing back to the last save does not mark the document clean again; it stays
+  dirty.
+- **Tests:** `Desktop.Tests/UndoTests` and `Core.Tests/RestoreObjectsTests`.
 
 Phase 3 is `Views/Icons.cs`: 42 Fluent icons embedded as path data, licensed under MIT, with the notice in
 `THIRD-PARTY-NOTICES.md`.

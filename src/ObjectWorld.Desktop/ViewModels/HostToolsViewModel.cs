@@ -190,7 +190,7 @@ public sealed class HostToolsViewModel : IDisposable
         }
 
         public CommandResult Run(WorldCommand command) =>
-            IsCurrent ? _shell.Run(command) : CommandResult.Failure("This panel's world has been closed.");
+            IsCurrent ? _shell.RunUnrecorded(command) : CommandResult.Failure("This panel's world has been closed.");
 
         public void ShowStatus(string message, bool isError = false)
         {

@@ -68,7 +68,7 @@ public class RibbonTests
         var s = Create();
 
         Assert.Equal(
-            ["World", "Mode", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Files", "Other", "Arrange", "Panels", "Tools"],
+            ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Files", "Other", "Arrange", "Panels", "Tools"],
             s.Ribbon.Groups.Select(g => g.Name));
         Assert.Equal(["+ Button", "+ Label", "+ Note", "+ Panel", "+ Text box"], Labels(s.Ribbon, "Controls"));
         Assert.Equal(["+ Clock", "+ Counter"], Labels(s.Ribbon, "Time & logic"));
@@ -105,7 +105,7 @@ public class RibbonTests
     {
         var s = Create();
         Assert.Equal(
-            ["New", "Open…", "Save", "Interact mode", "Safe mode", "+ Panel", "+ Label", "+ Button", "+ Text box", "+ Note", "+ Clock", "+ Counter", "Delete"],
+            ["New", "Open…", "Save", "Undo", "Redo", "Interact mode", "Safe mode", "+ Panel", "+ Label", "+ Button", "+ Text box", "+ Note", "+ Clock", "+ Counter", "Delete"],
             s.Ribbon.Favorites.Select(f => f.Label));
         s.Window.CloseAndFlush();
     }

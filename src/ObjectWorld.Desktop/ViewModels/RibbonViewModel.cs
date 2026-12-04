@@ -82,6 +82,7 @@ public static class RibbonGroups
 {
     public const string World = "World";
     public const string Mode = "Mode";
+    public const string Edit = "Edit";
     public const string Controls = "Controls";
     public const string TimeAndLogic = "Time & logic";
     public const string DataViews = "Data views";
@@ -92,7 +93,7 @@ public static class RibbonGroups
     public const string Panels = "Panels";
     public const string Tools = "Tools";
 
-    private static readonly string[] Leading = [World, Mode, Controls, TimeAndLogic, DataViews, Connections, Queries];
+    private static readonly string[] Leading = [World, Mode, Edit, Controls, TimeAndLogic, DataViews, Connections, Queries];
     private static readonly string[] Trailing = [Other, Arrange, Panels, Tools];
 
     /// <summary>Sort key: fixed groups by position, custom categories alphabetically between them.</summary>
@@ -106,6 +107,7 @@ public static class RibbonGroups
     {
         World => "Document",
         Mode => "CursorClick",
+        Edit => "ArrowUndo",
         Controls => "Apps",
         TimeAndLogic => "Clock",
         DataViews => "DataBarVertical",
@@ -162,13 +164,14 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
         Rebuild();
         _shell.WorldReplaced += OnWorldReplaced;
         _shell.PropertyChanged += OnShellChanged;
+        _shell.History.PropertyChanged += OnHistoryChanged;
         _tools.OpenPanels.CollectionChanged += OnPanelsChanged;
     }
 
     /// <summary>First-run favorites: file and mode actions, the basic built-in tools, and Delete.</summary>
     public static IReadOnlyList<string> DefaultFavorites { get; } =
     [
-        "world.new", "world.open", "world.save", "mode.interact", "mode.safe",
+        "world.new", "world.open", "world.save", "edit.undo", "edit.redo", "mode.interact", "mode.safe",
         .. new[] { TypeKeys.Panel, TypeKeys.Label, TypeKeys.Button, TypeKeys.TextBox, TypeKeys.Note, TypeKeys.Clock, TypeKeys.Counter }.Select(CreateId),
         "arrange.delete",
     ];
@@ -274,7 +277,7 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
 
     /// <summary>Host groups keep their authored order; type groups are alphabetical.</summary>
     private static bool IsTypeGroup(string group) =>
-        group is not (RibbonGroups.World or RibbonGroups.Mode or RibbonGroups.Arrange or RibbonGroups.Panels or RibbonGroups.Tools);
+        group is not (RibbonGroups.World or RibbonGroups.Mode or RibbonGroups.Edit or RibbonGroups.Arrange or RibbonGroups.Panels or RibbonGroups.Tools);
 
     private void SyncFavorites()
     {
@@ -294,12 +297,15 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
             RefreshState();
     }
 
+    private void OnHistoryChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => RefreshState();
+
     private void OnPanelsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => RefreshState();
 
     public void Dispose()
     {
         _shell.WorldReplaced -= OnWorldReplaced;
         _shell.PropertyChanged -= OnShellChanged;
+        _shell.History.PropertyChanged -= OnHistoryChanged;
         _tools.OpenPanels.CollectionChanged -= OnPanelsChanged;
     }
 }

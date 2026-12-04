@@ -114,10 +114,10 @@ public abstract class ObjectView : Border, IDisposable
     // ---- Design-mode move and resize ----
 
     private void OnMovePressed(object? sender, PointerPressedEventArgs e) =>
-        BeginEdit(e, this, GeometryEditSession.Move(Context.World, Id), PropertyKeys.X, PropertyKeys.Y);
+        BeginEdit(e, this, GeometryEditSession.Move(Context.World, Id, Context.Run), PropertyKeys.X, PropertyKeys.Y);
 
     private void OnResizePressed(object? sender, PointerPressedEventArgs e) =>
-        BeginEdit(e, _resizeThumb, GeometryEditSession.Resize(Context.World, Id), PropertyKeys.Width, PropertyKeys.Height);
+        BeginEdit(e, _resizeThumb, GeometryEditSession.Resize(Context.World, Id, Context.Run), PropertyKeys.Width, PropertyKeys.Height);
 
     private void BeginEdit(PointerPressedEventArgs e, IInputElement captureTarget, GeometryEditSession session, string firstKey, string secondKey)
     {

@@ -38,6 +38,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 BindBehaviorCommand c => BindBehavior(tx, c),
                 UnbindBehaviorCommand c => UnbindBehavior(tx, c),
                 SetBehaviorEnabledCommand c => SetBehaviorEnabled(tx, c),
+                RestoreObjectsCommand c => Restore(tx, c),
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
             };
@@ -91,6 +92,51 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         tx.Emit(WorldChangeKind.Created, id);
         tx.Update(parentId, p => p with { Children = p.Children.Add(id) }, WorldChangeKind.ChildrenChanged);
         tx.ResultId = id;
+        return null;
+    }
+
+    private string? Restore(Transaction tx, RestoreObjectsCommand c)
+    {
+        if (c.Objects is not { Count: > 0 } objects)
+            return "There is nothing to restore.";
+        var root = objects[0];
+        if (root.ParentId is not { } parentId || !tx.TryGet(parentId, out var parent))
+            return $"Parent {root.ParentId} does not exist.";
+
+        var ids = new HashSet<ObjectId>();
+        foreach (var obj in objects)
+        {
+            if (obj.Id.IsEmpty || !ids.Add(obj.Id))
+                return $"Object {obj.Id} appears more than once or is empty.";
+            if (tx.Contains(obj.Id))
+                return $"An object with ID {obj.Id} already exists.";
+            if (!registry.TryGet(obj.TypeKey, out _))
+                return $"Unknown object type '{obj.TypeKey}'.";
+        }
+        foreach (var obj in objects)
+        {
+            if (obj != root && (obj.ParentId is not { } p || !ids.Contains(p)))
+                return $"Object {obj.Id} is not inside the restored subtree.";
+            if (obj.Children.Any(child => !ids.Contains(child)))
+                return $"Object {obj.Id} has children outside the restored subtree.";
+            foreach (var (name, target) in obj.References)
+            {
+                if (!ids.Contains(target) && !tx.Contains(target))
+                    return $"Cannot restore: '{name}' of {Describe(obj)} points to {target}, which no longer exists.";
+            }
+        }
+        var parentType = registry.Get(parent.TypeKey);
+        if (!parentType.Accepts(registry.Get(root.TypeKey)))
+            return $"A {parentType.Key} cannot contain a {root.TypeKey}.";
+
+        foreach (var obj in objects)
+        {
+            tx.Add(obj with { Revision = obj.Revision + 1 });
+            tx.Emit(WorldChangeKind.Created, obj.Id);
+        }
+        var index = Math.Clamp(c.Index, 0, parent.Children.Length);
+        tx.Update(parentId, p => p with { Children = p.Children.Insert(index, root.Id) }, WorldChangeKind.ChildrenChanged);
+        tx.ResultId = root.Id;
         return null;
     }
 
