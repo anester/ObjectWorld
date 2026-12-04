@@ -66,6 +66,12 @@ public sealed class ObjectTypeDefinition
     /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
     public string? Category { get; init; }
 
+    /// <summary>
+    /// Name of an icon from the shell's set (e.g. "Table", "Database"), shown in the ribbon, explorer and
+    /// inspector. When absent or unknown, the shell picks one by the type's group.
+    /// </summary>
+    public string? Icon { get; init; }
+
     /// <summary>References this type expects, shown as pickers in the inspector. Names must be unique.</summary>
     public ImmutableArray<ReferenceSlotDefinition> ReferenceSlots
     {

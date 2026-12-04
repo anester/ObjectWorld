@@ -32,6 +32,7 @@ public sealed class RedisExtension : IObjectWorldExtension
         ])
     {
         Category = "Data",
+        Icon = "Server",
         Capabilities = [DataSources.ConnectionCapability],
     };
 
@@ -59,6 +60,7 @@ public sealed class RedisExtension : IObjectWorldExtension
         ["Completed", "Failed"])
     {
         Category = "Data",
+        Icon = "Code",
         Capabilities = [DataSources.Capability],
         ReferenceSlots = [new("connection") { Description = "The Redis connection to run against.", TargetTypes = [ConnectionKey] }],
     };

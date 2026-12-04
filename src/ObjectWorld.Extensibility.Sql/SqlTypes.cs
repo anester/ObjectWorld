@@ -42,6 +42,7 @@ public static class SqlTypes
         {
             Category = "Data",
             Capabilities = [ConnectionCapability, DataSources.ConnectionCapability],
+            Icon = "Database",
         };
 
     public static ObjectTypeDefinition Query(string key, string displayName, string connectionKey) =>
@@ -66,6 +67,7 @@ public static class SqlTypes
         {
             Category = "Data",
             Capabilities = [DataSources.Capability],
+            Icon = "DatabaseSearch",
             ReferenceSlots = [new("connection") { Description = "The connection to run against.", TargetTypes = [connectionKey] }],
         };
 

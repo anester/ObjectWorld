@@ -49,6 +49,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
         [PointSelected])
     {
         Category = "Data",
+        Icon = "DataBarVertical",
         ReferenceSlots = [DataSources.SourceSlot],
     };
 

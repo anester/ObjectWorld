@@ -33,6 +33,7 @@ public sealed class DataGridExtension : IObjectWorldExtension
         [RowSelected])
     {
         Category = "Data",
+        Icon = "Table",
         ReferenceSlots = [DataSources.SourceSlot],
     };
 

@@ -92,7 +92,7 @@ public sealed class RibbonView : UserControl
         Control button;
         if (command.IsToggle)
         {
-            var toggle = new ToggleButton { Content = command.Label };
+            var toggle = new ToggleButton { Content = ButtonContent(command), Tag = command.Id };
             toggle.Click += async (_, _) =>
             {
                 await _ribbon.ExecuteAsync(command);
@@ -103,7 +103,7 @@ public sealed class RibbonView : UserControl
         }
         else
         {
-            var plain = new Button { Content = command.Label };
+            var plain = new Button { Content = ButtonContent(command), Tag = command.Id };
             plain.Click += async (_, _) => await _ribbon.ExecuteAsync(command);
             Bind(plain, command, () => { });
             button = plain;
@@ -121,6 +121,10 @@ public sealed class RibbonView : UserControl
         button.ContextMenu = new ContextMenu { ItemsSource = new[] { remove, left, right } };
         return button;
     }
+
+    /// <summary>Icon and label, or just the label when the command has no icon.</summary>
+    private static object ButtonContent(ShellCommand command) =>
+        command.Icon is { } icon ? Icons.WithText(icon, command.Label) : command.Label;
 
     /// <summary>Keeps a control's enabled state (and <paramref name="sync"/>) following the command while it is shown.</summary>
     private static void Bind(Control control, ShellCommand command, Action sync)
@@ -171,7 +175,13 @@ public sealed class RibbonView : UserControl
         _groups.Children.Clear();
         foreach (var group in _ribbon.Groups)
         {
-            var button = new DropDownButton { Content = group.Name, Margin = new Thickness(2), Padding = new Thickness(10, 4) };
+            var button = new DropDownButton
+            {
+                Content = Icons.WithText(RibbonGroups.Icon(group.Name), group.Name),
+                Tag = group.Name,
+                Margin = new Thickness(2),
+                Padding = new Thickness(10, 4),
+            };
             button.Flyout = MenuFor(group.Commands);
             _groups.Children.Add(button);
         }
@@ -235,6 +245,8 @@ public sealed class RibbonView : UserControl
             Grid.SetColumn(star, 1);
 
             var item = new MenuItem { Header = header, Tag = command.Id };
+            if (command.Icon is { } icon)
+                item.Icon = Icons.Create(icon);
             if (command.IsToggle)
             {
                 item.ToggleType = MenuItemToggleType.CheckBox;

@@ -26,8 +26,8 @@ public sealed class PaneFrame : Grid
     public PaneFrame(PaneLayoutViewModel layout, Control left, Control canvas, Control inspector, Control developer)
     {
         _layout = layout;
-        LeftPane = Pane("Explorer & panels", "«", "Collapse (Ctrl+1)", layout.ToggleLeft, left);
-        InspectorPane = Pane("Inspector", "»", "Collapse (Ctrl+2)", layout.ToggleInspector, inspector);
+        LeftPane = Pane("Explorer & panels", "ChevronLeft", "Collapse (Ctrl+1)", layout.ToggleLeft, left);
+        InspectorPane = Pane("Inspector", "ChevronRight", "Collapse (Ctrl+2)", layout.ToggleInspector, inspector);
         DeveloperPane = new Border { Child = developer, BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0) };
         LeftStrip = Strip("Explorer", layout.ToggleLeft, "Show the explorer and panels (Ctrl+1)");
         InspectorStrip = Strip("Inspector", layout.ToggleInspector, "Show the inspector (Ctrl+2)");
@@ -98,9 +98,9 @@ public sealed class PaneFrame : Grid
     }
 
     /// <summary>A pane with a header row: title on the left, collapse button on the right.</summary>
-    private static Control Pane(string title, string glyph, string tip, Action collapse, Control content)
+    private static Control Pane(string title, string icon, string tip, Action collapse, Control content)
     {
-        var button = CollapseButton(glyph, tip, collapse);
+        var button = CollapseButton(icon, tip, collapse);
         var header = new DockPanel
         {
             Margin = new Thickness(8, 4, 4, 2),
@@ -115,11 +115,12 @@ public sealed class PaneFrame : Grid
         return new DockPanel { Children = { header, content } };
     }
 
-    public static Button CollapseButton(string glyph, string tip, Action collapse)
+    public static Button CollapseButton(string icon, string tip, Action collapse)
     {
         var button = new Button
         {
-            Content = glyph,
+            Content = Icons.Create(icon, 14),
+            Tag = icon,
             Padding = new Thickness(6, 0),
             MinHeight = 22,
             Background = Brushes.Transparent,

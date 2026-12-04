@@ -6,7 +6,8 @@ namespace ObjectWorld.Desktop.ViewModels;
 
 /// <param name="TypeName">The type's display name, e.g. "SQL Server query".</param>
 /// <param name="Header">Set for group headings ("Screen", "Connections", …), which are not objects.</param>
-public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int Depth, string TypeName = "", string? Header = null)
+/// <param name="Icon">Icon name from the shell's set.</param>
+public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int Depth, string TypeName = "", string? Header = null, string Icon = "Cube")
 {
     public bool IsHeader => Header is not null;
 
@@ -114,7 +115,8 @@ public sealed class ExplorerViewModel : ObservableObject
 
     private string TypeName(string typeKey) => _shell.World.Types.TryGet(typeKey, out var type) ? type.DisplayName : typeKey;
 
-    private ExplorerNode Node(ObjectSnapshot obj, int depth) => new(obj.Id, obj.TypeKey, obj.Name, depth, TypeName(obj.TypeKey));
+    private ExplorerNode Node(ObjectSnapshot obj, int depth) =>
+        new(obj.Id, obj.TypeKey, obj.Name, depth, TypeName(obj.TypeKey), Icon: _shell.World.Types.TryGet(obj.TypeKey, out var type) ? RibbonGroups.IconFor(type) : "Cube");
 
     private bool Matches(ObjectSnapshot obj, string term) =>
         (obj.Name?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||

@@ -138,7 +138,7 @@ public sealed class MainWindow : Window
             if (e.PropertyName == nameof(PaneLayoutViewModel.DeveloperTab))
                 tabs.SelectedItem = Panes.DeveloperTab == DeveloperTab.Diagnostics ? diagnostics : workspace;
         };
-        var collapse = PaneFrame.CollapseButton("⌄", "Hide developer tools (Ctrl+`)", Panes.ToggleDeveloper);
+        var collapse = PaneFrame.CollapseButton("ChevronDown", "Hide developer tools (Ctrl+`)", Panes.ToggleDeveloper);
         collapse.Margin = new Thickness(0, 4, 6, 0);
         collapse.VerticalAlignment = VerticalAlignment.Top;
         collapse.HorizontalAlignment = HorizontalAlignment.Right;
@@ -187,7 +187,7 @@ public sealed class MainWindow : Window
         {
             if (e.PropertyName != nameof(PaneLayoutViewModel.UnseenProblems))
                 return;
-            badge.Content = $"⚠ {Panes.UnseenProblems}";
+            badge.Content = Icons.WithText("Warning", Panes.UnseenProblems.ToString(System.Globalization.CultureInfo.CurrentCulture), 14, 4);
             badge.IsVisible = Panes.UnseenProblems > 0;
         };
         return badge;
@@ -427,33 +427,33 @@ public sealed class MainWindow : Window
         const string world = RibbonGroups.World, mode = RibbonGroups.Mode, arrange = RibbonGroups.Arrange;
         return
         [
-            new("world.new", "New", world, () => Document.NewAsync(), description: "Close this world and start an empty one (Ctrl+N)"),
-            new("world.open", "Open…", world, () => Document.OpenAsync(), description: "Open a world file (Ctrl+O)"),
-            new("world.open-safe", "Open in safe mode…", world, () => Document.OpenAsync(safeMode: true), description: "Open a world with all behaviors disabled"),
-            new("world.sample", "Open sample world", world, () => Document.OpenSampleAsync()),
-            new("world.save", "Save", world, () => Document.SaveAsync(), description: "Save this world (Ctrl+S)"),
-            new("world.save-as", "Save as…", world, () => Document.SaveAsAsync(), description: "Save to a new file (Ctrl+Shift+S)"),
-            new("world.backup", "Open backup of this world", world, () => Document.OpenBackupAsync()),
-            new("world.recovery", "Open recovery (autosave) file…", world, () => Document.OpenRecoveryAsync()),
+            new("world.new", "New", world, () => Document.NewAsync(), description: "Close this world and start an empty one (Ctrl+N)") { Icon = "DocumentAdd" },
+            new("world.open", "Open…", world, () => Document.OpenAsync(), description: "Open a world file (Ctrl+O)") { Icon = "FolderOpen" },
+            new("world.open-safe", "Open in safe mode…", world, () => Document.OpenAsync(safeMode: true), description: "Open a world with all behaviors disabled") { Icon = "Shield" },
+            new("world.sample", "Open sample world", world, () => Document.OpenSampleAsync()) { Icon = "Document" },
+            new("world.save", "Save", world, () => Document.SaveAsync(), description: "Save this world (Ctrl+S)") { Icon = "Save" },
+            new("world.save-as", "Save as…", world, () => Document.SaveAsAsync(), description: "Save to a new file (Ctrl+Shift+S)") { Icon = "Save" },
+            new("world.backup", "Open backup of this world", world, () => Document.OpenBackupAsync()) { Icon = "Document" },
+            new("world.recovery", "Open recovery (autosave) file…", world, () => Document.OpenRecoveryAsync()) { Icon = "Document" },
 
             new("mode.interact", "Interact mode", mode,
                 () => _shell.Mode = _shell.Mode == CanvasMode.Interact ? CanvasMode.Design : CanvasMode.Interact,
                 isChecked: () => _shell.Mode == CanvasMode.Interact,
-                description: "Off: design mode (select, drag, resize). On: interact mode (buttons click, text boxes edit)."),
+                description: "Off: design mode (select, drag, resize). On: interact mode (buttons click, text boxes edit).") { Icon = "CursorClick" },
             new("mode.safe", "Safe mode", mode, () => _scripting.SafeMode = !_scripting.SafeMode, isChecked: () => _scripting.SafeMode,
-                description: "Disable all authored behaviors and pause clocks. Workspace scripts still run when you press Run."),
+                description: "Disable all authored behaviors and pause clocks. Workspace scripts still run when you press Run.") { Icon = "Shield" },
             new("mode.trust", "Trust this world", mode, () => _scripting.TrustWorld(), canExecute: () => !_scripting.IsTrusted,
-                description: "Let this world's behaviors run for this session. Only trust worlds from sources you trust."),
+                description: "Let this world's behaviors run for this session. Only trust worlds from sources you trust.") { Icon = "ShieldCheckmark" },
 
-            new("arrange.front", "Bring to front", arrange, () => { _shell.BringToFront(); }, canExecute: CanArrange),
-            new("arrange.back", "Send to back", arrange, () => { _shell.SendToBack(); }, canExecute: CanArrange),
-            new("arrange.delete", "Delete", arrange, () => { _shell.DeleteSelected(); }, canExecute: HasSelection, description: "Delete the selected object and its children (Delete)"),
+            new("arrange.front", "Bring to front", arrange, () => { _shell.BringToFront(); }, canExecute: CanArrange) { Icon = "ArrowUp" },
+            new("arrange.back", "Send to back", arrange, () => { _shell.SendToBack(); }, canExecute: CanArrange) { Icon = "ArrowDown" },
+            new("arrange.delete", "Delete", arrange, () => { _shell.DeleteSelected(); }, canExecute: HasSelection, description: "Delete the selected object and its children (Delete)") { Icon = "Delete" },
 
             new("tools.secrets", "Secrets…", RibbonGroups.Tools, async () =>
             {
                 await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
                 _shell.Inspector.RefreshSecretNames();
-            }, description: "Connection strings and API keys, stored encrypted for your user"),
+            }, description: "Connection strings and API keys, stored encrypted for your user") { Icon = "Key" },
         ];
     }
 

@@ -40,6 +40,7 @@ public sealed class HttpExtension : IObjectWorldExtension
         ])
     {
         Category = "Web",
+        Icon = "Globe",
         Capabilities = [DataSources.ConnectionCapability],
     };
 
@@ -73,6 +74,7 @@ public sealed class HttpExtension : IObjectWorldExtension
         ["Completed", "Failed"])
     {
         Category = "Web",
+        Icon = "Send",
         Capabilities = [DataSources.Capability],
         ReferenceSlots = [new("endpoint") { Description = "The endpoint whose base URL and credentials to use.", TargetTypes = ["http.endpoint"] }],
     };

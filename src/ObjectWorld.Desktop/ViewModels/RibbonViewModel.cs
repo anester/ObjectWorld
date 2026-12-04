@@ -42,6 +42,10 @@ public sealed class ShellCommand : ObservableObject
     public string Label { get; }
     public string Group { get; }
     public string? Description { get; }
+
+    /// <summary>Icon name from the shell's set (<c>Views.Icons</c>), or null for text only.</summary>
+    public string? Icon { get; init; }
+
     public bool IsToggle => _isChecked is not null;
 
     public bool IsEnabled
@@ -96,6 +100,26 @@ public static class RibbonGroups
         Array.IndexOf(Leading, group) is var lead and >= 0 ? (lead, "")
         : Array.IndexOf(Trailing, group) is var trail and >= 0 ? (100 + trail, "")
         : (50, group);
+
+    /// <summary>The icon for a group's dropdown, and the fallback for its types.</summary>
+    public static string Icon(string group) => group switch
+    {
+        World => "Document",
+        Mode => "CursorClick",
+        Controls => "Apps",
+        TimeAndLogic => "Clock",
+        DataViews => "DataBarVertical",
+        Connections => "PlugConnected",
+        Queries => "DatabaseSearch",
+        Arrange => "Layer",
+        Panels => "PanelLeft",
+        Tools => "Wrench",
+        _ => "Cube",
+    };
+
+    /// <summary>A type's own icon when it names a known one, else its group's.</summary>
+    public static string IconFor(ObjectTypeDefinition type) =>
+        type.Icon is { } icon && Views.Icons.Has(icon) ? icon : Icon(For(type));
 
     /// <summary>The group a creatable type's command goes in (ribbon spec §4).</summary>
     public static string For(ObjectTypeDefinition type)
@@ -232,11 +256,11 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
         var typeCommands = _shell.PaletteTypes
             .Where(t => !t.IsPlaceholder)
             .Select(t => new ShellCommand(CreateId(t.Key), $"+ {t.DisplayName}", RibbonGroups.For(t), () => { _shell.CreateFromPalette(t.Key); },
-                description: $"Create: {t.DisplayName}"));
+                description: $"Create: {t.DisplayName}") { Icon = RibbonGroups.IconFor(t) });
         var panelCommands = _tools.Panels.Select(p => new ShellCommand($"panel:{p.Id}", p.Definition.Title, RibbonGroups.Panels,
-            () => _tools.Toggle(p.Id), isChecked: () => _tools.IsOpen(p.Id), description: p.Definition.Description ?? $"From {p.ExtensionId}"));
+            () => _tools.Toggle(p.Id), isChecked: () => _tools.IsOpen(p.Id), description: p.Definition.Description ?? $"From {p.ExtensionId}") { Icon = "PanelLeft" });
         var toolCommands = _tools.Commands.Select(c => new ShellCommand($"tool:{c.Id}", c.Definition.Label, RibbonGroups.Tools,
-            () => _tools.RunAsync(c), description: c.Definition.Description ?? $"From {c.ExtensionId}"));
+            () => _tools.RunAsync(c), description: c.Definition.Description ?? $"From {c.ExtensionId}") { Icon = "Wrench" });
 
         _commands = [.. _hostCommands, .. typeCommands, .. panelCommands, .. toolCommands];
         Groups = [.. _commands

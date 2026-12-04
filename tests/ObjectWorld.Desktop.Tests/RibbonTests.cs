@@ -82,7 +82,21 @@ public class RibbonTests
         Assert.Equal("New", Labels(s.Ribbon, "World")[0]); // host groups keep their authored order
 
         var view = s.Window.GetLogicalDescendants().OfType<RibbonView>().Single();
-        Assert.Equal(s.Ribbon.Groups.Select(g => g.Name), view.GroupButtons.Select(b => (string)b.Content!));
+        Assert.Equal(s.Ribbon.Groups.Select(g => g.Name), view.GroupButtons.Select(b => (string)b.Tag!));
+        s.Window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void EveryIconInUse_IsInTheSet()
+    {
+        var s = Create();
+        foreach (var command in s.Ribbon.Commands.Where(c => c.Icon is not null))
+            Assert.True(Icons.Has(command.Icon!), $"{command.Id}: unknown icon {command.Icon}");
+        foreach (var group in s.Ribbon.Groups)
+            Assert.True(Icons.Has(RibbonGroups.Icon(group.Name)), group.Name);
+        foreach (var type in s.Shell.World.Types.All.Where(t => t.Icon is not null))
+            Assert.True(Icons.Has(type.Icon!), $"{type.Key}: unknown icon {type.Icon}");
+        Assert.All(s.Ribbon.Commands.Where(c => !c.Id.StartsWith("create:demo.")), c => Assert.NotNull(c.Icon)); // every built-in command has one
         s.Window.CloseAndFlush();
     }
 
@@ -163,13 +177,13 @@ public class RibbonTests
         star.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("★", star.Content);
         Assert.True(s.Ribbon.IsFavorite("create:demo.query"));
-        Assert.Contains(view.FavoriteButtons, b => b is Button { Content: "+ Demo query" });
+        Assert.Contains(view.FavoriteButtons, b => b is Button { Tag: "create:demo.query" });
 
-        var label = view.FavoriteButtons.OfType<Button>().Single(b => (string?)b.Content == "+ Label");
+        var label = view.FavoriteButtons.OfType<Button>().Single(b => (string?)b.Tag == "create:label");
         label.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.Equal(TypeKeys.Label, s.Shell.SelectedSnapshot?.TypeKey);
 
-        var interact = view.FavoriteButtons.OfType<ToggleButton>().Single(b => (string?)b.Content == "Interact mode");
+        var interact = view.FavoriteButtons.OfType<ToggleButton>().Single(b => (string?)b.Tag == "mode.interact");
         Assert.False(interact.IsChecked);
         s.Shell.Mode = CanvasMode.Interact;
         Assert.True(interact.IsChecked);
@@ -189,9 +203,10 @@ public class RibbonTests
             var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(button);
             Assert.IsAssignableFrom<Avalonia.Automation.Provider.IInvokeProvider>(peer).Invoke();
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.True(flyout.IsOpen, $"{button.Content} did not open");
-            var group = s.Ribbon.Groups.Single(g => g.Name == (string)button.Content!);
+            Assert.True(flyout.IsOpen, $"{button.Tag} did not open");
+            var group = s.Ribbon.Groups.Single(g => g.Name == (string)button.Tag!);
             Assert.Equal(group.Commands.Select(c => c.Id), flyout.Items.OfType<MenuItem>().Select(i => (string)i.Tag!));
+            Assert.All(flyout.Items.OfType<MenuItem>(), i => Assert.IsType<PathIcon>(i.Icon));
             flyout.Hide();
         }
         s.Window.CloseAndFlush();

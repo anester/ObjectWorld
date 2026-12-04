@@ -6,9 +6,18 @@
 |---|---|
 | 1. Panes | Done |
 | 2. Inspector and explorer | Done |
-| 3. Icons | Not started |
+| 3. Icons | Done |
 | 4. Undo and redo | Not started |
 | 5. Clipboard, duplicate, nudge, snap | Not started |
+
+Phase 3 is `Views/Icons.cs`: 42 Fluent icons embedded as path data, licensed under MIT, with the notice in
+`THIRD-PARTY-NOTICES.md`.
+
+- `ObjectTypeDefinition.Icon` names a type's icon. Every built-in and in-repo extension type sets one.
+- `RibbonGroups.Icon` and `RibbonGroups.IconFor` give group icons and fallbacks.
+- `ShellCommand.Icon` puts icons on commands.
+- `Desktop.Tests/RibbonTests.EveryIconInUse_IsInTheSet` guards against misspelled names, which
+  would otherwise fall back to the cube without anyone noticing.
 
 Phase 2 is `PropertyDefinition.DisplayName`/`Section`/`Label`, `InspectorSections`, `ExplorerNode` headings and `MainWindow.BuildTrustIndicator`, plus Help → About. It is tested by `Core.Tests/PropertyLabelTests` and by `Desktop.Tests` (`InspectorTests`, `InspectorEditingTests`, `ExplorerTests`).
 

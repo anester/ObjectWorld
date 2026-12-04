@@ -89,7 +89,10 @@ public sealed class ExplorerView : DockPanel
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        var row = new DockPanel { Margin = new Thickness(8 + node.Depth * 14, 0, 0, 0), Children = { WithDock(type, Dock.Right), name } };
+        var icon = Icons.Create(node.Icon, 16);
+        icon.Margin = new Thickness(0, 0, 6, 0);
+        icon.Foreground = Brushes.DimGray;
+        var row = new DockPanel { Margin = new Thickness(8 + node.Depth * 14, 0, 0, 0), Children = { WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
         ToolTip.SetTip(row, $"{node.TypeName} ({node.TypeKey})");
         return row;
     }

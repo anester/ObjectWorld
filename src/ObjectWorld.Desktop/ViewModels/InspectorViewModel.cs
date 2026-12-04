@@ -42,6 +42,10 @@ public sealed class InspectorViewModel : ObservableObject
     public string TypeName => _snapshot is { } s && _shell.World.Types.TryGet(s.TypeKey, out var type) ? type.DisplayName : "";
 
     public ObjectSnapshot? Snapshot => IsWorld ? null : _snapshot;
+
+    /// <summary>Icon name for the header: the type's icon, or a globe for the world settings.</summary>
+    public string Icon => IsWorld ? "Globe"
+        : _snapshot is { } s && _shell.World.Types.TryGet(s.TypeKey, out var type) ? RibbonGroups.IconFor(type) : "Cube";
     public string Id => _snapshot?.Id.ToString() ?? "";
     public string TypeKey => _snapshot?.TypeKey ?? "";
     public long Revision => _snapshot?.Revision ?? 0;

@@ -117,16 +117,25 @@ public sealed class InspectorView : ScrollViewer
                 if (e.PropertyName == nameof(PropertyRow.Text) && name.Text != nameRow.Text)
                     name.Text = nameRow.Text;
             };
-            panel.Children.Add(name);
+            panel.Children.Add(WithIcon(name));
         }
         else
         {
-            panel.Children.Add(new TextBlock { Text = _inspector.IsWorld ? "World" : "", FontSize = 16, FontWeight = FontWeight.SemiBold });
+            panel.Children.Add(WithIcon(new TextBlock { Text = _inspector.IsWorld ? "World" : "", FontSize = 16, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }));
         }
         _typeName.Margin = new Thickness(4, 2, 0, 0);
         (_typeName.Parent as Panel)?.Children.Remove(_typeName); // still in the previous header
         panel.Children.Add(_typeName);
         return panel;
+    }
+
+    private Control WithIcon(Control title)
+    {
+        var icon = Icons.Create(_inspector.Icon, 20);
+        icon.Margin = new Thickness(0, 0, 8, 0);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(icon, Dock.Left);
+        return new DockPanel { Children = { icon, title } };
     }
 
     /// <summary>Adds a collapsible section, unless it would be empty.</summary>
