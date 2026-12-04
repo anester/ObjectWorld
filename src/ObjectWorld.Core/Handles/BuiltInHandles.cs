@@ -85,6 +85,34 @@ public sealed class TextBoxObject : VisualObject
     }
 }
 
+/// <summary>
+/// A check box or switch. Setting <see cref="Checked"/> from a script does not raise Changed;
+/// only the user toggling it in interact mode does.
+/// </summary>
+public sealed class CheckBoxObject : VisualObject
+{
+    public CheckBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Text
+    {
+        get => GetString(PropertyKeys.Text);
+        set => Set(PropertyKeys.Text, WorldValue.Of(value));
+    }
+
+    public bool Checked
+    {
+        get => GetBool(PropertyKeys.Checked);
+        set => Set(PropertyKeys.Checked, WorldValue.Of(value));
+    }
+
+    /// <summary>"checkbox" or "switch".</summary>
+    public string Style
+    {
+        get => GetString(PropertyKeys.Style);
+        set => Set(PropertyKeys.Style, WorldValue.Of(value));
+    }
+}
+
 public sealed class NoteObject : VisualObject
 {
     public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }

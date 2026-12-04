@@ -285,6 +285,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   Buttons do not fire and text cannot be edited.
 - **Interact mode** (`Interact mode` toggle): buttons click and run their Click behavior, and text boxes
   and notes edit.
+- **Controls** ([docs/spec-2-controls.md](docs/spec-2-controls.md)) are built in, so a world that
+  uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*
+  changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
+  does not fire it, so behaviors can't loop through each other.
+  - **Check box** (`CheckBoxObject`): `text`, `checked`, and `style` = `checkbox` or `switch`.
 - **Inspector**: edit a value and press Enter, or move focus away, to commit. Escape reverts. Invalid
   values show an inline error and the object keeps its old value. Link buttons navigate to parents
   and referenced objects.

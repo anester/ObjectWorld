@@ -19,7 +19,7 @@ public class ShellViewModelTests
         Assert.DoesNotContain(TypeKeys.World, keys);
         Assert.DoesNotContain(TypeKeys.Desktop, keys);
         Assert.Equal(TypeKeys.Counter, keys[^1]);
-        Assert.Equal(7, keys.Count);
+        Assert.Equal(BuiltInTypes.Definitions().Count(t => t.IsUserCreatable), keys.Count);
     }
 
     [Fact]

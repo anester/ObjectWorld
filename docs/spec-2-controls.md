@@ -4,6 +4,25 @@
 **Principle:** behavior stays in scripts. Controls expose values and raise events; behavior scripts
 connect them. No-code bindings are sketched in §6 for later, not built now.
 
+| Part | State |
+|---|---|
+| Check box (with switch style) | Done |
+| Dropdown | Not started |
+| Number box | Not started |
+| Slider | Not started |
+| Date picker | Not started |
+| Radio group | Not started |
+| Image | Not started |
+| Hyperlink | Not started |
+| Progress bar | Not started |
+| Stat tile | Not started |
+| List | Not started |
+| Scrollable panels (§2) | Not started |
+| Tabs | Not started |
+| Group box | Not started |
+| Text box changes (§3) | Not started |
+| UI Automation check in the running app (§5) | Not started |
+
 ## 1. Built in, not an extension
 
 These controls are **built-in types**, like Button and Label. Basic controls must always exist: a

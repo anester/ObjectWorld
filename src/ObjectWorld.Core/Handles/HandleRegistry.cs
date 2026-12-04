@@ -40,6 +40,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.TextBox, (w, id) => new TextBoxObject(w, id));
         registry.Register(TypeKeys.Note, (w, id) => new NoteObject(w, id));
         registry.Register(TypeKeys.Clock, (w, id) => new ClockObject(w, id));
+        registry.Register(TypeKeys.CheckBox, (w, id) => new CheckBoxObject(w, id));
         registry.Register(TypeKeys.Counter, (w, id) => new CounterObject(w, id));
         return registry;
     }

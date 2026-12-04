@@ -76,6 +76,23 @@ public class SerializerTests
     }
 
     [Fact]
+    public void EveryBuiltInType_RoundTrips_WithChangedValues() // Spec 2 §5 persistence
+    {
+        var world = NewWorld();
+        foreach (var type in BuiltInTypes.Definitions().Where(t => t.IsUserCreatable))
+            world.Create(type.Key, type.DisplayName.Replace(" ", ""));
+        var box = world.Find<CheckBoxObject>("Checkbox");
+        box.Checked = true;
+        box.Style = CheckBoxStyles.Switch;
+        var snapshot = world.CaptureSnapshot();
+
+        var loaded = RoundTrip(snapshot);
+
+        AssertGraphEqual(snapshot, loaded.Snapshot);
+        Assert.Empty(loaded.Warnings);
+    }
+
+    [Fact]
     public void EveryValueKind_RoundTrips()
     {
         var world = NewWorld();

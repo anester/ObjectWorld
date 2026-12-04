@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
@@ -55,6 +56,86 @@ public sealed class ButtonView : ObjectView
 
     protected override void Update(ObjectSnapshot snapshot) =>
         _button.Content = snapshot.GetProperty(PropertyKeys.Text).AsString();
+}
+
+/// <summary>Helpers shared by the built-in control views.</summary>
+public static class ControlViews
+{
+    /// <summary>
+    /// Gives a control the automation name screen readers and UI Automation checks use: its visible
+    /// text or label when it has one, otherwise the object's name.
+    /// </summary>
+    public static void SetAutomationName(Control control, string? text, ObjectSnapshot snapshot) =>
+        Avalonia.Automation.AutomationProperties.SetName(control,
+            !string.IsNullOrWhiteSpace(text) ? text : snapshot.Name ?? snapshot.TypeKey);
+}
+
+/// <summary>
+/// A check box, or a toggle switch with <c>style = switch</c>. Toggling it in interact mode stores
+/// <c>checked</c> and raises Changed with the new value; a script setting <c>checked</c> does not.
+/// </summary>
+public sealed class CheckBoxView : ObjectView
+{
+    private readonly CheckBox _checkBox = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+    private readonly ToggleSwitch _switch = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsVisible = false };
+    private readonly Panel _host = new();
+    private bool _applying;
+
+    public CheckBoxView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _host.Children.Add(_checkBox);
+        _host.Children.Add(_switch);
+        _checkBox.IsCheckedChanged += (_, _) => OnUserToggle(_checkBox);
+        _switch.IsCheckedChanged += (_, _) => OnUserToggle(_switch);
+        SetContent(_host);
+    }
+
+    protected override Control InteractiveContent => _host;
+
+    public bool IsSwitch => _switch.IsVisible;
+    public bool DisplayedChecked => Active.IsChecked == true;
+    public string DisplayedText => (IsSwitch ? _switch.OnContent : _checkBox.Content) as string ?? "";
+
+    private ToggleButton Active => IsSwitch ? _switch : _checkBox;
+
+    /// <summary>What a user click does in interact mode; ignored in design mode.</summary>
+    public void Toggle()
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            Active.IsChecked = Active.IsChecked != true;
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var text = snapshot.GetProperty(PropertyKeys.Text).AsString();
+        var isChecked = snapshot.GetProperty(PropertyKeys.Checked).AsBool();
+        var isSwitch = string.Equals(snapshot.GetProperty(PropertyKeys.Style).AsString(), CheckBoxStyles.Switch, StringComparison.OrdinalIgnoreCase);
+        _applying = true;
+        try
+        {
+            _checkBox.IsVisible = !isSwitch;
+            _switch.IsVisible = isSwitch;
+            _checkBox.Content = text;
+            _switch.OnContent = text;
+            _switch.OffContent = text;
+            _checkBox.IsChecked = isChecked;
+            _switch.IsChecked = isChecked;
+        }
+        finally { _applying = false; }
+        ControlViews.SetAutomationName(_checkBox, text, snapshot);
+        ControlViews.SetAutomationName(_switch, text, snapshot);
+    }
+
+    private void OnUserToggle(ToggleButton source)
+    {
+        if (_applying || IsDisposed || !source.IsVisible)
+            return;
+        var value = source.IsChecked == true;
+        if (Context.Mode != CanvasMode.Interact)
+            return;
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Checked, WorldValue.Of(value))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
+    }
 }
 
 /// <summary>Shared logic for views whose text is edited by the user in interact mode.</summary>

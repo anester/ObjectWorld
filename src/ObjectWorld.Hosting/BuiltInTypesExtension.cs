@@ -22,6 +22,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.TextBox]).WithHandle((w, id) => new TextBoxObject(w, id));
         builder.AddType(types[TypeKeys.Note]).WithHandle((w, id) => new NoteObject(w, id));
         builder.AddType(types[TypeKeys.Clock]).WithHandle((w, id) => new ClockObject(w, id));
+        builder.AddType(types[TypeKeys.CheckBox]).WithHandle((w, id) => new CheckBoxObject(w, id));
         builder.AddType(types[TypeKeys.Counter]).WithHandle((w, id) => new CounterObject(w, id));
     }
 }

@@ -87,7 +87,10 @@ fails to compile at invocation time disables its slot and logs the errors.
 
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
 Clock.Tick from `ClockScheduler`. TextBox.Changed is derived from runtime changes to a text box's
-`text`, so scripted and typed edits behave alike. Each invocation reads the slot's *current* source
+`text`, so scripted and typed edits behave alike. The Spec 2 input controls (check box and the
+others) work the other way: their view runs a `SetPropertyCommand` for the user's change and then
+raises Changed itself through `IRenderContext.RaiseObjectEvent`, with the new value as `Event.Data`,
+so a script setting the value never raises Changed. Each invocation reads the slot's *current* source
 when it runs, gets fresh globals, and executes under `WorldRuntime.BeginOrigin(invocation)`. Commands
 it issues carry that origin, and the runtime exposes it as `CurrentOrigin` while publishing their
 changes. That is how a Changed event triggered by a behavior knows its chain depth, which is capped

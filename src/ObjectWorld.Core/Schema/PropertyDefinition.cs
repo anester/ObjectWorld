@@ -128,6 +128,10 @@ public sealed class PropertyDefinition
     public static Func<WorldValue, string?> Range(double min, double max) =>
         v => v.AsDouble() is var d && (d < min || d > max) ? $"must be between {min} and {max}." : null;
 
+    /// <summary>The value must be one of <paramref name="allowed"/> (case-insensitive), e.g. a style or mode.</summary>
+    public static Func<WorldValue, string?> OneOf(params string[] allowed) =>
+        v => allowed.Contains(v.AsString(), StringComparer.OrdinalIgnoreCase) ? null : $"use one of: {string.Join(", ", allowed)}.";
+
     public static Func<WorldValue, string?> MaxLength(int max) =>
         v => v.AsString().Length > max ? $"must be at most {max} characters." : null;
 }

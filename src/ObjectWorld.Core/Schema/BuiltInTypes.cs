@@ -14,6 +14,7 @@ public static class TypeKeys
     public const string Counter = "counter";
     public const string Note = "note";
     public const string Clock = "clock";
+    public const string CheckBox = "checkbox";
 }
 
 public static class PropertyKeys
@@ -29,6 +30,8 @@ public static class PropertyKeys
     public const string IntervalMs = "intervalMs";
     public const string Format = "format";
     public const string Running = "running";
+    public const string Checked = "checked";
+    public const string Style = "style";
 }
 
 public static class SlotNames
@@ -36,6 +39,13 @@ public static class SlotNames
     public const string Click = "Click";
     public const string Changed = "Changed";
     public const string Tick = "Tick";
+}
+
+public static class CheckBoxStyles
+{
+    public const string CheckBox = "checkbox";
+    public const string Switch = "switch";
+    public static readonly string[] All = [CheckBox, Switch];
 }
 
 public static class BuiltInTypes
@@ -82,6 +92,18 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.Note, "Note", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(200, 150), Text(PropertyKeys.Text, "")]) { Category = ControlsCategory, Icon = "Note" };
+
+        yield return new(TypeKeys.CheckBox, "Check box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(160, 28),
+                Text(PropertyKeys.Text, "Check box", 1000),
+                new(PropertyKeys.Checked, ValueKind.Bool, WorldValue.Of(false)),
+                new(PropertyKeys.Style, ValueKind.String, WorldValue.Of(CheckBoxStyles.CheckBox), validator: OneOf(CheckBoxStyles.All))
+                {
+                    Description = "checkbox (a box with a tick) or switch (a sliding on/off toggle).",
+                },
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "CheckboxChecked" };
 
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
