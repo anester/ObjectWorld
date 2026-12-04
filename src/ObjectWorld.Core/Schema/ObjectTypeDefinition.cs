@@ -63,6 +63,14 @@ public sealed class ObjectTypeDefinition
     /// </summary>
     public Action<int, IDictionary<string, Values.WorldValue>>? MigrateProperties { get; init; }
 
+    /// <summary>
+    /// A rule across properties, applied when properties are set, after each value passed its own
+    /// validator. It gets the object's properties with the new values applied and the keys being set.
+    /// It returns an error to reject the change, or null to accept it, and may adjust other properties
+    /// in place, e.g. clear a dropdown's selection when its items no longer contain it.
+    /// </summary>
+    public Func<IDictionary<string, Values.WorldValue>, IReadOnlySet<string>, string?>? NormalizeProperties { get; init; }
+
     /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
     public string? Category { get; init; }
 

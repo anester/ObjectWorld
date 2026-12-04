@@ -20,7 +20,9 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.TextBox, (c, id) => new TextBoxView(c, id))
         .AddRenderer(TypeKeys.Note, (c, id) => new NoteView(c, id))
         .AddRenderer(TypeKeys.Clock, (c, id) => new ClockView(c, id))
-        .AddRenderer(TypeKeys.CheckBox, (c, id) => new CheckBoxView(c, id));
+        .AddRenderer(TypeKeys.CheckBox, (c, id) => new CheckBoxView(c, id))
+        .AddRenderer(TypeKeys.Dropdown, (c, id) => new DropdownView(c, id))
+        .AddRenderer(TypeKeys.RadioGroup, (c, id) => new RadioGroupView(c, id));
 }
 
 /// <summary>Maps a type's render key to the factory for its view. Built from all registered extensions.</summary>

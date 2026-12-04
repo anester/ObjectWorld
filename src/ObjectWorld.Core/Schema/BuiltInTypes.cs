@@ -15,6 +15,8 @@ public static class TypeKeys
     public const string Note = "note";
     public const string Clock = "clock";
     public const string CheckBox = "checkbox";
+    public const string Dropdown = "dropdown";
+    public const string RadioGroup = "radiogroup";
 }
 
 public static class PropertyKeys
@@ -32,6 +34,10 @@ public static class PropertyKeys
     public const string Running = "running";
     public const string Checked = "checked";
     public const string Style = "style";
+    public const string Items = "items";
+    public const string Selected = "selected";
+    public const string Placeholder = "placeholder";
+    public const string Orientation = "orientation";
 }
 
 public static class SlotNames
@@ -48,8 +54,18 @@ public static class CheckBoxStyles
     public static readonly string[] All = [CheckBox, Switch];
 }
 
+public static class Orientations
+{
+    public const string Vertical = "vertical";
+    public const string Horizontal = "horizontal";
+    public static readonly string[] All = [Vertical, Horizontal];
+}
+
 public static class BuiltInTypes
 {
+    /// <summary>Most entries a choice control's <c>items</c> may hold.</summary>
+    public const int MaxChoiceItems = 1000;
+
     private const double MaxCoordinate = 1_000_000;
     private const double MaxSize = 100_000;
     private const int MaxTextLength = 100_000;
@@ -105,6 +121,27 @@ public static class BuiltInTypes
             ],
             [SlotNames.Changed]) { Category = ControlsCategory, Icon = "CheckboxChecked" };
 
+        yield return new(TypeKeys.Dropdown, "Dropdown", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(180, 32),
+                ChoiceItems(),
+                Text(PropertyKeys.Selected, "", 1000, "The chosen item, or empty. Must be one of the items."),
+                Text(PropertyKeys.Placeholder, "Choose…", 200, "Shown while nothing is selected."),
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "ChevronDown", NormalizeProperties = SelectedMustBeAnItem };
+
+        yield return new(TypeKeys.RadioGroup, "Radio group", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(160, 90),
+                ChoiceItems(),
+                Text(PropertyKeys.Selected, "", 1000, "The chosen item, or empty. Must be one of the items."),
+                new(PropertyKeys.Orientation, ValueKind.String, WorldValue.Of(Orientations.Vertical), validator: OneOf(Orientations.All))
+                {
+                    Description = "vertical (one item per line) or horizontal (side by side).",
+                },
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "RadioButton", NormalizeProperties = SelectedMustBeAnItem };
+
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
                 .. Geometry(160, 32),
@@ -116,6 +153,36 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.Counter, "Counter", isVisual: false, isUserCreatable: true, ContainmentKind.None,
             [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L))]) { Category = LogicCategory, Icon = "NumberSymbol" };
+    }
+
+    /// <summary>The text items of a dropdown or radio group, as a list of strings.</summary>
+    public static IReadOnlyList<string> ItemTexts(WorldValue items) =>
+        items is ListValue list ? [.. list.Items.Select(i => i.AsString())] : [];
+
+    private static PropertyDefinition ChoiceItems() =>
+        new(PropertyKeys.Items, ValueKind.List,
+            WorldValue.List(WorldValue.Of("Option 1"), WorldValue.Of("Option 2"), WorldValue.Of("Option 3")),
+            validator: v => ((ListValue)v).Items is var items && items.Length > MaxChoiceItems ? $"must have at most {MaxChoiceItems} items."
+                : items.Any(i => i is not StringValue) ? "every item must be text."
+                : items.Any(i => i.AsString().Length > 1000) ? "items must be at most 1000 characters."
+                : null)
+        {
+            Description = "The choices, in order. Each is a text value.",
+        };
+
+    /// <summary>
+    /// A choice control's <c>selected</c> must be one of its <c>items</c> or empty. Setting it to anything
+    /// else is rejected; changing the items so that it dangles clears it (and raises no Changed).
+    /// </summary>
+    private static string? SelectedMustBeAnItem(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
+    {
+        var selected = properties[PropertyKeys.Selected].AsString();
+        if (selected.Length == 0 || ItemTexts(properties[PropertyKeys.Items]).Contains(selected))
+            return null;
+        if (setting.Contains(PropertyKeys.Selected))
+            return $"selected must be one of the items or empty, not '{selected}'.";
+        properties[PropertyKeys.Selected] = WorldValue.Of("");
+        return null;
     }
 
     /// <summary>The geometry every visual type must declare (x, y, width, height), with the built-in validation.</summary>
@@ -137,6 +204,6 @@ public static class BuiltInTypes
     private static PropertyDefinition Size(string name, double value) =>
         new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize));
 
-    private static PropertyDefinition Text(string name, string value, int maxLength = MaxTextLength) =>
-        new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength));
+    private static PropertyDefinition Text(string name, string value, int maxLength = MaxTextLength, string? description = null) =>
+        new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength)) { Description = description };
 }

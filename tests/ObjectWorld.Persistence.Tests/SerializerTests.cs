@@ -84,6 +84,10 @@ public class SerializerTests
         var box = world.Find<CheckBoxObject>("Checkbox");
         box.Checked = true;
         box.Style = CheckBoxStyles.Switch;
+        var dropdown = world.Find<DropdownObject>("Dropdown");
+        dropdown.Items = ["open", "closed ✓"];
+        dropdown.Selected = "closed ✓";
+        world.Find<RadioGroupObject>("Radiogroup").Orientation = Orientations.Horizontal;
         var snapshot = world.CaptureSnapshot();
 
         var loaded = RoundTrip(snapshot);

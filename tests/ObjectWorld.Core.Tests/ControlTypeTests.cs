@@ -45,4 +45,67 @@ public class ControlTypeTests
         Assert.Null(rule(WorldValue.Of("B")));
         Assert.Contains("a, b", rule(WorldValue.Of("c")));
     }
+
+    [Theory]
+    [InlineData(TypeKeys.Dropdown)]
+    [InlineData(TypeKeys.RadioGroup)]
+    public void Choice_Defaults(string key)
+    {
+        var type = _registry.Get(key);
+        Assert.Equal(BuiltInTypes.ControlsCategory, type.Category);
+        Assert.Equal([SlotNames.Changed], type.BehaviorSlots);
+        Assert.Equal(["Option 1", "Option 2", "Option 3"], BuiltInTypes.ItemTexts(type.Properties[PropertyKeys.Items].DefaultValue));
+        Assert.Equal("", type.Properties[PropertyKeys.Selected].DefaultValue.AsString());
+    }
+
+    [Fact]
+    public void Dropdown_SelectedMustBeAnItem()
+    {
+        var world = TestWorld.Create();
+        var dropdown = world.Create<DropdownObject>();
+        dropdown.Items = ["open", "closed"];
+        dropdown.Selected = "closed";
+        Assert.Equal(1, dropdown.SelectedIndex);
+
+        var error = Assert.ThrowsAny<WorldException>(() => dropdown.Selected = "pending");
+        Assert.Contains("one of the items", error.Message);
+        Assert.Equal("closed", dropdown.Selected);
+
+        dropdown.Selected = "";
+        Assert.Equal(-1, dropdown.SelectedIndex);
+        dropdown.SelectedIndex = 0;
+        Assert.Equal("open", dropdown.Selected);
+    }
+
+    [Fact]
+    public void Choice_ItemsLeavingSelectionDangling_ClearIt_InOneChange()
+    {
+        var world = TestWorld.Create();
+        var radio = world.Create<RadioGroupObject>();
+        radio.Items = ["a", "b"];
+        radio.Selected = "b";
+        var changes = world.RecordChanges();
+
+        radio.Items = ["a", "c"];
+
+        Assert.Equal("", radio.Selected);
+        var change = Assert.Single(changes);
+        Assert.Contains(PropertyKeys.Selected, change.ChangedKeys);
+        Assert.Contains(PropertyKeys.Items, change.ChangedKeys);
+
+        radio.Selected = "c";
+        radio.Items = ["c", "d"]; // still present: kept
+        Assert.Equal("c", radio.Selected);
+    }
+
+    [Fact]
+    public void Choice_ItemsMustBeText_AndOrientationIsValidated()
+    {
+        var world = TestWorld.Create();
+        var radio = world.Create<RadioGroupObject>();
+        Assert.ThrowsAny<WorldException>(() => radio.SetProperty(PropertyKeys.Items, new object[] { "a", 2 }));
+        Assert.ThrowsAny<WorldException>(() => radio.Orientation = "diagonal");
+        radio.Orientation = Orientations.Horizontal;
+        Assert.Equal("horizontal", radio.Orientation);
+    }
 }

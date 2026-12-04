@@ -290,6 +290,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
   does not fire it, so behaviors can't loop through each other.
   - **Check box** (`CheckBoxObject`): `text`, `checked`, and `style` = `checkbox` or `switch`.
+  - **Dropdown** (`DropdownObject`) and **Radio group** (`RadioGroupObject`): `items` (a list of
+    text, edited in the inspector's list editor or set by a script) and `selected`, which must be one
+    of the items or empty. Changing the items so the selection disappears clears it without raising
+    Changed. The dropdown has a `placeholder`; the radio group an `orientation` (`vertical` or
+    `horizontal`).
 - **Inspector**: edit a value and press Enter, or move focus away, to commit. Escape reverts. Invalid
   values show an inline error and the object keeps its old value. Link buttons navigate to parents
   and referenced objects.

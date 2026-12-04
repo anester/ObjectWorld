@@ -7,11 +7,11 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Part | State |
 |---|---|
 | Check box (with switch style) | Done |
-| Dropdown | Not started |
+| Dropdown | Done |
 | Number box | Not started |
 | Slider | Not started |
 | Date picker | Not started |
-| Radio group | Not started |
+| Radio group | Done |
 | Image | Not started |
 | Hyperlink | Not started |
 | Progress bar | Not started |

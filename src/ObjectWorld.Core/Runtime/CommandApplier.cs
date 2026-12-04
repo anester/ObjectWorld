@@ -159,6 +159,24 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             }
         }
 
+        if (type.NormalizeProperties is { } normalize && changed.Count > 0)
+        {
+            var candidate = new Dictionary<string, WorldValue>(properties);
+            if (normalize(candidate, new HashSet<string>(values.Keys)) is { } error)
+                return $"'{type.DisplayName}': {error}";
+            foreach (var (key, value) in candidate)
+            {
+                if (!type.Properties.ContainsKey(key) || ValidateProperty(type, key, value, out var coerced) is not null)
+                    return $"'{type.DisplayName}': an internal rule produced an invalid '{key}'.";
+                if (!properties[key].Equals(coerced))
+                {
+                    properties = properties.SetItem(key, coerced);
+                    if (!changed.Contains(key))
+                        changed.Add(key);
+                }
+            }
+        }
+
         // Runtime-only properties (Persisted = false) change the world but not what would be saved.
         if (changed.Count > 0)
             tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed,

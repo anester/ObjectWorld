@@ -122,4 +122,72 @@ public class ControlViewTests
         Assert.True(box.Checked);
         Assert.Equal(1, scripting.Session.Behaviors.CompletedInvocations);
     }
+
+    [AvaloniaFact]
+    public void Dropdown_ShowsItemsSelectionAndPlaceholder()
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var dropdown = shell.World.Create<DropdownObject>("Status");
+        var view = Assert.IsType<DropdownView>(host.Views[dropdown.Id]);
+        Assert.Equal(["Option 1", "Option 2", "Option 3"], view.DisplayedItems);
+        Assert.Equal("", view.DisplayedSelection);
+        Assert.Equal("Choose…", view.DisplayedPlaceholder);
+
+        dropdown.Items = ["open", "closed"];
+        dropdown.Selected = "closed";
+        Assert.Equal(["open", "closed"], view.DisplayedItems);
+        Assert.Equal("closed", view.DisplayedSelection);
+
+        var combo = view.GetLogicalDescendants().OfType<Avalonia.Controls.ComboBox>().Single();
+        Assert.Equal("Status", AutomationProperties.GetName(combo));
+    }
+
+    [AvaloniaFact]
+    public void Dropdown_UserChoiceRaisesChanged_ScriptsAndDanglingClearsDoNot()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var dropdown = shell.World.Create<DropdownObject>();
+        var view = Assert.IsType<DropdownView>(host.Views[dropdown.Id]);
+
+        view.Choose("Option 2"); // design mode: ignored
+        Assert.Equal("", dropdown.Selected);
+
+        shell.Mode = CanvasMode.Interact;
+        view.Choose("Option 2");
+        Assert.Equal("Option 2", dropdown.Selected);
+        Assert.Equal([new ObjectEvent(dropdown.Id, SlotNames.Changed, WorldValue.Of("Option 2"))], events);
+
+        dropdown.Selected = "Option 3";
+        dropdown.Items = ["x", "y"];
+        Assert.Equal("", dropdown.Selected);
+        Assert.Equal("", view.DisplayedSelection);
+        Assert.Single(events);
+    }
+
+    [AvaloniaFact]
+    public void RadioGroup_ShowsItems_UserChoiceRaisesChanged()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var radio = shell.World.Create<RadioGroupObject>("Size");
+        var view = Assert.IsType<RadioGroupView>(host.Views[radio.Id]);
+        Assert.Equal(["Option 1", "Option 2", "Option 3"], view.Buttons.Select(b => (string?)b.Content));
+        Assert.False(view.IsHorizontal);
+
+        radio.Items = ["S", "M", "L"];
+        radio.Orientation = Orientations.Horizontal;
+        radio.Selected = "M";
+        Assert.True(view.IsHorizontal);
+        Assert.Equal("M", view.DisplayedSelection);
+        Assert.Equal("L", AutomationProperties.GetName(view.Buttons[2]));
+        Assert.Empty(events);
+
+        shell.Mode = CanvasMode.Interact;
+        view.Choose("L");
+        Assert.Equal("L", radio.Selected);
+        Assert.Equal("L", view.DisplayedSelection);
+        Assert.Equal([new ObjectEvent(radio.Id, SlotNames.Changed, WorldValue.Of("L"))], events);
+    }
 }

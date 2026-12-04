@@ -113,6 +113,59 @@ public sealed class CheckBoxObject : VisualObject
     }
 }
 
+/// <summary>
+/// Base for controls that hold a list of text items and one selected item (dropdown, radio group).
+/// <see cref="Selected"/> must be one of <see cref="Items"/> or empty; scripts setting it do not raise Changed.
+/// </summary>
+public abstract class ChoiceObject : VisualObject
+{
+    protected ChoiceObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The choices. Assigning a new list clears <see cref="Selected"/> if it is no longer among them.</summary>
+    public IReadOnlyList<string> Items
+    {
+        get => BuiltInTypes.ItemTexts(GetProperty(PropertyKeys.Items));
+        set => Set(PropertyKeys.Items, WorldValue.List(value.Select(WorldValue.Of)));
+    }
+
+    /// <summary>The chosen item, or "" when nothing is chosen.</summary>
+    public string Selected
+    {
+        get => GetString(PropertyKeys.Selected);
+        set => Set(PropertyKeys.Selected, WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>Position of <see cref="Selected"/> in <see cref="Items"/>, or -1.</summary>
+    public int SelectedIndex
+    {
+        get => Selected.Length == 0 ? -1 : Items.ToList().IndexOf(Selected);
+        set => Selected = value < 0 ? "" : Items[value];
+    }
+}
+
+public sealed class DropdownObject : ChoiceObject
+{
+    public DropdownObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Placeholder
+    {
+        get => GetString(PropertyKeys.Placeholder);
+        set => Set(PropertyKeys.Placeholder, WorldValue.Of(value));
+    }
+}
+
+public sealed class RadioGroupObject : ChoiceObject
+{
+    public RadioGroupObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>"vertical" or "horizontal".</summary>
+    public string Orientation
+    {
+        get => GetString(PropertyKeys.Orientation);
+        set => Set(PropertyKeys.Orientation, WorldValue.Of(value));
+    }
+}
+
 public sealed class NoteObject : VisualObject
 {
     public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }

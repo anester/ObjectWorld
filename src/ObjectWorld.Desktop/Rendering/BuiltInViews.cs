@@ -138,6 +138,128 @@ public sealed class CheckBoxView : ObjectView
     }
 }
 
+/// <summary>
+/// A dropdown of text items. Choosing an item in interact mode stores <c>selected</c> and raises
+/// Changed with the chosen text; a script setting <c>selected</c> or <c>items</c> does not.
+/// </summary>
+public sealed class DropdownView : ObjectView
+{
+    private readonly ComboBox _combo = new()
+    {
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+    };
+    private bool _applying;
+
+    public DropdownView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _combo.SelectionChanged += (_, _) => OnUserSelect();
+        SetContent(_combo);
+    }
+
+    protected override Control InteractiveContent => _combo;
+
+    public IReadOnlyList<string> DisplayedItems => _combo.ItemsSource as IReadOnlyList<string> ?? [];
+    public string DisplayedSelection => _combo.SelectedItem as string ?? "";
+    public string DisplayedPlaceholder => _combo.PlaceholderText ?? "";
+
+    /// <summary>What a user choosing an item does in interact mode; ignored in design mode.</summary>
+    public void Choose(string item)
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _combo.SelectedItem = item;
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var items = BuiltInTypes.ItemTexts(snapshot.GetProperty(PropertyKeys.Items));
+        var selected = snapshot.GetProperty(PropertyKeys.Selected).AsString();
+        _applying = true;
+        try
+        {
+            if (!DisplayedItems.SequenceEqual(items))
+                _combo.ItemsSource = items.ToList();
+            _combo.SelectedItem = selected.Length == 0 ? null : selected;
+            _combo.PlaceholderText = snapshot.GetProperty(PropertyKeys.Placeholder).AsString();
+        }
+        finally { _applying = false; }
+        ControlViews.SetAutomationName(_combo, null, snapshot);
+    }
+
+    private void OnUserSelect()
+    {
+        if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact)
+            return;
+        var value = DisplayedSelection;
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Selected, WorldValue.Of(value))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
+    }
+}
+
+/// <summary>
+/// One control holding a whole group of radio buttons, so no group names need wiring. Choosing an item
+/// in interact mode stores <c>selected</c> and raises Changed with its text.
+/// </summary>
+public sealed class RadioGroupView : ObjectView
+{
+    private readonly StackPanel _stack = new() { Spacing = 2 };
+    private readonly string _groupName = Guid.NewGuid().ToString("N");
+    private bool _applying;
+
+    public RadioGroupView(IRenderContext context, ObjectId id) : base(context, id) => SetContent(_stack);
+
+    protected override Control InteractiveContent => _stack;
+
+    public IReadOnlyList<RadioButton> Buttons => [.. _stack.Children.OfType<RadioButton>()];
+    public string DisplayedSelection => Buttons.FirstOrDefault(b => b.IsChecked == true)?.Content as string ?? "";
+    public bool IsHorizontal => _stack.Orientation == Avalonia.Layout.Orientation.Horizontal;
+
+    /// <summary>What a user clicking an item does in interact mode; ignored in design mode.</summary>
+    public void Choose(string item)
+    {
+        if (Context.Mode == CanvasMode.Interact && Buttons.FirstOrDefault(b => (string?)b.Content == item) is { } button)
+            button.IsChecked = true;
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var items = BuiltInTypes.ItemTexts(snapshot.GetProperty(PropertyKeys.Items));
+        var selected = snapshot.GetProperty(PropertyKeys.Selected).AsString();
+        _applying = true;
+        try
+        {
+            _stack.Orientation = string.Equals(snapshot.GetProperty(PropertyKeys.Orientation).AsString(), Orientations.Horizontal, StringComparison.OrdinalIgnoreCase)
+                ? Avalonia.Layout.Orientation.Horizontal
+                : Avalonia.Layout.Orientation.Vertical;
+            _stack.Spacing = IsHorizontal ? 12 : 2;
+            if (!Buttons.Select(b => (string?)b.Content).SequenceEqual(items))
+            {
+                _stack.Children.Clear();
+                foreach (var item in items)
+                {
+                    var button = new RadioButton { Content = item, GroupName = _groupName };
+                    Avalonia.Automation.AutomationProperties.SetName(button, item);
+                    button.IsCheckedChanged += (_, _) => OnUserSelect(button);
+                    _stack.Children.Add(button);
+                }
+            }
+            foreach (var button in Buttons)
+                button.IsChecked = (string?)button.Content == selected && selected.Length > 0;
+        }
+        finally { _applying = false; }
+        ControlViews.SetAutomationName(_stack, null, snapshot);
+    }
+
+    private void OnUserSelect(RadioButton button)
+    {
+        if (_applying || IsDisposed || button.IsChecked != true || Context.Mode != CanvasMode.Interact)
+            return;
+        var value = (string?)button.Content ?? "";
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Selected, WorldValue.Of(value))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
+    }
+}
+
 /// <summary>Shared logic for views whose text is edited by the user in interact mode.</summary>
 public abstract class EditableTextView : ObjectView
 {
