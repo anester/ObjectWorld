@@ -177,16 +177,34 @@ public sealed class RibbonView : UserControl
         }
     }
 
-    /// <summary>A menu whose items are rebuilt on every opening, so stars, checks and enabled state are current.</summary>
+    /// <summary>
+    /// A menu whose items exist from the start; opening only refreshes their stars, checks and dimming.
+    /// (Filling an empty menu while it opens leaves it closed on real windows: the flyout decides it has
+    /// nothing to show before the Opening handler runs.)
+    /// </summary>
     private MenuFlyout MenuFor(IReadOnlyList<ShellCommand> commands)
     {
-        var flyout = new MenuFlyout();
+        var items = MenuItems(commands);
+        var flyout = new MenuFlyout { ItemsSource = items };
         flyout.Opening += (_, _) =>
         {
             _ribbon.RefreshState();
-            flyout.ItemsSource = MenuItems(commands);
+            for (var i = 0; i < items.Count; i++)
+                UpdateItem(items[i], commands[i]);
         };
         return flyout;
+    }
+
+    private void UpdateItem(MenuItem item, ShellCommand command)
+    {
+        var header = (Grid)item.Header!;
+        header.Children.OfType<TextBlock>().Single().Opacity = command.IsEnabled ? 1 : 0.45;
+        var star = header.Children.OfType<Button>().Single();
+        var favorite = _ribbon.IsFavorite(command.Id);
+        star.Content = favorite ? "★" : "☆";
+        ToolTip.SetTip(star, favorite ? "Remove from favorites" : "Add to favorites");
+        if (command.IsToggle)
+            item.IsChecked = command.IsChecked;
     }
 
     /// <summary>

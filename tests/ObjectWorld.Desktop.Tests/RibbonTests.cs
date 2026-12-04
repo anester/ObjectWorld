@@ -177,6 +177,27 @@ public class RibbonTests
     }
 
     [AvaloniaFact]
+    public void EveryGroupDropdown_OpensAMenuOfItsCommands()
+    {
+        var s = Create();
+        var view = s.Window.GetLogicalDescendants().OfType<RibbonView>().Single();
+
+        foreach (var button in view.GroupButtons)
+        {
+            var flyout = Assert.IsType<MenuFlyout>(button.Flyout);
+            // Click it the way a user (or screen reader) does, not by calling ShowAt.
+            var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(button);
+            Assert.IsAssignableFrom<Avalonia.Automation.Provider.IInvokeProvider>(peer).Invoke();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen, $"{button.Content} did not open");
+            var group = s.Ribbon.Groups.Single(g => g.Name == (string)button.Content!);
+            Assert.Equal(group.Commands.Select(c => c.Id), flyout.Items.OfType<MenuItem>().Select(i => (string)i.Tag!));
+            flyout.Hide();
+        }
+        s.Window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void NarrowWindow_MovesFavoritesThatDoNotFitIntoOverflow()
     {
         var wide = Create(width: 4000); // headless text is wider than real fonts; the real layout is checked in the app
