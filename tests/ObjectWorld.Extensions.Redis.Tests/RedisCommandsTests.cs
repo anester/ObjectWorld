@@ -78,6 +78,22 @@ public class RedisCommandsTests
     }
 
     [Fact]
+    public void ZRangeWithScores_Resp3NestedPairs_BecomeMemberScoreTable()
+    {
+        // RESP3 (Redis 6+ with a client that negotiates it) replies [[member, score], …] with double scores.
+        static RedisResult Pair(string member, double score) => RedisResult.Create(
+            [RedisResult.Create((RedisValue)member), RedisResult.Create((RedisValue)score, ResultType.Double)], ResultType.Array);
+        var reply = RedisResult.Create([Pair("ada", 10), Pair("bob", 7.5)], ResultType.Array);
+
+        var table = RedisCommands.ToTable("ZRANGE", ["board", "0", "-1", "WITHSCORES"], reply, At, 100);
+
+        Assert.Equal(["member", "score"], table.Columns.Select(c => c.Name));
+        Assert.Equal(2, table.RowCount);
+        Assert.Equal(WorldValue.Of("bob"), table.GetValue(1, "member"));
+        Assert.Equal(WorldValue.Of(7.5), table.GetValue(1, "score"));
+    }
+
+    [Fact]
     public void Scalars_BecomeOneRow()
     {
         var table = RedisCommands.ToTable("GET", ["k"], RedisResult.Create((RedisValue)"hello"), At, 100);

@@ -93,7 +93,9 @@ public static class RedisCommands
         {
             var builder = new DataResultBuilder([new("member", ValueKind.String), new("score", ValueKind.Double)], maxRows);
             foreach (var (member, score) in Pairs(result))
-                builder.AddRow(WorldValue.Of(member.ToString()), WorldValue.Of(double.Parse(score.ToString(), CultureInfo.InvariantCulture)));
+                builder.AddRow(WorldValue.Of(member.ToString()), WorldValue.Of(score.Resp3Type == ResultType.Double
+                    ? (double)score
+                    : double.Parse(score.ToString(), CultureInfo.InvariantCulture)));
             return builder.Build(at);
         }
 
@@ -113,7 +115,10 @@ public static class RedisCommands
         return single.Build(at);
     }
 
-    /// <summary>Alternating key/value arrays (RESP2) and maps (RESP3) as pairs.</summary>
+    /// <summary>
+    /// Pairs from alternating key/value arrays (RESP2), maps (RESP3), or arrays of two-element arrays
+    /// (RESP3 replies such as ZRANGE … WITHSCORES).
+    /// </summary>
     private static IEnumerable<(RedisResult Key, RedisResult Value)> Pairs(RedisResult result)
     {
         if (result.Resp3Type == ResultType.Map)
@@ -123,6 +128,15 @@ public static class RedisCommands
             yield break;
         }
         var items = (RedisResult[])result!;
+        if (items.Length > 0 && items.All(i => i.Resp3Type == ResultType.Array && !i.IsNull && ((RedisResult[])i!).Length == 2))
+        {
+            foreach (var pair in items)
+            {
+                var parts = (RedisResult[])pair!;
+                yield return (parts[0], parts[1]);
+            }
+            yield break;
+        }
         for (var i = 0; i + 1 < items.Length; i += 2)
             yield return (items[i], items[i + 1]);
     }

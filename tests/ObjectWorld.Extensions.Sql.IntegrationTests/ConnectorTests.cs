@@ -77,8 +77,13 @@ public abstract class ConnectorTests : IDisposable
     /// <summary>Replaces portable placeholders (BOOLEAN_TYPE, TIMESTAMP_TYPE, TRUE_VALUE, FALSE_VALUE) with this database's syntax.</summary>
     protected abstract string Adapt(string sql);
 
-    private Task SeedAdapted() => Exec(Adapt($"CREATE TABLE {Table} (id INT PRIMARY KEY, name VARCHAR(50) NOT NULL, amount DECIMAL(10,2), flag BOOLEAN_TYPE, created TIMESTAMP_TYPE)"))
-        .ContinueWith(_ => Exec(Adapt($"INSERT INTO {Table} VALUES (1, 'Ada', 30.50, TRUE_VALUE, '2026-12-03 09:00:00'), (2, 'Bob', NULL, FALSE_VALUE, '2026-12-04 10:30:00')"))).Unwrap();
+    // Sequential awaits, not ContinueWith: each Script call completes on this thread (it pumps the
+    // dispatcher), whereas a continuation would run on the thread pool, off the dispatcher's owner.
+    private async Task SeedAdapted()
+    {
+        await Exec(Adapt($"CREATE TABLE {Table} (id INT PRIMARY KEY, name VARCHAR(50) NOT NULL, amount DECIMAL(10,2), flag BOOLEAN_TYPE, created TIMESTAMP_TYPE)"));
+        await Exec(Adapt($"INSERT INTO {Table} VALUES (1, 'Ada', 30.50, TRUE_VALUE, '2026-12-03 09:00:00'), (2, 'Bob', NULL, FALSE_VALUE, '2026-12-04 10:30:00')"));
+    }
 
     /// <summary>Needs no database: runs everywhere, Docker or not.</summary>
     [Fact]

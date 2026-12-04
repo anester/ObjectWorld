@@ -9,8 +9,13 @@ using Testcontainers.Redis;
 
 namespace ObjectWorld.Extensions.Redis.IntegrationTests;
 
+/// <summary>
+/// Starts a Redis container, or uses an existing server when <c>OBJECTWORLD_TEST_REDIS</c> holds a
+/// configuration string (tests use unique key prefixes, so a shared server is fine).
+/// </summary>
 public sealed class RedisFixture : IAsyncLifetime
 {
+    private const string EnvironmentVariable = "OBJECTWORLD_TEST_REDIS";
     private RedisContainer? _container;
 
     public string? Configuration { get; private set; }
@@ -18,6 +23,12 @@ public sealed class RedisFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        if (Environment.GetEnvironmentVariable(EnvironmentVariable) is { Length: > 0 } external)
+        {
+            Configuration = external;
+            return;
+        }
+
         try
         {
             _container = new RedisBuilder("redis:7-alpine").Build();
@@ -26,7 +37,7 @@ public sealed class RedisFixture : IAsyncLifetime
         }
         catch (Exception ex)
         {
-            UnavailableReason = $"Docker is not available ({ex.GetType().Name}). Start Docker Desktop to run these tests.";
+            UnavailableReason = $"Docker is not available ({ex.GetType().Name}). Start Docker Desktop, or set {EnvironmentVariable}, to run these tests.";
         }
     }
 

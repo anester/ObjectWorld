@@ -133,6 +133,21 @@ Docker Desktop and run `dotnet test` to include them. The first run downloads th
 no Docker: `tests/ObjectWorld.Extensions.Http.IntegrationTests` starts a local web server in the
 test process.
 
+Without Docker, point the tests at existing servers. Set `OBJECTWORLD_TEST_MSSQL`,
+`OBJECTWORLD_TEST_POSTGRES` or `OBJECTWORLD_TEST_REDIS` to a connection string. Tests use unique
+table names and key prefixes, so a shared server is fine. With `kubectl` access to a cluster,
+`scripts/k8s-test-databases.ps1` does this for you:
+
+```powershell
+./scripts/k8s-test-databases.ps1 up     # PostgreSQL + Redis in namespace objectworld-test
+./scripts/k8s-test-databases.ps1 test   # port-forward and run the SQL and Redis integration tests
+./scripts/k8s-test-databases.ps1 down   # delete the namespace
+```
+
+SQL Server is opt-in (`up -Services mssql,postgres,redis`). Its image needs several GB of node disk,
+and filling a small node's disk evicts other workloads. The script refuses if a node has less than
+6 GB free for images.
+
 Integration test projects load extensions from copied folders and **must not reference the extension
 assembly directly**. A second copy in the default context is what scripts would bind to, and the
 types would not match the world's objects. Unit tests of an extension's pure logic live in separate

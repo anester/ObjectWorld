@@ -5,7 +5,11 @@ using Testcontainers.PostgreSql;
 
 namespace ObjectWorld.Extensions.Sql.IntegrationTests;
 
-/// <summary>Starts one database container per test class; records why when Docker is unavailable.</summary>
+/// <summary>
+/// Starts one database container per test class; records why when Docker is unavailable. Set
+/// <see cref="EnvironmentVariable"/> to a connection string to use an existing server instead
+/// (tests create uniquely named tables, so a shared server is fine).
+/// </summary>
 public abstract class DatabaseFixture : IAsyncLifetime
 {
     private IDatabaseContainer? _container;
@@ -13,10 +17,18 @@ public abstract class DatabaseFixture : IAsyncLifetime
     public string? ConnectionString { get; private set; }
     public string? UnavailableReason { get; private set; }
 
+    protected abstract string EnvironmentVariable { get; }
+
     protected abstract IDatabaseContainer Build();
 
     public async ValueTask InitializeAsync()
     {
+        if (Environment.GetEnvironmentVariable(EnvironmentVariable) is { Length: > 0 } external)
+        {
+            ConnectionString = external;
+            return;
+        }
+
         try
         {
             _container = Build();
@@ -25,7 +37,7 @@ public abstract class DatabaseFixture : IAsyncLifetime
         }
         catch (Exception ex)
         {
-            UnavailableReason = $"Docker is not available ({ex.GetType().Name}: {ex.Message.Split('\n')[0]}). Start Docker Desktop to run these tests.";
+            UnavailableReason = $"Docker is not available ({ex.GetType().Name}: {ex.Message.Split('\n')[0]}). Start Docker Desktop, or set {EnvironmentVariable} to a connection string, to run these tests.";
         }
     }
 
@@ -44,11 +56,13 @@ public abstract class DatabaseFixture : IAsyncLifetime
 
 public sealed class MsSqlFixture : DatabaseFixture
 {
+    protected override string EnvironmentVariable => "OBJECTWORLD_TEST_MSSQL";
     protected override IDatabaseContainer Build() => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 }
 
 public sealed class PostgresFixture : DatabaseFixture
 {
+    protected override string EnvironmentVariable => "OBJECTWORLD_TEST_POSTGRES";
     protected override IDatabaseContainer Build() => new PostgreSqlBuilder("postgres:17-alpine").Build();
 }
 

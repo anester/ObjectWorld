@@ -1,11 +1,18 @@
 # ObjectWorld extensibility: design specification
 
 **Status:** E0–E7 are implemented (see [architecture.md](architecture.md#extensibility-e0)). Product
-decisions are recorded in §11. **Open verification:** the real-server integration tests for SQL
-Server, PostgreSQL and Redis exist but have not yet been run here, because the Docker engine was not
-running. Until they pass, read-only enforcement against those servers is designed and unit-tested
-(against SQLite for SQL, and command rules for Redis) but not proven end to end. HTTP is fully
-tested against a local server.
+decisions are recorded in §11.
+
+**Verification:**
+- PostgreSQL 17 and Redis 7 pass their real-server integration tests, run on a k3s cluster through
+  `scripts/k8s-test-databases.ps1`. These include the READ ONLY transaction refusing writes and
+  bound parameters resisting injection.
+  - The first run found two bugs that unit tests had missed: Redis RESP3 nested `ZRANGE … WITHSCORES`
+    pairs, and a test helper leaving the dispatcher's thread.
+- HTTP is fully tested against a local server.
+- **Still open:** SQL Server 2022 has not been run against a real server. The node available had too
+  little disk for its image. Its rollback-based read-only mode is designed and covered by the shared
+  SQLite tests, but not proven end to end.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
