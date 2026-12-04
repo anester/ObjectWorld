@@ -55,19 +55,16 @@ public sealed class MainWindow : Window
         var explorer = BuildLeftDock(new ExplorerView(shell));
         var inspector = new InspectorView(shell.Inspector);
         Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane());
-
-        var warning = new TextBlock
+        shell.Inspector.RenameRequested += (_, _) =>
         {
-            Text = "Scripts run as C# with your full user permissions (files, network, processes). Only open and trust worlds you would run as a program.",
-            Foreground = Brushes.Gray,
-            FontSize = 11,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
+            Panes.SetInspectorCollapsed(false);
+            Avalonia.Threading.Dispatcher.UIThread.Post(inspector.FocusName);
         };
+
         var statusBar = new Border
         {
             Padding = new Thickness(8, 4),
-            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(warning, Dock.Right), _status } },
+            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), _status } },
         };
         var menu = BuildMenu();
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
@@ -146,6 +143,30 @@ public sealed class MainWindow : Window
         collapse.VerticalAlignment = VerticalAlignment.Top;
         collapse.HorizontalAlignment = HorizontalAlignment.Right;
         return new Grid { Children = { tabs, collapse } };
+    }
+
+    public const string PermissionsWarning =
+        "Scripts run as C# with your full user permissions (files, network, processes). Only open and trust worlds you would run as a program.";
+
+    /// <summary>"Trusted" or "Untrusted: behaviors off" in the status bar; the full warning is its tooltip.</summary>
+    private Control BuildTrustIndicator()
+    {
+        var text = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        ToolTip.SetTip(text, PermissionsWarning);
+        void Sync()
+        {
+            (text.Text, text.Foreground) = _scripting.SafeMode
+                ? ("Safe mode: behaviors off", new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C)))
+                : _scripting.IsTrusted ? ("Trusted", (IBrush)Brushes.Gray)
+                : ("Untrusted: behaviors off", new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C)));
+        }
+        _scripting.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ScriptingViewModel.IsTrusted) or nameof(ScriptingViewModel.SafeMode) or nameof(ScriptingViewModel.Session))
+                Sync();
+        };
+        Sync();
+        return text;
     }
 
     /// <summary>"⚠ 2" in the status bar while there are warnings or errors the user hasn't looked at.</summary>
@@ -329,9 +350,39 @@ public sealed class MainWindow : Window
             ItemsSource = new object[]
             {
                 Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
+                Item("_About ObjectWorld", () => AboutWindow().ShowDialog(this)),
             },
         };
         return new Menu { ItemsSource = new[] { file, view, tools, help } };
+    }
+
+    private static Window AboutWindow()
+    {
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "";
+        var close = new Button { Content = "Close", HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true };
+        var window = new Window
+        {
+            Title = "About ObjectWorld",
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(20),
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "ObjectWorld", FontSize = 18, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = $"Version {version} · extension SDK {Extensibility.ExtensionSdk.Version}", Foreground = Brushes.Gray },
+                    new TextBlock { Text = PermissionsWarning, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = "Worlds opened from a file stay untrusted until you trust them, and safe mode turns all behaviors off.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray },
+                    close,
+                },
+            },
+        };
+        close.Click += (_, _) => window.Close();
+        return window;
     }
 
     private Control BuildTrustBanner()

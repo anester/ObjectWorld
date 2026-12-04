@@ -5,10 +5,12 @@
 | Phase | State |
 |---|---|
 | 1. Panes | Done |
-| 2. Inspector and explorer | Not started |
+| 2. Inspector and explorer | Done |
 | 3. Icons | Not started |
 | 4. Undo and redo | Not started |
 | 5. Clipboard, duplicate, nudge, snap | Not started |
+
+Phase 2 is `PropertyDefinition.DisplayName`/`Section`/`Label`, `InspectorSections`, `ExplorerNode` headings and `MainWindow.BuildTrustIndicator`, plus Help → About. It is tested by `Core.Tests/PropertyLabelTests` and by `Desktop.Tests` (`InspectorTests`, `InspectorEditingTests`, `ExplorerTests`).
 
 Phase 1 is `PaneLayoutViewModel`, `PaneFrame` and `ShellLayout` in `UserSettingsStore`, tested by
 `Desktop.Tests/PaneLayoutTests`.

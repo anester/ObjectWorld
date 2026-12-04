@@ -40,6 +40,48 @@ public sealed class PropertyDefinition
     /// <summary>Help text shown in the inspector.</summary>
     public string? Description { get; init; }
 
+    /// <summary>The inspector's label; by default derived from <see cref="Name"/> (see <see cref="Label"/>).</summary>
+    public string? DisplayName { get; init; }
+
+    /// <summary>
+    /// The inspector section this property appears in, e.g. "Data". By default the inspector decides:
+    /// geometry goes to Layout, runtime-only state to Status, everything else to Content.
+    /// </summary>
+    public string? Section { get; init; }
+
+    /// <summary><see cref="DisplayName"/>, or a readable form of the key: <c>connectionString</c> → "Connection string".</summary>
+    public string Label => DisplayName ?? Humanize(Name);
+
+    private static readonly Dictionary<string, string> KnownWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["id"] = "ID", ["url"] = "URL", ["sql"] = "SQL", ["json"] = "JSON", ["http"] = "HTTP", ["ttl"] = "TTL",
+        ["ms"] = "(ms)", ["sec"] = "(s)",
+    };
+
+    /// <summary>Splits a camelCase key into words, capitalizes the first and spells known abbreviations properly.</summary>
+    public static string Humanize(string key)
+    {
+        var words = new List<string>();
+        var start = 0;
+        for (var i = 1; i <= key.Length; i++)
+        {
+            if (i == key.Length || (char.IsUpper(key[i]) && !char.IsUpper(key[i - 1])) || key[i] is '_' or '-' or '.')
+            {
+                var word = key[start..i].Trim('_', '-', '.');
+                if (word.Length > 0)
+                    words.Add(word);
+                start = i;
+            }
+        }
+        for (var w = 0; w < words.Count; w++)
+        {
+            words[w] = KnownWords.TryGetValue(words[w], out var known) ? known
+                : w == 0 ? char.ToUpperInvariant(words[w][0]) + words[w][1..].ToLowerInvariant()
+                : words[w].ToLowerInvariant();
+        }
+        return words.Count == 0 ? key : string.Join(' ', words);
+    }
+
     /// <summary>
     /// The value is the <em>name</em> of a secret in the user's secret store, never the secret itself.
     /// Must be a String property. The inspector shows a picker of secret names.

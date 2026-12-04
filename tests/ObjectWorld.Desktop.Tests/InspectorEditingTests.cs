@@ -228,6 +228,43 @@ public sealed class InspectorEditingTests : IDisposable
         Assert.Equal(conn.Id, query.GetReference("connection"));
     }
 
+    [AvaloniaFact]
+    public void View_GroupsRowsIntoSections_WithAHeaderAndHelpText()
+    {
+        var query = _shell.World.Create("t.query", "Orders");
+        var view = new InspectorView(_shell.Inspector);
+        var window = new Window { Content = view, Width = 400, Height = 600 };
+        window.Show();
+        _shell.SelectedId = query.Id;
+
+        Assert.Contains(InspectorSections.Content, view.Sections.Keys);
+        Assert.Contains(InspectorSections.Data, view.Sections.Keys); // the connection picker
+        Assert.True(view.Sections[InspectorSections.Content].IsExpanded);
+        Assert.False(view.Sections[InspectorSections.Advanced].IsExpanded); // ID and type key, out of the way
+        Assert.DoesNotContain(InspectorSections.Layout, view.Sections.Keys); // nonvisual: no geometry
+
+        var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("Parameters", texts); // readable label, not "parameters"
+        Assert.Contains(texts, t => t?.StartsWith("ID: ") == true);
+
+        // The name is edited in the header.
+        var name = view.GetLogicalDescendants().OfType<TextBox>().First();
+        Assert.Equal("Orders", name.Text);
+        name.Text = "Open orders";
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Open orders", _shell.Inspector.NameRow!.Text);
+        _shell.Inspector.NameRow!.Commit();
+        Assert.Equal("Open orders", _shell.World.GetSnapshot(query.Id).Name);
+
+        // Collapsing a section is remembered for the next object.
+        view.Sections[InspectorSections.Data].IsExpanded = false;
+        var other = _shell.World.Create("t.query", "Other");
+        _shell.SelectedId = other.Id;
+        Assert.False(view.Sections[InspectorSections.Data].IsExpanded);
+        view.Sections[InspectorSections.Data].IsExpanded = true;
+        window.Close();
+    }
+
     [Fact]
     public void SchemaRejects_DuplicateSlots_AndMultilineNonStrings()
     {

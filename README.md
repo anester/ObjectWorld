@@ -240,6 +240,18 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - **Developer tools:** the C# workspace and Diagnostics. Hidden by default; a "⚠ n" badge in the
     status bar appears for new warnings and errors and opens Diagnostics.
   - **Layout** and window placement are remembered per user.
+- **Explorer** lists objects under Screen (visual objects, nested in their panels), Connections,
+  Queries and Other. Right-click a row for Rename, Delete, Bring to front and Send to back.
+- **Inspector** shows the selected object's name (edit it in place) and type, then its actions and
+  collapsible sections:
+  - Content, Data (references and auto-refresh) and Behaviors;
+  - Status, Layout and Advanced (ID, type key, links), collapsed by default.
+
+  Labels are readable ("Connection string"), the property key is in the tooltip, and each
+  property's help text sits under its editor. With nothing selected, it shows the world's own
+  settings.
+- **Status bar** shows the latest message, whether the world is trusted, and the problems badge. The
+  full script-permissions warning is in the trust banner and Help → About.
 - **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
   - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
     Connections (every database connection and API endpoint), Queries (every query, command and

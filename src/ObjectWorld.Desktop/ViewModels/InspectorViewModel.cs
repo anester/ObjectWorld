@@ -29,10 +29,19 @@ public sealed class InspectorViewModel : ObservableObject
             if (change.ObjectId == _snapshot?.Id && change.Kind != WorldChangeKind.Deleted)
                 Refresh();
         };
+        shell.WorldReplaced += (_, _) => Load();
+        Load();
     }
 
-    public bool HasSelection => _snapshot is not null;
-    public ObjectSnapshot? Snapshot => _snapshot;
+    public bool HasSelection => _snapshot is not null && !IsWorld;
+
+    /// <summary>True when nothing is selected and the inspector shows the world's own settings instead.</summary>
+    public bool IsWorld { get; private set; }
+
+    /// <summary>The type's display name, e.g. "SQL Server query"; "World" for the world settings.</summary>
+    public string TypeName => _snapshot is { } s && _shell.World.Types.TryGet(s.TypeKey, out var type) ? type.DisplayName : "";
+
+    public ObjectSnapshot? Snapshot => IsWorld ? null : _snapshot;
     public string Id => _snapshot?.Id.ToString() ?? "";
     public string TypeKey => _snapshot?.TypeKey ?? "";
     public long Revision => _snapshot?.Revision ?? 0;
@@ -78,10 +87,26 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Raised when the row set is replaced (new selection), as opposed to refreshed.</summary>
     public event EventHandler? RowsReplaced;
 
+    /// <summary>Asks the view to put the cursor in the name box, e.g. from the explorer's Rename.</summary>
+    public event EventHandler? RenameRequested;
+
+    public void RequestRename() => RenameRequested?.Invoke(this, EventArgs.Empty);
+
     private void Load()
     {
         _snapshot = _shell.SelectedSnapshot;
-        if (_snapshot is null)
+        IsWorld = _snapshot is null && !_shell.World.IsClosed;
+        if (IsWorld)
+        {
+            // Nothing selected: show the world's own settings (its title) rather than an empty pane.
+            _snapshot = _shell.World.TryGetSnapshot(_shell.World.RootId);
+            NameRow = null;
+            Properties = _snapshot is null ? [] : Rows(_snapshot.Id, _shell.World.Types.Get(_snapshot.TypeKey));
+            ReferenceSlots = [];
+            Behaviors = [];
+            Actions = [];
+        }
+        else if (_snapshot is null)
         {
             NameRow = null;
             Properties = [];
@@ -93,16 +118,9 @@ public sealed class InspectorViewModel : ObservableObject
         {
             var id = _snapshot.Id;
             NameRow = new PropertyRow("name", ValueKind.String, allowNull: true,
-                commit: v => _shell.Run(new RenameCommand(id, v.AsStringOrNull())));
+                commit: v => _shell.Run(new RenameCommand(id, v.AsStringOrNull()))) { Label = "Name" };
             var type = _shell.World.Types.Get(_snapshot.TypeKey);
-            Properties = [.. type.Properties.Values.Select(p =>
-                new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
-                {
-                    IsRuntimeOnly = !p.Persisted,
-                    IsSecret = p.Secret,
-                    IsMultiline = p.Multiline,
-                    Description = p.Description,
-                })];
+            Properties = Rows(id, type);
             ReferenceSlots = [.. type.ReferenceSlots.Select(slot => new ReferenceSlotRow(this, id, slot))];
             Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
             Actions = type.IsPlaceholder ? []
@@ -116,14 +134,14 @@ public sealed class InspectorViewModel : ObservableObject
     private void Refresh()
     {
         if (_snapshot is { } previous)
-            _snapshot = _shell.World.TryGetSnapshot(previous.Id);
+            _snapshot = _shell.World.IsClosed ? null : _shell.World.TryGetSnapshot(previous.Id);
 
         if (_snapshot is { } obj)
         {
-            NameRow!.Refresh(WorldValue.Of(obj.Name));
             foreach (var row in Properties)
                 row.Refresh(obj.GetProperty(row.Key));
-            Parent = obj.ParentId is { } parentId ? Link("parent", parentId) : null;
+            NameRow?.Refresh(WorldValue.Of(obj.Name));
+            Parent = obj.ParentId is { } parentId && !IsWorld ? Link("parent", parentId) : null;
             foreach (var row in ReferenceSlots)
                 row.Refresh(obj.References.TryGetValue(row.Name, out var target) ? target : null);
             References = [.. obj.References
@@ -140,6 +158,18 @@ public sealed class InspectorViewModel : ObservableObject
 
         OnPropertyChanged(null);
     }
+
+    private IReadOnlyList<PropertyRow> Rows(ObjectId id, ObjectTypeDefinition type) =>
+        [.. type.Properties.Values.Select(p =>
+            new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
+            {
+                IsRuntimeOnly = !p.Persisted,
+                IsSecret = p.Secret,
+                IsMultiline = p.Multiline,
+                Description = p.Description,
+                Label = p.Label,
+                Section = InspectorSections.For(p),
+            })];
 
     private LinkRow Link(string label, ObjectId target) =>
         new(label, target, Describe(target), () => _shell.SelectedId = target);
@@ -231,6 +261,12 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     public bool IsMultiline { get; init; }
 
     public string? Description { get; init; }
+
+    /// <summary>What the inspector shows instead of the key, e.g. "Connection string".</summary>
+    public string Label { get; init; } = key;
+
+    /// <summary>Which inspector section the row belongs to (<see cref="InspectorSections"/>).</summary>
+    public string Section { get; init; } = InspectorSections.Content;
     public bool IsEditable { get; } = ValueText.IsEditable(kind);
     public WorldValue Value => _value;
 
@@ -435,4 +471,27 @@ public sealed class BehaviorSlotRow(InspectorViewModel owner, ObjectId target, s
         Error = null;
         Draft = _active?.Source ?? "";
     }
+}
+
+
+/// <summary>The inspector's sections (spec 1 §4), and which one a property goes in by default.</summary>
+public static class InspectorSections
+{
+    public const string Content = "Content";
+    public const string Data = "Data";
+    public const string Behaviors = "Behaviors";
+    public const string Status = "Status";
+    public const string Layout = "Layout";
+    public const string Advanced = "Advanced";
+
+    /// <summary>Order of the sections, and whether each starts collapsed.</summary>
+    public static IReadOnlyList<(string Name, bool Collapsed)> All { get; } =
+        [(Content, false), (Data, false), (Behaviors, false), (Status, true), (Layout, true), (Advanced, true)];
+
+    public static string For(PropertyDefinition property) =>
+        property.Section is { Length: > 0 } explicitSection ? explicitSection
+        : property.Name is PropertyKeys.X or PropertyKeys.Y or PropertyKeys.Width or PropertyKeys.Height ? Layout
+        : !property.Persisted ? Status
+        : property.Name is Extensibility.Data.DataSources.AutoRunProperty or Extensibility.Data.DataSources.RefreshSecProperty ? Data
+        : Content;
 }

@@ -2,11 +2,16 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Layout;
 using Avalonia.Media;
 using ObjectWorld.Desktop.ViewModels;
 
 namespace ObjectWorld.Desktop.Views;
 
+/// <summary>
+/// Objects grouped under Screen, Connections, Queries and Other; each row shows the name and the
+/// type's friendly name. Right-click for Rename, Delete and z-order.
+/// </summary>
 public sealed class ExplorerView : DockPanel
 {
     private readonly ShellViewModel _shell;
@@ -22,23 +27,21 @@ public sealed class ExplorerView : DockPanel
         search.TextChanged += (_, _) => explorer.SearchText = search.Text ?? "";
         SetDock(search, Dock.Top);
 
-        var header = new TextBlock { Text = "Objects", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-        SetDock(header, Dock.Top);
-
         _list = new ListBox
         {
             ItemsSource = explorer.Nodes,
-            ItemTemplate = new FuncDataTemplate<ExplorerNode>((node, _) => new TextBlock
-            {
-                Text = node?.Display,
-                Margin = new Thickness((node?.Depth ?? 0) * 14, 0, 0, 0),
-            }),
+            ItemTemplate = new FuncDataTemplate<ExplorerNode>((node, _) => node is null ? new TextBlock() : Row(node)),
         };
         _list.SelectionChanged += (_, _) =>
         {
-            if (!_syncing && _list.SelectedItem is ExplorerNode node)
+            if (_syncing)
+                return;
+            if (_list.SelectedItem is ExplorerNode { IsHeader: false } node)
                 _shell.SelectedId = node.Id;
+            else if (_list.SelectedItem is ExplorerNode { IsHeader: true })
+                SyncSelection(); // headings are not selectable
         };
+        _list.ContextMenu = BuildContextMenu();
 
         explorer.Nodes.CollectionChanged += (_, e) =>
         {
@@ -51,9 +54,74 @@ public sealed class ExplorerView : DockPanel
                 SyncSelection();
         };
 
-        Children.Add(header);
         Children.Add(search);
         Children.Add(_list);
+    }
+
+    private static Control Row(ExplorerNode node)
+    {
+        if (node.IsHeader)
+        {
+            return new TextBlock
+            {
+                Text = node.Header,
+                FontSize = 11,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brushes.Gray,
+                Margin = new Thickness(0, 6, 0, 0),
+                IsHitTestVisible = false,
+            };
+        }
+        var name = new TextBlock
+        {
+            Text = node.Name ?? node.TypeName,
+            FontStyle = node.Name is null ? FontStyle.Italic : FontStyle.Normal,
+            Foreground = node.Name is null ? Brushes.Gray : null,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var type = new TextBlock
+        {
+            Text = node.Name is null ? "" : node.TypeName,
+            FontSize = 11,
+            Foreground = Brushes.Gray,
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        var row = new DockPanel { Margin = new Thickness(8 + node.Depth * 14, 0, 0, 0), Children = { WithDock(type, Dock.Right), name } };
+        ToolTip.SetTip(row, $"{node.TypeName} ({node.TypeKey})");
+        return row;
+    }
+
+    private ContextMenu BuildContextMenu()
+    {
+        MenuItem Item(string header, Action action)
+        {
+            var item = new MenuItem { Header = header };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        var menu = new ContextMenu
+        {
+            ItemsSource = new object[]
+            {
+                Item("Rename", () => _shell.Inspector.RequestRename()),
+                Item("Delete", () => _shell.DeleteSelected()),
+                new Separator(),
+                Item("Bring to front", () => _shell.BringToFront()),
+                Item("Send to back", () => _shell.SendToBack()),
+            },
+        };
+        // Only for objects, not headings or empty space.
+        menu.Opening += (_, e) => e.Cancel = _list.SelectedItem is not ExplorerNode { IsHeader: false };
+        return menu;
+    }
+
+    private static Control WithDock(Control control, Dock dock)
+    {
+        SetDock(control, dock);
+        return control;
     }
 
     private void SyncSelection()
@@ -61,7 +129,7 @@ public sealed class ExplorerView : DockPanel
         _syncing = true;
         try
         {
-            _list.SelectedItem = _shell.Explorer.Nodes.FirstOrDefault(n => n.Id == _shell.SelectedId);
+            _list.SelectedItem = _shell.Explorer.Nodes.FirstOrDefault(n => !n.IsHeader && n.Id == _shell.SelectedId);
         }
         finally
         {

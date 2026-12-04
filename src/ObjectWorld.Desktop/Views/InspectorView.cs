@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.ViewModels;
 
@@ -34,55 +35,154 @@ public sealed class InspectorView : ScrollViewer
         Build();
     }
 
+    /// <summary>Expanded state per section name, kept for the session so each object opens the same way.</summary>
+    private static readonly Dictionary<string, bool> Expanded = InspectorSections.All.ToDictionary(s => s.Name, s => !s.Collapsed);
+
+    private readonly TextBlock _typeName = new() { Foreground = Brushes.Gray, FontSize = 12 };
+    private TextBox? _nameBox;
+
+    /// <summary>The section expanders currently shown, by name; for tests.</summary>
+    public IReadOnlyDictionary<string, Expander> Sections => _sections;
+    private readonly Dictionary<string, Expander> _sections = [];
+
     private void Build()
     {
         _root.Children.Clear();
+        _sections.Clear();
+        _nameBox = null;
+        _root.Children.Add(Header());
+
+        if (_inspector.IsWorld)
+        {
+            AddSection(InspectorSections.Content, _inspector.Properties.Select(Row));
+            _root.Children.Add(Help("Nothing is selected. Add objects from the Controls, Data views, Connections and Queries menus, then select one to edit it."));
+            RefreshDynamic();
+            return;
+        }
         if (!_inspector.HasSelection)
         {
             _root.Children.Add(new TextBlock { Text = "Nothing selected.", Foreground = Brushes.Gray });
             return;
         }
 
-        _root.Children.Add(_identity);
-        _root.Children.Add(Editor(_inspector.NameRow!));
         if (_inspector.Actions.Count > 0)
         {
-            _root.Children.Add(Heading("Actions"));
-            var actions = new WrapPanel();
+            var actions = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
             foreach (var action in _inspector.Actions)
                 actions.Children.Add(ActionButton(action));
             _root.Children.Add(actions);
         }
-        _root.Children.Add(Heading("Properties"));
-        foreach (var row in _inspector.Properties)
-            _root.Children.Add(row.IsSecret ? SecretEditor(row)
-                : row.Collection is { } collection ? CollectionEditorView(row, collection)
-                : row.IsMultiline ? MultilineEditor(row)
-                : Editor(row));
-        if (_inspector.ReferenceSlots.Count > 0)
-        {
-            _root.Children.Add(Heading("References"));
-            foreach (var slot in _inspector.ReferenceSlots)
-                _root.Children.Add(ReferencePicker(slot));
-        }
-        _root.Children.Add(Heading("Links"));
-        _root.Children.Add(_links);
-        _root.Children.Add(Heading("Behaviors"));
+
+        var rows = _inspector.Properties.ToLookup(r => r.Section);
+        AddSection(InspectorSections.Content, rows[InspectorSections.Content].Select(Row));
+        AddSection(InspectorSections.Data, [.. _inspector.ReferenceSlots.Select(ReferencePicker), .. rows[InspectorSections.Data].Select(Row)]);
         _behaviors.Children.Clear();
         foreach (var row in _inspector.Behaviors)
             _behaviors.Children.Add(BehaviorEditor(row));
-        if (_behaviors.Children.Count == 0)
-            _behaviors.Children.Add(new TextBlock { Text = "This type has no behavior slots.", Foreground = Brushes.Gray });
-        _root.Children.Add(_behaviors);
+        if (_behaviors.Children.Count > 0)
+            AddSection(InspectorSections.Behaviors, [_behaviors]);
+        AddSection(InspectorSections.Status, rows[InspectorSections.Status].Select(Row));
+        AddSection(InspectorSections.Layout, rows[InspectorSections.Layout].Select(Row));
+        // Sections a type names itself (PropertyDefinition.Section), after the standard ones.
+        foreach (var custom in rows.Where(g => InspectorSections.All.All(s => s.Name != g.Key)))
+            AddSection(custom.Key, custom.Select(Row));
+        AddSection(InspectorSections.Advanced, [_identity, Help("Links"), _links]);
         RefreshDynamic();
+    }
+
+    /// <summary>Name (editable in place) and the friendly type name; "World" when nothing is selected.</summary>
+    private Control Header()
+    {
+        var panel = new StackPanel { Spacing = 0, Margin = new Thickness(0, 0, 0, 4) };
+        if (_inspector.NameRow is { } nameRow)
+        {
+            var name = _nameBox = new TextBox
+            {
+                Text = nameRow.Text,
+                FontSize = 16,
+                FontWeight = FontWeight.SemiBold,
+                PlaceholderText = $"Unnamed {_inspector.TypeName}",
+                Padding = new Thickness(4, 2),
+            };
+            ToolTip.SetTip(name, "The object's name, used by scripts: World.Find(\"name\"). Enter to apply.");
+            name.TextChanged += (_, _) => nameRow.Text = name.Text ?? "";
+            name.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter) { nameRow.Commit(); e.Handled = true; }
+                else if (e.Key == Key.Escape) { nameRow.Revert(); e.Handled = true; }
+            };
+            name.LostFocus += (_, _) => nameRow.Commit();
+            nameRow.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(PropertyRow.Text) && name.Text != nameRow.Text)
+                    name.Text = nameRow.Text;
+            };
+            panel.Children.Add(name);
+        }
+        else
+        {
+            panel.Children.Add(new TextBlock { Text = _inspector.IsWorld ? "World" : "", FontSize = 16, FontWeight = FontWeight.SemiBold });
+        }
+        _typeName.Margin = new Thickness(4, 2, 0, 0);
+        (_typeName.Parent as Panel)?.Children.Remove(_typeName); // still in the previous header
+        panel.Children.Add(_typeName);
+        return panel;
+    }
+
+    /// <summary>Adds a collapsible section, unless it would be empty.</summary>
+    private void AddSection(string name, IEnumerable<Control> content)
+    {
+        var children = content.ToList();
+        if (children.Count == 0)
+            return;
+        var body = new StackPanel { Spacing = 6, Margin = new Thickness(0, 4, 0, 4) };
+        foreach (var child in children)
+        {
+            (child.Parent as Panel)?.Children.Remove(child); // reused controls still sit in the previous section
+            body.Children.Add(child);
+        }
+        var expander = new Expander
+        {
+            Header = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold },
+            Content = body,
+            IsExpanded = Expanded.GetValueOrDefault(name, true),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(6, 2),
+        };
+        expander.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Expander.IsExpandedProperty)
+                Expanded[name] = expander.IsExpanded;
+        };
+        _sections[name] = expander;
+        _root.Children.Add(expander);
+    }
+
+    private Control Row(PropertyRow row) =>
+        row.IsSecret ? SecretEditor(row)
+        : row.Collection is { } collection ? CollectionEditorView(row, collection)
+        : row.IsMultiline ? MultilineEditor(row)
+        : Editor(row);
+
+    /// <summary>Puts the cursor in the name box, e.g. after the explorer's Rename.</summary>
+    public void FocusName()
+    {
+        if (_nameBox is null)
+            return;
+        _nameBox.Focus();
+        _nameBox.SelectAll();
     }
 
     private void RefreshDynamic()
     {
-        if (!_inspector.HasSelection)
+        if (!_inspector.HasSelection && !_inspector.IsWorld)
             return;
 
-        _identity.Text = $"Type: {_inspector.TypeKey}\nID: {_inspector.Id}\nRevision: {_inspector.Revision}";
+        _typeName.Text = _inspector.IsWorld ? "World settings" : _inspector.TypeName;
+        if (_inspector.IsWorld)
+            return;
+        _identity.Text = $"ID: {_inspector.Id}\nType key: {_inspector.TypeKey}\nRevision: {_inspector.Revision}";
 
         _links.Children.Clear();
         if (_inspector.Parent is { } parent)
@@ -93,6 +193,39 @@ public sealed class InspectorView : ScrollViewer
             _links.Children.Add(new TextBlock { Text = "none", Foreground = Brushes.Gray });
     }
 
+    /// <summary>A property's description as small gray text under its editor.</summary>
+    private static TextBlock Help(string text) =>
+        new() { Text = text, FontSize = 11, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 0) };
+
+    /// <summary>The row's readable label; the key and runtime-only note are in its tooltip, so scripts can be written from it.</summary>
+    private static TextBlock Label(PropertyRow row)
+    {
+        var label = new TextBlock { Text = row.Label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        if (row.IsRuntimeOnly)
+        {
+            label.FontStyle = FontStyle.Italic;
+            label.Foreground = Brushes.Gray;
+        }
+        ToolTip.SetTip(label, row.IsRuntimeOnly ? $"{row.Key}\nRuntime-only: not saved with the world." : row.Key);
+        return label;
+    }
+
+    /// <summary>Label, editor, then the description and any error underneath.</summary>
+    private static Control Labeled(PropertyRow row, Control input, params Control[] below)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*") };
+        var label = Label(row);
+        label.Margin = new Thickness(0, 0, 6, 0);
+        Grid.SetColumn(input, 1);
+        grid.Children.Add(label);
+        grid.Children.Add(input);
+        var panel = new StackPanel { Children = { grid } };
+        foreach (var control in below)
+            panel.Children.Add(control);
+        if (row.Description is { } description)
+            panel.Children.Add(Help(description));
+        return panel;
+    }
     /// <summary>A secret property: pick a secret by name. Values are managed under Tools → Secrets and never shown.</summary>
     private Control SecretEditor(PropertyRow row)
     {
@@ -139,13 +272,7 @@ public sealed class InspectorView : ScrollViewer
         };
         Sync();
 
-        var label = new TextBlock { Text = row.Key, VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(label, row.Description is { } d ? $"{d}\nStores a secret name, never the value." : "Stores a secret name, never the value.");
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*") };
-        Grid.SetColumn(picker, 1);
-        grid.Children.Add(label);
-        grid.Children.Add(picker);
-        return new StackPanel { Children = { grid, hint } };
+        return Labeled(row, picker, hint);
     }
 
     /// <summary>A declared reference: pick a suitable object or "(none)"; → selects the target.</summary>
@@ -190,16 +317,18 @@ public sealed class InspectorView : ScrollViewer
         slot.PropertyChanged += (_, _) => Sync();
         Sync();
 
-        var label = new TextBlock { Text = slot.Name, VerticalAlignment = VerticalAlignment.Center };
-        if (slot.Description is { } description)
-            ToolTip.SetTip(label, description);
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*,Auto") };
+        var label = new TextBlock { Text = PropertyDefinition.Humanize(slot.Name), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 6, 0) };
+        ToolTip.SetTip(label, slot.Name);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*,Auto") };
         Grid.SetColumn(picker, 1);
         Grid.SetColumn(go, 2);
         grid.Children.Add(label);
         grid.Children.Add(picker);
         grid.Children.Add(go);
-        return new StackPanel { Children = { grid, error } };
+        var panel = new StackPanel { Children = { grid, error } };
+        if (slot.Description is { } description)
+            panel.Children.Add(Help(description));
+        return panel;
     }
 
     /// <summary>Long text: Enter inserts a newline; Ctrl+Enter or leaving the box applies; Escape reverts.</summary>
@@ -245,7 +374,7 @@ public sealed class InspectorView : ScrollViewer
             }
         };
 
-        return new StackPanel { Spacing = 2, Children = { PropertyLabel(row), text, error } };
+        return WithHelp(row, new StackPanel { Spacing = 2, Children = { Label(row), text, error } });
     }
 
     /// <summary>A List or Map property: one line per entry (name, kind, value), applied together.</summary>
@@ -304,7 +433,7 @@ public sealed class InspectorView : ScrollViewer
         };
         Rebuild();
 
-        return new StackPanel { Spacing = 2, Children = { PropertyLabel(row), entries, buttons, error } };
+        return WithHelp(row, new StackPanel { Spacing = 2, Children = { Label(row), entries, buttons, error } });
     }
 
     private static Control EntryLine(CollectionEditor editor, CollectionEntry entry)
@@ -349,12 +478,11 @@ public sealed class InspectorView : ScrollViewer
         return grid;
     }
 
-    private static TextBlock PropertyLabel(PropertyRow row)
+    private static Control WithHelp(PropertyRow row, StackPanel panel)
     {
-        var label = new TextBlock { Text = row.Key };
         if (row.Description is { } description)
-            ToolTip.SetTip(label, description);
-        return label;
+            panel.Children.Add(Help(description));
+        return panel;
     }
 
     private static Control ActionButton(ActionRow action)
@@ -441,8 +569,7 @@ public sealed class InspectorView : ScrollViewer
         return new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 8), Children = { header, source, buttons, error } };
     }
 
-    private static TextBlock Heading(string text) =>
-        new() { Text = text, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 2) };
+
 
     private static Control Link(LinkRow link)
     {
@@ -511,21 +638,6 @@ public sealed class InspectorView : ScrollViewer
             }
         };
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*") };
-        var label = new TextBlock { Text = row.Key, VerticalAlignment = VerticalAlignment.Center };
-        if (row.IsRuntimeOnly)
-        {
-            label.FontStyle = FontStyle.Italic;
-            label.Foreground = Brushes.Gray;
-        }
-        var tip = row.IsRuntimeOnly ? "Runtime-only: not saved with the world." : null;
-        if (row.Description is { } description)
-            tip = tip is null ? description : $"{description}\n{tip}";
-        if (tip is not null)
-            ToolTip.SetTip(label, tip);
-        Grid.SetColumn(input, 1);
-        grid.Children.Add(label);
-        grid.Children.Add(input);
-        return new StackPanel { Children = { grid, error } };
+        return Labeled(row, input, error);
     }
 }

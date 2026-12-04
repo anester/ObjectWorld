@@ -28,6 +28,45 @@ public class InspectorTests
     }
 
     [Fact]
+    public void Rows_HaveReadableLabels_AndSections()
+    {
+        var label = _shell.World.Create<LabelObject>("L");
+        _shell.SelectedId = label.Id;
+
+        Assert.Equal("Label", _shell.Inspector.TypeName);
+        Assert.Equal("Font size", Row(PropertyKeys.FontSize).Label);
+        Assert.Equal(InspectorSections.Content, Row(PropertyKeys.Text).Section);
+        Assert.Equal(InspectorSections.Layout, Row(PropertyKeys.X).Section);
+        Assert.Equal("X", Row(PropertyKeys.X).Label);
+    }
+
+    [Theory]
+    [InlineData("connectionString", true, null, "Content")]
+    [InlineData("autoRun", true, null, "Data")]
+    [InlineData("refreshSec", true, null, "Data")]
+    [InlineData("rowCount", false, null, "Status")]
+    [InlineData("width", true, null, "Layout")]
+    [InlineData("retries", true, "Tuning", "Tuning")]
+    public void SectionRules(string key, bool persisted, string? explicitSection, string expected) =>
+        Assert.Equal(expected, InspectorSections.For(new PropertyDefinition(key, ValueKind.String, WorldValue.Of(""), persisted: persisted) { Section = explicitSection }));
+
+    [Fact]
+    public void NothingSelected_ShowsTheWorldsSettings()
+    {
+        Assert.True(_shell.Inspector.IsWorld);
+        Assert.False(_shell.Inspector.HasSelection);
+        Assert.Equal("World", _shell.Inspector.TypeName);
+        var title = Assert.Single(_shell.Inspector.Properties);
+        title.Text = "Orders dashboard";
+        Assert.True(title.Commit());
+        Assert.Equal("Orders dashboard", _shell.World.GetSnapshot(_shell.World.RootId).GetProperty(PropertyKeys.Title).AsString());
+
+        _shell.NewWorld();
+        Assert.True(_shell.Inspector.IsWorld);
+        Assert.Equal("Untitled world", Assert.Single(_shell.Inspector.Properties).Text); // follows the new world
+    }
+
+    [Fact]
     public void InspectorAndScriptEdits_ShareRuntimeState() // A02
     {
         var label = _shell.World.Create<LabelObject>();
@@ -120,7 +159,8 @@ public class InspectorTests
         _shell.World.Delete(note.Id);
 
         Assert.False(_shell.Inspector.HasSelection);
-        Assert.Empty(_shell.Inspector.Properties);
+        Assert.True(_shell.Inspector.IsWorld); // the world's own settings instead of an empty pane
+        Assert.Equal(["title"], _shell.Inspector.Properties.Select(p => p.Key));
     }
 
     [Theory]
@@ -142,16 +182,39 @@ public class ExplorerTests
     private readonly ShellViewModel _shell = TestApp.CreateShell();
 
     [Fact]
-    public void Tree_ShowsContainmentIncludingNonvisualObjects()
+    public void Tree_GroupsScreenAndDataObjects_WithoutTheRoots()
     {
         var panel = _shell.World.Create<PanelObject>("P");
         var label = _shell.World.Create<LabelObject>("L");
         _shell.World.Execute(new Core.Commands.ReparentCommand(label.Id, panel.Id));
         var counter = _shell.World.Create<CounterObject>("C");
+        var unnamed = _shell.World.Create<NoteObject>();
 
         Assert.Equal(
-            [(_shell.World.RootId, 0), (_shell.World.DesktopId, 1), (panel.Id, 2), (label.Id, 3), (counter.Id, 1)],
-            _shell.Explorer.Nodes.Select(n => (n.Id, n.Depth)));
+            ["Screen", "P  (Panel)", "L  (Label)", "Note", "Other", "C  (Counter)"],
+            _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal([0, 0, 1, 0, 0, 0], _shell.Explorer.Nodes.Select(n => n.Depth));
+        Assert.Equal([panel.Id, label.Id, unnamed.Id, counter.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        Assert.DoesNotContain(_shell.Explorer.ObjectNodes, n => n.Id == _shell.World.RootId || n.Id == _shell.World.DesktopId);
+    }
+
+    [Fact]
+    public void EmptyGroups_AreNotShown()
+    {
+        Assert.Empty(_shell.Explorer.Nodes);
+        _shell.World.Create<CounterObject>("C");
+        Assert.Equal(["Other", "C  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
+    }
+
+    [Fact]
+    public void Rename_FromTheExplorer_AsksTheInspectorForTheNameBox()
+    {
+        var label = _shell.World.Create<LabelObject>("L");
+        _shell.SelectedId = label.Id;
+        var asked = 0;
+        _shell.Inspector.RenameRequested += (_, _) => asked++;
+        _shell.Inspector.RequestRename();
+        Assert.Equal(1, asked);
     }
 
     [Fact]
@@ -169,8 +232,11 @@ public class ExplorerTests
         _shell.Explorer.SearchText = counter.Id.ToString()[..8];
         Assert.Equal([counter.Id], _shell.Explorer.Nodes.Select(n => n.Id));
 
+        _shell.Explorer.SearchText = "world";
+        Assert.Empty(_shell.Explorer.Nodes); // the roots are never listed
+
         _shell.Explorer.SearchText = "";
-        Assert.Equal(4, _shell.Explorer.Nodes.Count);
+        Assert.Equal(2, _shell.Explorer.ObjectNodes.Count());
     }
 
     [Fact]
