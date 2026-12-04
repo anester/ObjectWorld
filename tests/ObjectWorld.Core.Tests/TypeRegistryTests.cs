@@ -20,6 +20,9 @@ public class TypeRegistryTests
     [InlineData(TypeKeys.CheckBox)]
     [InlineData(TypeKeys.Dropdown)]
     [InlineData(TypeKeys.RadioGroup)]
+    [InlineData(TypeKeys.NumberBox)]
+    [InlineData(TypeKeys.Slider)]
+    [InlineData(TypeKeys.ProgressBar)]
     public void BuiltInTypes_AreRegistered(string key) => Assert.True(_registry.TryGet(key, out _));
 
     [Fact]

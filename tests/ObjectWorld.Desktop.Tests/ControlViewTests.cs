@@ -190,4 +190,89 @@ public class ControlViewTests
         Assert.Equal("L", view.DisplayedSelection);
         Assert.Equal([new ObjectEvent(radio.Id, SlotNames.Changed, WorldValue.Of("L"))], events);
     }
+
+    [AvaloniaFact]
+    public void NumberBox_ShowsValue_UserEntryRoundsAndRaisesChanged_InvalidTextReverts()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var box = shell.World.Create<NumberBoxObject>("Qty");
+        box.Decimals = 1;
+        box.SetRange(0, 10);
+        box.Value = 2.5;
+        var view = Assert.IsType<NumberBoxView>(host.Views[box.Id]);
+        Assert.Equal(2.5, view.DisplayedValue);
+
+        view.EnterText("7"); // design mode: ignored
+        Assert.Equal(2.5, box.Value);
+
+        shell.Mode = CanvasMode.Interact;
+        view.EnterText(7.26.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        Assert.Equal(7.3, box.Value);
+        Assert.Equal([new ObjectEvent(box.Id, SlotNames.Changed, WorldValue.Of(7.3))], events);
+
+        view.EnterText("lots");
+        Assert.Equal(7.3, box.Value);
+        Assert.Equal(7.3, view.DisplayedValue);
+
+        view.EnterText("99"); // clamped to max
+        Assert.Equal(10, box.Value);
+
+        view.Spin(-1);
+        Assert.Equal(9, box.Value);
+        Assert.Equal(3, events.Count);
+        Assert.Equal(WorldValue.Of(9.0), events[^1].Data);
+    }
+
+    [AvaloniaFact]
+    public void Slider_ChangedFiresOnRelease_NotDuringDrag()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var slider = shell.World.Create<SliderObject>("Volume");
+        slider.Step = 5;
+        var view = Assert.IsType<SliderView>(host.Views[slider.Id]);
+        Assert.Equal("0", view.DisplayedValueText);
+        shell.Mode = CanvasMode.Interact;
+
+        view.BeginDrag();
+        view.MoveTo(12);
+        view.MoveTo(33);
+        Assert.Equal(35, view.DisplayedValue);
+        Assert.Equal("35", view.DisplayedValueText);
+        Assert.Equal(0, slider.Value);
+        Assert.Empty(events);
+
+        view.EndDrag();
+        Assert.Equal(35, slider.Value);
+        Assert.Equal([new ObjectEvent(slider.Id, SlotNames.Changed, WorldValue.Of(35.0))], events);
+
+        view.MoveTo(50); // a click or key: right away
+        Assert.Equal(50, slider.Value);
+        Assert.Equal(2, events.Count);
+
+        slider.Value = 80; // script: shown, no event
+        slider.ShowValue = false;
+        Assert.Equal(80, view.DisplayedValue);
+        Assert.Equal("", view.DisplayedValueText);
+        Assert.Equal(2, events.Count);
+    }
+
+    [AvaloniaFact]
+    public void ProgressBar_ShowsValueStateAndIndeterminate()
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var bar = shell.World.Create<ProgressBarObject>();
+        var view = Assert.IsType<ProgressBarView>(host.Views[bar.Id]);
+        Assert.Same(ControlViews.NormalBrush, view.Fill);
+
+        bar.Value = 60;
+        bar.State = ProgressStates.Error;
+        bar.Indeterminate = true;
+
+        Assert.Equal(60, view.DisplayedValue);
+        Assert.Same(ControlViews.ErrorBrush, view.Fill);
+        Assert.True(view.IsIndeterminate);
+    }
 }

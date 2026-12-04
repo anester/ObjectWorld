@@ -88,6 +88,13 @@ public class SerializerTests
         dropdown.Items = ["open", "closed ✓"];
         dropdown.Selected = "closed ✓";
         world.Find<RadioGroupObject>("Radiogroup").Orientation = Orientations.Horizontal;
+        var number = world.Find<NumberBoxObject>("Numberbox");
+        number.Decimals = 2;
+        number.Value = 3.25;
+        world.Find<SliderObject>("Slider").SetRange(-10, 10);
+        var bar = world.Find<ProgressBarObject>("Progressbar");
+        bar.Value = 70;
+        bar.State = ProgressStates.Error;
         var snapshot = world.CaptureSnapshot();
 
         var loaded = RoundTrip(snapshot);
@@ -252,7 +259,7 @@ public class SerializerTests
             var id = Guid.NewGuid().ToString();
             desktop["children"]!.AsArray().Add(id);
             var slider = JsonNode.Parse("""
-                {"type":"slider","name":"Future","children":[],"revision":3,
+                {"type":"future.gauge","name":"Future","children":[],"revision":3,
                  "properties":{"x":{"kind":"double","value":5},"min":{"kind":"int","value":0}},
                  "references":{},"behaviors":{"Moved":{"source":"Print(1);","enabled":true}}}
                 """)!;
@@ -262,10 +269,10 @@ public class SerializerTests
         });
 
         var loaded = WorldDocumentSerializer.Deserialize(json);
-        var slider = loaded.Snapshot.Objects.Values.Single(o => o.TypeKey == "slider");
-        Assert.True(loaded.Registry.Get("slider").IsPlaceholder);
-        Assert.True(loaded.Registry.Get("slider").IsVisual);
-        Assert.Contains(loaded.Warnings, w => w.Contains("slider"));
+        var slider = loaded.Snapshot.Objects.Values.Single(o => o.TypeKey == "future.gauge");
+        Assert.True(loaded.Registry.Get("future.gauge").IsPlaceholder);
+        Assert.True(loaded.Registry.Get("future.gauge").IsVisual);
+        Assert.Contains(loaded.Warnings, w => w.Contains("future.gauge"));
 
         // Inert: edits and behavior binding are rejected; data survives a save.
         var world = WorldRuntime.Restore(loaded.Snapshot, new InlineDispatcher(), loaded.Registry);

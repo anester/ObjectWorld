@@ -43,6 +43,9 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.CheckBox, (w, id) => new CheckBoxObject(w, id));
         registry.Register(TypeKeys.Dropdown, (w, id) => new DropdownObject(w, id));
         registry.Register(TypeKeys.RadioGroup, (w, id) => new RadioGroupObject(w, id));
+        registry.Register(TypeKeys.NumberBox, (w, id) => new NumberBoxObject(w, id));
+        registry.Register(TypeKeys.Slider, (w, id) => new SliderObject(w, id));
+        registry.Register(TypeKeys.ProgressBar, (w, id) => new ProgressBarObject(w, id));
         registry.Register(TypeKeys.Counter, (w, id) => new CounterObject(w, id));
         return registry;
     }

@@ -166,6 +166,91 @@ public sealed class RadioGroupObject : ChoiceObject
     }
 }
 
+/// <summary>
+/// Base for controls with a number between <see cref="Min"/> and <see cref="Max"/>. Setting
+/// <see cref="Value"/> outside the range throws; moving the range past the value clamps it.
+/// </summary>
+public abstract class RangeObject : VisualObject
+{
+    protected RangeObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public double Value
+    {
+        get => GetDouble(PropertyKeys.Value);
+        set => Set(PropertyKeys.Value, WorldValue.Of(value));
+    }
+
+    public double Min
+    {
+        get => GetDouble(PropertyKeys.Min);
+        set => Set(PropertyKeys.Min, WorldValue.Of(value));
+    }
+
+    public double Max
+    {
+        get => GetDouble(PropertyKeys.Max);
+        set => Set(PropertyKeys.Max, WorldValue.Of(value));
+    }
+
+    /// <summary>Sets min and max together, e.g. to move the range above the old max.</summary>
+    public void SetRange(double min, double max) =>
+        Set(new Dictionary<string, WorldValue> { [PropertyKeys.Min] = WorldValue.Of(min), [PropertyKeys.Max] = WorldValue.Of(max) });
+}
+
+/// <summary>A number entry with up/down buttons. Scripts setting <see cref="RangeObject.Value"/> do not raise Changed.</summary>
+public sealed class NumberBoxObject : RangeObject
+{
+    public NumberBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public double Step
+    {
+        get => GetDouble(PropertyKeys.Step);
+        set => Set(PropertyKeys.Step, WorldValue.Of(value));
+    }
+
+    public long Decimals
+    {
+        get => GetInt(PropertyKeys.Decimals);
+        set => Set(PropertyKeys.Decimals, WorldValue.Of(value));
+    }
+}
+
+/// <summary>A slider. Changed fires when the user releases it, not on every step of a drag.</summary>
+public sealed class SliderObject : RangeObject
+{
+    public SliderObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public double Step
+    {
+        get => GetDouble(PropertyKeys.Step);
+        set => Set(PropertyKeys.Step, WorldValue.Of(value));
+    }
+
+    public bool ShowValue
+    {
+        get => GetBool(PropertyKeys.ShowValue);
+        set => Set(PropertyKeys.ShowValue, WorldValue.Of(value));
+    }
+}
+
+public sealed class ProgressBarObject : RangeObject
+{
+    public ProgressBarObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public bool Indeterminate
+    {
+        get => GetBool(PropertyKeys.Indeterminate);
+        set => Set(PropertyKeys.Indeterminate, WorldValue.Of(value));
+    }
+
+    /// <summary>"normal", "warning" or "error".</summary>
+    public string State
+    {
+        get => GetString(PropertyKeys.State);
+        set => Set(PropertyKeys.State, WorldValue.Of(value));
+    }
+}
+
 public sealed class NoteObject : VisualObject
 {
     public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }

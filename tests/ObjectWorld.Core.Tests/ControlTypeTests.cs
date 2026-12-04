@@ -108,4 +108,54 @@ public class ControlTypeTests
         radio.Orientation = Orientations.Horizontal;
         Assert.Equal("horizontal", radio.Orientation);
     }
+
+    [Fact]
+    public void Numbers_Defaults()
+    {
+        Assert.Equal([SlotNames.Changed], _registry.Get(TypeKeys.NumberBox).BehaviorSlots);
+        Assert.Equal([SlotNames.Changed], _registry.Get(TypeKeys.Slider).BehaviorSlots);
+        Assert.Empty(_registry.Get(TypeKeys.ProgressBar).BehaviorSlots);
+        var slider = _registry.Get(TypeKeys.Slider);
+        Assert.Equal(0.0, slider.Properties[PropertyKeys.Min].DefaultValue.AsDouble());
+        Assert.Equal(100.0, slider.Properties[PropertyKeys.Max].DefaultValue.AsDouble());
+        Assert.True(slider.Properties[PropertyKeys.ShowValue].DefaultValue.AsBool());
+        Assert.Equal(0L, _registry.Get(TypeKeys.NumberBox).Properties[PropertyKeys.Decimals].DefaultValue.AsInt());
+        Assert.Equal(ProgressStates.Normal, _registry.Get(TypeKeys.ProgressBar).Properties[PropertyKeys.State].DefaultValue.AsString());
+    }
+
+    [Fact]
+    public void Numbers_ValueOutsideRangeIsRejected_RangeChangesClamp()
+    {
+        var world = TestWorld.Create();
+        var slider = world.Create<SliderObject>();
+        slider.Value = 40;
+
+        var error = Assert.ThrowsAny<WorldException>(() => slider.Value = 150);
+        Assert.Contains("between 0 and 100", error.Message);
+        Assert.Equal(40, slider.Value);
+
+        slider.Max = 30;
+        Assert.Equal(30, slider.Value);
+        Assert.ThrowsAny<WorldException>(() => slider.Min = 50); // above max
+        slider.SetRange(200, 300);
+        Assert.Equal((200.0, 300.0, 200.0), (slider.Min, slider.Max, slider.Value));
+    }
+
+    [Fact]
+    public void Numbers_StepDecimalsAndStateAreValidated()
+    {
+        var world = TestWorld.Create();
+        var box = world.Create<NumberBoxObject>();
+        Assert.ThrowsAny<WorldException>(() => box.Step = 0);
+        Assert.ThrowsAny<WorldException>(() => box.Decimals = 11);
+        box.Decimals = 2;
+        box.Value = -12.5;
+        Assert.Equal(-12.5, box.Value);
+
+        var bar = world.Create<ProgressBarObject>();
+        Assert.ThrowsAny<WorldException>(() => bar.State = "panic");
+        bar.State = ProgressStates.Warning;
+        bar.Indeterminate = true;
+        Assert.Equal("warning", bar.State);
+    }
 }

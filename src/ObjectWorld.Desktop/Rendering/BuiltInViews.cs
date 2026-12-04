@@ -68,6 +68,235 @@ public static class ControlViews
     public static void SetAutomationName(Control control, string? text, ObjectSnapshot snapshot) =>
         Avalonia.Automation.AutomationProperties.SetName(control,
             !string.IsNullOrWhiteSpace(text) ? text : snapshot.Name ?? snapshot.TypeKey);
+
+    /// <summary>The status palette: blue for normal, amber for warning, red for error.</summary>
+    public static IBrush StatusBrush(string state) => state.ToLowerInvariant() switch
+    {
+        ProgressStates.Warning => WarningBrush,
+        ProgressStates.Error => ErrorBrush,
+        _ => NormalBrush,
+    };
+
+    public static readonly IBrush NormalBrush = new SolidColorBrush(Color.FromRgb(0x2F, 0x80, 0xED));
+    public static readonly IBrush WarningBrush = new SolidColorBrush(Color.FromRgb(0xE8, 0xA3, 0x17));
+    public static readonly IBrush ErrorBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
+
+    /// <summary>Rounds to a whole number of steps above <paramref name="min"/>, kept within the range.</summary>
+    public static double Snap(double value, double min, double max, double step) =>
+        step > 0 ? Math.Clamp(min + Math.Round((value - min) / step) * step, min, max) : Math.Clamp(value, min, max);
+}
+
+/// <summary>
+/// A number entry with up/down buttons. A value the user enters or spins to is rounded to
+/// <c>decimals</c>, stored, and raised as Changed; text that is not a number reverts on focus loss.
+/// </summary>
+public sealed class NumberBoxView : ObjectView
+{
+    private readonly NumericUpDown _box = new()
+    {
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+        ClipValueToMinMax = true,
+    };
+    private double _stored;
+    private int _decimals;
+    private bool _applying;
+
+    public NumberBoxView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _box.ValueChanged += (_, _) => OnUserChange();
+        _box.LostFocus += (_, _) => { if (_box.Value is null) Reapply(); };
+        SetContent(_box);
+    }
+
+    protected override Control InteractiveContent => _box;
+
+    public double? DisplayedValue => _box.Value is { } v ? (double)v : null;
+    public string DisplayedText => _box.Text ?? "";
+
+    /// <summary>
+    /// What typing a value and leaving the box does in interact mode: a number is stored (clamped to the
+    /// range and rounded to <c>decimals</c>); anything else reverts to the stored value.
+    /// </summary>
+    public void EnterText(string text)
+    {
+        if (Context.Mode != CanvasMode.Interact)
+            return;
+        if (decimal.TryParse(text, System.Globalization.NumberStyles.Float, CultureInfo.CurrentCulture, out var parsed))
+            _box.Value = Math.Clamp(parsed, _box.Minimum, _box.Maximum);
+        else
+            Reapply();
+    }
+
+    /// <summary>What the up (+1) and down (-1) buttons do in interact mode.</summary>
+    public void Spin(int direction)
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _box.Value = Math.Clamp((_box.Value ?? 0) + direction * _box.Increment, _box.Minimum, _box.Maximum);
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        _stored = snapshot.GetProperty(PropertyKeys.Value).AsDouble();
+        _decimals = (int)snapshot.GetProperty(PropertyKeys.Decimals).AsInt();
+        _applying = true;
+        try
+        {
+            _box.Minimum = (decimal)snapshot.GetProperty(PropertyKeys.Min).AsDouble();
+            _box.Maximum = (decimal)snapshot.GetProperty(PropertyKeys.Max).AsDouble();
+            _box.Increment = (decimal)snapshot.GetProperty(PropertyKeys.Step).AsDouble();
+            _box.FormatString = "F" + _decimals.ToString(CultureInfo.InvariantCulture);
+            _box.Value = (decimal)_stored;
+        }
+        finally { _applying = false; }
+        ControlViews.SetAutomationName(_box, null, snapshot);
+    }
+
+    private void Reapply()
+    {
+        _applying = true;
+        try
+        {
+            _box.Value = null;
+            _box.Value = (decimal)_stored;
+        }
+        finally { _applying = false; }
+    }
+
+    private void OnUserChange()
+    {
+        if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact || _box.Value is not { } entered)
+            return;
+        var value = Math.Round((double)entered, _decimals, MidpointRounding.AwayFromZero);
+        if (value == _stored)
+        {
+            if ((double)entered != value)
+                Reapply();
+            return;
+        }
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Value, WorldValue.Of(value))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
+        else
+            Reapply();
+    }
+}
+
+/// <summary>
+/// A slider snapping to <c>step</c>. While the user drags, only the shown value follows; releasing
+/// stores it and raises Changed once. Clicks and keys that move it store and raise right away.
+/// </summary>
+public sealed class SliderView : ObjectView
+{
+    private readonly Slider _slider = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsSnapToTickEnabled = true };
+    private readonly TextBlock _valueText = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), MinWidth = 32 };
+    private readonly Grid _grid = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+    private double _stored;
+    private bool _applying;
+    private bool _dragging;
+
+    public SliderView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        Grid.SetColumn(_valueText, 1);
+        _grid.Children.Add(_slider);
+        _grid.Children.Add(_valueText);
+        _slider.ValueChanged += (_, _) => OnUserChange();
+        _slider.AddHandler(Thumb.DragStartedEvent, (_, _) => BeginDrag());
+        _slider.AddHandler(Thumb.DragCompletedEvent, (_, _) => EndDrag());
+        SetContent(_grid);
+    }
+
+    protected override Control InteractiveContent => _grid;
+
+    public double DisplayedValue => _slider.Value;
+    public string DisplayedValueText => _valueText.IsVisible ? _valueText.Text ?? "" : "";
+
+    public void BeginDrag()
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _dragging = true;
+    }
+
+    /// <summary>Moves the slider as user input would, snapped to the step.</summary>
+    public void MoveTo(double value)
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _slider.Value = ControlViews.Snap(value, _slider.Minimum, _slider.Maximum, _slider.TickFrequency);
+    }
+
+    public void EndDrag()
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        Commit();
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        _stored = snapshot.GetProperty(PropertyKeys.Value).AsDouble();
+        _applying = true;
+        try
+        {
+            var step = snapshot.GetProperty(PropertyKeys.Step).AsDouble();
+            _slider.Minimum = snapshot.GetProperty(PropertyKeys.Min).AsDouble();
+            _slider.Maximum = snapshot.GetProperty(PropertyKeys.Max).AsDouble();
+            _slider.TickFrequency = step;
+            _slider.SmallChange = step;
+            _slider.LargeChange = step * 10;
+            if (!_dragging)
+                _slider.Value = _stored;
+            _valueText.IsVisible = snapshot.GetProperty(PropertyKeys.ShowValue).AsBool();
+            ShowValue();
+        }
+        finally { _applying = false; }
+        ControlViews.SetAutomationName(_slider, null, snapshot);
+    }
+
+    private void ShowValue() => _valueText.Text = _slider.Value.ToString("0.###", CultureInfo.CurrentCulture);
+
+    private void OnUserChange()
+    {
+        ShowValue();
+        if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact || _dragging)
+            return;
+        Commit();
+    }
+
+    private void Commit()
+    {
+        var value = _slider.Value;
+        if (IsDisposed || value == _stored)
+            return;
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Value, WorldValue.Of(value))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
+    }
+}
+
+/// <summary>A progress bar; its fill color comes from the status palette through <c>state</c>.</summary>
+public sealed class ProgressBarView : ObjectView
+{
+    private readonly ProgressBar _bar = new()
+    {
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+        MinHeight = 4,
+    };
+
+    public ProgressBarView(IRenderContext context, ObjectId id) : base(context, id) => SetContent(_bar);
+
+    public double DisplayedValue => _bar.Value;
+    public bool IsIndeterminate => _bar.IsIndeterminate;
+    public IBrush? Fill => _bar.Foreground;
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        _bar.Minimum = snapshot.GetProperty(PropertyKeys.Min).AsDouble();
+        _bar.Maximum = snapshot.GetProperty(PropertyKeys.Max).AsDouble();
+        _bar.Value = snapshot.GetProperty(PropertyKeys.Value).AsDouble();
+        _bar.IsIndeterminate = snapshot.GetProperty(PropertyKeys.Indeterminate).AsBool();
+        _bar.Foreground = ControlViews.StatusBrush(snapshot.GetProperty(PropertyKeys.State).AsString());
+        ControlViews.SetAutomationName(_bar, null, snapshot);
+    }
 }
 
 /// <summary>

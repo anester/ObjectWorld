@@ -87,6 +87,9 @@ public class ObjectHandle : IEquatable<ObjectHandle>
 
     protected void Set(string key, WorldValue value) => Run(new SetPropertyCommand(Id, key, value));
 
+    /// <summary>Sets several properties in one change, so rules across them see the final values together.</summary>
+    protected void Set(IReadOnlyDictionary<string, WorldValue> values) => Run(new SetPropertiesCommand(Id, values));
+
     // Writes may come from script threads; Invoke marshals them to the owner dispatcher.
     private void Run(WorldCommand command)
     {

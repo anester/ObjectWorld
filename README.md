@@ -295,6 +295,16 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     of the items or empty. Changing the items so the selection disappears clears it without raising
     Changed. The dropdown has a `placeholder`; the radio group an `orientation` (`vertical` or
     `horizontal`).
+  - **Number box** (`NumberBoxObject`), **Slider** (`SliderObject`) and **Progress bar**
+    (`ProgressBarObject`) hold a `value` between `min` and `max`. A script setting `value` outside the
+    range gets an error; moving `min` or `max` past the value clamps it. Use `SetRange(min, max)` to
+    move both at once.
+    - Number box: `step` for the up/down buttons and `decimals`; typed values are rounded to
+      `decimals`, and text that isn't a number reverts when you leave the box.
+    - Slider: snaps to `step`, `showValue` shows the number beside it, and Changed fires once when
+      you release it rather than on every step of a drag.
+    - Progress bar: `indeterminate` for work of unknown length, and `state` = `normal`, `warning` or
+      `error`, which picks the fill color. It has no Changed slot.
 - **Inspector**: edit a value and press Enter, or move focus away, to commit. Escape reverts. Invalid
   values show an inline error and the object keeps its old value. Link buttons navigate to parents
   and referenced objects.

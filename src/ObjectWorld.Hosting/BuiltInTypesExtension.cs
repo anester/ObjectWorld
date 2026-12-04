@@ -25,6 +25,9 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.CheckBox]).WithHandle((w, id) => new CheckBoxObject(w, id));
         builder.AddType(types[TypeKeys.Dropdown]).WithHandle((w, id) => new DropdownObject(w, id));
         builder.AddType(types[TypeKeys.RadioGroup]).WithHandle((w, id) => new RadioGroupObject(w, id));
+        builder.AddType(types[TypeKeys.NumberBox]).WithHandle((w, id) => new NumberBoxObject(w, id));
+        builder.AddType(types[TypeKeys.Slider]).WithHandle((w, id) => new SliderObject(w, id));
+        builder.AddType(types[TypeKeys.ProgressBar]).WithHandle((w, id) => new ProgressBarObject(w, id));
         builder.AddType(types[TypeKeys.Counter]).WithHandle((w, id) => new CounterObject(w, id));
     }
 }

@@ -17,6 +17,9 @@ public static class TypeKeys
     public const string CheckBox = "checkbox";
     public const string Dropdown = "dropdown";
     public const string RadioGroup = "radiogroup";
+    public const string NumberBox = "numberbox";
+    public const string Slider = "slider";
+    public const string ProgressBar = "progressbar";
 }
 
 public static class PropertyKeys
@@ -38,6 +41,13 @@ public static class PropertyKeys
     public const string Selected = "selected";
     public const string Placeholder = "placeholder";
     public const string Orientation = "orientation";
+    public const string Min = "min";
+    public const string Max = "max";
+    public const string Step = "step";
+    public const string Decimals = "decimals";
+    public const string ShowValue = "showValue";
+    public const string Indeterminate = "indeterminate";
+    public const string State = "state";
 }
 
 public static class SlotNames
@@ -59,6 +69,14 @@ public static class Orientations
     public const string Vertical = "vertical";
     public const string Horizontal = "horizontal";
     public static readonly string[] All = [Vertical, Horizontal];
+}
+
+public static class ProgressStates
+{
+    public const string Normal = "normal";
+    public const string Warning = "warning";
+    public const string Error = "error";
+    public static readonly string[] All = [Normal, Warning, Error];
 }
 
 public static class BuiltInTypes
@@ -142,6 +160,35 @@ public static class BuiltInTypes
             ],
             [SlotNames.Changed]) { Category = ControlsCategory, Icon = "RadioButton", NormalizeProperties = SelectedMustBeAnItem };
 
+        yield return new(TypeKeys.NumberBox, "Number box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(140, 32),
+                .. NumericRange(0, -1_000_000_000, 1_000_000_000),
+                new(PropertyKeys.Step, ValueKind.Double, WorldValue.Of(1.0), validator: Positive) { Description = "How much the up and down buttons change the value." },
+                new(PropertyKeys.Decimals, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, 10)) { Description = "Digits shown after the decimal point; typed values are rounded to it." },
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "NumberSymbol", NormalizeProperties = ValueWithinRange };
+
+        yield return new(TypeKeys.Slider, "Slider", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(200, 32),
+                .. NumericRange(0, 0, 100),
+                new(PropertyKeys.Step, ValueKind.Double, WorldValue.Of(1.0), validator: Positive) { Description = "The slider snaps to multiples of this above min." },
+                new(PropertyKeys.ShowValue, ValueKind.Bool, WorldValue.Of(true)) { Description = "Shows the value next to the slider." },
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "Slider", NormalizeProperties = ValueWithinRange };
+
+        yield return new(TypeKeys.ProgressBar, "Progress bar", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(200, 20),
+                .. NumericRange(0, 0, 100),
+                new(PropertyKeys.Indeterminate, ValueKind.Bool, WorldValue.Of(false)) { Description = "Shows ongoing work of unknown length instead of the value." },
+                new(PropertyKeys.State, ValueKind.String, WorldValue.Of(ProgressStates.Normal), validator: OneOf(ProgressStates.All))
+                {
+                    Description = "normal, warning or error; picks the fill color.",
+                },
+            ]) { Category = ControlsCategory, Icon = "Progress", NormalizeProperties = ValueWithinRange };
+
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
                 .. Geometry(160, 32),
@@ -182,6 +229,35 @@ public static class BuiltInTypes
         if (setting.Contains(PropertyKeys.Selected))
             return $"selected must be one of the items or empty, not '{selected}'.";
         properties[PropertyKeys.Selected] = WorldValue.Of("");
+        return null;
+    }
+
+    private const double MaxNumber = 1e15;
+
+    private static readonly Func<WorldValue, string?> Positive =
+        v => v.AsDouble() is > 0 and <= MaxNumber ? null : $"must be above 0 and at most {MaxNumber}.";
+
+    private static PropertyDefinition[] NumericRange(double value, double min, double max) =>
+    [
+        new(PropertyKeys.Value, ValueKind.Double, WorldValue.Of(value), validator: Range(-MaxNumber, MaxNumber)) { Description = "The current value, between min and max." },
+        new(PropertyKeys.Min, ValueKind.Double, WorldValue.Of(min), validator: Range(-MaxNumber, MaxNumber)) { Description = "The lowest value." },
+        new(PropertyKeys.Max, ValueKind.Double, WorldValue.Of(max), validator: Range(-MaxNumber, MaxNumber)) { Description = "The highest value." },
+    ];
+
+    /// <summary>
+    /// A number control's <c>value</c> must be within <c>min</c>..<c>max</c>. Setting it outside is rejected;
+    /// moving <c>min</c> or <c>max</c> past it clamps it. <c>min</c> may not be above <c>max</c>.
+    /// </summary>
+    private static string? ValueWithinRange(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
+    {
+        var (value, min, max) = (properties[PropertyKeys.Value].AsDouble(), properties[PropertyKeys.Min].AsDouble(), properties[PropertyKeys.Max].AsDouble());
+        if (min > max)
+            return $"min ({min}) must not be above max ({max}).";
+        if (value >= min && value <= max)
+            return null;
+        if (setting.Contains(PropertyKeys.Value))
+            return $"value must be between {min} and {max}, not {value}.";
+        properties[PropertyKeys.Value] = WorldValue.Of(Math.Clamp(value, min, max));
         return null;
     }
 

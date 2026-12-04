@@ -8,13 +8,13 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 |---|---|
 | Check box (with switch style) | Done |
 | Dropdown | Done |
-| Number box | Not started |
-| Slider | Not started |
+| Number box | Done |
+| Slider | Done |
 | Date picker | Not started |
 | Radio group | Done |
 | Image | Not started |
 | Hyperlink | Not started |
-| Progress bar | Not started |
+| Progress bar | Done |
 | Stat tile | Not started |
 | List | Not started |
 | Scrollable panels (§2) | Not started |
