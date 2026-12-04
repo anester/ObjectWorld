@@ -1,0 +1,431 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Persistence;
+
+/// <summary>One world in the library, as recorded in the index.</summary>
+/// <param name="Origin">"created", "imported", "duplicate" or "sample:&lt;key&gt;".</param>
+/// <param name="TrustHash">Hash of all behavior source when the world was last trusted (<see cref="WorldLibrary.BehaviorHash"/>).</param>
+public sealed record LibraryEntry(
+    Guid Id,
+    string Title,
+    DateTimeOffset Created,
+    DateTimeOffset? LastOpened,
+    DateTimeOffset? LastSaved,
+    string Origin,
+    bool Trusted,
+    string? TrustHash,
+    DateTimeOffset? DeletedAt,
+    int ObjectCount)
+{
+    public bool InTrash => DeletedAt is not null;
+}
+
+/// <summary>An earlier version of a world kept in its history.</summary>
+public sealed record WorldVersion(DateTimeOffset SavedAt, string Path);
+
+/// <summary>
+/// The user's world library (spec 1b): one folder holding every world, named by world ID, with an
+/// index of titles, dates, trust and origin, a version history and a trash. The index is a cache:
+/// when it is missing or unreadable it is rebuilt from the world files, with everything untrusted.
+/// File operations are synchronous and small; call them off the UI thread when convenient.
+/// </summary>
+public sealed class WorldLibrary
+{
+    public const int MaxVersions = 10;
+    public static readonly TimeSpan VersionInterval = TimeSpan.FromMinutes(5);
+    public const string UntitledTitle = "Untitled world";
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    private readonly TimeProvider _time;
+    private readonly Func<TypeRegistry>? _registryFactory;
+    private readonly Dictionary<Guid, LibraryEntry> _entries = [];
+
+    public WorldLibrary(string root, TimeProvider? time = null, Func<TypeRegistry>? registryFactory = null)
+    {
+        Root = Path.GetFullPath(root);
+        _time = time ?? TimeProvider.System;
+        _registryFactory = registryFactory;
+        Directory.CreateDirectory(WorldsDirectory);
+        Directory.CreateDirectory(TrashDirectory);
+        LoadIndex();
+    }
+
+    /// <summary><c>Documents\ObjectWorld</c>.</summary>
+    public static string DefaultRoot =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ObjectWorld");
+
+    public string Root { get; }
+    private string WorldsDirectory => Path.Combine(Root, "Worlds");
+    private string TrashDirectory => Path.Combine(Root, "Trash");
+    private string HistoryDirectory => Path.Combine(Root, "History");
+    private string IndexPath => Path.Combine(Root, "library.json");
+
+    /// <summary>Set when the index had to be rebuilt from the world files (trust was reset).</summary>
+    public string? IndexWarning { get; private set; }
+
+    /// <summary>Worlds not in the trash, most recently opened first.</summary>
+    public IReadOnlyList<LibraryEntry> Worlds =>
+        [.. _entries.Values.Where(e => !e.InTrash).OrderByDescending(e => e.LastOpened ?? e.LastSaved ?? e.Created).ThenBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)];
+
+    /// <summary>Worlds in the trash, most recently deleted first.</summary>
+    public IReadOnlyList<LibraryEntry> Trash => [.. _entries.Values.Where(e => e.InTrash).OrderByDescending(e => e.DeletedAt)];
+
+    public LibraryEntry? Find(Guid id) => _entries.GetValueOrDefault(id);
+
+    public string PathOf(Guid id) => Path.Combine(_entries.TryGetValue(id, out var e) && e.InTrash ? TrashDirectory : WorldsDirectory, $"{id:D}{WorldFormat.FileExtension}");
+
+    // ---- Create, load, save ----
+
+    /// <summary>Adds a world to the library and writes it at once.</summary>
+    public LibraryEntry Add(WorldSnapshot snapshot, WorldMetadata metadata, string origin, bool trusted, TypeRegistry? registry = null)
+    {
+        if (_entries.ContainsKey(snapshot.WorldId))
+            throw new InvalidOperationException($"The library already has a world with ID {snapshot.WorldId}.");
+        var now = _time.GetUtcNow();
+        var entry = new LibraryEntry(snapshot.WorldId, TitleOf(snapshot), now, now, now, origin, trusted,
+            trusted ? BehaviorHash(snapshot) : null, null, ObjectCount(snapshot));
+        WriteAtomically(PathOf(snapshot.WorldId), WorldDocumentSerializer.Serialize(snapshot, metadata, now, registry));
+        _entries[entry.Id] = entry;
+        SaveIndex();
+        return entry;
+    }
+
+    /// <summary>Reads a world and marks it opened; <see cref="IsTrusted"/> says whether its behaviors may run.</summary>
+    public LoadedWorld Open(Guid id)
+    {
+        var entry = _entries.GetValueOrDefault(id) ?? throw new WorldLoadException($"The library has no world {id}.");
+        var loaded = Read(PathOf(id));
+        _entries[id] = entry with { LastOpened = _time.GetUtcNow(), Title = TitleOf(loaded.Snapshot), ObjectCount = ObjectCount(loaded.Snapshot) };
+        SaveIndex();
+        return loaded;
+    }
+
+    /// <summary>
+    /// Trusted when the world was trusted and its behavior code is what it was then; code changed
+    /// outside the app makes it untrusted again.
+    /// </summary>
+    public bool IsTrusted(Guid id, WorldSnapshot snapshot) =>
+        _entries.TryGetValue(id, out var e) && e.Trusted && e.TrustHash == BehaviorHash(snapshot);
+
+    /// <summary>Why a world that was trusted no longer is, or null.</summary>
+    public string? TrustLostReason(Guid id, WorldSnapshot snapshot) =>
+        _entries.TryGetValue(id, out var e) && e.Trusted && e.TrustHash != BehaviorHash(snapshot)
+            ? "Its behavior code changed outside ObjectWorld."
+            : null;
+
+    public void Trust(Guid id, WorldSnapshot snapshot) => Update(id, e => e with { Trusted = true, TrustHash = BehaviorHash(snapshot) });
+
+    /// <summary>
+    /// Writes the world (atomically). The replaced version goes to history when the newest history
+    /// entry is older than <see cref="VersionInterval"/>. A trusted world's hash follows the saved code.
+    /// </summary>
+    public void Save(WorldSnapshot snapshot, WorldMetadata metadata, TypeRegistry? registry = null)
+    {
+        var id = snapshot.WorldId;
+        var entry = _entries.GetValueOrDefault(id) ?? throw new InvalidOperationException($"The library has no world {id}.");
+        var path = PathOf(id);
+        var now = _time.GetUtcNow();
+        if (File.Exists(path) && (Versions(id).FirstOrDefault() is not { } newest || now - newest.SavedAt >= VersionInterval))
+            KeepVersion(id, path, now);
+        WriteAtomically(path, WorldDocumentSerializer.Serialize(snapshot, metadata, now, registry));
+        _entries[id] = entry with
+        {
+            LastSaved = now,
+            Title = TitleOf(snapshot),
+            ObjectCount = ObjectCount(snapshot),
+            TrustHash = entry.Trusted ? BehaviorHash(snapshot) : entry.TrustHash,
+        };
+        SaveIndex();
+    }
+
+    // ---- Rename, duplicate ----
+
+    /// <summary>Changes the title of a world that isn't open (an open world changes its own title property).</summary>
+    public void Rename(Guid id, string title)
+    {
+        var loaded = Read(PathOf(id));
+        var snapshot = WithTitle(loaded.Snapshot, title);
+        WriteAtomically(PathOf(id), WorldDocumentSerializer.Serialize(snapshot, loaded.Metadata, _time.GetUtcNow(), loaded.Registry));
+        Update(id, e => e with { Title = TitleOf(snapshot), TrustHash = e.Trusted ? BehaviorHash(snapshot) : e.TrustHash });
+    }
+
+    /// <summary>A copy with a new ID titled "&lt;title&gt; copy", trusted if the original is.</summary>
+    public LibraryEntry Duplicate(Guid id)
+    {
+        var loaded = Read(PathOf(id));
+        var original = _entries[id];
+        var copy = WithTitle(loaded.Snapshot with { WorldId = Guid.NewGuid() }, $"{TitleOf(loaded.Snapshot)} copy");
+        return Add(copy, loaded.Metadata, "duplicate", original.Trusted && IsTrusted(id, loaded.Snapshot), loaded.Registry);
+    }
+
+    // ---- Trash ----
+
+    public void MoveToTrash(Guid id)
+    {
+        var entry = _entries[id];
+        if (entry.InTrash)
+            return;
+        var from = PathOf(id);
+        _entries[id] = entry with { DeletedAt = _time.GetUtcNow() };
+        MoveFile(from, PathOf(id));
+        SaveIndex();
+    }
+
+    public void Restore(Guid id)
+    {
+        var entry = _entries[id];
+        if (!entry.InTrash)
+            return;
+        var from = PathOf(id);
+        _entries[id] = entry with { DeletedAt = null };
+        MoveFile(from, PathOf(id));
+        SaveIndex();
+    }
+
+    /// <summary>Removes the world, its history and its index entry for good.</summary>
+    public void DeletePermanently(Guid id)
+    {
+        if (!_entries.ContainsKey(id))
+            return;
+        TryDelete(PathOf(id));
+        TryDeleteDirectory(Path.Combine(HistoryDirectory, id.ToString("D")));
+        _entries.Remove(id);
+        SaveIndex();
+    }
+
+    public void EmptyTrash()
+    {
+        foreach (var entry in Trash)
+            DeletePermanently(entry.Id);
+    }
+
+    // ---- Import, export ----
+
+    /// <summary>
+    /// Copies a world file into the library, untrusted. A world whose ID is already in the library
+    /// gets a new ID, so importing the same file twice gives two worlds.
+    /// </summary>
+    /// <exception cref="WorldLoadException">The file is not a valid world.</exception>
+    public LibraryEntry Import(string file)
+    {
+        var loaded = Read(file);
+        var snapshot = _entries.ContainsKey(loaded.Snapshot.WorldId) ? loaded.Snapshot with { WorldId = Guid.NewGuid() } : loaded.Snapshot;
+        return Add(snapshot, loaded.Metadata, "imported", trusted: false, loaded.Registry);
+    }
+
+    /// <summary>Writes a copy of the world's saved file to <paramref name="file"/>.</summary>
+    public void Export(Guid id, string file) => WriteAtomically(Path.GetFullPath(file), File.ReadAllBytes(PathOf(id)));
+
+    /// <summary>A file name for exporting: the title with characters Windows refuses replaced.</summary>
+    public static string ExportFileName(string title)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string([.. title.Select(c => invalid.Contains(c) ? '_' : c)]).Trim().TrimEnd('.');
+        return (safe.Length == 0 ? "world" : safe) + WorldFormat.FileExtension;
+    }
+
+    // ---- History ----
+
+    /// <summary>Earlier versions, newest first.</summary>
+    public IReadOnlyList<WorldVersion> Versions(Guid id)
+    {
+        var directory = Path.Combine(HistoryDirectory, id.ToString("D"));
+        if (!Directory.Exists(directory))
+            return [];
+        return [.. Directory.EnumerateFiles(directory, "*" + WorldFormat.FileExtension)
+            .Select(f => new WorldVersion(ParseStamp(Path.GetFileName(f)), f))
+            .OrderByDescending(v => v.SavedAt)];
+    }
+
+    /// <summary>Makes an earlier version the current one; the version it replaces is kept in history.</summary>
+    public LoadedWorld RestoreVersion(Guid id, WorldVersion version)
+    {
+        var loaded = Read(version.Path);
+        var snapshot = loaded.Snapshot with { WorldId = id };
+        var path = PathOf(id);
+        var now = _time.GetUtcNow();
+        if (File.Exists(path))
+            KeepVersion(id, path, now);
+        WriteAtomically(path, WorldDocumentSerializer.Serialize(snapshot, loaded.Metadata, now, loaded.Registry));
+        Update(id, e => e with { LastSaved = now, Title = TitleOf(snapshot), ObjectCount = ObjectCount(snapshot), TrustHash = e.Trusted ? BehaviorHash(snapshot) : e.TrustHash });
+        return loaded with { Snapshot = snapshot };
+    }
+
+    private void KeepVersion(Guid id, string path, DateTimeOffset now)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(HistoryDirectory, id.ToString("D"))).FullName;
+        var target = Path.Combine(directory, $"{now.UtcDateTime:yyyyMMdd'T'HHmmssfff}{WorldFormat.FileExtension}");
+        File.Copy(path, target, overwrite: true);
+        foreach (var old in Versions(id).Skip(MaxVersions))
+            TryDelete(old.Path);
+    }
+
+    private static DateTimeOffset ParseStamp(string name) =>
+        DateTimeOffset.TryParseExact(name[..^WorldFormat.FileExtension.Length], "yyyyMMdd'T'HHmmssfff", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : DateTimeOffset.MinValue;
+
+    // ---- Samples and names ----
+
+    /// <summary>The library's copy of a built-in sample, if any (also when in the trash).</summary>
+    public LibraryEntry? FindSample(string key) =>
+        _entries.Values.Where(e => e.Origin == $"sample:{key}").OrderByDescending(e => e.Created).FirstOrDefault();
+
+    /// <summary>"Untitled world", then "Untitled world 2", … whichever is free among worlds not in the trash.</summary>
+    public string NextUntitledTitle()
+    {
+        var titles = _entries.Values.Where(e => !e.InTrash).Select(e => e.Title).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        if (!titles.Contains(UntitledTitle))
+            return UntitledTitle;
+        for (var n = 2; ; n++)
+        {
+            if (!titles.Contains($"{UntitledTitle} {n}"))
+                return $"{UntitledTitle} {n}";
+        }
+    }
+
+    public static string TitleOf(WorldSnapshot snapshot) =>
+        snapshot.Root.Properties.TryGetValue(PropertyKeys.Title, out var title) && title is StringValue { Value.Length: > 0 } s ? s.Value : UntitledTitle;
+
+    public static WorldSnapshot WithTitle(WorldSnapshot snapshot, string title) =>
+        snapshot with
+        {
+            Objects = snapshot.Objects.SetItem(snapshot.RootId,
+                snapshot.Root with { Properties = snapshot.Root.Properties.SetItem(PropertyKeys.Title, WorldValue.Of(title)) }),
+        };
+
+    private static int ObjectCount(WorldSnapshot snapshot) => Math.Max(0, snapshot.Objects.Count - 2);
+
+    /// <summary>SHA-256 over every behavior's object, slot and source, in a stable order.</summary>
+    public static string BehaviorHash(WorldSnapshot snapshot)
+    {
+        var text = new StringBuilder();
+        foreach (var obj in snapshot.Objects.Values.OrderBy(o => o.Id.ToString(), StringComparer.Ordinal))
+        {
+            foreach (var (slot, record) in obj.Behaviors)
+                text.Append(obj.Id).Append('\u0001').Append(slot).Append('\u0001').Append(record.Source).Append('\u0002');
+        }
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+    }
+
+    // ---- Files and index ----
+
+    private LoadedWorld Read(string path)
+    {
+        byte[] bytes;
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists)
+                throw new WorldLoadException($"File not found: {path}");
+            if (info.Length > WorldFormat.MaxFileBytes)
+                throw new WorldLoadException($"The file is larger than {WorldFormat.MaxFileBytes / (1024 * 1024)} MB.");
+            bytes = File.ReadAllBytes(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new WorldLoadException($"Could not read {path}: {ex.Message}", inner: ex);
+        }
+        return WorldDocumentSerializer.Deserialize(bytes, _registryFactory);
+    }
+
+    private void Update(Guid id, Func<LibraryEntry, LibraryEntry> change)
+    {
+        _entries[id] = change(_entries[id]);
+        SaveIndex();
+    }
+
+    private sealed record IndexModel(int Version, List<LibraryEntry> Worlds);
+
+    private void LoadIndex()
+    {
+        var indexed = new Dictionary<Guid, LibraryEntry>();
+        var rebuilt = false;
+        if (File.Exists(IndexPath))
+        {
+            try
+            {
+                foreach (var entry in JsonSerializer.Deserialize<IndexModel>(File.ReadAllBytes(IndexPath), JsonOptions)?.Worlds ?? [])
+                    indexed[entry.Id] = entry;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                IndexWarning = $"The library index could not be read ({ex.Message}); it was rebuilt from the world files and every world is untrusted until you trust it again.";
+                rebuilt = true;
+            }
+        }
+
+        // The files are the truth: index entries without a file are dropped, files without an entry are added untrusted.
+        foreach (var (directory, inTrash) in new[] { (WorldsDirectory, false), (TrashDirectory, true) })
+        {
+            foreach (var file in Directory.EnumerateFiles(directory, "*" + WorldFormat.FileExtension))
+            {
+                if (!Guid.TryParse(Path.GetFileName(file)[..^WorldFormat.FileExtension.Length], out var id))
+                    continue;
+                if (indexed.TryGetValue(id, out var known))
+                {
+                    _entries[id] = known.InTrash == inTrash ? known : known with { DeletedAt = inTrash ? File.GetLastWriteTimeUtc(file) : null };
+                    continue;
+                }
+                try
+                {
+                    var loaded = Read(file);
+                    var written = new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero);
+                    _entries[id] = new LibraryEntry(id, TitleOf(loaded.Snapshot), written, null, written, "imported", false, null,
+                        inTrash ? written : null, ObjectCount(loaded.Snapshot));
+                    rebuilt = true;
+                }
+                catch (WorldLoadException)
+                {
+                    // Not a readable world; leave the file alone and don't list it.
+                }
+            }
+        }
+        if (rebuilt || indexed.Count != _entries.Count)
+            SaveIndex();
+    }
+
+    private void SaveIndex() =>
+        WriteAtomically(IndexPath, JsonSerializer.SerializeToUtf8Bytes(new IndexModel(1, [.. _entries.Values.OrderBy(e => e.Created)]), JsonOptions));
+
+    private static void WriteAtomically(string path, byte[] bytes)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        var temp = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(temp);
+        }
+    }
+
+    private static void MoveFile(string from, string to)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+        File.Move(from, to, overwrite: true);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+}
