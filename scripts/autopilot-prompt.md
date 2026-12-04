@@ -42,6 +42,25 @@ When **both** specs are fully implemented, tested, documented and committed, cre
 `docs/SPECS-DONE.md` with a short summary of what was built and any deviations from the specs, and
 commit it. That file ends the scheduled runs, so create it only when the work is truly complete.
 
+## The boundary (the most important rule)
+
+You may create, change or delete things **only** in:
+
+1. this repository (your working directory);
+2. `Documents\ObjectWorld` (the user's world library). You have no reason to change it; leave it
+   alone;
+3. `%TEMP%`, for scratch work, test libraries and settings files. Delete only what you created;
+4. the k3s cluster, only in the `objectworld-test` namespace;
+5. the Windows clipboard, only if you save the user's clipboard text first and restore it after.
+
+Everything else is off limits: other folders under your user profile, `%LOCALAPPDATA%`,
+`%APPDATA%`, other drives, drive roots, the registry, system settings, other programs and
+processes, other cluster namespaces, and anything on the network apart from the cluster. Reading
+build tools and SDKs that the build itself uses is fine.
+
+If a step seems to need something outside the boundary, don't do it. Write down why in
+`docs/autopilot-log.md` and choose another step.
+
 ## Safety rules (never break these)
 
 - **The user's app:** never stop, kill or change an `ObjectWorld.Desktop` process you did not start
@@ -49,22 +68,17 @@ commit it. That file ends the scheduled runs, so create it only when the work is
   too; note it in the log.
 - **Checks in the running app:**
   - drive it only through Windows UI Automation (InvokePattern and similar, from
-    `powershell.exe -File <script>`);
+    `powershell.exe -File <script in %TEMP%>`);
   - never send keystrokes and never use SendKeys;
-  - always start it with `--library <a folder under %TEMP%>` and never touch
-    `Documents\ObjectWorld`;
-  - back up `%LOCALAPPDATA%\ObjectWorld\settings.json` before the check and restore it after;
+  - always start it with `--library <folder in %TEMP%>` and `--settings <file in %TEMP%>`, so it
+    never reads or writes the user's own library or `%LOCALAPPDATA%` settings;
   - stop only the instance you started.
-- **The clipboard:** if a check uses it, save the user's clipboard text first and restore it after.
-- **Kubernetes:** if you need the k3s cluster:
-  - use only `scripts/k8s-test-databases.ps1` and the `objectworld-test` namespace;
+- **Paths you pass:** check that they really are under `%TEMP%` before starting the app. A mangled
+  argument once made the app use the drive root.
+- **Kubernetes:**
+  - use only `scripts/k8s-test-databases.ps1`;
   - check disk space before pulling images;
-  - always run `down` afterwards;
-  - never touch other namespaces.
-- **Files:**
-  - don't delete or overwrite files outside this repository;
-  - use temp folders for scratch work, and only delete scratch files you created;
-  - never write to a drive root.
+  - always run `down` afterwards.
 - **Secrets:** never print or commit real ones.
 - **When stuck:** if the same step fails twice in a row (see the log), write down what blocks it in
   `docs/autopilot-log.md`, commit the log, and move on to a different step instead of retrying

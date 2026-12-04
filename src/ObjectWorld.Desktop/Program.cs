@@ -20,6 +20,7 @@ namespace ObjectWorld.Desktop;
 /// <item><c>--trust-extension-folder &lt;dir&gt;</c>: load extensions under this folder without approval,
 /// for your own build output (repeatable).</item>
 /// <item><c>--library &lt;dir&gt;</c>: use this world library instead of <c>Documents\ObjectWorld</c>.</item>
+/// <item><c>--settings &lt;file&gt;</c>: keep favorites and layout in this file instead of the user's own.</item>
 /// </list>
 /// A world file given on the command line is imported into the library (untrusted) and opened.
 /// </summary>
@@ -39,7 +40,8 @@ public sealed record StartupOptions(
     bool NoExtensions,
     IReadOnlyList<string> ExtensionFolders,
     IReadOnlyList<string> TrustedExtensionFolders,
-    string? LibraryPath = null)
+    string? LibraryPath = null,
+    string? SettingsPath = null)
 {
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -47,7 +49,7 @@ public sealed record StartupOptions(
         bool safeMode = false, noExtensions = false;
         var folders = new List<string>();
         var trusted = new List<string>();
-        string? library = null;
+        string? library = null, settings = null;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -59,13 +61,14 @@ public sealed record StartupOptions(
                 case "--extensions": folders.Add(Value()); break;
                 case "--trust-extension-folder": trusted.Add(Value()); break;
                 case "--library": library = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
+                case "--settings": settings = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a file."); break;
                 default:
                     if (!arg.StartsWith("--", StringComparison.Ordinal))
                         world ??= arg;
                     break;
             }
         }
-        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library);
+        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings);
     }
 
     /// <summary>
@@ -149,7 +152,7 @@ public sealed class App : Application
             SafeMode = startup.SafeMode,
         };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
-        var settings = new UserSettingsStore(UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
+        var settings = new UserSettingsStore(startup.SettingsPath ?? UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
         var library = new WorldLibrary(startup.LibraryPath ?? WorldLibrary.DefaultRoot, registryFactory: environment.Catalog.CreateTypeRegistry);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
 

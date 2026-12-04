@@ -61,6 +61,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 
 - A world file given on the command line is imported into the library (untrusted) and opened.
 - `--library <dir>` uses another world library instead of `Documents\ObjectWorld`, e.g. for experiments.
+- `--settings <file>` keeps favorites and window layout in that file instead of your own settings.
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a
   world whose behaviors misbehave: open it, fix or disable the behavior, and save.

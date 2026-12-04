@@ -95,6 +95,11 @@ public class SampleWorldTests
         var roots = all.ToHostOptions().Roots;
         Assert.Equal(Hosting.ExtensionHostOptions.DefaultRoots.Count + 2, roots.Count);
         Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--extensions"]));
+
+        var isolated = StartupOptions.Parse(["--library", "lib", "--settings", "s.json"]);
+        Assert.Equal(Path.GetFullPath("lib"), isolated.LibraryPath);
+        Assert.Equal(Path.GetFullPath("s.json"), isolated.SettingsPath);
+        Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--settings"]));
     }
 
     [Fact]
