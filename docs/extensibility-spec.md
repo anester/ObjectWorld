@@ -4,15 +4,15 @@
 decisions are recorded in §11.
 
 **Verification:**
-- PostgreSQL 17 and Redis 7 pass their real-server integration tests, run on a k3s cluster through
-  `scripts/k8s-test-databases.ps1`. These include the READ ONLY transaction refusing writes and
-  bound parameters resisting injection.
+- SQL Server 2022, PostgreSQL 17 and Redis 7 pass every real-server integration test, run on a k3s
+  cluster through `scripts/k8s-test-databases.ps1`. These cover:
+  - read-only enforcement: SQL Server rolls writes back; PostgreSQL's READ ONLY transaction refuses
+    them; Redis refuses write commands;
+  - bound parameters resisting injection;
+  - server-side cancellation.
   - The first run found two bugs that unit tests had missed: Redis RESP3 nested `ZRANGE … WITHSCORES`
     pairs, and a test helper leaving the dispatcher's thread.
 - HTTP is fully tested against a local server.
-- **Still open:** SQL Server 2022 has not been run against a real server. The node available had too
-  little disk for its image. Its rollback-based read-only mode is designed and covered by the shared
-  SQLite tests, but not proven end to end.
 
 **Deviations so far:**
 - The approval hash covers every file in the extension folder, not just the entry assembly (§6.4),
