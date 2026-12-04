@@ -476,6 +476,38 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   - The SQL integration suite checks schema reading and sample queries on real SQL Server and
     PostgreSQL.
 
+## Charts (`objectworld.charts`)
+
+- **`charts.chart`** is a visual type in category *Data*, so it lands in the Data views ribbon group.
+  Its `source` slot uses the same `DataSourceBinding` as the grid.
+- **`ChartModel`** is pure and unit-tested. It turns a `DataResult` and the settings into category
+  labels and at most 8 series.
+  - **Defaults:** x is the first column; y is the first numeric column after it. Text that parses as
+    a number counts as numeric, because SQL decimals too precise for a double arrive as text.
+  - **Aggregation:** `count`, `sum` and `average` group by the x label, in order of first
+    appearance, so the query's `ORDER BY` decides the order.
+  - **Caps:** 500 categories and 8 series, both reported in the footer.
+  - **Problems** produce a `Message` instead of throwing: unknown columns (listing the real ones), no
+    numeric column, no rows.
+- **`ChartPlot`** draws with `DrawingContext`. It follows the data-viz rules:
+  - **Axis:** one value axis whose round ticks (1/2/2.5/5 × 10ⁿ) always include zero.
+  - **Bars:** at most 24px thick, with a 2px gap between bars, 4px rounded data ends and square
+    baselines.
+  - **Lines:** 2px, broken at missing values, with 8px markers ringed in the surface color (up to 60
+    points).
+  - **Gridlines** are hairlines. Text uses ink colors only, never series colors.
+  - **Category labels** are thinned so they never overlap.
+- **Palette.** The 8-slot categorical palette in fixed order was validated for the white chart
+  surface. It passes the CVD and normal-vision separation checks. Aqua, yellow and magenta are below
+  3:1 contrast, so values are always reachable another way: the hover tooltip, Ctrl+C as a table,
+  or a grid on the same source.
+- **Legend.** A legend appears only for two or more series. A single series is named by the title,
+  which defaults to e.g. "count by status".
+- **Tests.** `Extensions.Charts.Tests` (model) and `Desktop.Tests/ChartExtensionTests`, which loads
+  the extension from its folder, uses a fake source, and checks settings and `PointSelected`.
+  Rendering was checked by capturing Skia frames of column, bar (with negatives), multi-series line
+  (with a gap) and dense charts.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

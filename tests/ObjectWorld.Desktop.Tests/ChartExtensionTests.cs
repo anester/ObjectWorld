@@ -1,0 +1,133 @@
+using System.Reflection;
+using Avalonia.Headless.XUnit;
+using ObjectWorld.Core.Threading;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Desktop.Rendering;
+using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Hosting;
+
+namespace ObjectWorld.Desktop.Tests;
+
+/// <summary>A fake data source drives the real chart, loaded from its extension folder as at startup.</summary>
+public class ChartExtensionTests
+{
+    private static readonly Lazy<ExtensionSource> Charts = new(() =>
+    {
+        var root = Path.Combine(Path.GetTempPath(), "objectworld-tests", "charts", Guid.NewGuid().ToString("N"));
+        var folder = TestApp.InstallExtension(Path.Combine("extensions", "ObjectWorld.Extensions.Charts"), root, "objectworld.charts");
+        var manifest = ExtensionManifest.Load(folder);
+        var (assembly, extension) = ExtensionLoadContext.LoadExtension(manifest.Id, manifest.AssemblyPath(folder));
+        return new ExtensionSource(manifest.Id, extension, assembly, DeclaredTypes: manifest.Types, Version: manifest.Version);
+    });
+
+    private sealed class FakeSourceExtension : IObjectWorldExtension
+    {
+        public void Register(IExtensionBuilder builder) =>
+            builder.AddType(new Core.Schema.ObjectTypeDefinition("fake.source", "Fake source", isVisual: false, isUserCreatable: true, Core.Schema.ContainmentKind.None, []))
+                .WithRuntime(ctx => new DataSourceBindingTests.FakeSourceRuntime(ctx));
+    }
+
+    private sealed record Setup(ShellViewModel Shell, ScriptingViewModel Scripting, WorldViewHost Host) : IDisposable
+    {
+        public void Dispose()
+        {
+            Host.Dispose();
+            Shell.World.Close();
+            Scripting.Dispose();
+        }
+    }
+
+    private static Setup Create()
+    {
+        var environment = new WorldEnvironment(new ManualDispatcher(), ExtensionCatalog.Build(
+            [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, new ExtensionSource("fake", new FakeSourceExtension()), Charts.Value]));
+        Assert.All(environment.Catalog.Extensions, e => Assert.Equal(ExtensionStatus.Registered, e.Status));
+        var shell = new ShellViewModel(() => environment.CreateWorld());
+        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog);
+        return new Setup(shell, scripting, new WorldViewHost(shell, environment.CreateRenderers()));
+    }
+
+    private static void Flush(ShellViewModel shell)
+    {
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    // The view lives in the extension's load context; read its public surface by reflection.
+    private static T Get<T>(object target, string property) => (T)target.GetType().GetProperty(property)!.GetValue(target)!;
+    private static IReadOnlyList<string> Categories(ObjectView view) => Get<IReadOnlyList<string>>(Get<object>(view, "Model"), "Categories");
+
+    [AvaloniaFact]
+    public void Chart_IsADataView_AndExplainsWhatItNeeds()
+    {
+        using var s = Create();
+
+        var type = Assert.Single(s.Shell.PaletteTypes, t => t.Key == "charts.chart");
+        Assert.Equal(RibbonGroups.DataViews, RibbonGroups.For(type));
+        var chart = s.Shell.CreateFromPalette("charts.chart").ObjectId!.Value;
+
+        var view = s.Host.Views[chart];
+        Assert.Equal("ChartView", view.GetType().Name);
+        Assert.NotSame(Assembly.GetExecutingAssembly(), view.GetType().Assembly);
+        Assert.Contains("Pick a query", Get<string>(view, "MessageText"));
+    }
+
+    [AvaloniaFact]
+    public void FakeSource_DrivesTheChart_AndSettingsChangeWhatIsPlotted()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.source", "Fruit");
+        var chart = world.Create("charts.chart", "Chart");
+        chart.SetReference("source", source);
+        var view = s.Host.Views[chart.Id];
+
+        var runtime = world.GetRuntime<DataSourceBindingTests.FakeSourceRuntime>(source.Id);
+        Task.Run(() => runtime.PublishRows("pear", "apple", "pear")).Wait();
+        Flush(s.Shell);
+        Assert.Contains("No numeric column", Get<string>(view, "MessageText")); // text only, nothing to plot yet
+
+        chart.SetProperty("aggregate", "count");
+        Assert.Equal("", Get<string>(view, "MessageText"));
+        Assert.Equal(["pear", "apple"], Categories(view));
+        Assert.Equal("count by value", Get<string>(view, "TitleText"));
+        Assert.Equal("2 groups", Get<string>(view, "FooterText"));
+        Assert.Empty(Get<IReadOnlyList<string>>(view, "LegendEntries")); // one series: the title names it
+
+        chart.SetProperty("title", "Fruit sold");
+        chart.SetProperty("kind", "bar");
+        Assert.Equal("Fruit sold", Get<string>(view, "TitleText"));
+        Assert.Equal("Bar", Get<object>(view, "Kind").ToString());
+
+        Assert.ThrowsAny<Exception>(() => chart.SetProperty("kind", "pie")); // only column, bar and line
+    }
+
+    [AvaloniaFact]
+    public void ClickingACategory_InInteractMode_RaisesPointSelected()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.source", "Fruit");
+        var chart = world.Create("charts.chart", "Chart");
+        chart.SetProperty("aggregate", "count");
+        chart.SetReference("source", source);
+        var view = s.Host.Views[chart.Id];
+        world.GetRuntime<DataSourceBindingTests.FakeSourceRuntime>(source.Id).PublishRows("pear", "apple", "pear");
+        Flush(s.Shell);
+        var raised = new List<ObjectEvent>();
+        s.Shell.ObjectEventRaised += (_, e) => raised.Add(e);
+        var select = view.GetType().GetMethod("SelectCategory")!;
+
+        select.Invoke(view, [0]);
+        Assert.Empty(raised); // design mode: clicks select the object instead
+
+        s.Shell.Mode = CanvasMode.Interact;
+        select.Invoke(view, [0]);
+        var e = Assert.Single(raised);
+        Assert.Equal("PointSelected", e.Slot);
+        var data = Assert.IsType<MapValue>(e.Data);
+        Assert.Equal(WorldValue.Of("pear"), data.Entries["category"]);
+        Assert.Equal(WorldValue.Of(2.0), ((MapValue)data.Entries["values"]).Entries["count"]);
+    }
+}
