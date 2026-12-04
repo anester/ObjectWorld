@@ -49,22 +49,12 @@ public sealed class MainWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
 
+        settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
+        Panes = new PaneLayoutViewModel(shell, settings);
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
         var explorer = BuildLeftDock(new ExplorerView(shell));
-        var inspector = new InspectorView(shell.Inspector) { Width = 320, Margin = new Thickness(8) };
-        var diagnosticsList = new DiagnosticsView(shell) { FontFamily = new FontFamily("monospace"), FontSize = 12 };
-        var diagnosticsHeader = new TextBlock { Text = "Diagnostics", FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4) };
-        DockPanel.SetDock(diagnosticsHeader, Dock.Top);
-        var diagnostics = new DockPanel { Children = { diagnosticsHeader, diagnosticsList } };
-        var workspace = new WorkspaceView(scripting) { Margin = new Thickness(8, 0, 0, 0) };
-
-        var bottom = new Grid { Height = 280, ColumnDefinitions = new ColumnDefinitions("3*,4,2*") };
-        var bottomSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
-        Grid.SetColumn(bottomSplitter, 1);
-        Grid.SetColumn(diagnostics, 2);
-        bottom.Children.Add(workspace);
-        bottom.Children.Add(bottomSplitter);
-        bottom.Children.Add(diagnostics);
+        var inspector = new InspectorView(shell.Inspector);
+        Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane());
 
         var warning = new TextBlock
         {
@@ -77,10 +67,10 @@ public sealed class MainWindow : Window
         var statusBar = new Border
         {
             Padding = new Thickness(8, 4),
-            Child = new DockPanel { Children = { WithDock(warning, Dock.Right), _status } },
+            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(warning, Dock.Right), _status } },
         };
         var menu = BuildMenu();
-        Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings ?? new UserSettingsStore(null, RibbonViewModel.DefaultFavorites));
+        Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
         _scripting.PropertyChanged += (_, _) => Ribbon.RefreshState();
         var toolbar = new RibbonView(Ribbon);
         var trustBanner = BuildTrustBanner();
@@ -89,15 +79,12 @@ public sealed class MainWindow : Window
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(trustBanner, Dock.Top);
         DockPanel.SetDock(statusBar, Dock.Bottom);
-        DockPanel.SetDock(bottom, Dock.Bottom);
-        DockPanel.SetDock(explorer, Dock.Left);
-        DockPanel.SetDock(inspector, Dock.Right);
 
         Content = new DockPanel
         {
-            Children = { menu, toolbar, trustBanner, statusBar, bottom, explorer, inspector, canvasScroller },
+            Children = { menu, toolbar, trustBanner, statusBar, Frame },
         };
-
+        RestorePlacement();
         shell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.StatusMessage))
@@ -115,9 +102,15 @@ public sealed class MainWindow : Window
         Closed += (_, _) =>
         {
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
+            // A maximized or minimized window keeps the normal size and position it had before.
+            if (WindowState == WindowState.Normal)
+                Panes.SaveWindow(Width, Height, Position.X, Position.Y, maximized: false);
+            else if (WindowState == WindowState.Maximized)
+                Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
             Document.OnCleanExit();
             Document.Dispose();
             Ribbon.Dispose();
+            Panes.Dispose();
             Tools.Dispose();
             ViewHost.Dispose();
             _shell.World.Close();
@@ -129,11 +122,82 @@ public sealed class MainWindow : Window
     public DocumentViewModel Document { get; }
     public HostToolsViewModel Tools { get; }
     public RibbonViewModel Ribbon { get; }
+    public PaneLayoutViewModel Panes { get; }
+    public PaneFrame Frame { get; }
+
+    /// <summary>Workspace and Diagnostics as tabs, with a collapse button; hidden until asked for.</summary>
+    private Control BuildDeveloperPane()
+    {
+        var workspace = new TabItem { Header = TabHeader("Workspace"), Content = new WorkspaceView(_scripting) };
+        var diagnostics = new TabItem
+        {
+            Header = TabHeader("Diagnostics"),
+            Content = new DiagnosticsView(_shell) { FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"), FontSize = 12 },
+        };
+        var tabs = new TabControl { Items = { workspace, diagnostics }, Padding = new Thickness(8, 0, 8, 6) };
+        tabs.SelectionChanged += (_, _) => Panes.DeveloperTab = tabs.SelectedItem == diagnostics ? DeveloperTab.Diagnostics : DeveloperTab.Workspace;
+        Panes.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PaneLayoutViewModel.DeveloperTab))
+                tabs.SelectedItem = Panes.DeveloperTab == DeveloperTab.Diagnostics ? diagnostics : workspace;
+        };
+        var collapse = PaneFrame.CollapseButton("⌄", "Hide developer tools (Ctrl+`)", Panes.ToggleDeveloper);
+        collapse.Margin = new Thickness(0, 4, 6, 0);
+        collapse.VerticalAlignment = VerticalAlignment.Top;
+        collapse.HorizontalAlignment = HorizontalAlignment.Right;
+        return new Grid { Children = { tabs, collapse } };
+    }
+
+    /// <summary>"⚠ 2" in the status bar while there are warnings or errors the user hasn't looked at.</summary>
+    private Control BuildProblemsBadge()
+    {
+        var badge = new Button
+        {
+            Padding = new Thickness(6, 0),
+            Margin = new Thickness(8, 0, 0, 0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C)),
+            IsVisible = false,
+        };
+        ToolTip.SetTip(badge, "New warnings or errors. Click to open Diagnostics.");
+        badge.Click += (_, _) => Panes.ShowDeveloper(DeveloperTab.Diagnostics);
+        Panes.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(PaneLayoutViewModel.UnseenProblems))
+                return;
+            badge.Content = $"⚠ {Panes.UnseenProblems}";
+            badge.IsVisible = Panes.UnseenProblems > 0;
+        };
+        return badge;
+    }
+
+    /// <summary>Puts the window where the user left it, if that is still on a screen.</summary>
+    private void RestorePlacement()
+    {
+        var saved = Panes.Layout;
+        if (saved.WindowWidth is { } width && saved.WindowHeight is { } height)
+        {
+            Width = Math.Max(640, width);
+            Height = Math.Max(480, height);
+        }
+        if (saved.WindowX is { } x && saved.WindowY is { } y)
+        {
+            var point = new PixelPoint(x, y);
+            if (Screens.All.Any(s => s.WorkingArea.Contains(point)))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Position = point;
+            }
+        }
+        if (saved.Maximized)
+            WindowState = WindowState.Maximized;
+    }
 
     /// <summary>The explorer plus a tab for each open extension panel.</summary>
     private Control BuildLeftDock(Control explorer)
     {
-        var tabs = new TabControl { Width = 300, Margin = new Thickness(8, 0, 8, 8) };
+        var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
         var tabsByPanel = new Dictionary<OpenPanel, TabItem>();
 
@@ -234,7 +298,20 @@ public sealed class MainWindow : Window
         }
         var tools = new MenuItem { Header = "_Tools", ItemsSource = toolItems };
 
-        var panelItems = new List<object>();
+        MenuItem PaneToggle(string header, string gesture, Func<bool> isOpen, Action toggle)
+        {
+            var item = new MenuItem { Header = header, ToggleType = MenuItemToggleType.CheckBox, InputGesture = KeyGesture.Parse(gesture), IsChecked = isOpen() };
+            item.Click += (_, _) => toggle();
+            Panes.PropertyChanged += (_, _) => item.IsChecked = isOpen();
+            return item;
+        }
+        var panelItems = new List<object>
+        {
+            PaneToggle("_Explorer & panels", "Ctrl+D1", () => !Panes.LeftCollapsed, Panes.ToggleLeft),
+            PaneToggle("_Inspector", "Ctrl+D2", () => !Panes.InspectorCollapsed, Panes.ToggleInspector),
+            PaneToggle("_Developer tools", "Ctrl+OemTilde", () => !Panes.DeveloperCollapsed, Panes.ToggleDeveloper),
+            new Separator(),
+        };
         foreach (var panel in Tools.Panels)
         {
             var item = new MenuItem { Header = panel.Definition.Title, ToggleType = MenuItemToggleType.CheckBox };
@@ -243,7 +320,7 @@ public sealed class MainWindow : Window
             Tools.OpenPanels.CollectionChanged += (_, _) => item.IsChecked = Tools.IsOpen(panel.Id);
             panelItems.Add(item);
         }
-        if (panelItems.Count == 0)
+        if (Tools.Panels.Count == 0)
             panelItems.Add(new MenuItem { Header = "No extension panels installed", IsEnabled = false });
         var view = new MenuItem { Header = "_View", ItemsSource = panelItems };
         var help = new MenuItem
@@ -335,6 +412,12 @@ public sealed class MainWindow : Window
         _status.Foreground = _shell.StatusIsError ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Brushes.Gray;
     }
 
+    private static Func<Task<bool>> Toggle(Action toggle) => () =>
+    {
+        toggle();
+        return Task.FromResult(true);
+    };
+
     private async void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
@@ -345,6 +428,9 @@ public sealed class MainWindow : Window
                 Key.S => Document.SaveAsync,
                 Key.O => () => Document.OpenAsync(),
                 Key.N => Document.NewAsync,
+                Key.D1 => Toggle(Panes.ToggleLeft),
+                Key.D2 => Toggle(Panes.ToggleInspector),
+                Key.OemTilde => Toggle(Panes.ToggleDeveloper),
                 _ => null,
             };
             if (command is not null)

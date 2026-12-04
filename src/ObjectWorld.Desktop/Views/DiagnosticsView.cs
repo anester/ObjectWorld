@@ -15,6 +15,9 @@ public sealed class DiagnosticsView : ListBox
     private readonly ObservableCollection<string> _items = [];
     private DiagnosticsLog? _log;
 
+    // Themes are looked up by exact type: without this the subclass gets no template, so no scrolling.
+    protected override Type StyleKeyOverride => typeof(ListBox);
+
     public DiagnosticsView(ShellViewModel shell)
     {
         _shell = shell;

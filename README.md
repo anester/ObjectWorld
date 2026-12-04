@@ -233,6 +233,13 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 
 ## Using the shell
 
+- **Panes:** the explorer and panels (left), the inspector (right) and the developer tools (bottom)
+  can be resized with their splitters and collapsed.
+  - **Collapsing:** use the « » ⌄ buttons, View → Explorer & panels / Inspector / Developer tools,
+    or Ctrl+1, Ctrl+2 and Ctrl+`. A collapsed side pane leaves a thin strip; click it to reopen.
+  - **Developer tools:** the C# workspace and Diagnostics. Hidden by default; a "⚠ n" badge in the
+    status bar appears for new warnings and errors and opens Diagnostics.
+  - **Layout** and window placement are remembered per user.
 - **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
   - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
     Connections (every database connection and API endpoint), Queries (every query, command and

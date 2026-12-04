@@ -149,7 +149,7 @@ public class HostUiTests
             new DocumentOptions { RecoveryDirectory = Path.Combine(Path.GetTempPath(), "objectworld-tests", "recovery") }, environment: environment);
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), document, environment);
         window.Show();
-        var tabs = window.GetLogicalDescendants().OfType<TabControl>().Single();
+        var tabs = window.Frame.LeftPane.GetLogicalDescendants().OfType<TabControl>().Single();
         Assert.Equal(1, tabs.ItemCount); // the explorer
 
         window.Tools.Open("demo.ui/probe");

@@ -1,0 +1,174 @@
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Hosting;
+
+namespace ObjectWorld.Desktop.ViewModels;
+
+public enum DeveloperTab
+{
+    Workspace,
+    Diagnostics,
+}
+
+/// <summary>
+/// Which panes are open and how big they are (spec 1 §3). Every pane can be collapsed; sizes are
+/// clamped to sensible minimums, and dragging a pane below its minimum collapses it instead. The
+/// layout is saved per user. Also counts diagnostics problems the user hasn't looked at yet.
+/// </summary>
+public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
+{
+    public const double MinSideWidth = 180;
+    public const double MinDeveloperHeight = 120;
+    public const double MaxSideWidth = 900;
+    public const double MaxDeveloperHeight = 900;
+
+    private readonly UserSettingsStore _settings;
+    private readonly ShellViewModel _shell;
+    private ShellLayout _layout;
+    private DeveloperTab _developerTab = DeveloperTab.Workspace;
+    private int _unseenProblems;
+    private DiagnosticsLog? _log;
+
+    public PaneLayoutViewModel(ShellViewModel shell, UserSettingsStore settings)
+    {
+        _shell = shell;
+        _settings = settings;
+        _layout = Clamp(settings.Layout);
+        _shell.WorldReplaced += OnWorldReplaced;
+        AttachLog();
+    }
+
+    public ShellLayout Layout => _layout;
+
+    public bool LeftCollapsed => _layout.LeftCollapsed;
+    public bool InspectorCollapsed => _layout.InspectorCollapsed;
+    public bool DeveloperCollapsed => _layout.DeveloperCollapsed;
+    public double LeftWidth => _layout.LeftWidth;
+    public double InspectorWidth => _layout.InspectorWidth;
+    public double DeveloperHeight => _layout.DeveloperHeight;
+
+    public DeveloperTab DeveloperTab
+    {
+        get => _developerTab;
+        set
+        {
+            if (SetField(ref _developerTab, value) && value == DeveloperTab.Diagnostics && !DeveloperCollapsed)
+                UnseenProblems = 0;
+        }
+    }
+
+    /// <summary>Warnings and errors logged since the user last looked at Diagnostics.</summary>
+    public int UnseenProblems
+    {
+        get => _unseenProblems;
+        private set => SetField(ref _unseenProblems, value);
+    }
+
+    public void ToggleLeft() => Update(_layout with { LeftCollapsed = !_layout.LeftCollapsed });
+    public void ToggleInspector() => Update(_layout with { InspectorCollapsed = !_layout.InspectorCollapsed });
+
+    public void ToggleDeveloper()
+    {
+        Update(_layout with { DeveloperCollapsed = !_layout.DeveloperCollapsed });
+        if (!DeveloperCollapsed && DeveloperTab == DeveloperTab.Diagnostics)
+            UnseenProblems = 0;
+    }
+
+    public void SetLeftCollapsed(bool collapsed) => Update(_layout with { LeftCollapsed = collapsed });
+    public void SetInspectorCollapsed(bool collapsed) => Update(_layout with { InspectorCollapsed = collapsed });
+    public void SetDeveloperCollapsed(bool collapsed) => Update(_layout with { DeveloperCollapsed = collapsed });
+
+    /// <summary>Opens the developer pane on a tab, e.g. from the status bar badge or a workspace run.</summary>
+    public void ShowDeveloper(DeveloperTab tab)
+    {
+        DeveloperTab = tab;
+        Update(_layout with { DeveloperCollapsed = false });
+        if (tab == DeveloperTab.Diagnostics)
+            UnseenProblems = 0;
+    }
+
+    /// <summary>A splitter drag finished at <paramref name="width"/>. Too narrow collapses the pane and keeps its last good width.</summary>
+    public void ResizeLeft(double width) =>
+        Update(width < MinSideWidth ? _layout with { LeftCollapsed = true } : _layout with { LeftWidth = width, LeftCollapsed = false });
+
+    public void ResizeInspector(double width) =>
+        Update(width < MinSideWidth ? _layout with { InspectorCollapsed = true } : _layout with { InspectorWidth = width, InspectorCollapsed = false });
+
+    public void ResizeDeveloper(double height) =>
+        Update(height < MinDeveloperHeight ? _layout with { DeveloperCollapsed = true } : _layout with { DeveloperHeight = height, DeveloperCollapsed = false });
+
+    /// <summary>Records the window's placement; called when it closes.</summary>
+    public void SaveWindow(double width, double height, int x, int y, bool maximized) =>
+        Update(_layout with { WindowWidth = width, WindowHeight = height, WindowX = x, WindowY = y, Maximized = maximized });
+
+    /// <summary>
+    /// Side panes may not leave the canvas less than <paramref name="minCanvas"/> wide in a window of
+    /// <paramref name="windowWidth"/>, so a layout saved on a big monitor still fits a small one.
+    /// </summary>
+    public (double Left, double Inspector) FitSidePanes(double windowWidth, double minCanvas = 240)
+    {
+        var left = LeftCollapsed ? 0 : LeftWidth;
+        var inspector = InspectorCollapsed ? 0 : InspectorWidth;
+        var excess = left + inspector + minCanvas - windowWidth;
+        if (excess <= 0 || left + inspector == 0)
+            return (left, inspector);
+        var scale = Math.Max(0, (left + inspector - excess) / (left + inspector));
+        return (Math.Max(LeftCollapsed ? 0 : MinSideWidth, left * scale), Math.Max(InspectorCollapsed ? 0 : MinSideWidth, inspector * scale));
+    }
+
+    private void Update(ShellLayout next)
+    {
+        next = Clamp(next);
+        if (next == _layout)
+            return;
+        var previous = _layout;
+        _layout = next;
+        _settings.SetLayout(next);
+        if (previous.LeftCollapsed != next.LeftCollapsed) OnPropertyChanged(nameof(LeftCollapsed));
+        if (previous.InspectorCollapsed != next.InspectorCollapsed) OnPropertyChanged(nameof(InspectorCollapsed));
+        if (previous.DeveloperCollapsed != next.DeveloperCollapsed) OnPropertyChanged(nameof(DeveloperCollapsed));
+        if (previous.LeftWidth != next.LeftWidth) OnPropertyChanged(nameof(LeftWidth));
+        if (previous.InspectorWidth != next.InspectorWidth) OnPropertyChanged(nameof(InspectorWidth));
+        if (previous.DeveloperHeight != next.DeveloperHeight) OnPropertyChanged(nameof(DeveloperHeight));
+        OnPropertyChanged(nameof(Layout));
+    }
+
+    private static ShellLayout Clamp(ShellLayout layout) => layout with
+    {
+        LeftWidth = Math.Clamp(layout.LeftWidth, MinSideWidth, MaxSideWidth),
+        InspectorWidth = Math.Clamp(layout.InspectorWidth, MinSideWidth, MaxSideWidth),
+        DeveloperHeight = Math.Clamp(layout.DeveloperHeight, MinDeveloperHeight, MaxDeveloperHeight),
+    };
+
+    private void OnWorldReplaced(object? sender, EventArgs e)
+    {
+        UnseenProblems = 0;
+        AttachLog();
+    }
+
+    private void AttachLog()
+    {
+        if (_log is not null)
+            _log.EntryAdded -= OnEntryAdded;
+        _log = _shell.World.Diagnostics;
+        _log.EntryAdded += OnEntryAdded;
+    }
+
+    // Entries may be logged from background threads.
+    private void OnEntryAdded(DiagnosticEntry entry)
+    {
+        if (entry.Severity < DiagnosticSeverity.Warning)
+            return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (DeveloperCollapsed || DeveloperTab != DeveloperTab.Diagnostics)
+                UnseenProblems++;
+        });
+    }
+
+    public void Dispose()
+    {
+        _shell.WorldReplaced -= OnWorldReplaced;
+        if (_log is not null)
+            _log.EntryAdded -= OnEntryAdded;
+    }
+}

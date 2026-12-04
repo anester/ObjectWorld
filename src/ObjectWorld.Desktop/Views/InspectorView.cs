@@ -22,6 +22,9 @@ public sealed class InspectorView : ScrollViewer
     private readonly StackPanel _links = new() { Spacing = 2 };
     private readonly StackPanel _behaviors = new() { Spacing = 2 };
 
+    // Themes are looked up by exact type: without this the subclass gets no template and never scrolls.
+    protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
     public InspectorView(InspectorViewModel inspector)
     {
         _inspector = inspector;
@@ -34,7 +37,6 @@ public sealed class InspectorView : ScrollViewer
     private void Build()
     {
         _root.Children.Clear();
-        _root.Children.Add(Heading("Inspector"));
         if (!_inspector.HasSelection)
         {
             _root.Children.Add(new TextBlock { Text = "Nothing selected.", Foreground = Brushes.Gray });

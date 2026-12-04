@@ -2,9 +2,25 @@ using System.Text.Json;
 
 namespace ObjectWorld.Hosting;
 
+/// <summary>Pane sizes, collapsed panes and window placement, as last left by the user.</summary>
+public sealed record ShellLayout
+{
+    public double LeftWidth { get; init; } = 280;
+    public bool LeftCollapsed { get; init; }
+    public double InspectorWidth { get; init; } = 340;
+    public bool InspectorCollapsed { get; init; }
+    public double DeveloperHeight { get; init; } = 240;
+    public bool DeveloperCollapsed { get; init; } = true;
+    public double? WindowWidth { get; init; }
+    public double? WindowHeight { get; init; }
+    public int? WindowX { get; init; }
+    public int? WindowY { get; init; }
+    public bool Maximized { get; init; }
+}
+
 /// <summary>
-/// Per-user shell settings, stored as JSON in local app data and never in world files. Today that is
-/// the ordered list of favorite command IDs. A missing file gives the defaults; an unreadable one
+/// Per-user shell settings, stored as JSON in local app data and never in world files: the ordered
+/// list of favorite command IDs and the window layout. A missing file gives the defaults; an unreadable one
 /// gives the defaults and <see cref="LoadError"/>, and is rewritten on the next change.
 /// </summary>
 public sealed class UserSettingsStore
@@ -13,6 +29,7 @@ public sealed class UserSettingsStore
 
     private readonly string? _path;
     private List<string> _favorites;
+    private ShellLayout _layout = new();
 
     /// <param name="path">The settings file, or null to keep settings in memory only (tests).</param>
     /// <param name="defaultFavorites">Used when there is no file yet, or it cannot be read.</param>
@@ -40,10 +57,20 @@ public sealed class UserSettingsStore
         Save();
     }
 
+    public ShellLayout Layout => _layout;
+
+    public void SetLayout(ShellLayout layout)
+    {
+        if (layout == _layout)
+            return;
+        _layout = layout;
+        Save();
+    }
+
     private static List<string> Distinct(IEnumerable<string> ids) =>
         [.. ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)];
 
-    private sealed record FileModel(int Version, List<string>? Favorites);
+    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null);
 
     private void Load()
     {
@@ -51,8 +78,11 @@ public sealed class UserSettingsStore
             return;
         try
         {
-            if (JsonSerializer.Deserialize<FileModel>(File.ReadAllBytes(_path), JsonOptions)?.Favorites is { } favorites)
+            var model = JsonSerializer.Deserialize<FileModel>(File.ReadAllBytes(_path), JsonOptions);
+            if (model?.Favorites is { } favorites)
                 _favorites = Distinct(favorites);
+            if (model?.Layout is { } layout)
+                _layout = layout;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -67,7 +97,7 @@ public sealed class UserSettingsStore
         var directory = Path.GetDirectoryName(_path)!;
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites), JsonOptions));
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout), JsonOptions));
         File.Move(temp, _path, overwrite: true);
         LoadError = null;
     }

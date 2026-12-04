@@ -1,6 +1,22 @@
 # Spec 1: User interface cleanup
 
 **Status:** agreed 2026-12-04. Phases in §8.
+
+| Phase | State |
+|---|---|
+| 1. Panes | Done |
+| 2. Inspector and explorer | Not started |
+| 3. Icons | Not started |
+| 4. Undo and redo | Not started |
+| 5. Clipboard, duplicate, nudge, snap | Not started |
+
+Phase 1 is `PaneLayoutViewModel`, `PaneFrame` and `ShellLayout` in `UserSettingsStore`, tested by
+`Desktop.Tests/PaneLayoutTests`.
+
+Phase 1 also fixed why the inspector never scrolled. `InspectorView` subclasses `ScrollViewer`, and
+Avalonia looks up a control's template by exact type, so the subclass had none. It now sets
+`StyleKeyOverride`, and so does `DiagnosticsView`, which had the same problem as a `ListBox`
+subclass.
 **Audience:** the main users are developers building worlds. Developer tools stay one click away
 rather than being removed.
 
