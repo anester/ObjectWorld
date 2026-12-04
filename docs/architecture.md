@@ -399,6 +399,41 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   setting and clearing references, typed map entries, error reporting, following script changes,
   nested values in lists, multi-line text, and a headless view check.
 
+## Auto-refresh (SDK 1.1)
+
+- **Opting in.** A data source type opts in by declaring the `data-source` capability, adding
+  `DataSources.AutoRefreshProperties` (`autoRun`, `refreshSec`), and giving it a runtime that
+  implements `IRefreshable`. The SQL query, Redis command and HTTP request types all do; their
+  `RefreshAsync` is the same path as the Run or Send action.
+- **`DataRefreshScheduler`** (Hosting) holds one scheduler per open world, created next to the
+  `ObjectRuntimeManager`.
+  - It watches world changes on the dispatcher and runs sources on the thread pool through
+    `GetRuntime<IRefreshable>`.
+  - **Initial run:** turning it on runs every source with `autoRun` or a `refreshSec` interval once.
+  - **Inputs:** with `autoRun`, a change to any *persisted* property except `refreshSec`, or to a
+    reference, restarts a 500 ms debounce. Runtime-only status that the run writes itself
+    (`lastRunAt`, `rowCount`, `lastError`, …) is ignored, so a run never triggers the next.
+  - **Interval:** `refreshSec` creates a periodic `ITimer`, reconciled on property changes. The
+    validator requires 0 or 5–86400 seconds.
+  - **Single flight:** at most one run per object. Triggers during a run set a flag that causes
+    exactly one follow-up.
+  - **Failures:** the runtime has already recorded `lastError` and raised Failed. The scheduler logs a
+    `refresh` warning, raises `Ran`, and keeps the interval going.
+- **Trust gate.** `ScriptingViewModel` sets `Enabled = Trusted && !SafeMode` and re-applies it on
+  trust, safe-mode changes and world replacement. Disabling disposes all timers and cancels runs in
+  flight. The scheduler is disposed before the session and runtimes shut down.
+  - An opened world is untrusted, so it makes no requests with the user's secrets until it is
+    trusted. That matches behaviors and clocks. Inspector actions remain the explicit, per-click
+    exception.
+- **Known limit:** a Completed behavior that changes its own source's inputs makes a refresh loop,
+  bounded only by the debounce.
+- **Tests.**
+  - `Hosting.Tests/DataRefreshSchedulerTests` uses `FakeTimeProvider` to cover the initial run,
+    debouncing, ignoring runtime-only status, reference triggers, intervals, single flight,
+    disabling, failures, the capability filter and the interval floor.
+  - `Desktop.Tests/AutoRefreshTrustTests` covers an opened world waiting for trust, then safe mode
+    stopping and resuming refreshes.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

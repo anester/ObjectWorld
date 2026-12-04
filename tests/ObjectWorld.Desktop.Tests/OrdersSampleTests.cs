@@ -64,13 +64,14 @@ public class OrdersSampleTests
                 "1. Create a database with samples/orders-postgres.sql.\n" +
                 "2. Tools → Secrets: add 'orders-db' with its connection string.\n" +
                 "3. Select 'Orders DB' and click Test connection.\n" +
-                "4. Trust this world, switch to Interact mode, click Refresh.\n" +
-                "5. Type a status (open, shipped, cancelled) to filter."));
+                "4. Trust this world: the grid loads (the query has autoRun on).\n" +
+                "5. In Interact mode, type a status (open, shipped, cancelled) to filter; Refresh reloads."));
 
         Create(20, "pg.connection", "Orders DB", ("connectionString", "orders-db"));
         Create(21, "pg.query", "Open orders",
             ("sql", "SELECT id, customer, total, status, created FROM orders WHERE status = @status ORDER BY created DESC"),
-            ("parameters", new Dictionary<string, object?> { ["status"] = "open" }));
+            ("parameters", new Dictionary<string, object?> { ["status"] = "open" }),
+            ("autoRun", true));
         Ref(21, "connection", 20);
 
         Create(30, "grid.datagrid", "Orders grid", (PropertyKeys.X, 340), (PropertyKeys.Y, 20), (PropertyKeys.Width, 640), (PropertyKeys.Height, 300));
@@ -82,11 +83,8 @@ public class OrdersSampleTests
 
         Create(41, TypeKeys.TextBox, "Status filter", (PropertyKeys.X, 130), (PropertyKeys.Y, 230), (PropertyKeys.Width, 190), (PropertyKeys.Text, "open"));
         Ref(41, "query", 21);
-        Behave(41, SlotNames.Changed, """
-            var query = World.Get<SqlQueryObject>(Self.GetReference("query"));
-            query.SetParameter("status", Event.Text!.Trim());
-            await query.RunAsync(CancellationToken);
-            """);
+        // autoRun re-runs the query shortly after its parameters change; no explicit RunAsync needed.
+        Behave(41, SlotNames.Changed, """World.Get<SqlQueryObject>(Self.GetReference("query")).SetParameter("status", Event.Text!.Trim());""");
 
         Create(42, TypeKeys.Label, "Status", (PropertyKeys.X, 20), (PropertyKeys.Y, 275), (PropertyKeys.Width, 300), (PropertyKeys.Text, "Not run yet."));
         Ref(21, "status", 42);

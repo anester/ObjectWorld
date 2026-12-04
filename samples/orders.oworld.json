@@ -89,7 +89,7 @@
         },
         "text": {
           "kind": "string",
-          "value": "Orders sample (PostgreSQL)\n\n1. Create a database with samples/orders-postgres.sql.\n2. Tools \u2192 Secrets: add \u0027orders-db\u0027 with its connection string.\n3. Select \u0027Orders DB\u0027 and click Test connection.\n4. Trust this world, switch to Interact mode, click Refresh.\n5. Type a status (open, shipped, cancelled) to filter."
+          "value": "Orders sample (PostgreSQL)\n\n1. Create a database with samples/orders-postgres.sql.\n2. Tools \u2192 Secrets: add \u0027orders-db\u0027 with its connection string.\n3. Select \u0027Orders DB\u0027 and click Test connection.\n4. Trust this world: the grid loads (the query has autoRun on).\n5. In Interact mode, type a status (open, shipped, cancelled) to filter; Refresh reloads."
         },
         "width": {
           "kind": "double",
@@ -229,7 +229,7 @@
       },
       "behaviors": {
         "Changed": {
-          "source": "var query = World.Get\u003CSqlQueryObject\u003E(Self.GetReference(\u0022query\u0022));\nquery.SetParameter(\u0022status\u0022, Event.Text!.Trim());\nawait query.RunAsync(CancellationToken);",
+          "source": "World.Get\u003CSqlQueryObject\u003E(Self.GetReference(\u0022query\u0022)).SetParameter(\u0022status\u0022, Event.Text!.Trim());",
           "enabled": true
         }
       }
@@ -309,6 +309,10 @@
       "children": [],
       "revision": 5,
       "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
         "parameters": {
           "kind": "map",
           "value": {
@@ -317,6 +321,10 @@
               "value": "open"
             }
           }
+        },
+        "refreshSec": {
+          "kind": "int",
+          "value": 0
         },
         "sql": {
           "kind": "string",

@@ -75,9 +75,14 @@ public class RuntimeTests
     // ---- Dispatcher and threading ----
 
     [Fact]
-    public async Task Execute_OffOwnerThread_Throws()
+    public void Execute_OffOwnerThread_Throws()
     {
-        var ex = await Task.Run(() => Record.Exception(() => _world.Execute(new CreateObjectCommand(TypeKeys.Counter))));
+        // A dedicated thread, not Task.Run: while awaiting, the test's own pool thread could pick up the
+        // work item, which would then run on the owner thread and not throw.
+        Exception? ex = null;
+        var other = new Thread(() => ex = Record.Exception(() => _world.Execute(new CreateObjectCommand(TypeKeys.Counter))));
+        other.Start();
+        other.Join();
         Assert.IsType<InvalidOperationException>(ex);
     }
 

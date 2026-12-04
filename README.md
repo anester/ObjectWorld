@@ -121,9 +121,17 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
+- **Auto-refresh**: SQL queries, Redis commands and HTTP requests have `autoRun` and `refreshSec`.
+  - With `autoRun` on, the source runs when the world opens and about half a second after its SQL,
+    parameters, connection or other settings change. A text box behavior that only calls
+    `SetParameter` is enough to filter a grid.
+  - `refreshSec` (0 = off, minimum 5) also runs it on an interval.
+  - Auto-refresh only happens in **trusted** worlds and stops in safe mode. An opened world can't
+    query your servers with your saved credentials until you trust it.
+  - Only one run per source is in flight. Changes during a run queue a single follow-up run.
 - **Orders sample** (`samples/orders.oworld.json`, needs PostgreSQL): create the database with
-  `samples/orders-postgres.sql`, add a secret `orders-db`, open the sample, trust it, and click
-  Refresh. It shows a grid of orders and a status filter.
+  `samples/orders-postgres.sql`, add a secret `orders-db`, open the sample, and trust it. The grid
+  loads by itself (its query has `autoRun` on). Type a status in Interact mode to filter.
 
 The SQL connectors are tested two ways. `tests/ObjectWorld.Extensibility.Sql.Tests` runs the shared
 layer against SQLite, with no server needed. `tests/ObjectWorld.Extensions.Sql.IntegrationTests`

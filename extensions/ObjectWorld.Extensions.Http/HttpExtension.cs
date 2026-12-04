@@ -63,6 +63,7 @@ public sealed class HttpExtension : IObjectWorldExtension
             },
             new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(10_000L), validator: Range(1, 1_000_000)),
             new PropertyDefinition("lastStatus", ValueKind.Int, WorldValue.Of(0L), persisted: false),
+            .. DataSources.AutoRefreshProperties,
             new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
             new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
             new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false),

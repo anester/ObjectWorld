@@ -120,8 +120,10 @@ public sealed class HttpStatusException(int status, string reason, string excerp
 }
 
 /// <summary>Runtime of a request object: sends it via the referenced endpoint and publishes the table.</summary>
-public sealed class HttpRequestRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context)
+public sealed class HttpRequestRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context), IRefreshable
 {
+    Task IRefreshable.RefreshAsync(CancellationToken cancellationToken) => SendAsync(cancellationToken);
+
     public async Task<HttpResult> SendAsync(CancellationToken cancellationToken)
     {
         var snapshot = Context.World.GetSnapshot(Context.Id);

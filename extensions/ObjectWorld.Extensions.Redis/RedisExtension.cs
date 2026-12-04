@@ -49,6 +49,7 @@ public sealed class RedisExtension : IObjectWorldExtension
                 Description = "For SCAN: also fetch each key's type and TTL (one extra round trip per key).",
             },
             new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(10_000L), validator: Range(1, 1_000_000)),
+            .. DataSources.AutoRefreshProperties,
             new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
             new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
             new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false),

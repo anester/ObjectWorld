@@ -1,4 +1,5 @@
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Extensibility.Data;
 
@@ -9,6 +10,31 @@ public static class DataSources
     /// <c>source</c> picker can offer them.
     /// </summary>
     public const string Capability = "data-source";
+
+    public const string AutoRunProperty = "autoRun";
+    public const string RefreshSecProperty = "refreshSec";
+
+    /// <summary>Shortest allowed <see cref="RefreshSecProperty"/> interval, so a world can't hammer a server.</summary>
+    public const int MinRefreshSeconds = 5;
+
+    /// <summary>
+    /// The host's auto-refresh switches (SDK 1.1). Add both to a data source type whose runtime
+    /// implements <see cref="IRefreshable"/>; the host then runs it when it opens, when its inputs change
+    /// (<c>autoRun</c>) and on an interval (<c>refreshSec</c>), in trusted worlds outside safe mode only.
+    /// </summary>
+    public static IReadOnlyList<PropertyDefinition> AutoRefreshProperties { get; } =
+    [
+        new(AutoRunProperty, ValueKind.Bool, WorldValue.Of(false))
+        {
+            Description = "Run when the world opens and whenever its settings, parameters or references change. Trusted worlds only.",
+        },
+        new(RefreshSecProperty, ValueKind.Int, WorldValue.Of(0L),
+            validator: v => v.AsInt() is var s && s != 0 && (s < MinRefreshSeconds || s > 86_400)
+                ? $"must be 0 (off) or between {MinRefreshSeconds} and 86400 seconds." : null)
+        {
+            Description = "Also run every this many seconds (0 = off). Trusted worlds only.",
+        },
+    ];
 
     /// <summary>The conventional <c>source</c> reference slot of a data viewer.</summary>
     public static ReferenceSlotDefinition SourceSlot { get; } = new("source")
@@ -35,6 +61,15 @@ public interface IDataSource
 
     /// <summary>Raised on an arbitrary thread when <see cref="Current"/> changes; viewers marshal to the UI themselves.</summary>
     event EventHandler<DataResultChangedEventArgs>? ResultChanged;
+}
+
+/// <summary>
+/// A data source the host can run on its own (auto-refresh). Run the way the user's Run action would,
+/// with stored settings, and publish the result. Called off the world dispatcher.
+/// </summary>
+public interface IRefreshable
+{
+    Task RefreshAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Base for runtime companions that produce results: call <see cref="Publish"/> after each run.</summary>

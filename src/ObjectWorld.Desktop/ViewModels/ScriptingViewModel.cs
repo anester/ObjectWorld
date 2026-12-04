@@ -45,7 +45,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _compiler = compiler;
         _catalog = catalog;
         _time = time;
-        (Session, Runtimes) = StartSession(shell.World, trusted: true);
+        (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
+        ApplyRefreshPolicy();
         shell.ObjectEventRaised += OnObjectEvent;
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
@@ -61,6 +62,15 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     /// <summary>Runtime companions of the current world's objects; null without a catalog.</summary>
     public ObjectRuntimeManager? Runtimes { get; private set; }
+
+    /// <summary>Auto-refresh of data sources; on only while the world is trusted and not in safe mode.</summary>
+    public DataRefreshScheduler? Refresh { get; private set; }
+
+    private void ApplyRefreshPolicy()
+    {
+        if (Refresh is { } refresh)
+            refresh.Enabled = Session.Trusted && !_safeMode;
+    }
 
     public string WorkspaceText
     {
@@ -89,11 +99,14 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         set
         {
             if (SetField(ref _safeMode, value))
+            {
                 Session.SafeMode = value;
+                ApplyRefreshPolicy();
+            }
         }
     }
 
-    private (ScriptingSession, ObjectRuntimeManager?) StartSession(WorldRuntime world, bool trusted)
+    private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)
     {
         world.Diagnostics.Redactor = _redact;
         var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode };
@@ -101,12 +114,14 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
         var runtimes = _catalog is null ? null
             : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets));
-        return (session, runtimes);
+        var refresh = runtimes is null ? null : new DataRefreshScheduler(world, _time);
+        return (session, runtimes, refresh);
     }
 
-    /// <summary>Stops scripts, then disposes runtime companions. The world must already be closed.</summary>
+    /// <summary>Stops refreshes and scripts, then disposes runtime companions. The world must already be closed.</summary>
     private bool StopSession()
     {
+        Refresh?.Dispose();
         var stopped = Session.Shutdown(ShutdownTimeout);
         // Bounded per companion (ObjectRuntimeManager); the world is closed, so nothing waits on the UI thread.
         var disposed = Runtimes?.ShutdownAsync().GetAwaiter().GetResult() ?? true;
@@ -119,7 +134,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
-        (Session, Runtimes) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        ApplyRefreshPolicy();
         if (!stopped)
             _shell.ReportError("A script or extension runtime from the previous world did not stop cleanly and may still be running. Restart ObjectWorld to be sure.");
         UpdateStatus();
@@ -134,6 +150,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     public void TrustWorld()
     {
         Session.Trusted = true;
+        ApplyRefreshPolicy();
         OnPropertyChanged(nameof(IsTrusted));
         UpdateStatus();
     }

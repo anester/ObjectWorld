@@ -52,6 +52,7 @@ public static class SqlTypes
             {
                 Description = "Parameter values by name, used as @name in the SQL. Also settable from a script: query.SetParameter(\"status\", \"open\").",
             },
+            .. DataSources.AutoRefreshProperties,
             new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
             new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
             new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false),

@@ -204,6 +204,27 @@ public abstract class ConnectorTests : IDisposable
     }
 
     [Fact]
+    public async Task AutoRun_LoadsOnEnable_AndReRunsWhenAParameterChanges()
+    {
+        _ = World;
+        await SeedAdapted();
+        var query = World.Find("Q");
+        query.SetProperty("sql", $"SELECT name FROM {Table} WHERE id = @id");
+        query.SetProperty("parameters", WorldValue.Map([new("id", WorldValue.Of(1L))]));
+        query.SetProperty("autoRun", true);
+        var source = World.GetRuntime<SqlQueryRuntime>(query.Id);
+
+        using var refresh = new DataRefreshScheduler(World, debounce: TimeSpan.FromMilliseconds(50)) { Enabled = true };
+        Assert.True(_dispatcher.RunUntil(() => source.Current is { RowCount: 1 } r && r.GetValue(0, 0) == WorldValue.Of("Ada"), TimeSpan.FromSeconds(30)),
+            "The first automatic run did not publish Ada.");
+
+        query.SetProperty("parameters", WorldValue.Map([new("id", WorldValue.Of(2L))])); // like a filter text box
+        Assert.True(_dispatcher.RunUntil(() => source.Current is { RowCount: 1 } r && r.GetValue(0, 0) == WorldValue.Of("Bob"), TimeSpan.FromSeconds(30)),
+            "Changing the parameter did not re-run the query.");
+        Assert.Equal("", query.GetProperty("lastError").AsString());
+    }
+
+    [Fact]
     public async Task BadSql_SurfacesTheServerMessage()
     {
         _ = World;

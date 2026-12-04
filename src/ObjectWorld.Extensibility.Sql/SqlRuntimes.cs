@@ -58,8 +58,10 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
 /// Runtime of a query object: runs its SQL on the referenced connection, publishes the result to any
 /// bound viewer, records runtime-only status, and raises Completed or Failed.
 /// </summary>
-public sealed class SqlQueryRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context)
+public sealed class SqlQueryRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context), IRefreshable
 {
+    Task IRefreshable.RefreshAsync(CancellationToken cancellationToken) => RunAsync(null, cancellationToken);
+
     public async Task<DataResult> RunAsync(IReadOnlyDictionary<string, WorldValue>? overrides, CancellationToken cancellationToken)
     {
         var snapshot = Context.World.GetSnapshot(Context.Id);

@@ -148,8 +148,10 @@ public sealed class RedisConnectionRuntime(ObjectRuntimeContext context) : Objec
 }
 
 /// <summary>Runtime of a command object: runs it on the referenced connection and publishes the table.</summary>
-public sealed class RedisCommandRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context)
+public sealed class RedisCommandRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context), IRefreshable
 {
+    Task IRefreshable.RefreshAsync(CancellationToken cancellationToken) => RunAsync(cancellationToken);
+
     public async Task<DataResult> RunAsync(CancellationToken cancellationToken)
     {
         var snapshot = Context.World.GetSnapshot(Context.Id);

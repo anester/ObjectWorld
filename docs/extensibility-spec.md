@@ -55,6 +55,9 @@ decisions are recorded in §11.
   - `ObjectTypeDefinition.Capabilities` holds free-form roles. `data-source`
     (`DataSources.Capability`) marks types a grid's `source` slot (`DataSources.SourceSlot`) offers.
   - `PropertyDefinition.Multiline` gives long text (SQL, request bodies) a multi-line editor.
+  - `IRefreshable` and `DataSources.AutoRefreshProperties` let the host run a data source on its
+    own: on open, after input changes (`autoRun`) and on an interval (`refreshSec`). This happens
+    only in trusted worlds outside safe mode.
 
   The in-repo extensions require SDK 1.1. Extensions built for 1.0 still load.
 - HTTP endpoints are read-only by default (GET and HEAD), consistent with the database connectors.
