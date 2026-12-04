@@ -47,7 +47,8 @@ public sealed class MainWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
 
-        var explorer = new ExplorerView(shell) { Width = 260, Margin = new Thickness(8) };
+        Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
+        var explorer = BuildLeftDock(new ExplorerView(shell));
         var inspector = new InspectorView(shell.Inspector) { Width = 320, Margin = new Thickness(8) };
         var diagnosticsList = new DiagnosticsView(shell) { FontFamily = new FontFamily("monospace"), FontSize = 12 };
         var diagnosticsHeader = new TextBlock { Text = "Diagnostics", FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4) };
@@ -112,6 +113,7 @@ public sealed class MainWindow : Window
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
             Document.OnCleanExit();
             Document.Dispose();
+            Tools.Dispose();
             ViewHost.Dispose();
             _shell.World.Close();
             _scripting.Dispose();
@@ -120,6 +122,49 @@ public sealed class MainWindow : Window
 
     public WorldViewHost ViewHost { get; }
     public DocumentViewModel Document { get; }
+    public HostToolsViewModel Tools { get; }
+
+    /// <summary>The explorer plus a tab for each open extension panel.</summary>
+    private Control BuildLeftDock(Control explorer)
+    {
+        var tabs = new TabControl { Width = 300, Margin = new Thickness(8, 0, 8, 8) };
+        tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
+        var tabsByPanel = new Dictionary<OpenPanel, TabItem>();
+
+        Tools.OpenPanels.CollectionChanged += (_, _) =>
+        {
+            foreach (var (open, tab) in tabsByPanel.Where(p => !Tools.OpenPanels.Contains(p.Key)).ToList())
+            {
+                tabs.Items.Remove(tab);
+                tabsByPanel.Remove(open);
+            }
+            foreach (var open in Tools.OpenPanels.Where(p => !tabsByPanel.ContainsKey(p)))
+            {
+                var close = new Button { Content = "×", Padding = new Thickness(4, 0), Margin = new Thickness(6, 0, 0, 0), FontSize = 12 };
+                ToolTip.SetTip(close, "Close panel");
+                close.Click += (_, _) => Tools.Close(open.Panel.Id);
+                var header = new StackPanel { Orientation = Orientation.Horizontal, Children = { TabHeader(open.Title), close } };
+                if (open.Panel.Definition.Description is { } description)
+                    ToolTip.SetTip(header, description);
+                var tab = new TabItem { Header = header, Content = open.Content };
+                open.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(OpenPanel.Content))
+                        tab.Content = open.Content;
+                };
+                tabsByPanel[open] = tab;
+                tabs.Items.Add(tab);
+            }
+        };
+        Tools.ActivateRequested += (_, open) =>
+        {
+            if (tabsByPanel.TryGetValue(open, out var tab))
+                tabs.SelectedItem = tab;
+        };
+        return tabs;
+    }
+
+    private static TextBlock TabHeader(string text) => new() { Text = text, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
@@ -165,18 +210,36 @@ public sealed class MainWindow : Window
                 Item("E_xit", () => { Close(); return Task.CompletedTask; }),
             },
         };
-        var tools = new MenuItem
+        var toolItems = new List<object>
         {
-            Header = "_Tools",
-            ItemsSource = new object[]
+            Item("_Secrets…", async () =>
             {
-                Item("_Secrets…", async () =>
-                {
-                    await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
-                    _shell.Inspector.RefreshSecretNames();
-                }),
-            },
+                await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
+                _shell.Inspector.RefreshSecretNames();
+            }),
         };
+        if (Tools.Commands.Count > 0)
+            toolItems.Add(new Separator());
+        foreach (var command in Tools.Commands)
+        {
+            var item = Item(command.Definition.Label, () => Tools.RunAsync(command));
+            ToolTip.SetTip(item, command.Definition.Description ?? $"From {command.ExtensionId}");
+            toolItems.Add(item);
+        }
+        var tools = new MenuItem { Header = "_Tools", ItemsSource = toolItems };
+
+        var panelItems = new List<object>();
+        foreach (var panel in Tools.Panels)
+        {
+            var item = new MenuItem { Header = panel.Definition.Title, ToggleType = MenuItemToggleType.CheckBox };
+            ToolTip.SetTip(item, panel.Definition.Description ?? $"From {panel.ExtensionId}");
+            item.Click += (_, _) => Tools.Toggle(panel.Id);
+            Tools.OpenPanels.CollectionChanged += (_, _) => item.IsChecked = Tools.IsOpen(panel.Id);
+            panelItems.Add(item);
+        }
+        if (panelItems.Count == 0)
+            panelItems.Add(new MenuItem { Header = "No extension panels installed", IsEnabled = false });
+        var view = new MenuItem { Header = "_View", ItemsSource = panelItems };
         var help = new MenuItem
         {
             Header = "_Help",
@@ -185,7 +248,7 @@ public sealed class MainWindow : Window
                 Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
             },
         };
-        return new Menu { ItemsSource = new[] { file, tools, help } };
+        return new Menu { ItemsSource = new[] { file, view, tools, help } };
     }
 
     private Control BuildTrustBanner()
@@ -265,7 +328,7 @@ public sealed class MainWindow : Window
     private void UpdateStatus()
     {
         _status.Text = _shell.StatusMessage ?? "Ready";
-        _status.Foreground = _shell.StatusMessage is null ? Brushes.Gray : new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
+        _status.Foreground = _shell.StatusIsError ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Brushes.Gray;
     }
 
     private async void OnKeyDown(object? sender, KeyEventArgs e)

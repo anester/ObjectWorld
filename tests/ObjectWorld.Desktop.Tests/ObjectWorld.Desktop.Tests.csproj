@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.DataGrid\ObjectWorld.Extensions.DataGrid.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Postgres\ObjectWorld.Extensions.Postgres.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Http\ObjectWorld.Extensions.Http.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.SqlTools\ObjectWorld.Extensions.SqlTools.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- A local web server for the HTTP-to-grid test. -->

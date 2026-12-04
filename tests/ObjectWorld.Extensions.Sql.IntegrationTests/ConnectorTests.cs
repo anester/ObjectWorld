@@ -137,6 +137,24 @@ public abstract class ConnectorTests : IDisposable
     }
 
     [Fact]
+    public async Task Schema_ListsTheTable_AndItsSampleQueryRuns()
+    {
+        _ = World;
+        await SeedAdapted();
+
+        var described = (string)(await Script($$"""
+            var schema = await World.Find<SqlConnectionObject>("DB").GetSchemaAsync(CancellationToken);
+            var table = schema.Tables.Single(t => t.Name == "{{Table}}");
+            $"{table.Schema}|{table.IsView}|{string.Join(",", table.Columns.Select(c => c.Name))}"
+            """))!;
+        var parts = described.Split('|');
+        Assert.Equal(["False", "id,name,amount,flag,created"], parts[1..]);
+
+        var sql = World.GetRuntime<SqlConnectionRuntime>(World.Find("DB").Id).Dialect.SampleQuery(parts[0], Table, 1);
+        Assert.Equal(1L, Convert.ToInt64(await Exec(sql, readOnly: true)));
+    }
+
+    [Fact]
     public async Task ReadOnly_WritesNeverPersist()
     {
         _ = World;

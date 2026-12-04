@@ -16,6 +16,14 @@ public sealed class SqliteDialect : SqlDialect
     public override string Name => "SQLite";
     public override string ServerVersionQuery => "SELECT 'SQLite ' || sqlite_version()";
     public override DbConnection CreateConnection(string connectionString) => new SqliteConnection(connectionString);
+
+    // SQLite has no INFORMATION_SCHEMA; same columns from its catalog.
+    public override string SchemaQuery => """
+        SELECT 'main', m.name, CASE m.type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END, p.name, p.type
+        FROM sqlite_master m JOIN pragma_table_info(m.name) p
+        WHERE m.type IN ('table', 'view') AND m.name NOT LIKE 'sqlite_%'
+        ORDER BY m.name, p.cid
+        """;
 }
 
 public sealed class LiteConnectionObject(WorldRuntime world, ObjectId id) : SqlConnectionObject(world, id);

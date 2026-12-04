@@ -6,11 +6,21 @@ using ObjectWorld.Extensibility.Data;
 
 namespace ObjectWorld.Extensibility.Sql;
 
+public sealed record SqlColumnInfo(string Name, string DataType);
+
+public sealed record SqlTableInfo(string Schema, string Name, bool IsView, IReadOnlyList<SqlColumnInfo> Columns)
+{
+    public string DisplayName => $"{Schema}.{Name}";
+}
+
+/// <param name="Truncated">More than <see cref="SqlConnectionRuntime.MaxSchemaColumns"/> columns; the last tables are missing.</param>
+public sealed record SqlSchema(IReadOnlyList<SqlTableInfo> Tables, bool Truncated);
+
 /// <summary>
 /// Runtime of a connection object: resolves the connection string secret when needed and runs
 /// queries. Holds no open connection; each query takes one from the driver's pool, so nothing goes stale.
 /// </summary>
-public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialect dialect) : ObjectRuntime(context)
+public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialect dialect, string queryTypeKey) : ObjectRuntime(context)
 {
     public SqlDialect Dialect { get; } = dialect;
 
@@ -42,6 +52,31 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
         var firstLine = version.Split('\n', 2)[0].Trim();
         Self.SetProperty("serverVersion", firstLine);
         return $"Connected to {Dialect.Name} in {stopwatch.ElapsedMilliseconds} ms ({(settings.ReadOnly ? "read-only" : "read-write")}): {firstLine}";
+    }
+
+    /// <summary>Column rows read at most by <see cref="GetSchemaAsync"/>; larger databases are marked truncated.</summary>
+    public const int MaxSchemaColumns = 50_000;
+
+    /// <summary>The query type that runs on this connection, e.g. <c>mssql.query</c>.</summary>
+    public string QueryTypeKey { get; } = queryTypeKey;
+
+    /// <summary>Lists user tables and views with their columns. Always read-only, whatever the connection's setting.</summary>
+    public async Task<SqlSchema> GetSchemaAsync(CancellationToken cancellationToken)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing);
+        var settings = Settings() with { ReadOnly = true, MaxRows = MaxSchemaColumns };
+        var outcome = await SqlExecutor.QueryAsync(Dialect, settings, Dialect.SchemaQuery, new Dictionary<string, WorldValue>(), Context.Services.Time, linked.Token)
+            .ConfigureAwait(false);
+
+        var tables = new List<SqlTableInfo>();
+        var rows = Enumerable.Range(0, outcome.Result.RowCount).Select(outcome.Result.GetRow);
+        foreach (var group in rows.GroupBy(r => (Schema: r[0].AsString(), Name: r[1].AsString())))
+        {
+            var isView = group.First()[2].AsString().Contains("VIEW", StringComparison.OrdinalIgnoreCase);
+            tables.Add(new SqlTableInfo(group.Key.Schema, group.Key.Name, isView,
+                [.. group.Select(r => new SqlColumnInfo(r[3].AsString(), r[4] is StringValue type ? type.Value : ""))]));
+        }
+        return new SqlSchema(tables, outcome.Result.Truncated);
     }
 
     public async Task<SqlQueryOutcome> QueryAsync(string sql, IReadOnlyDictionary<string, WorldValue> parameters, CancellationToken cancellationToken, int? maxRows = null)

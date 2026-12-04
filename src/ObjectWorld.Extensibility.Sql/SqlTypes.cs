@@ -14,6 +14,9 @@ public static class SqlTypes
     public const string Completed = "Completed";
     public const string Failed = "Failed";
 
+    /// <summary>Capability of every SQL connector's connection type; its runtime is a <see cref="SqlConnectionRuntime"/>.</summary>
+    public const string ConnectionCapability = "sql-connection";
+
     public static ObjectTypeDefinition Connection(string key, string displayName, SqlDialect dialect) =>
         new(key, displayName, isVisual: false, isUserCreatable: true, ContainmentKind.None,
         [
@@ -38,6 +41,7 @@ public static class SqlTypes
         ])
         {
             Category = "Data",
+            Capabilities = [ConnectionCapability],
         };
 
     public static ObjectTypeDefinition Query(string key, string displayName, string connectionKey) =>
@@ -83,7 +87,7 @@ public static class SqlTypes
     {
         builder.AddType(Connection($"{prefix}.connection", $"{displayPrefix} connection", dialect))
             .WithHandle(connectionHandle)
-            .WithRuntime(context => new SqlConnectionRuntime(context, dialect))
+            .WithRuntime(context => new SqlConnectionRuntime(context, dialect, $"{prefix}.query"))
             .WithAction<TConnection>("test", "Test connection", async (connection, ct) => await connection.TestAsync(ct));
 
         builder.AddType(Query($"{prefix}.query", $"{displayPrefix} query", $"{prefix}.connection"))

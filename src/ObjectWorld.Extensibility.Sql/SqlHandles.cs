@@ -42,6 +42,10 @@ public class SqlConnectionObject(WorldRuntime world, ObjectId id) : ObjectHandle
     public Task<string> TestAsync(CancellationToken cancellationToken = default) =>
         World.GetRuntime<SqlConnectionRuntime>(Id).TestAsync(cancellationToken);
 
+    /// <summary>Lists the database's tables and views with their columns (always read-only).</summary>
+    public Task<SqlSchema> GetSchemaAsync(CancellationToken cancellationToken = default) =>
+        World.GetRuntime<SqlConnectionRuntime>(Id).GetSchemaAsync(cancellationToken);
+
     /// <summary>Runs ad-hoc SQL on this connection without a query object. Parameters: name → value.</summary>
     public async Task<DataResult> QueryAsync(string sql, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
     {

@@ -434,6 +434,48 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   - `Desktop.Tests/AutoRefreshTrustTests` covers an opened world waiting for trust, then safe mode
     stopping and resuming refreshes.
 
+## Host UI: panels and menu commands (SDK 1.2)
+
+- **Registering.** `ObjectWorld.Extensibility.Avalonia` adds `builder.AddPanel(PanelDefinition)` and
+  `builder.AddMenuCommand(MenuCommandDefinition)`, collected as the `HostUiRegistrations` feature.
+  - IDs are lower case and unique within the extension. The host qualifies them as
+    `{extensionId}/{id}`, so two extensions never clash.
+  - A bad ID or a duplicate fails that extension's registration, like any other registration error.
+- **`IToolContext`** is what panels and commands see: `World`, a settable `SelectedId` (with change
+  notification), `WorldClosing`, `Run(command)` and `ShowStatus(message, isError)`.
+  - The host makes one context per open world. When the user opens another world, every open panel
+    is disposed, if it implements `IDisposable`, and created again with a new context. Panel code
+    can therefore treat `World` as fixed and subscribe to `World.Changed` directly.
+  - A stale context's `SelectedId` is null, its `Run` fails and its `ShowStatus` is ignored.
+- **`HostToolsViewModel`** (Desktop) owns the registered panels and commands and the open-panel list.
+  - Opening a panel that is already open brings its tab forward.
+  - A factory that throws gets an error message in place of its panel, plus a status-bar error.
+  - A command that throws is reported as "{label} failed: {message}". A command cancelled because its
+    world closed is ignored.
+- **Shell.** The left dock is a tab control: Explorer, then one closable tab per open panel. The
+  **View** menu toggles panels, and extension commands follow **Secrets…** in the **Tools** menu.
+  `ShellViewModel.ShowStatus` adds neutral (gray) status messages beside the existing red errors.
+- **Trust.** Panel and command code is extension code, which the user has already approved. It runs
+  only on explicit clicks, so it is not gated on world trust, like inspector actions.
+- **First user: `objectworld.sqltools`.** The extension has no types of its own.
+  - The **SQL schema** panel follows the selection: a SQL connection, or a query's `connection`. On
+    **Load** it reads tables, views and columns through `SqlConnectionRuntime.GetSchemaAsync`.
+    - That call is always read-only, capped at 50,000 columns, and uses each dialect's
+      `SchemaQuery` (INFORMATION_SCHEMA by default).
+    - Double-clicking a table creates a query bound to the connection. Its SQL is the dialect's
+      `SampleQuery`, with quoted identifiers: `TOP (100)` on SQL Server, `LIMIT 100` elsewhere.
+  - **Tools → Test all SQL connections** tests every object whose type has the `sql-connection`
+    capability (`SqlTypes.ConnectionCapability`), concurrently, and reports each failure.
+- **Tests.**
+  - `Desktop.Tests/HostUiTests` covers ID qualification and validation, recreation on a new world,
+    stale contexts, factory and command failures, and tabs in the real window. It also loads
+    `objectworld.sqltools` from its folder.
+  - `Extensions.SqlTools.Tests` covers the browser model against SQLite: following the selection,
+    per-connection caching, filtering, failures, a stale load being discarded, and creating a query
+    that runs.
+  - The SQL integration suite checks schema reading and sample queries on real SQL Server and
+    PostgreSQL.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

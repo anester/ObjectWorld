@@ -31,6 +31,25 @@ public abstract class SqlDialect
     /// <summary>Parameter placeholder prefix used in SQL text; both supported drivers accept <c>@name</c>.</summary>
     public virtual string ParameterPrefix => "@";
 
+    /// <summary>
+    /// Lists user tables and views with their columns, one row per column, as
+    /// <c>table_schema, table_name, table_type, column_name, data_type</c>, ordered by table then column position.
+    /// </summary>
+    public virtual string SchemaQuery => """
+        SELECT c.TABLE_SCHEMA, c.TABLE_NAME, t.TABLE_TYPE, c.COLUMN_NAME, c.DATA_TYPE
+        FROM INFORMATION_SCHEMA.COLUMNS c
+        JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
+        WHERE c.TABLE_SCHEMA NOT IN ('information_schema', 'INFORMATION_SCHEMA', 'pg_catalog', 'sys')
+        ORDER BY c.TABLE_SCHEMA, c.TABLE_NAME, c.ORDINAL_POSITION
+        """;
+
+    /// <summary>Quotes an identifier so any name, including one with quotes in it, is safe in SQL text.</summary>
+    public virtual string QuoteIdentifier(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+    /// <summary>A query that returns the first <paramref name="rows"/> rows of a table.</summary>
+    public virtual string SampleQuery(string schema, string table, int rows) =>
+        $"SELECT * FROM {QuoteIdentifier(schema)}.{QuoteIdentifier(table)} LIMIT {rows}";
+
     /// <summary>Converts one non-null cell to a world value. Override for provider-specific types.</summary>
     public virtual WorldValue ToWorldValue(object value) => value switch
     {

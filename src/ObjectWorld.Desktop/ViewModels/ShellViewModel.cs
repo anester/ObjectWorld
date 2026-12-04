@@ -26,6 +26,7 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     private ObjectId? _selectedId;
     private CanvasMode _mode = CanvasMode.Design;
     private string? _statusMessage;
+    private bool _statusIsError = true;
     private int _cascadeIndex;
 
     public ShellViewModel(Func<WorldRuntime> worldFactory)
@@ -79,7 +80,30 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     public string? StatusMessage
     {
         get => _statusMessage;
-        private set => SetField(ref _statusMessage, value);
+        private set
+        {
+            // Every message is an error unless ShowStatus says otherwise.
+            _statusIsError = true;
+            SetField(ref _statusMessage, value);
+        }
+    }
+
+    /// <summary>False when <see cref="StatusMessage"/> is information rather than an error.</summary>
+    public bool StatusIsError => _statusIsError && _statusMessage is not null;
+
+    /// <summary>Shows a message in the status bar and logs it, as information or as an error.</summary>
+    public void ShowStatus(string message, bool isError = false, string category = Category)
+    {
+        if (isError)
+        {
+            ReportError(message);
+            return;
+        }
+        _world.Diagnostics.Log(DiagnosticSeverity.Info, category, message, _world.WorldId);
+        _statusIsError = false;
+        _statusMessage = message;
+        OnPropertyChanged(nameof(StatusIsError));
+        OnPropertyChanged(nameof(StatusMessage));
     }
 
     /// <summary>

@@ -207,6 +207,42 @@ public sealed class SqlLayerTests : IDisposable
     }
 
     [Fact]
+    public void Schema_ListsTablesViewsAndColumns_EvenOnAReadWriteConnection()
+    {
+        _f.Execute("CREATE VIEW open_orders AS SELECT id, customer FROM orders WHERE status = 'open'");
+        var (connection, _) = _f.CreateObjects();
+        connection.ReadOnly = false;
+
+        var schema = _f.Run(ct => connection.GetSchemaAsync(ct));
+
+        Assert.False(schema.Truncated);
+        Assert.Equal(["main.open_orders", "main.orders"], schema.Tables.Select(t => t.DisplayName));
+        Assert.True(schema.Tables[0].IsView);
+        var orders = schema.Tables[1];
+        Assert.False(orders.IsView);
+        Assert.Equal(["id", "customer", "total", "status"], orders.Columns.Select(c => c.Name));
+        Assert.Equal("TEXT", orders.Columns[1].DataType);
+        Assert.Equal("lite.query", _f.World.GetRuntime<SqlConnectionRuntime>(connection.Id).QueryTypeKey);
+    }
+
+    [Fact]
+    public void SampleQuery_QuotesIdentifiers_AndRuns()
+    {
+        _f.Execute("CREATE TABLE \"odd \"\"name\"\"\" (v INTEGER); INSERT INTO \"odd \"\"name\"\"\" VALUES (1), (2), (3);");
+        var sql = new SqliteDialect().SampleQuery("main", "odd \"name\"", 2);
+
+        Assert.Equal("SELECT * FROM \"main\".\"odd \"\"name\"\"\" LIMIT 2", sql);
+        Assert.Equal(2, Query(sql).RowCount);
+    }
+
+    [Fact]
+    public void ConnectionTypes_DeclareTheSqlConnectionCapability()
+    {
+        Assert.Contains(SqlTypes.ConnectionCapability, _f.World.Types.Get("lite.connection").Capabilities);
+        Assert.DoesNotContain(SqlTypes.ConnectionCapability, _f.World.Types.Get("lite.query").Capabilities);
+    }
+
+    [Fact]
     public void Actions_AreRegistered_ForBothTypes()
     {
         Assert.Equal(["test"], _f.Catalog.ActionsFor("lite.connection").Select(a => a.Id));

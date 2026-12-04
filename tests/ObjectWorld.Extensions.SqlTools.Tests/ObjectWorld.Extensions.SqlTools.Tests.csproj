@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The schema browser's model against SQLite: no servers needed. Loading it as an extension is tested in Desktop.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Sql\ObjectWorld.Extensibility.Sql.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.SqlTools\ObjectWorld.Extensions.SqlTools.csproj" Private="true" />
+  </ItemGroup>
+</Project>

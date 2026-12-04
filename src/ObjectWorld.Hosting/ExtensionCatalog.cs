@@ -75,6 +75,10 @@ public sealed partial class ExtensionCatalog
     /// <summary>Feature registrations of one kind (e.g. renderers) from all registered extensions.</summary>
     public IEnumerable<T> GetFeatures<T>() where T : class => _features.Select(f => f.Feature).OfType<T>();
 
+    /// <summary>Feature registrations of one kind with the ID of the extension that contributed each.</summary>
+    public IEnumerable<(string ExtensionId, T Feature)> GetFeaturesByExtension<T>() where T : class =>
+        _features.Where(f => f.Feature is T).Select(f => (f.ExtensionId, (T)f.Feature));
+
     private void Add(ExtensionSource source)
     {
         var builder = new StagingBuilder(source.Id);

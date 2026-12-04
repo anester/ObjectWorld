@@ -29,6 +29,11 @@ public sealed class MsSqlDialect : SqlDialect
     public override string ServerVersionQuery => "SELECT @@VERSION";
 
     public override DbConnection CreateConnection(string connectionString) => new SqlConnection(connectionString);
+
+    public override string QuoteIdentifier(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
+
+    public override string SampleQuery(string schema, string table, int rows) =>
+        $"SELECT TOP ({rows}) * FROM {QuoteIdentifier(schema)}.{QuoteIdentifier(table)}";
 }
 
 public sealed class MsSqlConnectionObject(WorldRuntime world, ObjectId id) : SqlConnectionObject(world, id);

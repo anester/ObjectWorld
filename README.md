@@ -121,6 +121,13 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
+- **SQL tools** (`objectworld.sqltools`): host UI for the SQL connectors.
+  - **View → SQL schema** opens a panel listing the tables, views and columns of the selected
+    connection, or of the selected query's connection. Reading the schema is always read-only.
+  - Double-click a table to create a query for its first 100 rows, already bound to the connection.
+    Then run it, or pick it as a grid's `source`.
+  - **Tools → Test all SQL connections** tests every SQL connection in the world.
+  - Scripts can read the schema too: `await World.Find<SqlConnectionObject>("DB").GetSchemaAsync(CancellationToken)`.
 - **Auto-refresh**: SQL queries, Redis commands and HTTP requests have `autoRun` and `refreshSec`.
   - With `autoRun` on, the source runs when the world opens and about half a second after its SQL,
     parameters, connection or other settings change. A text box behavior that only calls

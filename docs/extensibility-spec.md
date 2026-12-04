@@ -60,6 +60,12 @@ decisions are recorded in §11.
     only in trusted worlds outside safe mode.
 
   The in-repo extensions require SDK 1.1. Extensions built for 1.0 still load.
+- **SDK 1.2** adds host UI, answering the open question in §11.
+  - Extensions can contribute dockable **panels**, which the user opens from the View menu, and
+    **Tools-menu commands**. Both receive an `IToolContext` for the current world.
+  - The first user is `objectworld.sqltools`: a SQL schema browser panel, and a command that tests
+    every SQL connection.
+  - Extensions still cannot replace or change built-in UI. See architecture.md, "Host UI".
 - HTTP endpoints are read-only by default (GET and HEAD), consistent with the database connectors.
   They don't follow redirects and refuse paths that leave the base host, so credentials stay with the
   configured API. Each endpoint owns a pooled `HttpClient` rather than using a host
@@ -109,7 +115,8 @@ API is good enough.
 - An extension marketplace, automatic downloads or updates.
 - Worlds that load extensions on their own. Only the user installs extensions; a world can only
   *declare* what it needs.
-- Extensions that replace or modify built-in types or host UI (menus, panes). That is a later phase.
+- Extensions that replace or modify built-in types or host UI. Adding panels and Tools-menu commands
+  arrived in SDK 1.2; replacing built-in menus or panes is still a later phase.
 - Editing data in place. Grids are read-only, and writing back to a database (transactions,
   conflicts, validation) is a later phase. Scripts can still issue writes explicitly where a
   connection allows them (§5.4).
@@ -673,7 +680,7 @@ Answered by the product owner on 2026-12-03:
 | 5 | Restart acceptable after install or update? | **Yes** | Non-collectible load contexts; no hot reload (§6.3) |
 | 6 | Platforms? | **Windows only for now** | Secrets use DPAPI only (§7.4); keychain support is deferred |
 
-Still open, not blocking E0–E6:
+Resolved later:
 
-- **Host UI extensions:** will extensions eventually need their own panes or menu items, e.g. a
-  database schema browser? Object types and inspector actions cover the current scope.
+- **Host UI extensions:** extensions needed their own panes and menu items, e.g. a database schema
+  browser. SDK 1.2 adds panels and Tools-menu commands (architecture.md, "Host UI").
