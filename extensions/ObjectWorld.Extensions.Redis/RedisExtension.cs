@@ -57,6 +57,8 @@ public sealed class RedisExtension : IObjectWorldExtension
         ["Completed", "Failed"])
     {
         Category = "Data",
+        Capabilities = [DataSources.Capability],
+        ReferenceSlots = [new("connection") { Description = "The Redis connection to run against.", TargetTypes = [ConnectionKey] }],
     };
 
     public void Register(IExtensionBuilder builder)

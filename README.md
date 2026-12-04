@@ -84,7 +84,7 @@ Shipped so far:
   object (`connectionString` is a secret name, `readOnly` defaults to true, plus a timeout and a row
   cap) and a *query* object (`sql`, `parameters`, a `connection` reference).
   - Inspector actions: **Test connection** and **Run**.
-  - A query is a data source: point a grid's `source` at it.
+  - A query is a data source: pick it as a grid's `source` in the inspector.
   - Events: `Completed` (`{rows, elapsedMs, truncated}`) and `Failed` (`{message}`).
   - From scripts: `await World.Find<SqlQueryObject>("Q").RunAsync(CancellationToken)` and
     `await World.Find<SqlConnectionObject>("DB").QueryAsync("SELECT …", new Dictionary<string, object?> { ["id"] = 1 })`.
@@ -195,6 +195,13 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 - **Inspector**: edit a value and press Enter, or move focus away, to commit. Escape reverts. Invalid
   values show an inline error and the object keeps its old value. Link buttons navigate to parents
   and referenced objects.
+  - **References** a type declares, such as a grid's `source`, a query's `connection` or a request's
+    `endpoint`, are pickers listing only suitable objects. → selects the target.
+  - **Lists and maps** (query `parameters`, HTTP `headers` and `query`, Redis `args`) are edited entry
+    by entry, each with a kind (text, integer, number, boolean, date/time or null), then applied with
+    Apply.
+  - **Long text** (SQL, request bodies) gets a multi-line box. Enter adds a line; Ctrl+Enter or
+    clicking away applies.
 - **Behavior editor** (inspector, under Behaviors): one editor per slot the type declares (Button.Click,
   TextBox.Changed, Clock.Tick). Apply compiles first. If compilation fails, the errors appear with
   line and column and the previous behavior keeps working. The checkbox enables or disables the slot.

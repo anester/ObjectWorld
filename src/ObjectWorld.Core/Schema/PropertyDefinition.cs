@@ -54,6 +54,17 @@ public sealed class PropertyDefinition
 
     private readonly bool _secret;
 
+    /// <summary>Long text such as SQL or a request body: the inspector shows a multi-line editor. String only.</summary>
+    public bool Multiline
+    {
+        get => _multiline;
+        init => _multiline = value && Kind == ValueKind.String
+            ? true
+            : value ? throw new ArgumentException($"Multiline property '{Name}' must be a String.") : false;
+    }
+
+    private readonly bool _multiline;
+
     /// <summary>
     /// Validates a candidate value, coercing Int to Double where the schema expects Double.
     /// Returns an error message, or null when the value is acceptable.

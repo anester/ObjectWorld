@@ -53,6 +53,7 @@ public sealed class HttpExtension : IObjectWorldExtension
             new PropertyDefinition("parameters", ValueKind.Map, WorldValue.Map([])) { Description = "Values for {{name}} placeholders in path, query and body." },
             new PropertyDefinition("body", ValueKind.String, WorldValue.Of(""), validator: MaxLength(1_000_000))
             {
+                Multiline = true,
                 Description = "Request body template; {{name}} placeholders are JSON-escaped.",
             },
             new PropertyDefinition("contentType", ValueKind.String, WorldValue.Of("application/json"), validator: MaxLength(200)),
@@ -70,6 +71,8 @@ public sealed class HttpExtension : IObjectWorldExtension
         ["Completed", "Failed"])
     {
         Category = "Web",
+        Capabilities = [DataSources.Capability],
+        ReferenceSlots = [new("endpoint") { Description = "The endpoint whose base URL and credentials to use.", TargetTypes = ["http.endpoint"] }],
     };
 
     public void Register(IExtensionBuilder builder)

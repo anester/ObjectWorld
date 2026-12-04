@@ -3,6 +3,7 @@ using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
+using ObjectWorld.Extensibility.Data;
 using static ObjectWorld.Core.Schema.PropertyDefinition;
 
 namespace ObjectWorld.Extensibility.Sql;
@@ -39,16 +40,17 @@ public static class SqlTypes
             Category = "Data",
         };
 
-    public static ObjectTypeDefinition Query(string key, string displayName) =>
+    public static ObjectTypeDefinition Query(string key, string displayName, string connectionKey) =>
         new(key, displayName, isVisual: false, isUserCreatable: true, ContainmentKind.None,
         [
             new PropertyDefinition("sql", ValueKind.String, WorldValue.Of(""), validator: MaxLength(1_000_000))
             {
+                Multiline = true,
                 Description = "The query. Reference parameters as @name; their values come from 'parameters', never from string concatenation.",
             },
             new PropertyDefinition("parameters", ValueKind.Map, WorldValue.Map([]))
             {
-                Description = "Parameter values by name. Set from a script: query.SetParameter(\"status\", \"open\").",
+                Description = "Parameter values by name, used as @name in the SQL. Also settable from a script: query.SetParameter(\"status\", \"open\").",
             },
             new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
             new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
@@ -58,6 +60,8 @@ public static class SqlTypes
         [Completed, Failed])
         {
             Category = "Data",
+            Capabilities = [DataSources.Capability],
+            ReferenceSlots = [new("connection") { Description = "The connection to run against.", TargetTypes = [connectionKey] }],
         };
 
     /// <summary>
@@ -81,7 +85,7 @@ public static class SqlTypes
             .WithRuntime(context => new SqlConnectionRuntime(context, dialect))
             .WithAction<TConnection>("test", "Test connection", async (connection, ct) => await connection.TestAsync(ct));
 
-        builder.AddType(Query($"{prefix}.query", $"{displayPrefix} query"))
+        builder.AddType(Query($"{prefix}.query", $"{displayPrefix} query", $"{prefix}.connection"))
             .WithHandle(queryHandle)
             .WithRuntime(context => new SqlQueryRuntime(context))
             .WithAction<TQuery>("run", "Run", async (query, ct) => (await query.RunAsync(ct)).ToString());

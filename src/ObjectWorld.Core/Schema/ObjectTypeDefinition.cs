@@ -66,6 +66,41 @@ public sealed class ObjectTypeDefinition
     /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
     public string? Category { get; init; }
 
+    /// <summary>References this type expects, shown as pickers in the inspector. Names must be unique.</summary>
+    public ImmutableArray<ReferenceSlotDefinition> ReferenceSlots
+    {
+        get => _referenceSlots;
+        init
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var slot in value)
+            {
+                if (string.IsNullOrWhiteSpace(slot.Name))
+                    throw new ArgumentException($"Type '{Key}' declares a reference slot without a name.");
+                if (!names.Add(slot.Name))
+                    throw new ArgumentException($"Type '{Key}' declares reference slot '{slot.Name}' twice.");
+            }
+            _referenceSlots = value.IsDefault ? [] : value;
+        }
+    }
+
+    private readonly ImmutableArray<ReferenceSlotDefinition> _referenceSlots = [];
+
+    /// <summary>
+    /// Free-form roles other types can look for in <see cref="ReferenceSlotDefinition.TargetCapability"/>,
+    /// e.g. <c>data-source</c> for anything a grid can show.
+    /// </summary>
+    public ImmutableArray<string> Capabilities
+    {
+        get => _capabilities;
+        init => _capabilities = value.IsDefault ? [] : value;
+    }
+
+    private readonly ImmutableArray<string> _capabilities = [];
+
+    public ReferenceSlotDefinition? FindReferenceSlot(string name) =>
+        _referenceSlots.FirstOrDefault(s => s.Name == name);
+
     /// <summary>
     /// True for a stand-in created on load for a type key this build does not know. Its data is
     /// preserved and saved back unchanged, but it has no schema: properties cannot be edited and no

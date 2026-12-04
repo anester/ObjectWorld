@@ -5,6 +5,7 @@ using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
+using ObjectWorld.Extensibility.Data;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.DataGrid.DataGridExtension))]
 
@@ -32,6 +33,7 @@ public sealed class DataGridExtension : IObjectWorldExtension
         [RowSelected])
     {
         Category = "Data",
+        ReferenceSlots = [DataSources.SourceSlot],
     };
 
     public void Register(IExtensionBuilder builder)

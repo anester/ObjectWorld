@@ -1,6 +1,7 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 
@@ -39,6 +40,11 @@ public sealed class InspectorViewModel : ObservableObject
     public PropertyRow? NameRow { get; private set; }
     public IReadOnlyList<PropertyRow> Properties { get; private set; } = [];
     public LinkRow? Parent { get; private set; }
+
+    /// <summary>References the type declares, each with a picker of suitable targets.</summary>
+    public IReadOnlyList<ReferenceSlotRow> ReferenceSlots { get; private set; } = [];
+
+    /// <summary>References set by scripts under names the type does not declare.</summary>
     public IReadOnlyList<LinkRow> References { get; private set; } = [];
 
     /// <summary>One editor per behavior slot the type declares, bound or not.</summary>
@@ -79,6 +85,7 @@ public sealed class InspectorViewModel : ObservableObject
         {
             NameRow = null;
             Properties = [];
+            ReferenceSlots = [];
             Behaviors = [];
             Actions = [];
         }
@@ -93,8 +100,10 @@ public sealed class InspectorViewModel : ObservableObject
                 {
                     IsRuntimeOnly = !p.Persisted,
                     IsSecret = p.Secret,
+                    IsMultiline = p.Multiline,
                     Description = p.Description,
                 })];
+            ReferenceSlots = [.. type.ReferenceSlots.Select(slot => new ReferenceSlotRow(this, id, slot))];
             Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
             Actions = type.IsPlaceholder ? []
                 : [.. (ActionsProvider?.Invoke(type.Key) ?? []).Select(a => new ActionRow(a, () => ActionRunner?.Invoke(id, a) ?? Task.FromResult(false)))];
@@ -115,7 +124,11 @@ public sealed class InspectorViewModel : ObservableObject
             foreach (var row in Properties)
                 row.Refresh(obj.GetProperty(row.Key));
             Parent = obj.ParentId is { } parentId ? Link("parent", parentId) : null;
-            References = [.. obj.References.Select(r => Link(r.Key, r.Value))];
+            foreach (var row in ReferenceSlots)
+                row.Refresh(obj.References.TryGetValue(row.Name, out var target) ? target : null);
+            References = [.. obj.References
+                .Where(r => !ReferenceSlots.Any(s => s.Name == r.Key))
+                .Select(r => Link(r.Key, r.Value))];
             foreach (var row in Behaviors)
                 row.Refresh(obj.Behaviors.GetValueOrDefault(row.Slot));
         }
@@ -128,12 +141,72 @@ public sealed class InspectorViewModel : ObservableObject
         OnPropertyChanged(null);
     }
 
-    private LinkRow Link(string label, ObjectId target)
+    private LinkRow Link(string label, ObjectId target) =>
+        new(label, target, Describe(target), () => _shell.SelectedId = target);
+
+    internal string Describe(ObjectId target) => _shell.World.TryGetSnapshot(target) is { } t
+        ? t.Name is null ? $"{t.TypeKey} {t.Id}" : $"{t.Name} ({t.TypeKey})"
+        : $"<missing {target}>";
+
+    /// <summary>Objects a slot accepts, by display name; never the object itself, the root or the desktop.</summary>
+    internal IReadOnlyList<ReferenceCandidate> Candidates(ObjectId self, ReferenceSlotDefinition slot)
     {
-        var display = _shell.World.TryGetSnapshot(target) is { } t
-            ? t.Name is null ? $"{t.TypeKey} {t.Id}" : $"{t.Name} ({t.TypeKey})"
-            : $"<missing {target}>";
-        return new LinkRow(label, target, display, () => _shell.SelectedId = target);
+        var world = _shell.World;
+        return [.. world.CaptureSnapshot().Objects.Values
+            .Where(o => o.Id != self && o.Id != world.RootId && o.Id != world.DesktopId)
+            .Where(o => world.Types.TryGet(o.TypeKey, out var type) && slot.Accepts(type))
+            .Select(o => new ReferenceCandidate(o.Id, Describe(o.Id)))
+            .OrderBy(c => c.Display, StringComparer.CurrentCultureIgnoreCase)];
+    }
+}
+
+/// <summary>A choice in a reference picker. A null <see cref="Id"/> clears the reference.</summary>
+public sealed record ReferenceCandidate(ObjectId? Id, string Display)
+{
+    public static ReferenceCandidate None { get; } = new(null, "(none)");
+
+    public override string ToString() => Display;
+}
+
+/// <summary>One declared reference: shows its target and sets or clears it with a picker.</summary>
+public sealed class ReferenceSlotRow(InspectorViewModel owner, ObjectId self, ReferenceSlotDefinition slot) : ObservableObject
+{
+    private ObjectId? _target;
+    private string? _error;
+
+    public string Name => slot.Name;
+    public string? Description => slot.Description;
+    public ObjectId? Target => _target;
+    public string Display => _target is { } t ? owner.Describe(t) : ReferenceCandidate.None.Display;
+
+    public string? Error
+    {
+        get => _error;
+        private set => SetField(ref _error, value);
+    }
+
+    /// <summary>"(none)" followed by every suitable object, computed when asked so it is never stale.</summary>
+    public IReadOnlyList<ReferenceCandidate> Candidates() => [ReferenceCandidate.None, .. owner.Candidates(self, slot)];
+
+    internal void Refresh(ObjectId? target)
+    {
+        _target = target;
+        OnPropertyChanged(null);
+    }
+
+    public bool Set(ObjectId? target)
+    {
+        if (target == _target)
+            return true;
+        var result = owner.Shell.Run(new SetReferenceCommand(self, Name, target));
+        Error = result.Succeeded ? null : result.Error;
+        return result.Succeeded;
+    }
+
+    public void Navigate()
+    {
+        if (_target is { } t)
+            owner.Shell.SelectedId = t;
     }
 }
 
@@ -154,9 +227,15 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     /// <summary>Holds a secret's name (never its value); edited with a picker of secret names.</summary>
     public bool IsSecret { get; init; }
 
+    /// <summary>Long text: edited in a multi-line box where Enter inserts a newline.</summary>
+    public bool IsMultiline { get; init; }
+
     public string? Description { get; init; }
     public bool IsEditable { get; } = ValueText.IsEditable(kind);
     public WorldValue Value => _value;
+
+    /// <summary>The entry editor for List and Map properties; null for other kinds.</summary>
+    public CollectionEditor? Collection { get; } = kind is ValueKind.List or ValueKind.Map ? new CollectionEditor(kind == ValueKind.Map) : null;
 
     public string Text
     {
@@ -182,6 +261,15 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
         OnPropertyChanged(nameof(Value));
         if (!wasDirty)
             Text = ValueText.Format(value);
+        Collection?.Refresh(value);
+    }
+
+    /// <summary>Applies a whole value (e.g. from the collection editor). On failure the error is shown.</summary>
+    public bool CommitValue(WorldValue value)
+    {
+        var result = commit(value);
+        Error = result.Succeeded ? null : result.Error;
+        return result.Succeeded;
     }
 
     /// <summary>Parses and applies the edit buffer. On failure the runtime value is unchanged and the error is shown.</summary>

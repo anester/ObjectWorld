@@ -1,4 +1,22 @@
+using ObjectWorld.Core.Schema;
+
 namespace ObjectWorld.Extensibility.Data;
+
+public static class DataSources
+{
+    /// <summary>
+    /// Capability declared by types whose runtime is an <see cref="IDataSource"/>, so a grid's
+    /// <c>source</c> picker can offer them.
+    /// </summary>
+    public const string Capability = "data-source";
+
+    /// <summary>The conventional <c>source</c> reference slot of a data viewer.</summary>
+    public static ReferenceSlotDefinition SourceSlot { get; } = new("source")
+    {
+        Description = "The data source to show, e.g. a query or request.",
+        TargetCapability = Capability,
+    };
+}
 
 public sealed class DataResultChangedEventArgs(DataResult? result) : EventArgs
 {

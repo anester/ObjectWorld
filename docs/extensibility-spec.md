@@ -37,13 +37,25 @@ tested against a local server.
   loaded once by the host, rather than a library each connector bundles. A bundled copy would give
   each connector's load context its own `SqlQueryObject` type, and scripts could not use them
   interchangeably.
-- Query parameters are a `parameters` map property edited from scripts (`SetParameter`). The
-  inspector shows the map read-only for now.
+- Query parameters are a `parameters` map property. Scripts set them with `SetParameter`; the
+  inspector edits list and map properties entry by entry, each with a value kind (text, integer,
+  number, boolean, date/time or null) so a SQL parameter can be bound as a number.
+- **SDK 1.1** adds inspector hints that the spec did not list:
+  - `ObjectTypeDefinition.ReferenceSlots` declares the references a type expects (e.g. a query's
+    `connection`), restricted by target type keys and/or a capability. The inspector shows each slot
+    as a picker of suitable objects. References stay free-form at runtime; undeclared ones still show
+    as links.
+  - `ObjectTypeDefinition.Capabilities` holds free-form roles. `data-source`
+    (`DataSources.Capability`) marks types a grid's `source` slot (`DataSources.SourceSlot`) offers.
+  - `PropertyDefinition.Multiline` gives long text (SQL, request bodies) a multi-line editor.
+
+  The in-repo extensions require SDK 1.1. Extensions built for 1.0 still load.
 - HTTP endpoints are read-only by default (GET and HEAD), consistent with the database connectors.
   They don't follow redirects and refuse paths that leave the base host, so credentials stay with the
   configured API. Each endpoint owns a pooled `HttpClient` rather than using a host
   `IHttpClientFactory` service (§4.8); a shared factory can come later if several extensions need
   common proxy or certificate settings.
+
 **Builds on:** [ObjectWorld-Technical-Spec.md](../ObjectWorld-Technical-Spec.md) (MVP v0.1) and [architecture.md](architecture.md).
 **Audience:** Maintainers, extension authors, and coding agents implementing it.
 

@@ -3,7 +3,7 @@
   "name": "Redis",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.0",
+  "sdk": "1.1",
   "assembly": "ObjectWorld.Extensions.Redis.dll",
   "description": "Redis connections and commands (StackExchange.Redis). Read-only by default: only read commands are sent.",
   "types": ["redis.connection", "redis.command"],

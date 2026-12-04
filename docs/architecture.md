@@ -376,6 +376,29 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     timeout, redirects, host escape, non-JSON responses and the Send action in an untrusted world.
   - `Desktop.Tests/HttpToGridTests` shows a JSON array in the real grid.
 
+## Inspector editing (SDK 1.1)
+
+- **Schema hints, not rules.** `ReferenceSlotDefinition` (name, description, `TargetTypes`,
+  `TargetCapability`), `ObjectTypeDefinition.ReferenceSlots` and `Capabilities`, and
+  `PropertyDefinition.Multiline` are hints for the inspector. `CommandApplier` doesn't consult them:
+  scripts may still set any reference name, and existing worlds load unchanged.
+  - Duplicate slot names, and `Multiline` on a non-String property, throw when the type is defined.
+- **Reference slots.** `ReferenceSlotRow` lists candidates when the picker opens: objects whose type
+  `Accepts` the slot, excluding the object itself, the root, the desktop and placeholders. Choosing
+  one runs `SetReferenceCommand`, and "(none)" clears the reference.
+  - A target set by a script outside the slot's rules is still shown as the current choice.
+  - References under undeclared names remain plain links.
+- **Collections.** `CollectionEditor` is an edit buffer of `CollectionEntry` rows (key for maps, kind,
+  text). It follows the property while not dirty. `TryBuild` reports the first bad entry (empty or
+  duplicate name, unparsable value) by name. Apply commits the whole value through
+  `PropertyRow.CommitValue`, so it is validated exactly like a script setting the property.
+  - Nested lists, maps and references are shown read-only and kept as they are.
+- **Multi-line text** commits on Ctrl+Enter or focus loss, since Enter inserts a newline.
+- The SDK version is 1.1. The in-repo extensions declare it; 1.0 extensions still load.
+- **Tests.** `Desktop.Tests/InspectorEditingTests` covers candidate filtering by type and capability,
+  setting and clearing references, typed map entries, error reporting, following script changes,
+  nested values in lists, multi-line text, and a headless view check.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

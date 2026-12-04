@@ -3,7 +3,7 @@
   "name": "PostgreSQL",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.0",
+  "sdk": "1.1",
   "assembly": "ObjectWorld.Extensions.Postgres.dll",
   "description": "PostgreSQL connections and queries (Npgsql). Read-only by default, enforced by the server.",
   "types": ["pg.connection", "pg.query"],
