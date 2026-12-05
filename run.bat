@@ -1,6 +1,6 @@
 @echo off
 rem Builds the in-repo extensions and starts ObjectWorld with them loaded (no approval prompts).
-rem Usage: run.bat [world.oworld.json] [--safe-mode]
+rem Usage: run.bat [world.oworld.json] [--safe-mode] [--run <world> [--trust] [--locked]]
 setlocal
 cd /d "%~dp0"
 

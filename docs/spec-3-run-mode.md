@@ -10,7 +10,7 @@
 | Never writing the world in run mode; Reload | Done (trust is kept while the behavior code is unchanged, as Spec 1b defines trust) |
 | Scaling (`none`, `fit`, `fill-width`) and window size per world | Done (sizes are kept per world ID in the settings file) |
 | Message toasts | Done (warnings and errors from the world's diagnostics) |
-| UI Automation check in the running app | Not started |
+| UI Automation check in the running app | Done (`scripts/uia-check-run-mode.ps1`) |
 
 **Idea:** a way to open a world and just use it. Only the canvas is shown, in interact mode, with
 just enough around it to open a world, trust it and leave.

@@ -429,6 +429,15 @@ mode, closes the window and checks the saved world:
 powershell.exe -NoProfile -File scripts\uia-check-controls.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia
 ```
 
+`scripts/uia-check-run-mode.ps1` checks run mode the same way: it starts the app with
+`--run <copy of the counter sample>`, checks that the editor is hidden and the world is untrusted,
+trusts it, clicks Increment twice, and checks that the world file was never written. A second
+start with `--run "Counter sample" --locked` checks that the menu offers no way into the editor:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-run-mode.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\counter.oworld.json -Work %TEMP%\ow-uia-run
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.
