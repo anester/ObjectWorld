@@ -116,3 +116,24 @@ public sealed class RunModeViewModel : ObservableObject
         OnPropertyChanged(nameof(TrustText));
     }
 }
+
+/// <summary>How run mode scales the desktop to the window (Spec 3 §5). Visual only: coordinates don't change.</summary>
+public static class RunScaling
+{
+    public const double MaxFitScale = 2.0;
+
+    /// <param name="runScale">The world's <c>runScale</c>: none, fit or fill-width.</param>
+    /// <param name="desktop">The desktop's designed width and height.</param>
+    /// <param name="viewport">The space the window gives it.</param>
+    public static double Scale(string runScale, double desktopWidth, double desktopHeight, double viewportWidth, double viewportHeight)
+    {
+        if (!(desktopWidth > 0 && desktopHeight > 0 && viewportWidth > 0 && viewportHeight > 0))
+            return 1;
+        return runScale.ToLowerInvariant() switch
+        {
+            Core.Schema.RunScales.Fit => Math.Min(MaxFitScale, Math.Min(viewportWidth / desktopWidth, viewportHeight / desktopHeight)),
+            Core.Schema.RunScales.FillWidth => viewportWidth / desktopWidth,
+            _ => 1,
+        };
+    }
+}

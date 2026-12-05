@@ -99,6 +99,24 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public void SetSnapToGrid(bool on) => Update(_layout with { SnapToGrid = on });
 
     /// <summary>Records the window's placement; called when it closes.</summary>
+    /// <summary>Most worlds whose run-mode window size is remembered.</summary>
+    public const int MaxRunWindowSizes = 200;
+
+    /// <summary>The window size run mode last used for a world, or null.</summary>
+    public WindowSize? RunWindowSize(Guid world) =>
+        _layout.RunWindowSizes?.GetValueOrDefault(world.ToString("D"));
+
+    public void SaveRunWindowSize(Guid world, double width, double height)
+    {
+        if (!(width > 0 && height > 0 && double.IsFinite(width) && double.IsFinite(height)))
+            return;
+        var sizes = new Dictionary<string, WindowSize>(_layout.RunWindowSizes ?? new Dictionary<string, WindowSize>());
+        if (sizes.Count >= MaxRunWindowSizes && !sizes.ContainsKey(world.ToString("D")))
+            sizes.Remove(sizes.Keys.First());
+        sizes[world.ToString("D")] = new WindowSize(width, height);
+        Update(_layout with { RunWindowSizes = sizes });
+    }
+
     public void SaveWindow(double width, double height, int x, int y, bool maximized) =>
         Update(_layout with { WindowWidth = width, WindowHeight = height, WindowX = x, WindowY = y, Maximized = maximized });
 

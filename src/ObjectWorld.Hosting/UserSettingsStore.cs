@@ -3,6 +3,8 @@ using System.Text.Json;
 namespace ObjectWorld.Hosting;
 
 /// <summary>Pane sizes, collapsed panes and window placement, as last left by the user.</summary>
+public sealed record WindowSize(double Width, double Height);
+
 public sealed record ShellLayout
 {
     public double LeftWidth { get; init; } = 280;
@@ -17,6 +19,9 @@ public sealed record ShellLayout
     public int? WindowY { get; init; }
     public bool Maximized { get; init; }
     public bool SnapToGrid { get; init; }
+
+    /// <summary>Run mode's window size per world ID (Spec 3 §5), so a dashboard reopens at its last size.</summary>
+    public IReadOnlyDictionary<string, WindowSize>? RunWindowSizes { get; init; }
 }
 
 /// <summary>

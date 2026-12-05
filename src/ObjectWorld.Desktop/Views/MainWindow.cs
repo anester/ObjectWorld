@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Hosting;
@@ -44,12 +45,22 @@ public sealed class MainWindow : Window
         ViewHost = new WorldViewHost(shell, renderers);
 
         // World objects render in a fixed light variant so they look the same whatever the OS theme.
+        // Run mode scales the desktop (runScale) through the layout transform; the editor shows it at 100%.
+        _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = ViewHost.DesktopCanvas } };
         var canvasScroller = new ScrollViewer
         {
-            Content = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = ViewHost.DesktopCanvas },
+            Content = _canvasScale,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
+        _canvasScroller = canvasScroller;
+        canvasScroller.SizeChanged += (_, _) => ApplyRunScale();
+        shell.WorldChanged += (_, change) =>
+        {
+            if (change.ObjectId == shell.World.RootId || change.ObjectId == shell.World.DesktopId)
+                ApplyRunScale();
+        };
+        shell.WorldReplaced += (_, _) => ApplyRunScale();
 
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         Panes = new PaneLayoutViewModel(shell, settings);
@@ -122,6 +133,8 @@ public sealed class MainWindow : Window
         AddHandler(KeyDownEvent, OnArrowKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Closed += (_, _) =>
         {
+            if (RunMode.IsRunning)
+                RememberRunWindowSize();
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
             // A maximized or minimized window keeps the normal size and position it had before.
             if (WindowState == WindowState.Normal)
@@ -183,6 +196,13 @@ public sealed class MainWindow : Window
         return true;
     }
 
+    private readonly LayoutTransformControl _canvasScale;
+    private readonly ScrollViewer _canvasScroller;
+    private Guid? _runSizedWorld;
+
+    /// <summary>The desktop's current visual scale: 1 in the editor, from <c>runScale</c> in run mode.</summary>
+    public double CanvasScale { get; private set; } = 1;
+
     private void ApplyShellMode()
     {
         var running = RunMode.IsRunning;
@@ -190,6 +210,45 @@ public sealed class MainWindow : Window
             control.IsVisible = !running;
         _runBar.IsVisible = running;
         Frame.CanvasOnly = running;
+        if (running)
+            RestoreRunWindowSize();
+        else
+            RememberRunWindowSize();
+        ApplyRunScale();
+    }
+
+    /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>
+    private void ApplyRunScale()
+    {
+        if (_shell.World.IsClosed)
+            return;
+        var mode = RunMode?.IsRunning == true
+            ? _shell.World.GetSnapshot(_shell.World.RootId).GetProperty(PropertyKeys.RunScale).AsString().ToLowerInvariant()
+            : RunScales.None;
+        var desktop = ViewHost.DesktopCanvas;
+        var viewport = _canvasScroller.Bounds.Size;
+        CanvasScale = RunScaling.Scale(mode, desktop.Width, desktop.Height, viewport.Width, viewport.Height);
+        _canvasScale.LayoutTransform = CanvasScale == 1 ? null : new ScaleTransform(CanvasScale, CanvasScale);
+        var running = RunMode?.IsRunning == true;
+        _canvasScale.HorizontalAlignment = running && mode != RunScales.FillWidth ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        _canvasScale.VerticalAlignment = running && mode != RunScales.FillWidth ? VerticalAlignment.Center : VerticalAlignment.Top;
+        _canvasScroller.HorizontalScrollBarVisibility = running && mode is RunScales.Fit or RunScales.FillWidth ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        _canvasScroller.VerticalScrollBarVisibility = running && mode == RunScales.Fit ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+    }
+
+    /// <summary>Run mode reopens a world at the window size it last had there.</summary>
+    private void RestoreRunWindowSize()
+    {
+        _runSizedWorld = Document.CurrentId;
+        if (_runSizedWorld is { } id && WindowState == WindowState.Normal && Panes.RunWindowSize(id) is { } size)
+            (Width, Height) = (size.Width, size.Height);
+    }
+
+    private void RememberRunWindowSize()
+    {
+        if (_runSizedWorld is { } id && WindowState == WindowState.Normal)
+            Panes.SaveRunWindowSize(id, Width, Height);
+        _runSizedWorld = null;
     }
 
     /// <summary>

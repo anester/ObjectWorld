@@ -90,7 +90,10 @@ Entering run mode remembers the canvas mode and selection, forces interact mode,
 `DocumentViewModel.SavingSuspended`, which turns off saving, autosave and saving on leaving.
 `MainWindow` hides its editor chrome, shows the thin run bar, and sets `PaneFrame.CanvasOnly`,
 which hides the panes without touching the saved pane layout. The canvas keeps the same
-`WorldViewHost` and views.
+`WorldViewHost` and views. A `LayoutTransformControl` around the desktop canvas applies
+`RunScaling.Scale` (the world's `runScale`, the desktop size and the viewport) in run mode only, and
+is recomputed when any of them changes. Run window sizes are stored per world ID in
+`ShellLayout.RunWindowSizes`, in the user's settings file.
 
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
 Clock.Tick from `ClockScheduler`. For a text box with `changeOn = keystroke` (schema version 1

@@ -463,6 +463,10 @@ mode, for using it rather than editing it.
   Back in the editor they are saved like any other change. **Reload** (⟳) drops them and reads the
   world again. It stays trusted unless its behavior code changed in the meantime.
 - **File → Run world…** imports a world file (untrusted) and opens it in run mode.
+- **Sizing:** the world's `runScale` (in the inspector with nothing selected) sets how the desktop
+  fits the window: `none` (actual size, centered, scroll bars when smaller), `fit` (scaled to fit,
+  centered, at most 200%) or `fill-width` (scaled to the window's width, scrolls down). Scaling is
+  visual only. Run mode remembers the window size per world in your settings file.
 - **From the command line:** `ObjectWorld.Desktop --run <world>` starts in run mode. `<world>` is
   the title or ID of a world in your library, or a world file, which is imported first, untrusted.
   - `--trust` trusts it. Use it only for your own worlds; it is ignored without `--run`.

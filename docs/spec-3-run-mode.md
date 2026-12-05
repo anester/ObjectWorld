@@ -4,11 +4,11 @@
 | Part | State |
 |---|---|
 | Command-line options `--run`, `--trust`, `--locked` (parsing) | Done |
-| `runScale` world setting | Done (property; scaling in run mode not yet) |
+| `runScale` world setting | Done |
 | `ShellMode` Edit/Run: hidden editor UI, thin bar, F5/Esc, File → Run world… | Done |
 | Starting with `--run` (library title or ID, or a file it imports), `--trust`, `--locked` | Done |
 | Never writing the world in run mode; Reload | Done (trust is kept while the behavior code is unchanged, as Spec 1b defines trust) |
-| Scaling (`none`, `fit`, `fill-width`) and window size per world | Not started |
+| Scaling (`none`, `fit`, `fill-width`) and window size per world | Done (sizes are kept per world ID in the settings file) |
 | Message toasts | Not started |
 | UI Automation check in the running app | Not started |
 

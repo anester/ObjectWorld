@@ -207,4 +207,53 @@ public class RunModeTests
         window.RunMode.Exit();
         window.CloseAndFlush();
     }
+
+    [Theory]
+    [InlineData(RunScales.None, 1600, 1000, 800, 600, 1.0)]
+    [InlineData(RunScales.Fit, 1600, 1000, 800, 600, 0.5)] // width limits
+    [InlineData(RunScales.Fit, 1000, 1000, 800, 600, 0.6)] // height limits
+    [InlineData(RunScales.Fit, 100, 100, 800, 600, 2.0)] // never above 200%
+    [InlineData(RunScales.FillWidth, 1600, 1000, 800, 600, 0.5)]
+    [InlineData(RunScales.FillWidth, 400, 3000, 800, 600, 2.0)] // width only; scrolls vertically
+    [InlineData(RunScales.Fit, 1600, 1000, 0, 0, 1.0)] // not laid out yet
+    public void RunScaling_Modes(string mode, double w, double h, double vw, double vh, double expected) =>
+        Assert.Equal(expected, RunScaling.Scale(mode, w, h, vw, vh), 6);
+
+    [AvaloniaFact]
+    public void RunScale_AppliesOnlyInRunMode_AndFollowsTheSetting()
+    {
+        var window = Open(out var shell);
+        var root = shell.World.Get<WorldObject>(shell.World.RootId);
+        root.RunScale = RunScales.Fit;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1.0, window.CanvasScale); // the editor shows 100%
+
+        window.RunMode.Enter();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.InRange(window.CanvasScale, 0.01, 0.999); // 1600x1000 desktop in a smaller window
+        root.RunScale = RunScales.None;
+        Assert.Equal(1.0, window.CanvasScale);
+
+        window.RunMode.Exit();
+        Assert.Equal(1.0, window.CanvasScale);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void RunMode_RemembersTheWindowSizePerWorld()
+    {
+        var window = Open(out _);
+        var id = window.Document.CurrentId!.Value;
+        window.RunMode.Enter();
+        window.Width = 900;
+        window.Height = 640;
+        window.RunMode.Exit();
+        Assert.Equal(new Hosting.WindowSize(900, 640), window.Panes.RunWindowSize(id));
+
+        window.Width = 1300; // the editor's own size
+        window.RunMode.Enter();
+        Assert.Equal((900.0, 640.0), (window.Width, window.Height));
+        window.RunMode.Exit();
+        window.CloseAndFlush();
+    }
 }
