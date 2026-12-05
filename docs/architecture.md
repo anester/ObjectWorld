@@ -159,6 +159,11 @@ See [extensibility-spec.md](extensibility-spec.md) for the full design. Implemen
     `[assembly: ObjectWorldExtension]`) and the registration builder. It depends only on Core.
   - `ObjectWorld.Extensibility.Avalonia` holds the public `ObjectView` base, `IRenderContext`,
     `CanvasMode`, `GeometryEditSession` and `AddRenderer`.
+    `IRenderContext` also offers `WorldFolder` (the saved world file's folder, supplied by the
+    document; relative image paths resolve against it) and `OpenUrl`, which accepts only absolute
+    `http(s)` URLs and hands them to the host's `ShellViewModel.UrlLauncher`. Tests leave the
+    launcher null, so nothing outside the app starts. Both members have default implementations,
+    so existing render contexts keep compiling.
 - **Built-ins use the same API.** `BuiltInTypesExtension` (Hosting) and `BuiltInRenderersExtension`
   (Desktop) register every built-in type, handle and view through the builder.
   - `ExtensionCatalog` validates each extension: namespaced keys, no collisions, no duplicate handle

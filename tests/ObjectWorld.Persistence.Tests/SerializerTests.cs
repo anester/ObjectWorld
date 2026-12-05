@@ -95,6 +95,8 @@ public class SerializerTests
         var bar = world.Find<ProgressBarObject>("Progressbar");
         bar.Value = 70;
         bar.State = ProgressStates.Error;
+        world.Find<ImageObject>("Image").Path = @"pictures\logo.png";
+        world.Find<HyperlinkObject>("Hyperlink").Url = "https://example.com/?q=1&r=2";
         var snapshot = world.CaptureSnapshot();
 
         var loaded = RoundTrip(snapshot);

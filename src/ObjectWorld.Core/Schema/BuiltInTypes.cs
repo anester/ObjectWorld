@@ -20,6 +20,8 @@ public static class TypeKeys
     public const string NumberBox = "numberbox";
     public const string Slider = "slider";
     public const string ProgressBar = "progressbar";
+    public const string Image = "image";
+    public const string Hyperlink = "hyperlink";
 }
 
 public static class PropertyKeys
@@ -48,6 +50,9 @@ public static class PropertyKeys
     public const string ShowValue = "showValue";
     public const string Indeterminate = "indeterminate";
     public const string State = "state";
+    public const string Path = "path";
+    public const string Stretch = "stretch";
+    public const string Url = "url";
 }
 
 public static class SlotNames
@@ -77,6 +82,14 @@ public static class ProgressStates
     public const string Warning = "warning";
     public const string Error = "error";
     public static readonly string[] All = [Normal, Warning, Error];
+}
+
+public static class ImageStretches
+{
+    public const string Uniform = "uniform";
+    public const string Fill = "fill";
+    public const string None = "none";
+    public static readonly string[] All = [Uniform, Fill, None];
 }
 
 public static class BuiltInTypes
@@ -188,6 +201,25 @@ public static class BuiltInTypes
                     Description = "normal, warning or error; picks the fill color.",
                 },
             ]) { Category = ControlsCategory, Icon = "Progress", NormalizeProperties = ValueWithinRange };
+
+        yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(160, 120),
+                Text(PropertyKeys.Path, "", 2000, "A local image file (PNG, JPEG, BMP, GIF). Relative paths start at the world file's folder."),
+                new(PropertyKeys.Stretch, ValueKind.String, WorldValue.Of(ImageStretches.Uniform), validator: OneOf(ImageStretches.All))
+                {
+                    Description = "uniform (fit, keep proportions), fill (fill the box, stretching) or none (actual size).",
+                },
+            ],
+            [SlotNames.Click]) { Category = ControlsCategory, Icon = "Image" };
+
+        yield return new(TypeKeys.Hyperlink, "Hyperlink", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(160, 24),
+                Text(PropertyKeys.Text, "Link", 1000),
+                Text(PropertyKeys.Url, "https://example.com", 2000, "Opened in the default browser in interact mode. Only http and https links open."),
+            ],
+            [SlotNames.Click]) { Category = ControlsCategory, Icon = "Link" };
 
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

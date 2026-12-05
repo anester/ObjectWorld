@@ -25,7 +25,9 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.RadioGroup, (c, id) => new RadioGroupView(c, id))
         .AddRenderer(TypeKeys.NumberBox, (c, id) => new NumberBoxView(c, id))
         .AddRenderer(TypeKeys.Slider, (c, id) => new SliderView(c, id))
-        .AddRenderer(TypeKeys.ProgressBar, (c, id) => new ProgressBarView(c, id));
+        .AddRenderer(TypeKeys.ProgressBar, (c, id) => new ProgressBarView(c, id))
+        .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))
+        .AddRenderer(TypeKeys.Hyperlink, (c, id) => new HyperlinkView(c, id));
 }
 
 /// <summary>Maps a type's render key to the factory for its view. Built from all registered extensions.</summary>

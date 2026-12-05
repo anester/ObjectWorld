@@ -158,4 +158,21 @@ public class ControlTypeTests
         bar.Indeterminate = true;
         Assert.Equal("warning", bar.State);
     }
+
+    [Fact]
+    public void ImageAndHyperlink_Defaults_AndValidation()
+    {
+        Assert.Equal([SlotNames.Click], _registry.Get(TypeKeys.Image).BehaviorSlots);
+        Assert.Equal([SlotNames.Click], _registry.Get(TypeKeys.Hyperlink).BehaviorSlots);
+        var world = TestWorld.Create();
+        var image = world.Create<ImageObject>();
+        Assert.Equal(("", ImageStretches.Uniform), (image.Path, image.Stretch));
+        Assert.ThrowsAny<WorldException>(() => image.Stretch = "tile");
+        image.Path = "images/logo.png"; // stored as given
+        Assert.Equal("images/logo.png", image.Path);
+
+        var link = world.Create<HyperlinkObject>();
+        link.Url = "https://example.com";
+        Assert.Equal("Link", link.Text);
+    }
 }

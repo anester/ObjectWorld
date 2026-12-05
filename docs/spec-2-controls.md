@@ -12,8 +12,8 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Slider | Done |
 | Date picker | Not started |
 | Radio group | Done |
-| Image | Not started |
-| Hyperlink | Not started |
+| Image | Done |
+| Hyperlink | Done |
 | Progress bar | Done |
 | Stat tile | Not started |
 | List | Not started |

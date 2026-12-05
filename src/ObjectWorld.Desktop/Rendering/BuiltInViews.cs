@@ -272,6 +272,164 @@ public sealed class SliderView : ObjectView
     }
 }
 
+/// <summary>
+/// A local image file. Relative paths resolve against the world file's folder; a missing or unreadable
+/// file shows a placeholder naming the problem. Clicking it in interact mode raises Click.
+/// </summary>
+public sealed class ImageView : ObjectView
+{
+    private readonly Image _image = new();
+    private readonly TextBlock _placeholder = new()
+    {
+        Foreground = Brushes.Gray,
+        TextWrapping = TextWrapping.Wrap,
+        TextAlignment = TextAlignment.Center,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        Margin = new Thickness(4),
+    };
+    private readonly Border _host = new() { Background = Brushes.Transparent };
+    private string? _loadedPath;
+
+    public ImageView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _host.Child = new Grid { Children = { _image, _placeholder } };
+        _host.PointerReleased += (_, e) =>
+        {
+            if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left)
+                Click();
+        };
+        SetContent(_host);
+    }
+
+    protected override Control InteractiveContent => _host;
+
+    public bool HasImage => _image.Source is not null;
+    public string PlaceholderText => _placeholder.IsVisible ? _placeholder.Text ?? "" : "";
+    public Stretch DisplayedStretch => _image.Stretch;
+
+    public void Click()
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            Context.RaiseObjectEvent(Id, SlotNames.Click);
+    }
+
+    /// <summary>The full path an image path refers to, or null with the reason it can't be used.</summary>
+    public static string? Resolve(string path, string? worldFolder, out string? problem)
+    {
+        problem = null;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            problem = "No image file set";
+            return null;
+        }
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile)
+        {
+            problem = "Only local image files can be shown";
+            return null;
+        }
+        if (System.IO.Path.IsPathFullyQualified(path))
+            return path;
+        if (worldFolder is null)
+        {
+            problem = "Save the world to use a relative path";
+            return null;
+        }
+        return System.IO.Path.GetFullPath(System.IO.Path.Combine(worldFolder, path));
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var path = snapshot.GetProperty(PropertyKeys.Path).AsString();
+        _image.Stretch = snapshot.GetProperty(PropertyKeys.Stretch).AsString().ToLowerInvariant() switch
+        {
+            ImageStretches.Fill => Stretch.Fill,
+            ImageStretches.None => Stretch.None,
+            _ => Stretch.Uniform,
+        };
+        var full = Resolve(path, Context.WorldFolder, out var problem);
+        if (full != _loadedPath || full is null)
+            Load(full, problem, path);
+        ControlViews.SetAutomationName(_host, null, snapshot);
+    }
+
+    private void Load(string? full, string? problem, string path)
+    {
+        _loadedPath = full;
+        (_image.Source as IDisposable)?.Dispose();
+        _image.Source = null;
+        if (full is not null && !File.Exists(full))
+            problem = $"Image not found:\n{path}";
+        else if (full is not null)
+        {
+            try
+            {
+                _image.Source = new Avalonia.Media.Imaging.Bitmap(full);
+            }
+            catch (Exception ex) { problem = $"Can't show {path}: {ex.Message}"; }
+        }
+        _placeholder.Text = problem ?? "";
+        _placeholder.IsVisible = _image.Source is null;
+        _host.BorderBrush = _image.Source is null ? Brushes.LightGray : null;
+        _host.BorderThickness = new Thickness(_image.Source is null ? 1 : 0);
+    }
+
+    public override void Dispose()
+    {
+        (_image.Source as IDisposable)?.Dispose();
+        _image.Source = null;
+        base.Dispose();
+    }
+}
+
+/// <summary>
+/// A link. Clicking it in interact mode raises Click and opens http(s) URLs in the default browser;
+/// other schemes are refused with a message.
+/// </summary>
+public sealed class HyperlinkView : ObjectView
+{
+    private static readonly IBrush LinkBrush = new SolidColorBrush(Color.FromRgb(0x1A, 0x5F, 0xB4));
+    private readonly TextBlock _text = new() { Foreground = LinkBrush, TextDecorations = TextDecorations.Underline, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly Button _button = new()
+    {
+        Background = Brushes.Transparent,
+        BorderThickness = new Thickness(0),
+        Padding = new Thickness(0),
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+    };
+    private string _url = "";
+
+    public HyperlinkView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _button.Content = _text;
+        _button.Click += (_, _) => Click();
+        SetContent(_button);
+    }
+
+    protected override Control InteractiveContent => _button;
+
+    public string DisplayedText => _text.Text ?? "";
+
+    public void Click()
+    {
+        if (Context.Mode != CanvasMode.Interact)
+            return;
+        Context.RaiseObjectEvent(Id, SlotNames.Click);
+        if (_url.Length > 0)
+            Context.OpenUrl(_url);
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        _url = snapshot.GetProperty(PropertyKeys.Url).AsString();
+        var text = snapshot.GetProperty(PropertyKeys.Text).AsString();
+        _text.Text = text.Length > 0 ? text : _url;
+        ToolTip.SetTip(_button, _url.Length > 0 ? _url : null);
+        ControlViews.SetAutomationName(_button, _text.Text, snapshot);
+    }
+}
+
 /// <summary>A progress bar; its fill color comes from the status palette through <c>state</c>.</summary>
 public sealed class ProgressBarView : ObjectView
 {

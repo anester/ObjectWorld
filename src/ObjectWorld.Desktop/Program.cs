@@ -145,7 +145,10 @@ public sealed class App : Application
     {
         var loaded = ExtensionHost.Load([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source], discovered, approvals, hostOptions);
         var environment = new WorldEnvironment(new AvaloniaWorldDispatcher(), loaded.Catalog);
-        var shell = new ShellViewModel(() => environment.CreateWorld());
+        var shell = new ShellViewModel(() => environment.CreateWorld())
+        {
+            UrlLauncher = uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
+        };
         var (secrets, redact) = CreateSecretStore();
         var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact)
         {

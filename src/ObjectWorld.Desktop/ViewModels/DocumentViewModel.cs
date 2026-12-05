@@ -72,6 +72,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _autosaveTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(() => SaveNow()), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         MarkSaved();
+        shell.WorldFolderProvider = () => CurrentId is { } id ? Path.GetDirectoryName(Library.PathOf(id)) : null;
         shell.WorldChanged += (_, change) => OnContentChanged(change);
         shell.WorldReplaced += (_, _) => RaiseTitle();
         scripting.PropertyChanged += (_, e) =>

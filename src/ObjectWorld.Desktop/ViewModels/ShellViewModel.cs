@@ -220,6 +220,47 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
             $"{slot} fired, but scripting is not attached.", _world.WorldId, target, slot);
     }
 
+    /// <summary>Supplies <see cref="WorldFolder"/>; set by the document, which knows where the world is stored.</summary>
+    public Func<string?>? WorldFolderProvider { get; set; }
+
+    public string? WorldFolder => WorldFolderProvider?.Invoke();
+
+    /// <summary>
+    /// Hands a checked http(s) link to the browser. Set at startup; null (as in tests) only logs the
+    /// request, so nothing outside the app is started.
+    /// </summary>
+    public Action<Uri>? UrlLauncher { get; set; }
+
+    /// <summary>True for absolute http and https URLs, the only links the app opens.</summary>
+    public static bool IsWebUrl(string url, out Uri? uri) =>
+        Uri.TryCreate(url.Trim(), UriKind.Absolute, out uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    public bool OpenUrl(string url)
+    {
+        if (!IsWebUrl(url, out var uri))
+        {
+            ReportError($"Only http and https links can be opened, not '{url}'.");
+            return false;
+        }
+        if (UrlLauncher is { } launch)
+        {
+            try
+            {
+                launch(uri!);
+            }
+            catch (Exception ex)
+            {
+                ReportError($"Could not open {uri}: {ex.Message}");
+                return false;
+            }
+        }
+        else
+        {
+            _world.Diagnostics.Log(DiagnosticSeverity.Info, Category, $"Would open {uri}, but no browser launcher is attached.", _world.WorldId);
+        }
+        return true;
+    }
+
     /// <summary>Host-originated object events (clock ticks), raised on the dispatcher for renderers.</summary>
     public event EventHandler<HostObjectEvent>? HostEventRaised;
 

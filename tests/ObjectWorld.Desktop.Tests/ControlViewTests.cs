@@ -275,4 +275,81 @@ public class ControlViewTests
         Assert.Same(ControlViews.ErrorBrush, view.Fill);
         Assert.True(view.IsIndeterminate);
     }
+
+    private const string OnePixelPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+    [AvaloniaFact]
+    public void Image_LoadsAbsoluteAndRelativeFiles_ShowsPlaceholderOtherwise()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ObjectWorld.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "dot.png"), Convert.FromBase64String(OnePixelPng));
+            var (shell, host, events) = Setup();
+            using var _ = host;
+            var image = shell.World.Create<ImageObject>("Logo");
+            var view = Assert.IsType<ImageView>(host.Views[image.Id]);
+            Assert.False(view.HasImage);
+            Assert.Equal("No image file set", view.PlaceholderText);
+
+            image.Path = Path.Combine(folder, "dot.png");
+            Assert.True(view.HasImage);
+            Assert.Equal("", view.PlaceholderText);
+
+            image.Path = "dot.png"; // relative, but the world has no folder yet
+            Assert.False(view.HasImage);
+            Assert.Contains("relative", view.PlaceholderText);
+
+            shell.WorldFolderProvider = () => folder;
+            image.Stretch = ImageStretches.Fill;
+            Assert.True(view.HasImage);
+            Assert.Equal(Avalonia.Media.Stretch.Fill, view.DisplayedStretch);
+
+            image.Path = "missing.png";
+            Assert.Contains("not found", view.PlaceholderText);
+            image.Path = "https://example.com/a.png";
+            Assert.Equal("Only local image files can be shown", view.PlaceholderText);
+
+            view.Click();
+            Assert.Empty(events);
+            shell.Mode = CanvasMode.Interact;
+            view.Click();
+            Assert.Equal([new ObjectEvent(image.Id, SlotNames.Click)], events);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Hyperlink_RaisesClick_AndOpensOnlyWebLinks()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var opened = new List<Uri>();
+        shell.UrlLauncher = opened.Add; // never the real browser in tests
+        var link = shell.World.Create<HyperlinkObject>("Docs");
+        var view = Assert.IsType<HyperlinkView>(host.Views[link.Id]);
+        Assert.Equal("Link", view.DisplayedText);
+
+        view.Click(); // design mode
+        Assert.Empty(opened);
+
+        shell.Mode = CanvasMode.Interact;
+        link.Url = "https://example.com/docs";
+        view.Click();
+        Assert.Equal([new Uri("https://example.com/docs")], opened);
+        Assert.Equal([new ObjectEvent(link.Id, SlotNames.Click)], events);
+
+        link.Url = "file:///C:/Windows/notepad.exe";
+        view.Click();
+        Assert.Single(opened);
+        Assert.Equal(2, events.Count); // Click still fires; the link is refused
+        Assert.Contains("Only http and https", shell.StatusMessage);
+
+        link.Text = "";
+        Assert.Equal("file:///C:/Windows/notepad.exe", view.DisplayedText);
+    }
 }

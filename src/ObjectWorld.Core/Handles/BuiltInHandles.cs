@@ -251,6 +251,43 @@ public sealed class ProgressBarObject : RangeObject
     }
 }
 
+/// <summary>A local image file. Relative paths resolve against the world file's folder.</summary>
+public sealed class ImageObject : VisualObject
+{
+    public ImageObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Path
+    {
+        get => GetString(PropertyKeys.Path);
+        set => Set(PropertyKeys.Path, WorldValue.Of(value));
+    }
+
+    /// <summary>"uniform", "fill" or "none".</summary>
+    public string Stretch
+    {
+        get => GetString(PropertyKeys.Stretch);
+        set => Set(PropertyKeys.Stretch, WorldValue.Of(value));
+    }
+}
+
+/// <summary>A link. Clicking it in interact mode raises Click and opens http(s) URLs in the browser.</summary>
+public sealed class HyperlinkObject : VisualObject
+{
+    public HyperlinkObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Text
+    {
+        get => GetString(PropertyKeys.Text);
+        set => Set(PropertyKeys.Text, WorldValue.Of(value));
+    }
+
+    public string Url
+    {
+        get => GetString(PropertyKeys.Url);
+        set => Set(PropertyKeys.Url, WorldValue.Of(value));
+    }
+}
+
 public sealed class NoteObject : VisualObject
 {
     public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }

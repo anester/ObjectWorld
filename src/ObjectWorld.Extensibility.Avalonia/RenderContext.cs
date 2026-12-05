@@ -38,6 +38,18 @@ public interface IRenderContext : INotifyPropertyChanged
     /// <param name="data">Payload for <c>Event.Data</c>, e.g. the selected row as a map.</param>
     void RaiseObjectEvent(ObjectId target, string slot, Core.Values.WorldValue? data = null);
 
+    /// <summary>
+    /// The folder relative file paths (such as an image's) resolve against: the folder of the world's
+    /// file. Null when the world has not been saved yet.
+    /// </summary>
+    string? WorldFolder => null;
+
+    /// <summary>
+    /// Opens an <c>http</c> or <c>https</c> link in the user's default browser. Other schemes are refused
+    /// and reported. Returns whether the link was handed to the browser.
+    /// </summary>
+    bool OpenUrl(string url) => false;
+
     /// <summary>Host-originated object events such as clock ticks.</summary>
     event EventHandler<HostObjectEvent>? HostEventRaised;
 

@@ -305,6 +305,13 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
       you release it rather than on every step of a drag.
     - Progress bar: `indeterminate` for work of unknown length, and `state` = `normal`, `warning` or
       `error`, which picks the fill color. It has no Changed slot.
+  - **Image** (`ImageObject`): `path` to a local PNG, JPEG, BMP or GIF file, and `stretch` =
+    `uniform`, `fill` or `none`. A relative path starts at the folder of the world's file, so it
+    works once the world is saved. A missing file or a web address shows a note in place of the
+    picture. Clicking it in interact mode raises Click.
+  - **Hyperlink** (`HyperlinkObject`): `text` and `url`. Clicking it in interact mode raises Click
+    and opens `http` and `https` links in your default browser; other kinds of link are refused
+    with a message in the status bar.
 - **Inspector**: edit a value and press Enter, or move focus away, to commit. Escape reverts. Invalid
   values show an inline error and the object keeps its old value. Link buttons navigate to parents
   and referenced objects.
