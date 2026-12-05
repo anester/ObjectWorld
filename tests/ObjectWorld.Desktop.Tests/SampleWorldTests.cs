@@ -72,7 +72,9 @@ public class SampleWorldTests
         shell.RaiseObjectEvent(increment.Id, SlotNames.Click);
         shell.PumpUntil(() => shell.World.Find<LabelObject>("CountLabel").Text == "2");
 
-        shell.World.Find<TextBoxObject>("Name").Text = "Ada";
+        var name = shell.World.Find<TextBoxObject>("Name"); // a commit text box: its view stores, then raises Changed
+        name.Text = "Ada";
+        shell.RaiseObjectEvent(name.Id, SlotNames.Changed, Core.Values.WorldValue.Of("Ada"));
         shell.PumpUntil(() => shell.World.Find<LabelObject>("Greeting").Text == "Hello, Ada!");
 
         shell.RaiseObjectEvent(shell.World.Find("Reset").Id, SlotNames.Click);

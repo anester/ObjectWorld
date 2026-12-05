@@ -95,6 +95,31 @@ public sealed class TextBoxObject : VisualObject
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
     }
+
+    public string Placeholder
+    {
+        get => GetString(PropertyKeys.Placeholder);
+        set => Set(PropertyKeys.Placeholder, WorldValue.Of(value));
+    }
+
+    public bool Multiline
+    {
+        get => GetBool(PropertyKeys.Multiline);
+        set => Set(PropertyKeys.Multiline, WorldValue.Of(value));
+    }
+
+    public bool ReadOnly
+    {
+        get => GetBool(PropertyKeys.ReadOnly);
+        set => Set(PropertyKeys.ReadOnly, WorldValue.Of(value));
+    }
+
+    /// <summary>"commit" (Enter or leaving the box) or "keystroke" (every change, also by scripts).</summary>
+    public string ChangeOn
+    {
+        get => GetString(PropertyKeys.ChangeOn);
+        set => Set(PropertyKeys.ChangeOn, WorldValue.Of(value));
+    }
 }
 
 /// <summary>

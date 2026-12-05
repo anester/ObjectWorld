@@ -86,9 +86,12 @@ inspector's editor does the same: it compiles off the UI thread and binds only o
 fails to compile at invocation time disables its slot and logs the errors.
 
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
-Clock.Tick from `ClockScheduler`. TextBox.Changed is derived from runtime changes to a text box's
-`text`, so scripted and typed edits behave alike. The Spec 2 input controls (check box and the
-others) work the other way: their view runs a `SetPropertyCommand` for the user's change and then
+Clock.Tick from `ClockScheduler`. For a text box with `changeOn = keystroke` (schema version 1
+objects are migrated to it, so older worlds behave as before), TextBox.Changed is derived from
+runtime changes to its `text`, so scripted and typed edits behave alike. New text boxes use
+`commit` and, like the other Spec 2 input controls, the view raises Changed: on Enter or focus loss
+it stores the text and raises Changed with it. A string `Event.Data` also fills `Event.Text`. The
+Spec 2 input controls (check box and the others) work this way: their view runs a `SetPropertyCommand` for the user's change and then
 raises Changed itself through `IRenderContext.RaiseObjectEvent`, with the new value as `Event.Data`,
 so a script setting the value never raises Changed. Every DateTime property is stored in UTC:
 `PropertyDefinition.Validate` converts other offsets, just as it widens Int to Double. (Converting

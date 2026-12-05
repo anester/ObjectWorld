@@ -56,6 +56,9 @@ public static class PropertyKeys
     public const string Stretch = "stretch";
     public const string Url = "url";
     public const string IncludeTime = "includeTime";
+    public const string Multiline = "multiline";
+    public const string ReadOnly = "readOnly";
+    public const string ChangeOn = "changeOn";
 }
 
 public static class SlotNames
@@ -85,6 +88,14 @@ public static class ProgressStates
     public const string Warning = "warning";
     public const string Error = "error";
     public static readonly string[] All = [Normal, Warning, Error];
+}
+
+/// <summary>When a text box raises Changed: on every keystroke (worlds saved before Spec 2) or on commit.</summary>
+public static class TextChangeModes
+{
+    public const string Keystroke = "keystroke";
+    public const string Commit = "commit";
+    public static readonly string[] All = [Keystroke, Commit];
 }
 
 public static class ImageStretches
@@ -140,8 +151,28 @@ public static class BuiltInTypes
             [SlotNames.Click]) { Category = ControlsCategory, Icon = "Button" };
 
         yield return new(TypeKeys.TextBox, "Text box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(200, 32), Text(PropertyKeys.Text, "")],
-            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "TextField" };
+            [
+                .. Geometry(200, 32),
+                Text(PropertyKeys.Text, ""),
+                Text(PropertyKeys.Placeholder, "", 200, "Shown in grey while the box is empty."),
+                new(PropertyKeys.Multiline, ValueKind.Bool, WorldValue.Of(false)) { Description = "Enter starts a new line and long text wraps." },
+                new(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false)) { Description = "The text can be selected and copied but not edited." },
+                new(PropertyKeys.ChangeOn, ValueKind.String, WorldValue.Of(TextChangeModes.Commit), validator: OneOf(TextChangeModes.All))
+                {
+                    Description = "commit: Changed fires when you press Enter (single line) or leave the box. keystroke: on every change, also by scripts; kept for worlds made before this option existed.",
+                },
+            ],
+            [SlotNames.Changed])
+        {
+            Category = ControlsCategory,
+            Icon = "TextField",
+            SchemaVersion = 2,
+            MigrateProperties = (version, properties) =>
+            {
+                if (version < 2) // version 1 raised Changed on every keystroke
+                    properties[PropertyKeys.ChangeOn] = WorldValue.Of(TextChangeModes.Keystroke);
+            },
+        };
 
         yield return new(TypeKeys.Note, "Note", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(200, 150), Text(PropertyKeys.Text, "")]) { Category = ControlsCategory, Icon = "Note" };

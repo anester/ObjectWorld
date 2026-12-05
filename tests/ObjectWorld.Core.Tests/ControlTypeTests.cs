@@ -215,4 +215,19 @@ public class ControlTypeTests
         group.Title = "Shipping";
         Assert.Equal("Shipping", group.Title);
     }
+
+    [Fact]
+    public void TextBox_NewOptions_Defaults_AndValidation()
+    {
+        var type = _registry.Get(TypeKeys.TextBox);
+        Assert.Equal(2, type.SchemaVersion);
+        var world = TestWorld.Create();
+        var box = world.Create<TextBoxObject>();
+        Assert.Equal(("", false, false, TextChangeModes.Commit), (box.Placeholder, box.Multiline, box.ReadOnly, box.ChangeOn));
+        Assert.ThrowsAny<WorldException>(() => box.ChangeOn = "blur");
+
+        var props = new Dictionary<string, WorldValue>();
+        type.MigrateProperties!(1, props);
+        Assert.Equal(WorldValue.Of(TextChangeModes.Keystroke), props[PropertyKeys.ChangeOn]);
+    }
 }

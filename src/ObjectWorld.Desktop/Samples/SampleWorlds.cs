@@ -87,7 +87,7 @@ public static class SampleWorlds
             World.Get<LabelObject>(Self.GetReference("out")).Text = $"Ticked {ticks.Value} times";
             """);
 
-        Create(40, TypeKeys.TextBox, "Name", props: [(PropertyKeys.X, 420), (PropertyKeys.Y, 200), (PropertyKeys.Width, 260)]);
+        Create(40, TypeKeys.TextBox, "Name", props: [(PropertyKeys.X, 420), (PropertyKeys.Y, 200), (PropertyKeys.Width, 260), (PropertyKeys.Placeholder, "Your name, then Enter")]);
         Create(41, TypeKeys.Label, "Greeting", props: [(PropertyKeys.X, 420), (PropertyKeys.Y, 240), (PropertyKeys.Width, 260), (PropertyKeys.Text, "Type your name above.")]);
         Ref(40, "greeting", 41);
         Behave(40, SlotNames.Changed, """

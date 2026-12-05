@@ -764,42 +764,116 @@ public sealed class RadioGroupView : ObjectView
 }
 
 /// <summary>Shared logic for views whose text is edited by the user in interact mode.</summary>
+/// <summary>
+/// A text editor bound to <c>text</c>. By default every keystroke is stored; with
+/// <see cref="CommitOnly"/> the text is stored only on commit (Enter on a single line, or leaving the
+/// box), and the view then raises Changed itself.
+/// </summary>
 public abstract class EditableTextView : ObjectView
 {
     private bool _applying;
+    private string? _stored;
 
     protected EditableTextView(IRenderContext context, ObjectId id, TextBox editor) : base(context, id)
     {
         Editor = editor;
         Editor.TextChanged += (_, _) => OnUserEdit();
+        Editor.LostFocus += (_, _) => Commit();
+        Editor.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter && !Editor.AcceptsReturn)
+                Commit();
+        };
         SetContent(Editor);
     }
 
     protected TextBox Editor { get; }
     protected override Control InteractiveContent => Editor;
 
+    /// <summary>Store the text and raise Changed only on commit, not on every keystroke.</summary>
+    protected bool CommitOnly { get; set; }
+
+    public string DisplayedText => Editor.Text ?? "";
+
+    /// <summary>What typing does in interact mode (the whole new text, as after a keystroke).</summary>
+    public void Type(string text)
+    {
+        if (Context.Mode == CanvasMode.Interact && !Editor.IsReadOnly)
+            Editor.Text = text;
+    }
+
+    /// <summary>
+    /// What pressing Enter (single line) or leaving the box does. In commit mode, changed text is
+    /// stored and raised as Changed with the text as <c>Event.Data</c> and <c>Event.Text</c>.
+    /// </summary>
+    public void Commit()
+    {
+        if (!CommitOnly || IsDisposed || Context.Mode != CanvasMode.Interact)
+            return;
+        var text = Editor.Text ?? "";
+        if (text == _stored)
+            return;
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(text))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(text));
+        else
+            Show(_stored ?? "");
+    }
+
     protected override void Update(ObjectSnapshot snapshot)
     {
+        // Only a change to the stored text replaces what is shown, so an uncommitted draft survives
+        // changes to other properties.
         var text = snapshot.GetProperty(PropertyKeys.Text).AsString();
-        if (Editor.Text == text)
+        if (text == _stored)
             return;
+        _stored = text;
+        if (Editor.Text != text)
+            Show(text);
+    }
+
+    private void Show(string text)
+    {
         _applying = true;
         try { Editor.Text = text; }
         finally { _applying = false; }
     }
 
-    // TextBox.Changed is raised by the behavior engine from the resulting runtime change,
-    // so typed and scripted edits fire it the same way.
+    // In keystroke mode TextBox.Changed is raised by the behavior engine from the resulting runtime
+    // change, so typed and scripted edits fire it the same way.
     private void OnUserEdit()
     {
-        if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact)
+        if (_applying || IsDisposed || CommitOnly || Context.Mode != CanvasMode.Interact)
             return;
         Context.Run(new SetPropertyCommand(Id, PropertyKeys.Text, WorldValue.Of(Editor.Text ?? "")));
     }
 }
 
-public sealed class TextBoxView(IRenderContext context, ObjectId id)
-    : EditableTextView(context, id, new TextBox());
+/// <summary>
+/// A text box: <c>placeholder</c>, <c>multiline</c> and <c>readOnly</c>, and Changed on commit or, for
+/// worlds made before Spec 2, on every keystroke (<c>changeOn</c>).
+/// </summary>
+public sealed class TextBoxView : EditableTextView
+{
+    public TextBoxView(IRenderContext context, ObjectId id) : base(context, id, new TextBox()) { }
+
+    public string DisplayedPlaceholder => Editor.PlaceholderText ?? "";
+    public bool IsMultiline => Editor.AcceptsReturn;
+    public bool IsReadOnly => Editor.IsReadOnly;
+    public bool CommitsOnly => CommitOnly;
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        Editor.PlaceholderText = snapshot.GetProperty(PropertyKeys.Placeholder).AsString();
+        var multiline = snapshot.GetProperty(PropertyKeys.Multiline).AsBool();
+        Editor.AcceptsReturn = multiline;
+        Editor.TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        Editor.VerticalContentAlignment = multiline ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Center;
+        Editor.IsReadOnly = snapshot.GetProperty(PropertyKeys.ReadOnly).AsBool();
+        CommitOnly = !string.Equals(snapshot.GetProperty(PropertyKeys.ChangeOn).AsString(), TextChangeModes.Keystroke, StringComparison.OrdinalIgnoreCase);
+        base.Update(snapshot);
+        ControlViews.SetAutomationName(Editor, null, snapshot);
+    }
+}
 
 public sealed class NoteView : EditableTextView
 {

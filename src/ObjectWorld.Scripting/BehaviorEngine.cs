@@ -94,6 +94,7 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
             _world.Diagnostics.Log(DiagnosticSeverity.Warning, Category, $"Ignored event '{slot}': type '{obj.TypeKey}' does not declare that slot.", _world.WorldId, source, slot);
             return;
         }
+        text ??= (data as StringValue)?.Value; // text-valued events (a committed text box) also fill Event.Text
         var depth = cause is Invocation parent ? parent.Event.Depth + 1 : 0;
         Enqueue(new Invocation(source, new BehaviorEvent(slot, source, _time.GetUtcNow(), text, depth, data)));
     }
@@ -102,9 +103,13 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     {
         if (change.Kind == WorldChangeKind.PropertiesChanged &&
             change.ChangedKeys.Contains(PropertyKeys.Text) &&
-            _world.TryGetSnapshot(change.ObjectId) is { TypeKey: TypeKeys.TextBox } textBox)
+            _world.TryGetSnapshot(change.ObjectId) is { TypeKey: TypeKeys.TextBox } textBox &&
+            string.Equals(textBox.GetProperty(PropertyKeys.ChangeOn).AsString(), TextChangeModes.Keystroke, StringComparison.OrdinalIgnoreCase))
         {
-            Raise(change.ObjectId, SlotNames.Changed, textBox.GetProperty(PropertyKeys.Text).AsString());
+            // Keystroke text boxes (worlds from before Spec 2) fire on every change, scripted or typed.
+            // Commit text boxes are raised by their view when the user commits, like other input controls.
+            var text = textBox.GetProperty(PropertyKeys.Text).AsString();
+            RaiseCore(change.ObjectId, SlotNames.Changed, text, WorldValue.Of(text), _world.CurrentOrigin);
         }
     }
 

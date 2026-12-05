@@ -3,6 +3,7 @@ using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Scripting.Tests;
 
@@ -134,6 +135,7 @@ public sealed class BehaviorTests : IDisposable
     {
         var a = _f.World.Create<TextBoxObject>("A");
         var b = _f.World.Create<TextBoxObject>("B");
+        a.ChangeOn = b.ChangeOn = TextChangeModes.Keystroke; // scripted edits fire Changed only in keystroke mode
         a.SetReference("other", b);
         b.SetReference("other", a);
         const string pingPong = """World.Get<TextBoxObject>(Self.GetReference("other")).Text = Event.Text + ".";""";
@@ -197,14 +199,34 @@ public sealed class BehaviorTests : IDisposable
     }
 
     [Fact]
-    public void ScriptedTextChange_FiresChanged()
+    public void ScriptedTextChange_FiresChanged_InKeystrokeMode() // worlds from before Spec 2
     {
         var box = _f.World.Create<TextBoxObject>();
+        box.ChangeOn = TextChangeModes.Keystroke;
         var mirror = _f.World.Create<LabelObject>();
         box.SetReference("mirror", mirror);
         box.SetBehavior(SlotNames.Changed, """World.Get<LabelObject>(Self.GetReference("mirror")).Text = Event.Text!.ToUpperInvariant();""");
 
         box.Text = "hello";
         _f.PumpUntil(() => mirror.Text == "HELLO");
+    }
+
+    [Fact]
+    public void CommitTextBox_ScriptedChangeDoesNotFire_CommittedEventFillsText() // Spec 2 §3
+    {
+        var box = _f.World.Create<TextBoxObject>();
+        Assert.Equal(TextChangeModes.Commit, box.ChangeOn);
+        var mirror = _f.World.Create<LabelObject>();
+        box.SetReference("mirror", mirror);
+        box.SetBehavior(SlotNames.Changed, """World.Get<LabelObject>(Self.GetReference("mirror")).Text = Event.Text + "/" + Event.Data!.AsString();""");
+
+        box.Text = "scripted";
+        _f.Dispatcher.RunPending();
+        Assert.Null(_f.Session.Scheduler.Current);
+        Assert.Equal(0, _f.Session.Behaviors.CompletedInvocations);
+
+        // What the view does on commit: raise Changed with the text as data.
+        _f.Session.Behaviors.Events.Raise(box.Id, SlotNames.Changed, WorldValue.Of("typed"));
+        _f.PumpUntil(() => mirror.Text == "typed/typed");
     }
 }

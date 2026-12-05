@@ -428,4 +428,74 @@ public class ControlViewTests
         Assert.Equal(group.Id, shell.World.TryGetSnapshot(created.ObjectId!.Value)!.ParentId);
         Assert.Contains(host.Views[created.ObjectId!.Value], view.ChildHost.Children);
     }
+
+    [AvaloniaFact]
+    public void TextBox_CommitMode_StoresAndRaisesChangedOnlyOnCommit()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var box = shell.World.Create<TextBoxObject>("Name");
+        var view = Assert.IsType<TextBoxView>(host.Views[box.Id]);
+        Assert.True(view.CommitsOnly);
+
+        view.Type("ignored"); // design mode
+        view.Commit();
+        Assert.Equal("", box.Text);
+
+        shell.Mode = CanvasMode.Interact;
+        view.Type("Ad");
+        view.Type("Ada");
+        Assert.Equal("", box.Text); // not stored per keystroke
+        Assert.Empty(events);
+        box.Placeholder = "Name"; // another property changing keeps the draft
+        Assert.Equal("Ada", view.DisplayedText);
+
+        view.Commit();
+        Assert.Equal("Ada", box.Text);
+        Assert.Equal([new ObjectEvent(box.Id, SlotNames.Changed, WorldValue.Of("Ada"))], events);
+        view.Commit(); // nothing new to commit
+        Assert.Single(events);
+
+        box.Text = "from a script";
+        Assert.Equal("from a script", view.DisplayedText);
+        Assert.Single(events);
+    }
+
+    [AvaloniaFact]
+    public void TextBox_KeystrokeMode_StoresEveryKeystroke_AndViewRaisesNothing()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var box = shell.World.Create<TextBoxObject>();
+        box.ChangeOn = TextChangeModes.Keystroke;
+        var view = Assert.IsType<TextBoxView>(host.Views[box.Id]);
+        Assert.False(view.CommitsOnly);
+
+        shell.Mode = CanvasMode.Interact;
+        view.Type("a");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs(); // TextChanged is posted
+        Assert.Equal("a", box.Text);
+        view.Commit();
+        Assert.Empty(events); // the behavior engine raises Changed from the text change instead
+    }
+
+    [AvaloniaFact]
+    public void TextBox_PlaceholderMultilineReadOnly()
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var box = shell.World.Create<TextBoxObject>();
+        var view = Assert.IsType<TextBoxView>(host.Views[box.Id]);
+        Assert.Equal(("", false, false), (view.DisplayedPlaceholder, view.IsMultiline, view.IsReadOnly));
+
+        box.Placeholder = "Your name";
+        box.Multiline = true;
+        box.ReadOnly = true;
+        Assert.Equal(("Your name", true, true), (view.DisplayedPlaceholder, view.IsMultiline, view.IsReadOnly));
+
+        shell.Mode = CanvasMode.Interact;
+        view.Type("typed");
+        view.Commit();
+        Assert.Equal("", box.Text); // read-only
+    }
 }

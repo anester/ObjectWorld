@@ -133,4 +133,28 @@ public class FormatV2Tests
         var loaded = WorldDocumentSerializer.Deserialize(bytes, older);
         Assert.Contains(loaded.Warnings, w => w.Contains("saved with extension 'acme.tools' 2.0.0; 1.5.0 is installed"));
     }
+
+    [Fact]
+    public void TextBoxFromBeforeSpec2_KeepsChangedOnEveryKeystroke() // Spec 2 §3
+    {
+        var world = NewWorld();
+        world.Create<TextBoxObject>("Old").Text = "hi";
+        world.Create<TextBoxObject>("New");
+        var doc = JsonNode.Parse(WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch))!.AsObject();
+        var old = doc["objects"]!.AsArray().Single(o => o!["name"]?.GetValue<string>() == "Old")!.AsObject();
+        Assert.Equal(2, old["typeVersion"]!.GetValue<int>());
+        old["typeVersion"] = 1;
+        var props = old["properties"]!.AsObject();
+        foreach (var key in new[] { PropertyKeys.Placeholder, PropertyKeys.Multiline, PropertyKeys.ReadOnly, PropertyKeys.ChangeOn })
+            Assert.True(props.Remove(key), key);
+
+        var loaded = WorldDocumentSerializer.Deserialize(Encoding.UTF8.GetBytes(doc.ToJsonString())).Snapshot.Objects.Values;
+
+        var migrated = loaded.Single(o => o.Name == "Old");
+        Assert.Equal(2, migrated.TypeVersion);
+        Assert.Equal(TextChangeModes.Keystroke, migrated.GetProperty(PropertyKeys.ChangeOn).AsString());
+        Assert.Equal("hi", migrated.GetProperty(PropertyKeys.Text).AsString());
+        Assert.False(migrated.GetProperty(PropertyKeys.Multiline).AsBool());
+        Assert.Equal(TextChangeModes.Commit, loaded.Single(o => o.Name == "New").GetProperty(PropertyKeys.ChangeOn).AsString());
+    }
 }

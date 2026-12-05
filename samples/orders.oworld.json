@@ -197,15 +197,31 @@
     {
       "id": "0b1ec701-0000-4000-8000-000000000041",
       "type": "textbox",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Status filter",
       "parentId": "0b1ec701-0000-4000-8000-000000000002",
       "children": [],
       "revision": 3,
       "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
         },
         "text": {
           "kind": "string",

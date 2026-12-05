@@ -20,7 +20,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Scrollable panels (§2) | Not started |
 | Tabs | Not started |
 | Group box | Done |
-| Text box changes (§3) | Not started |
+| Text box changes (§3) | Done |
 | UI Automation check in the running app (§5) | Not started |
 
 ## 1. Built in, not an extension

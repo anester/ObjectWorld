@@ -289,6 +289,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*
   changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
   does not fire it, so behaviors can't loop through each other.
+  - **Text box** (`TextBoxObject`): `text`, `placeholder` (grey hint while empty), `multiline` and
+    `readOnly`. `changeOn` = `commit` (the default) fires Changed when you press Enter in a
+    single-line box or leave the box, with the text in `Event.Text` and `Event.Data`; a script
+    setting `text` doesn't fire it. Worlds saved before this option keep `keystroke`, which fires on
+    every change, scripted ones included, as before.
   - **Check box** (`CheckBoxObject`): `text`, `checked`, and `style` = `checkbox` or `switch`.
   - **Dropdown** (`DropdownObject`) and **Radio group** (`RadioGroupObject`): `items` (a list of
     text, edited in the inspector's list editor or set by a script) and `selected`, which must be one
@@ -381,7 +386,7 @@ The next click adds 10 without resetting the count.
   cancellation stay applied.
 - Exceptions are logged with object and slot. A slot is disabled after 3 consecutive failures, or
   immediately if its stored source no longer compiles.
-- Behaviors that trigger each other (e.g. two text boxes updating each other on Changed) are stopped
+- Behaviors that trigger each other (e.g. two keystroke text boxes updating each other on Changed) are stopped
   after 8 hops with a diagnostic. The script queue holds at most 256 items. Clock ticks are coalesced
   and a clock's Tick behavior never overlaps itself.
 - A behavior's `CancellationToken` is signalled after 5 s. This is a cooperative request, **not a hard
