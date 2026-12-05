@@ -30,4 +30,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   with time, the view works in local time. `PropertyDefinition.Validate` now converts every
   DateTime value to UTC. A normalize hook could not do this, because `DateTimeValue` equality
   compares instants. Commit f6046ba.
-- Next: group box, then the text box changes, then stat tile and list.
+- **Group box**: titled-border container. New and pasted objects now go into any selected
+  user-creatable visual container, not only a panel. Commit 1be0475.
+- **Text box changes**: `placeholder`, `multiline`, `readOnly` and `changeOn`. The text box schema
+  is now version 2, and version 1 objects migrate to `keystroke`, which keeps the old Changed on
+  every change. In `commit` mode the view raises Changed on Enter or focus loss. A string
+  `Event.Data` also fills `Event.Text`, so the orders sample's `Event.Text` behavior still works.
+  Samples regenerated. Commit 733ad03.
+- Next: stat tile and list (data-bound), then scrollable panels, then tabs.
