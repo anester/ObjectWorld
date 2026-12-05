@@ -19,3 +19,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   placeholder test that used `slider` as an unknown type now uses `future.gauge`. Commit 3f0e3d5.
 - Next: hyperlink and image (need a URL opener and the world's folder from the host), then date
   picker.
+
+## 2026-12-04 (second run)
+
+- Leftovers: the interrupted run had left image and hyperlink fully coded and tested but
+  uncommitted. Build and tests were green, so I added docs and committed them: `IRenderContext`
+  gained `WorldFolder` and `OpenUrl`, and the host supplies a browser launcher (tests never start a
+  browser). Commit cb28f0d.
+- **Date picker**: nullable UTC `value` plus `includeTime`. Date-only picks are stored at 00:00 UTC;
+  with time, the view works in local time. `PropertyDefinition.Validate` now converts every
+  DateTime value to UTC. A normalize hook could not do this, because `DateTimeValue` equality
+  compares instants. Commit f6046ba.
+- Next: group box, then the text box changes, then stat tile and list.
