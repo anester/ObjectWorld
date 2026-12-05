@@ -53,3 +53,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   of 29 pass. Ribbon items needed automation names for this. Afterwards no app process was left,
   and the scratch folders were deleted. Commits 11c5b07 and 1fed32b.
 - **Spec 2 is complete.** Next: Spec 3 (run mode).
+- **Spec 3, options and runScale**: `StartupOptions` parses `--run`, `--trust` and `--locked`, and
+  the world root gets `runScale`. Commit 268e01e.
+- **Spec 3, run mode in the window**: `RunModeViewModel`, `DocumentViewModel.SavingSuspended`,
+  `PaneFrame.CanvasOnly`, the thin bar, and F5/Esc. Commit cb98c69.
+- **Spec 3, --run, Reload, File → Run world…**: Reload keeps trust while the behavior code is
+  unchanged, because the library's trust hash covers behavior code, as Spec 1b defines trust.
+  Commit 16bfa80.
+- Next: scaling (`runScale`) and the per-world window size, then message toasts, then the UIA check.
