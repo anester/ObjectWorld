@@ -28,6 +28,13 @@ public abstract class VisualObject : ObjectHandle
         set => Set(PropertyKeys.Width, WorldValue.Of(value));
     }
 
+    /// <summary>The page of a Tabs container this object is on (0 = first); unused elsewhere.</summary>
+    public long Tab
+    {
+        get => GetProperty(PropertyKeys.Tab) is IntValue i ? i.Value : 0;
+        set => Set(PropertyKeys.Tab, WorldValue.Of(value));
+    }
+
     public double Height
     {
         get => GetDouble(PropertyKeys.Height);
@@ -59,6 +66,40 @@ public sealed class PanelObject : VisualObject
     public double ScrollY => GetDouble(PropertyKeys.ScrollY);
 
     /// <summary>Scrolls so (x, y) of the content is at the top left, as far as the content allows.</summary>
+    public void ScrollTo(double x, double y) =>
+        Set(new Dictionary<string, WorldValue> { [PropertyKeys.ScrollX] = WorldValue.Of(Math.Max(0, x)), [PropertyKeys.ScrollY] = WorldValue.Of(Math.Max(0, y)) });
+}
+
+/// <summary>
+/// Pages of children: each child's <see cref="VisualObject.Tab"/> says which page it is on, and only
+/// the selected page shows. A user switching pages in interact mode raises SelectionChanged with the
+/// new index; a script setting <see cref="SelectedIndex"/> doesn't.
+/// </summary>
+public sealed class TabsObject : VisualObject
+{
+    public TabsObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public IReadOnlyList<string> Tabs
+    {
+        get => BuiltInTypes.ItemTexts(GetProperty(PropertyKeys.TabTitles));
+        set => Set(PropertyKeys.TabTitles, WorldValue.List(value.Select(WorldValue.Of)));
+    }
+
+    public long SelectedIndex
+    {
+        get => GetInt(PropertyKeys.SelectedIndex);
+        set => Set(PropertyKeys.SelectedIndex, WorldValue.Of(value));
+    }
+
+    public string Scroll
+    {
+        get => GetString(PropertyKeys.Scroll);
+        set => Set(PropertyKeys.Scroll, WorldValue.Of(value));
+    }
+
+    public double ScrollX => GetDouble(PropertyKeys.ScrollX);
+    public double ScrollY => GetDouble(PropertyKeys.ScrollY);
+
     public void ScrollTo(double x, double y) =>
         Set(new Dictionary<string, WorldValue> { [PropertyKeys.ScrollX] = WorldValue.Of(Math.Max(0, x)), [PropertyKeys.ScrollY] = WorldValue.Of(Math.Max(0, y)) });
 }

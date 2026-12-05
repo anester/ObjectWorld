@@ -18,7 +18,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Stat tile | Done |
 | List | Done |
 | Scrollable panels (§2) | Done |
-| Tabs | Not started |
+| Tabs | Done |
 | Group box | Done |
 | Text box changes (§3) | Done |
 | UI Automation check in the running app (§5) | Not started |

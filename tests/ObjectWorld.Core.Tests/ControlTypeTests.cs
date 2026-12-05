@@ -245,4 +245,28 @@ public class ControlTypeTests
         panel.ScrollTo(-5, 40);
         Assert.Equal((0.0, 40.0), (panel.ScrollX, panel.ScrollY));
     }
+
+    [Fact]
+    public void Tabs_SelectedIndexStaysOnAnExistingPage_AndEveryVisualHasATab()
+    {
+        var type = _registry.Get(TypeKeys.Tabs);
+        Assert.Equal(ContainmentKind.Visual, type.Containment);
+        Assert.Equal([SlotNames.SelectionChanged], type.BehaviorSlots);
+        Assert.All(_registry.All.Where(t => t.IsVisual && t.Key != TypeKeys.Desktop), t => Assert.True(t.Properties.ContainsKey(PropertyKeys.Tab), t.Key));
+
+        var world = TestWorld.Create();
+        var tabs = world.Create<TabsObject>();
+        Assert.Equal(["Page 1", "Page 2"], tabs.Tabs);
+        tabs.Tabs = ["General", "Shipping", "Billing"];
+        tabs.SelectedIndex = 2;
+        Assert.ThrowsAny<WorldException>(() => tabs.SelectedIndex = 3);
+        tabs.Tabs = ["General", "Shipping"]; // the selected page went away: the last one is selected
+        Assert.Equal(1, tabs.SelectedIndex);
+        Assert.ThrowsAny<WorldException>(() => tabs.Tabs = []);
+
+        var label = world.Create<LabelObject>();
+        Assert.Equal(0, label.Tab);
+        label.Tab = 1;
+        Assert.Equal(1, label.Tab);
+    }
 }

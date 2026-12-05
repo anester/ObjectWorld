@@ -152,6 +152,9 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
                 properties = properties
                     .SetItem(PropertyKeys.X, WorldValue.Of(properties[PropertyKeys.X].AsDouble() + PasteOffset * offsetSteps))
                     .SetItem(PropertyKeys.Y, WorldValue.Of(properties[PropertyKeys.Y].AsDouble() + PasteOffset * offsetSteps));
+                // Pasted into Tabs: onto the page being shown.
+                if (properties.ContainsKey(PropertyKeys.Tab) && world.TryGetSnapshot(targetParent) is { TypeKey: TypeKeys.Tabs } tabs)
+                    properties = properties.SetItem(PropertyKeys.Tab, tabs.GetProperty(PropertyKeys.SelectedIndex));
             }
             objects.Add(obj with
             {

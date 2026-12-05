@@ -537,4 +537,52 @@ public class ControlViewTests
         Assert.Equal(900 + 120 + 8, view.Scroller.Extent.Width);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void Tabs_ShowOnlyTheSelectedPage_AndUserSwitchingRaisesSelectionChanged()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var tabs = shell.World.Create<TabsObject>("Order");
+        var view = Assert.IsType<TabsView>(host.Views[tabs.Id]);
+        Assert.Equal(["Page 1", "Page 2"], view.Titles);
+
+        shell.SelectedId = tabs.Id;
+        var first = shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value; // lands on page 0
+        tabs.SelectedIndex = 1; // a script (or the inspector in design mode): no event
+        shell.SelectedId = tabs.Id;
+        var second = shell.CreateFromPalette(TypeKeys.CheckBox).ObjectId!.Value; // lands on page 1
+        Assert.Equal(1, shell.World.Get<CheckBoxObject>(second).Tab);
+        Assert.Equal([second], view.VisibleChildren);
+        Assert.Empty(events);
+
+        shell.Mode = CanvasMode.Interact;
+        view.SelectPage(0);
+        Assert.Equal(0, tabs.SelectedIndex);
+        Assert.Equal([first], view.VisibleChildren);
+        Assert.Equal([new ObjectEvent(tabs.Id, SlotNames.SelectionChanged, WorldValue.Of(0L))], events);
+
+        shell.World.Get<CheckBoxObject>(second).Tab = 0; // moving a child to another page
+        Assert.Equal([first, second], view.VisibleChildren);
+
+        shell.World.Get<LabelObject>(first).Tab = 5; // past the last page: shown on the last page
+        tabs.SelectedIndex = 1;
+        Assert.Equal([first], view.VisibleChildren);
+    }
+
+    [AvaloniaFact]
+    public void Inspector_ShowsTheTabProperty_OnlyInsideTabs()
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var tabs = shell.World.Create<TabsObject>();
+        var outside = shell.World.Create<LabelObject>();
+        shell.SelectedId = tabs.Id;
+        var inside = shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value;
+
+        shell.SelectedId = outside.Id;
+        Assert.DoesNotContain(shell.Inspector.Properties, r => r.Key == PropertyKeys.Tab);
+        shell.SelectedId = inside;
+        Assert.Contains(shell.Inspector.Properties, r => r.Key == PropertyKeys.Tab);
+    }
 }

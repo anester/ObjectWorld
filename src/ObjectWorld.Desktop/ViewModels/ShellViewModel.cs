@@ -192,6 +192,9 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
                 parent = selected.Id;
             var offset = CascadeStart + CascadeStep * (_cascadeIndex++ % CascadeSlots);
             initial = new() { [PropertyKeys.X] = WorldValue.Of(offset), [PropertyKeys.Y] = WorldValue.Of(offset) };
+            // Inside Tabs, new objects go on the page being shown.
+            if (SelectedSnapshot is { TypeKey: TypeKeys.Tabs } tabs && parent == tabs.Id && type.Properties.ContainsKey(PropertyKeys.Tab))
+                initial[PropertyKeys.Tab] = tabs.GetProperty(PropertyKeys.SelectedIndex);
         }
 
         var result = Run(new CreateObjectCommand(typeKey, ParentId: parent, InitialProperties: initial));

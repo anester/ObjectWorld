@@ -73,6 +73,10 @@
           "kind": "double",
           "value": 150
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "text": {
           "kind": "string",
           "value": "Welcome to ObjectWorld.\n\n1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and click Increment.\n3. Back in design mode, select Increment and edit its Click behavior in the inspector.\n4. Type in the text box to see a Changed behavior."
@@ -110,6 +114,10 @@
           "kind": "double",
           "value": 40
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "text": {
           "kind": "string",
           "value": "0"
@@ -142,6 +150,10 @@
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",
@@ -183,6 +195,10 @@
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",
@@ -232,6 +248,10 @@
           "kind": "string",
           "value": "none"
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "title": {
           "kind": "string",
           "value": "Clock"
@@ -277,6 +297,10 @@
           "kind": "bool",
           "value": true
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "width": {
           "kind": "double",
           "value": 160
@@ -317,6 +341,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",
@@ -367,6 +395,10 @@
           "kind": "bool",
           "value": false
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "text": {
           "kind": "string",
           "value": ""
@@ -410,6 +442,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",

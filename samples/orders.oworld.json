@@ -87,6 +87,10 @@
           "kind": "double",
           "value": 190
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "text": {
           "kind": "string",
           "value": "Orders sample (PostgreSQL)\n\n1. Create a database with samples/orders-postgres.sql.\n2. Tools \u2192 Secrets: add \u0027orders-db\u0027 with its connection string.\n3. Select \u0027Orders DB\u0027 and click Test connection.\n4. Trust this world: the grid loads (the query has autoRun on).\n5. In Interact mode, type a status (open, shipped, cancelled) to filter; Refresh reloads."
@@ -136,6 +140,10 @@
           "kind": "bool",
           "value": false
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "width": {
           "kind": "double",
           "value": 640
@@ -166,6 +174,10 @@
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",
@@ -223,6 +235,10 @@
           "kind": "bool",
           "value": false
         },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
         "text": {
           "kind": "string",
           "value": "open"
@@ -266,6 +282,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
         },
         "text": {
           "kind": "string",

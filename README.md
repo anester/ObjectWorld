@@ -319,6 +319,13 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     reaches 8 px past the furthest child and grows as you drag a child outward; the view follows
     the drag. The scroll position isn't saved, but scripts can read `ScrollX`/`ScrollY` and call
     `ScrollTo(x, y)`, e.g. to jump to a section.
+  - **Tabs** (`TabsObject`): a container with pages. `tabs` lists the page titles and
+    `selectedIndex` is the page shown (0 = first). Each child's `tab` property (in the inspector's
+    Layout section, shown only inside Tabs) says which page it's on. New and pasted objects go on
+    the page being shown, and a child whose page was removed shows on the last page. In interact
+    mode, clicking a header switches pages and raises SelectionChanged with the new index. In design
+    mode, change `selectedIndex` in the inspector to work on another page. Pages scroll like panels
+    (`scroll`, `ScrollTo`).
   - **Group box** (`GroupBoxObject`): a container with a titled border (`title`), a lighter panel
     for grouping form fields. Select it before adding or pasting controls to put them inside.
   - **Stat tile** (`StatTileObject`, in **Data views**): one big number with a `label`. With a

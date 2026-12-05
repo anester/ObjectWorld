@@ -281,6 +281,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     `ScrollViewer` configured by `ScrollingChildHost` from `scroll`. The position is runtime-only
     state (`scrollX`/`scrollY`, `persisted: false`), so undo, saving and the unsaved-changes flag
     ignore it. The view writes the user's scrolling back, and a script's `ScrollTo` moves the view.
+  - Tabs: the spec's "attached" `tab` index is an ordinary Int property in the shared geometry
+    properties (`BuiltInTypes.GeometryProperties`), so every visual type has it, including extension
+    types built with that helper. Copy/paste, undo and saving need nothing special, and older files
+    get the default 0. The inspector shows it only for children of Tabs. `TabsView` hides children
+    of other pages, refreshing on `WorldRuntime.Changed` for a child's `tab` and on its canvas's
+    child list.
   - The built-in data views (stat tile, list) live in Core like the other built-in types. So the
     `source` slot and the `data-source` capability are defined there too
     (`BuiltInTypes.DataSourceSlot`, `DataSourceCapability`), and `DataSources.SourceSlot` and

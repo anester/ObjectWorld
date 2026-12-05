@@ -26,6 +26,7 @@ public static class TypeKeys
     public const string GroupBox = "groupbox";
     public const string StatTile = "stattile";
     public const string List = "list";
+    public const string Tabs = "tabs";
 }
 
 public static class PropertyKeys
@@ -66,6 +67,9 @@ public static class PropertyKeys
     public const string Aggregate = "aggregate";
     public const string NumberFormat = "format";
     public const string Scroll = "scroll";
+    public const string Tab = "tab";
+    public const string TabTitles = "tabs";
+    public const string SelectedIndex = "selectedIndex";
     public const string ScrollX = "scrollX";
     public const string ScrollY = "scrollY";
 }
@@ -146,6 +150,9 @@ public static class ImageStretches
 
 public static class BuiltInTypes
 {
+    /// <summary>Most pages a Tabs container may have.</summary>
+    public const int MaxTabs = 100;
+
     /// <summary>Most entries a choice control's <c>items</c> may hold.</summary>
     public const int MaxChoiceItems = 1000;
 
@@ -193,6 +200,27 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.GroupBox, "Group box", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200)]) { Category = ControlsCategory, Icon = "GroupBox" };
+
+        yield return new(TypeKeys.Tabs, "Tabs", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
+            [
+                .. Geometry(360, 240),
+                new(PropertyKeys.TabTitles, ValueKind.List, WorldValue.List(WorldValue.Of("Page 1"), WorldValue.Of("Page 2")),
+                    validator: v => ((ListValue)v).Items is var items && items.Length == 0 ? "must have at least one page."
+                        : items.Length > MaxTabs ? $"must have at most {MaxTabs} pages."
+                        : items.Any(i => i is not StringValue) ? "every title must be text."
+                        : items.Any(i => i.AsString().Length > 200) ? "titles must be at most 200 characters."
+                        : null)
+                {
+                    Description = "The page titles, in order. Each child's tab property says which page it is on.",
+                    DisplayName = "Tabs",
+                },
+                new(PropertyKeys.SelectedIndex, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, MaxTabs - 1))
+                {
+                    Description = "The page shown, starting at 0. New objects go on this page. In design mode, change it here to work on another page.",
+                },
+                .. ScrollProperties(),
+            ],
+            [SlotNames.SelectionChanged]) { Category = ControlsCategory, Icon = "Tabs", NormalizeProperties = SelectedPageExists };
 
         yield return new(TypeKeys.Label, "Label", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200))]) { Category = ControlsCategory, Icon = "TextT" };
@@ -419,6 +447,18 @@ public static class BuiltInTypes
         new(PropertyKeys.ScrollY, ValueKind.Double, WorldValue.Of(0.0), validator: Range(0, MaxCoordinate), persisted: false) { Description = "How far the content is scrolled down." },
     ];
 
+    private static string? SelectedPageExists(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
+    {
+        var count = ((ListValue)properties[PropertyKeys.TabTitles]).Items.Length;
+        var selected = properties[PropertyKeys.SelectedIndex].AsInt();
+        if (selected < count)
+            return null;
+        if (setting.Contains(PropertyKeys.SelectedIndex))
+            return $"selectedIndex must be below the number of pages ({count}), not {selected}.";
+        properties[PropertyKeys.SelectedIndex] = WorldValue.Of((long)count - 1);
+        return null;
+    }
+
     private static string? ValueWithinRange(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
     {
         var (value, min, max) = (properties[PropertyKeys.Value].AsDouble(), properties[PropertyKeys.Min].AsDouble(), properties[PropertyKeys.Max].AsDouble());
@@ -446,6 +486,11 @@ public static class BuiltInTypes
         new(PropertyKeys.Y, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate)),
         Size(PropertyKeys.Width, width),
         Size(PropertyKeys.Height, height),
+        new(PropertyKeys.Tab, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, MaxTabs - 1))
+        {
+            Description = "The page of the Tabs container this object is on; the first page is 0. Only used inside Tabs.",
+            Section = "Layout",
+        },
     ];
 
     private static PropertyDefinition Size(string name, double value) =>

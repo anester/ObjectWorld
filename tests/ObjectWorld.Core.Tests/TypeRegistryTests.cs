@@ -23,6 +23,7 @@ public class TypeRegistryTests
     [InlineData(TypeKeys.NumberBox)]
     [InlineData(TypeKeys.Slider)]
     [InlineData(TypeKeys.ProgressBar)]
+    [InlineData(TypeKeys.Tabs)]
     [InlineData(TypeKeys.GroupBox)]
     [InlineData(TypeKeys.StatTile)]
     [InlineData(TypeKeys.List)]

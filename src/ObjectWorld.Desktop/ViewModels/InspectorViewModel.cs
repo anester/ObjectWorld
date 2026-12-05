@@ -164,7 +164,7 @@ public sealed class InspectorViewModel : ObservableObject
     }
 
     private IReadOnlyList<PropertyRow> Rows(ObjectId id, ObjectTypeDefinition type) =>
-        [.. type.Properties.Values.Select(p =>
+        [.. type.Properties.Values.Where(p => p.Name != PropertyKeys.Tab || IsInTabs(id)).Select(p =>
             new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
             {
                 IsRuntimeOnly = !p.Persisted,
@@ -174,6 +174,10 @@ public sealed class InspectorViewModel : ObservableObject
                 Label = p.Label,
                 Section = InspectorSections.For(p),
             })];
+
+    /// <summary>The <c>tab</c> property matters (and is shown) only for children of a Tabs container.</summary>
+    private bool IsInTabs(ObjectId id) =>
+        _shell.World.TryGetSnapshot(id)?.ParentId is { } parent && _shell.World.TryGetSnapshot(parent)?.TypeKey == TypeKeys.Tabs;
 
     private LinkRow Link(string label, ObjectId target) =>
         new(label, target, Describe(target), () => _shell.SelectedId = target);

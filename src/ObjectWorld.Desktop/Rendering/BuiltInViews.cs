@@ -1092,6 +1092,113 @@ public sealed class PanelView : ObjectView
     }
 }
 
+/// <summary>
+/// Pages of children. The header strip switches pages in interact mode (raising SelectionChanged);
+/// only children whose <c>tab</c> is the selected page show. Children on a page that no longer
+/// exists show on the last page. Pages scroll like panels.
+/// </summary>
+public sealed class TabsView : ObjectView
+{
+    private readonly TabStrip _strip = new();
+    private readonly ScrollingChildHost _scroll;
+    private string[] _titles = [];
+    private int _selected;
+    private bool _applying;
+
+    public TabsView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        _scroll = new ScrollingChildHost(context, id);
+        DockPanel.SetDock(_strip, Dock.Top);
+        SetContent(new Border
+        {
+            BorderBrush = Brushes.Silver,
+            BorderThickness = new Thickness(1),
+            Child = new DockPanel { Children = { _strip, _scroll.Viewer } },
+        });
+        _strip.SelectionChanged += (_, _) => OnUserSelect();
+        _scroll.Canvas.Children.CollectionChanged += (_, _) => RefreshPages();
+        Context.World.Changed += OnWorldChanged;
+    }
+
+    protected override Control InteractiveContent => _strip;
+
+    public override Canvas ChildHost => _scroll.Canvas;
+
+    public IReadOnlyList<string> Titles => _titles;
+    public int DisplayedIndex => _strip.SelectedIndex;
+
+    /// <summary>The ids of the children currently shown.</summary>
+    public IReadOnlyList<ObjectId> VisibleChildren => [.. _scroll.Canvas.Children.OfType<ObjectView>().Where(v => v.IsVisible).Select(v => v.Id)];
+
+    /// <summary>What clicking a tab header does in interact mode.</summary>
+    public void SelectPage(int index)
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _strip.SelectedIndex = index;
+    }
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var titles = BuiltInTypes.ItemTexts(snapshot.GetProperty(PropertyKeys.TabTitles)).ToArray();
+        _selected = (int)snapshot.GetProperty(PropertyKeys.SelectedIndex).AsInt();
+        _applying = true;
+        try
+        {
+            if (!titles.SequenceEqual(_titles))
+            {
+                _titles = titles;
+                _strip.ItemsSource = titles;
+            }
+            _strip.SelectedIndex = _selected;
+        }
+        finally { _applying = false; }
+        _scroll.Apply(snapshot);
+        ControlViews.SetAutomationName(_strip, null, snapshot);
+        RefreshPages();
+    }
+
+    private void OnWorldChanged(object? sender, WorldChange change)
+    {
+        // A child moving to another page changes only the child, so watch the world for it.
+        if (change.ChangedKeys.Contains(PropertyKeys.Tab) && Context.World.TryGetSnapshot(change.ObjectId)?.ParentId == Id)
+            RefreshPages();
+    }
+
+    private void RefreshPages()
+    {
+        if (IsDisposed || Context.World.IsClosed)
+            return;
+        var last = Math.Max(0, _titles.Length - 1);
+        foreach (var view in _scroll.Canvas.Children.OfType<ObjectView>())
+        {
+            var tab = Context.World.TryGetSnapshot(view.Id)?.GetProperty(PropertyKeys.Tab) is IntValue t ? (int)t.Value : 0;
+            view.IsVisible = Math.Min(tab, last) == _selected;
+        }
+    }
+
+    private void OnUserSelect()
+    {
+        if (_applying || IsDisposed)
+            return;
+        var index = _strip.SelectedIndex;
+        if (Context.Mode != CanvasMode.Interact || index < 0 || index == _selected)
+        {
+            _applying = true;
+            try { _strip.SelectedIndex = _selected; }
+            finally { _applying = false; }
+            return;
+        }
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.SelectedIndex, WorldValue.Of((long)index))).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.SelectionChanged, WorldValue.Of((long)index));
+    }
+
+    public override void Dispose()
+    {
+        Context.World.Changed -= OnWorldChanged;
+        base.Dispose();
+    }
+}
+
 /// <summary>A container with a titled border; lighter than a panel, for grouping form fields.</summary>
 public sealed class GroupBoxView : ObjectView
 {
