@@ -40,4 +40,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - **Stat tile and list**: built-in data views using `DataSourceBinding`. The `source` slot and the
   `data-source` capability moved to Core (`BuiltInTypes`), and `DataSources` refers to them. Tests
   use a fake data source. Commit f2c824e.
-- Next: scrollable panels (§2), then tabs, then the UI Automation check in the running app.
+- **Scrollable panels**: `scroll` plus runtime-only `scrollX`/`scrollY` (`ScrollTo`), using
+  `ExtentCanvas` and `ScrollingChildHost`. The counter sample generator now serializes with the
+  registry, as the app does, so runtime-only state stays out of the sample. Commit 00e09a6.
+- **Tabs**: `tabs`, `selectedIndex` and SelectionChanged. The per-child `tab` index is part of the
+  shared geometry properties rather than a new attached-property mechanism; that is recorded as a
+  deviation in architecture.md. Commit 5f9b0ff.
+- Next: the UI Automation check in the running app (Spec 2 §5), then Spec 3.
