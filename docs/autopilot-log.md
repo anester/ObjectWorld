@@ -60,4 +60,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - **Spec 3, --run, Reload, File → Run world…**: Reload keeps trust while the behavior code is
   unchanged, because the library's trust hash covers behavior code, as Spec 1b defines trust.
   Commit 16bfa80.
-- Next: scaling (`runScale`) and the per-world window size, then message toasts, then the UIA check.
+- **Spec 3, scaling and window size**: `RunScaling.Scale` (fit is capped at 2x) applied through a
+  `LayoutTransformControl`; run-mode window sizes are kept per world ID in the settings file (at
+  most 200). Commit 73da518.
+- **Spec 3, message toasts**: warnings and errors from the world's diagnostics while running, at
+  most 3 shown, each fading after 5 s; the ☰ menu's Messages lists them. Commit 1102b9b.
+- **Spec 3, UI Automation check**: `scripts/uia-check-run-mode.ps1`, run from a copy in %TEMP%
+  with a scratch library and settings under %TEMP%. No `ObjectWorld.Desktop` was running
+  beforehand. `--run <file>` imports untrusted with the editor hidden; Trust, then Increment twice,
+  shows 2; the world file's hash is unchanged after closing; `--run "Counter sample" --locked`
+  offers Exit but neither Edit this world nor Open…. 12 of 12 pass. No app process was left, and
+  the scratch folder was deleted. The run.bat usage line was committed with it. Commit cc9f079.
+- **Spec 3 is complete; both specs are done.** Build clean and all 14 test assemblies green.
+  Next: `docs/SPECS-DONE.md`, which ends the scheduled runs.
