@@ -416,7 +416,18 @@ The next click adds 10 without resetting the count.
 ## Manual smoke checks
 
 Automated headless tests cover drag, selection, mode routing and the counter example through the
-production dispatcher. Check these by hand on a real window:
+production dispatcher.
+
+`scripts/uia-check-controls.ps1` checks the Spec 2 controls in the real app through Windows UI
+Automation, without keystrokes. It starts the app with a scratch library and settings file in a
+folder you give under `%TEMP%`, creates every control from the ribbon, operates them in interact
+mode, closes the window and checks the saved world:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-controls.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia
+```
+
+Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.
 2. Drag the label: it moves smoothly, its x/y values update live in the inspector, and it is clipped

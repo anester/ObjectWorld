@@ -21,7 +21,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Tabs | Done |
 | Group box | Done |
 | Text box changes (§3) | Done |
-| UI Automation check in the running app (§5) | Not started |
+| UI Automation check in the running app (§5) | Done (`scripts/uia-check-controls.ps1`) |
 
 ## 1. Built in, not an extension
 
