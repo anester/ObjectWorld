@@ -46,4 +46,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - **Tabs**: `tabs`, `selectedIndex` and SelectionChanged. The per-child `tab` index is part of the
   shared geometry properties rather than a new attached-property mechanism; that is recorded as a
   deviation in architecture.md. Commit 5f9b0ff.
-- Next: the UI Automation check in the running app (Spec 2 §5), then Spec 3.
+- **UI Automation check** (Spec 2 §5): `scripts/uia-check-controls.ps1`, run from a copy in
+  %TEMP% with a scratch library and settings under %TEMP%. No `ObjectWorld.Desktop` was running
+  beforehand. It creates every control from the ribbon, operates them through UIA patterns (never
+  the hyperlink, which would start the browser), closes the window and checks the saved world: 29
+  of 29 pass. Ribbon items needed automation names for this. Afterwards no app process was left,
+  and the scratch folders were deleted. Commits 11c5b07 and 1fed32b.
+- **Spec 2 is complete.** Next: Spec 3 (run mode).
