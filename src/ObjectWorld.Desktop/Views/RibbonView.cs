@@ -109,6 +109,7 @@ public sealed class RibbonView : UserControl
             button = plain;
         }
         button.Margin = new Thickness(2);
+        Avalonia.Automation.AutomationProperties.SetName(button, command.Label); // the content is icon + text
         if (command.Description is { } description)
             ToolTip.SetTip(button, description);
 
@@ -183,6 +184,7 @@ public sealed class RibbonView : UserControl
                 Padding = new Thickness(10, 4),
             };
             button.Flyout = MenuFor(group.Commands);
+            Avalonia.Automation.AutomationProperties.SetName(button, group.Name);
             _groups.Children.Add(button);
         }
     }
@@ -245,6 +247,7 @@ public sealed class RibbonView : UserControl
             Grid.SetColumn(star, 1);
 
             var item = new MenuItem { Header = header, Tag = command.Id };
+            Avalonia.Automation.AutomationProperties.SetName(item, command.Label); // the header is a grid with a star
             if (command.Icon is { } icon)
                 item.Icon = Icons.Create(icon);
             if (command.IsToggle)

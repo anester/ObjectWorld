@@ -206,8 +206,12 @@ public class RibbonTests
             var group = s.Ribbon.Groups.Single(g => g.Name == (string)button.Tag!);
             Assert.Equal(group.Commands.Select(c => c.Id), flyout.Items.OfType<MenuItem>().Select(i => (string)i.Tag!));
             Assert.All(flyout.Items.OfType<MenuItem>(), i => Assert.IsType<PathIcon>(i.Icon));
+            // UI Automation finds them by their labels, although the contents are icon + text panels.
+            Assert.Equal(group.Name, peer.GetName());
+            Assert.Equal(group.Commands.Select(c => c.Label), flyout.Items.OfType<MenuItem>().Select(i => Avalonia.Automation.AutomationProperties.GetName(i)));
             flyout.Hide();
         }
+        Assert.All(view.FavoriteButtons, b => Assert.False(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(b))));
         s.Window.CloseAndFlush();
     }
 

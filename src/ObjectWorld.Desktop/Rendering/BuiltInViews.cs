@@ -466,6 +466,7 @@ public sealed class ImageView : ObjectView
         if (full != _loadedPath || full is null)
             Load(full, problem, path);
         ControlViews.SetAutomationName(_host, null, snapshot);
+        ControlViews.SetAutomationName(_image, null, snapshot); // the Image element is what UI Automation exposes
     }
 
     private void Load(string? full, string? problem, string path)
