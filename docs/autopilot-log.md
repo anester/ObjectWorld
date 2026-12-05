@@ -37,4 +37,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   every change. In `commit` mode the view raises Changed on Enter or focus loss. A string
   `Event.Data` also fills `Event.Text`, so the orders sample's `Event.Text` behavior still works.
   Samples regenerated. Commit 733ad03.
-- Next: stat tile and list (data-bound), then scrollable panels, then tabs.
+- **Stat tile and list**: built-in data views using `DataSourceBinding`. The `source` slot and the
+  `data-source` capability moved to Core (`BuiltInTypes`), and `DataSources` refers to them. Tests
+  use a fake data source. Commit f2c824e.
+- Next: scrollable panels (§2), then tabs, then the UI Automation check in the running app.
