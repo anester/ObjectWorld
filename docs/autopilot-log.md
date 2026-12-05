@@ -73,3 +73,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   the scratch folder was deleted. The run.bat usage line was committed with it. Commit cc9f079.
 - **Spec 3 is complete; both specs are done.** Build clean and all 14 test assemblies green.
   Next: `docs/SPECS-DONE.md`, which ends the scheduled runs.
+- **Both specs done**: `docs/SPECS-DONE.md` written with the summary and the deviations; this ends
+  the scheduled runs. Next: nothing; the autopilot stops here.
