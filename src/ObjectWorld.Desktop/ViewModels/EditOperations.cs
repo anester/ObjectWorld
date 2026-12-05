@@ -132,7 +132,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
         else if (parent is { } p && world.TryGetSnapshot(p) is { } given && world.Types.Get(given.TypeKey).Accepts(topType))
             targetParent = p;
         else if (shell.SelectedSnapshot is { } sel && sel.Id != fragment.Root && world.Types.Get(sel.TypeKey).Accepts(topType)
-            && sel.TypeKey == TypeKeys.Panel)
+            && shell.IsDropContainer(sel))
             targetParent = sel.Id;
         else
             targetParent = world.DesktopId;

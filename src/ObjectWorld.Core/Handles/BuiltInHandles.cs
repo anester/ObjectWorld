@@ -46,6 +46,18 @@ public sealed class PanelObject : VisualObject
     }
 }
 
+/// <summary>A container with a titled border, a lightweight panel for grouping form fields.</summary>
+public sealed class GroupBoxObject : VisualObject
+{
+    public GroupBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Title
+    {
+        get => GetString(PropertyKeys.Title);
+        set => Set(PropertyKeys.Title, WorldValue.Of(value));
+    }
+}
+
 public sealed class LabelObject : VisualObject
 {
     public LabelObject(WorldRuntime world, ObjectId id) : base(world, id) { }

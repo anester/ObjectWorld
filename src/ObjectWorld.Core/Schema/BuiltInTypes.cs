@@ -23,6 +23,7 @@ public static class TypeKeys
     public const string Image = "image";
     public const string Hyperlink = "hyperlink";
     public const string DatePicker = "datepicker";
+    public const string GroupBox = "groupbox";
 }
 
 public static class PropertyKeys
@@ -127,6 +128,9 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.Panel, "Panel", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200)]) { Category = ControlsCategory, Icon = "Square" };
+
+        yield return new(TypeKeys.GroupBox, "Group box", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
+            [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200)]) { Category = ControlsCategory, Icon = "GroupBox" };
 
         yield return new(TypeKeys.Label, "Label", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200))]) { Category = ControlsCategory, Icon = "TextT" };

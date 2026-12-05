@@ -279,7 +279,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     a favorite to remove it or move it left or right. What doesn't fit goes into **»**.
   - The basic tools are pinned at first; favorites are saved per user in
     `%LOCALAPPDATA%\ObjectWorld\settings.json`.
-- **`+ Type`** items create objects. Visual objects land on the desktop, or inside the selected panel.
+- **`+ Type`** items create objects. Visual objects land on the desktop, or inside the selected panel or group box.
   Nonvisual ones (counters, connections, queries) appear only in the explorer.
 - **Design mode** (default): click to select, drag to move, and drag the blue corner handle to resize.
   Buttons do not fire and text cannot be edited.
@@ -309,6 +309,8 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     date-time value. With `includeTime` you also pick a time of day, shown and picked in your local
     time. Without it you pick a date, stored as that date at 00:00 UTC so it shows as the same date
     in every time zone. Clearing the date sets `value` to empty (`Event.Data` is null).
+  - **Group box** (`GroupBoxObject`): a container with a titled border (`title`), a lighter panel
+    for grouping form fields. Select it before adding or pasting controls to put them inside.
   - **Image** (`ImageObject`): `path` to a local PNG, JPEG, BMP or GIF file, and `stretch` =
     `uniform`, `fill` or `none`. A relative path starts at the folder of the world's file, so it
     works once the world is saved. A missing file or a web address shows a note in place of the

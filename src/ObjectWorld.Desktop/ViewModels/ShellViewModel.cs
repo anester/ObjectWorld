@@ -172,6 +172,13 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     /// Creates an object from the palette. Visual objects go into the selected panel if there is one,
     /// otherwise onto the desktop, at a cascading position. Nonvisual objects go under the world root.
     /// </summary>
+    /// <summary>
+    /// Whether new and pasted visual objects go inside <paramref name="snapshot"/> when it is selected:
+    /// true for the containers a user creates (panel, group box), not for the desktop.
+    /// </summary>
+    public bool IsDropContainer(ObjectSnapshot snapshot) =>
+        _world.Types.TryGet(snapshot.TypeKey, out var type) && type.IsUserCreatable && type.Containment == ContainmentKind.Visual;
+
     public CommandResult CreateFromPalette(string typeKey)
     {
         if (!_world.Types.TryGet(typeKey, out var type))
@@ -181,8 +188,8 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
         Dictionary<string, WorldValue>? initial = null;
         if (type.IsVisual)
         {
-            if (SelectedSnapshot is { TypeKey: TypeKeys.Panel } panel)
-                parent = panel.Id;
+            if (SelectedSnapshot is { } selected && IsDropContainer(selected))
+                parent = selected.Id;
             var offset = CascadeStart + CascadeStep * (_cascadeIndex++ % CascadeSlots);
             initial = new() { [PropertyKeys.X] = WorldValue.Of(offset), [PropertyKeys.Y] = WorldValue.Of(offset) };
         }

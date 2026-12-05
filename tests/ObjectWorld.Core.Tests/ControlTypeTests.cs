@@ -201,4 +201,18 @@ public class ControlTypeTests
         Assert.Null(picker.Value);
         Assert.ThrowsAny<WorldException>(() => world.ExecuteOrThrow(new Commands.SetPropertyCommand(picker.Id, PropertyKeys.Value, WorldValue.Of("tomorrow"))));
     }
+
+    [Fact]
+    public void GroupBox_IsAVisualContainer_WithTitle()
+    {
+        var type = _registry.Get(TypeKeys.GroupBox);
+        Assert.Equal(BuiltInTypes.ControlsCategory, type.Category);
+        Assert.True(type.Accepts(_registry.Get(TypeKeys.CheckBox)));
+        Assert.False(type.Accepts(_registry.Get(TypeKeys.Counter)));
+        var world = TestWorld.Create();
+        var group = world.Create<GroupBoxObject>();
+        Assert.Equal("Group", group.Title);
+        group.Title = "Shipping";
+        Assert.Equal("Shipping", group.Title);
+    }
 }

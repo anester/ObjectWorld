@@ -28,6 +28,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.NumberBox]).WithHandle((w, id) => new NumberBoxObject(w, id));
         builder.AddType(types[TypeKeys.Slider]).WithHandle((w, id) => new SliderObject(w, id));
         builder.AddType(types[TypeKeys.ProgressBar]).WithHandle((w, id) => new ProgressBarObject(w, id));
+        builder.AddType(types[TypeKeys.GroupBox]).WithHandle((w, id) => new GroupBoxObject(w, id));
         builder.AddType(types[TypeKeys.DatePicker]).WithHandle((w, id) => new DatePickerObject(w, id));
         builder.AddType(types[TypeKeys.Image]).WithHandle((w, id) => new ImageObject(w, id));
         builder.AddType(types[TypeKeys.Hyperlink]).WithHandle((w, id) => new HyperlinkObject(w, id));

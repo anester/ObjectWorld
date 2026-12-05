@@ -46,6 +46,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.NumberBox, (w, id) => new NumberBoxObject(w, id));
         registry.Register(TypeKeys.Slider, (w, id) => new SliderObject(w, id));
         registry.Register(TypeKeys.ProgressBar, (w, id) => new ProgressBarObject(w, id));
+        registry.Register(TypeKeys.GroupBox, (w, id) => new GroupBoxObject(w, id));
         registry.Register(TypeKeys.DatePicker, (w, id) => new DatePickerObject(w, id));
         registry.Register(TypeKeys.Image, (w, id) => new ImageObject(w, id));
         registry.Register(TypeKeys.Hyperlink, (w, id) => new HyperlinkObject(w, id));

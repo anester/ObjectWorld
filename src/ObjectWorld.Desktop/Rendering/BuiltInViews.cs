@@ -890,6 +890,39 @@ public sealed class PanelView : ObjectView
         _title.Text = snapshot.GetProperty(PropertyKeys.Title).AsString();
 }
 
+/// <summary>A container with a titled border; lighter than a panel, for grouping form fields.</summary>
+public sealed class GroupBoxView : ObjectView
+{
+    private readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 2, 8, 0) };
+    private readonly Canvas _children = new() { ClipToBounds = true };
+    private readonly Border _frame;
+
+    public GroupBoxView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        DockPanel.SetDock(_title, Dock.Top);
+        _frame = new Border
+        {
+            BorderBrush = Brushes.Silver,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Child = new DockPanel { Children = { _title, _children } },
+        };
+        SetContent(_frame);
+    }
+
+    public override Canvas ChildHost => _children;
+
+    public string DisplayedTitle => _title.Text ?? "";
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        var title = snapshot.GetProperty(PropertyKeys.Title).AsString();
+        _title.Text = title;
+        _title.IsVisible = title.Length > 0;
+        ControlViews.SetAutomationName(_frame, title, snapshot);
+    }
+}
+
 /// <summary>Fallback for visual types with no registered renderer; keeps the object visible and selectable.</summary>
 public sealed class PlaceholderView : ObjectView
 {

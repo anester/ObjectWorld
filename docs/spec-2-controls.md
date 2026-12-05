@@ -19,7 +19,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | List | Not started |
 | Scrollable panels (§2) | Not started |
 | Tabs | Not started |
-| Group box | Not started |
+| Group box | Done |
 | Text box changes (§3) | Not started |
 | UI Automation check in the running app (§5) | Not started |
 

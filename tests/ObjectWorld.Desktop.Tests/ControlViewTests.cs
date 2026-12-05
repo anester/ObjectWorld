@@ -410,4 +410,22 @@ public class ControlViewTests
         Assert.False(view.ShowsTime);
         Assert.Equal(expected.UtcDateTime.Date, view.DisplayedDate);
     }
+
+    [AvaloniaFact]
+    public void GroupBox_ShowsTitle_AndHoldsNewControlsWhenSelected()
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var group = shell.World.Create<GroupBoxObject>("Address");
+        var view = Assert.IsType<GroupBoxView>(host.Views[group.Id]);
+        Assert.Equal("Group", view.DisplayedTitle);
+        group.Title = "Shipping address";
+        Assert.Equal("Shipping address", view.DisplayedTitle);
+
+        shell.SelectedId = group.Id;
+        var created = shell.CreateFromPalette(TypeKeys.TextBox);
+        Assert.True(created.Succeeded);
+        Assert.Equal(group.Id, shell.World.TryGetSnapshot(created.ObjectId!.Value)!.ParentId);
+        Assert.Contains(host.Views[created.ObjectId!.Value], view.ChildHost.Children);
+    }
 }
