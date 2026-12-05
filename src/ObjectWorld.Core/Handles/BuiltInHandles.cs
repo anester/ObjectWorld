@@ -530,4 +530,11 @@ public sealed class WorldObject : ObjectHandle
         get => GetString(PropertyKeys.Title);
         set => Set(PropertyKeys.Title, WorldValue.Of(value));
     }
+
+    /// <summary>How run mode fits the desktop to the window: "none", "fit" or "fill-width".</summary>
+    public string RunScale
+    {
+        get => GetString(PropertyKeys.RunScale);
+        set => Set(PropertyKeys.RunScale, WorldValue.Of(value));
+    }
 }

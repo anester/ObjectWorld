@@ -21,6 +21,10 @@ namespace ObjectWorld.Desktop;
 /// for your own build output (repeatable).</item>
 /// <item><c>--library &lt;dir&gt;</c>: use this world library instead of <c>Documents\ObjectWorld</c>.</item>
 /// <item><c>--settings &lt;file&gt;</c>: keep favorites and layout in this file instead of the user's own.</item>
+/// <item><c>--run &lt;world&gt;</c>: start in run mode (Spec 3) with a library world, given by title or ID,
+/// or a world file, which is imported into the library first.</item>
+/// <item><c>--trust</c>: trust the world given with <c>--run</c> (ignored without it).</item>
+/// <item><c>--locked</c>: with <c>--run</c>, hide Edit this world and Open…, and turn Esc/F5 off.</item>
 /// </list>
 /// A world file given on the command line is imported into the library (untrusted) and opened.
 /// </summary>
@@ -41,7 +45,10 @@ public sealed record StartupOptions(
     IReadOnlyList<string> ExtensionFolders,
     IReadOnlyList<string> TrustedExtensionFolders,
     string? LibraryPath = null,
-    string? SettingsPath = null)
+    string? SettingsPath = null,
+    string? RunTarget = null,
+    bool TrustRunWorld = false,
+    bool Locked = false)
 {
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -49,7 +56,8 @@ public sealed record StartupOptions(
         bool safeMode = false, noExtensions = false;
         var folders = new List<string>();
         var trusted = new List<string>();
-        string? library = null, settings = null;
+        string? library = null, settings = null, run = null;
+        bool trust = false, locked = false;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -62,13 +70,17 @@ public sealed record StartupOptions(
                 case "--trust-extension-folder": trusted.Add(Value()); break;
                 case "--library": library = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 case "--settings": settings = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a file."); break;
+                case "--run": run = i + 1 < args.Count && !string.IsNullOrWhiteSpace(args[i + 1]) ? args[++i] : throw new ArgumentException($"{arg} needs a world: a library title or ID, or a file."); break;
+                case "--trust": trust = true; break;
+                case "--locked": locked = true; break;
                 default:
                     if (!arg.StartsWith("--", StringComparison.Ordinal))
                         world ??= arg;
                     break;
             }
         }
-        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings);
+        // --trust and --locked only mean something for the world given with --run.
+        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run, trust && run is not null, locked && run is not null);
     }
 
     /// <summary>

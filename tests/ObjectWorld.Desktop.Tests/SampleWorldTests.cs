@@ -106,6 +106,21 @@ public class SampleWorldTests
     }
 
     [Fact]
+    public void StartupOptions_RunTrustAndLocked() // Spec 3 §1, §3, §4
+    {
+        var run = StartupOptions.Parse(["--run", "Orders dashboard", "--trust", "--locked"]);
+        Assert.Equal(("Orders dashboard", true, true), (run.RunTarget, run.TrustRunWorld, run.Locked));
+
+        // --trust and --locked only apply to the world given with --run.
+        var editor = StartupOptions.Parse(["--trust", "--locked", "w.oworld.json"]);
+        Assert.Equal((null, false, false), (editor.RunTarget, editor.TrustRunWorld, editor.Locked));
+        Assert.Equal("w.oworld.json", editor.WorldPath);
+
+        Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--run"]));
+        Assert.Throws<ArgumentException>(() => StartupOptions.Parse(["--run", " "]));
+    }
+
+    [Fact]
     public void RelativeExtensionFolder_IsFoundFromTheAppFolder_WhateverTheWorkingDirectory()
     {
         var repo = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "objectworld-tests", "resolve", Guid.NewGuid().ToString("N"))).FullName;

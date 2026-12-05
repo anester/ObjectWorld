@@ -67,6 +67,7 @@ public static class PropertyKeys
     public const string Aggregate = "aggregate";
     public const string NumberFormat = "format";
     public const string Scroll = "scroll";
+    public const string RunScale = "runScale";
     public const string Tab = "tab";
     public const string TabTitles = "tabs";
     public const string SelectedIndex = "selectedIndex";
@@ -80,6 +81,15 @@ public static class SlotNames
     public const string Changed = "Changed";
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
+}
+
+/// <summary>How run mode (Spec 3) fits the desktop to the window.</summary>
+public static class RunScales
+{
+    public const string None = "none";
+    public const string Fit = "fit";
+    public const string FillWidth = "fill-width";
+    public static readonly string[] All = [None, Fit, FillWidth];
 }
 
 public static class ScrollModes
@@ -190,7 +200,14 @@ public static class BuiltInTypes
     public static IEnumerable<ObjectTypeDefinition> Definitions()
     {
         yield return new(TypeKeys.World, "World", isVisual: false, isUserCreatable: false, ContainmentKind.WorldRoot,
-            [Text(PropertyKeys.Title, "Untitled world", 200)]);
+            [
+                Text(PropertyKeys.Title, "Untitled world", 200),
+                new(PropertyKeys.RunScale, ValueKind.String, WorldValue.Of(RunScales.None), validator: OneOf(RunScales.All))
+                {
+                    Description = "How run mode fits the desktop to the window: none (actual size, scroll when smaller), fit (scaled to fit, at most 200%) or fill-width (scaled to the window's width, scrolls down).",
+                    DisplayName = "Run mode scale",
+                },
+            ]);
 
         yield return new(TypeKeys.Desktop, "Desktop", isVisual: true, isUserCreatable: false, ContainmentKind.Visual,
             [Size(PropertyKeys.Width, 1600), Size(PropertyKeys.Height, 1000)]);

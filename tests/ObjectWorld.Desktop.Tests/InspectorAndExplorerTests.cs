@@ -56,14 +56,15 @@ public class InspectorTests
         Assert.True(_shell.Inspector.IsWorld);
         Assert.False(_shell.Inspector.HasSelection);
         Assert.Equal("World", _shell.Inspector.TypeName);
-        var title = Assert.Single(_shell.Inspector.Properties);
+        Assert.Equal(["runScale", "title"], _shell.Inspector.Properties.Select(p => p.Key)); // Spec 3 §5: runScale is edited here
+        var title = _shell.Inspector.Properties.Single(p => p.Key == PropertyKeys.Title);
         title.Text = "Orders dashboard";
         Assert.True(title.Commit());
         Assert.Equal("Orders dashboard", _shell.World.GetSnapshot(_shell.World.RootId).GetProperty(PropertyKeys.Title).AsString());
 
         _shell.NewWorld();
         Assert.True(_shell.Inspector.IsWorld);
-        Assert.Equal("Untitled world", Assert.Single(_shell.Inspector.Properties).Text); // follows the new world
+        Assert.Equal("Untitled world", _shell.Inspector.Properties.Single(p => p.Key == PropertyKeys.Title).Text); // follows the new world
     }
 
     [Fact]
@@ -160,7 +161,7 @@ public class InspectorTests
 
         Assert.False(_shell.Inspector.HasSelection);
         Assert.True(_shell.Inspector.IsWorld); // the world's own settings instead of an empty pane
-        Assert.Equal(["title"], _shell.Inspector.Properties.Select(p => p.Key));
+        Assert.Equal(["runScale", "title"], _shell.Inspector.Properties.Select(p => p.Key));
     }
 
     [Theory]

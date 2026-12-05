@@ -269,4 +269,15 @@ public class ControlTypeTests
         label.Tab = 1;
         Assert.Equal(1, label.Tab);
     }
+
+    [Fact]
+    public void World_RunScale_DefaultsToNone_AndIsValidated() // Spec 3 §5
+    {
+        var world = TestWorld.Create();
+        var root = world.Get<WorldObject>(world.RootId);
+        Assert.Equal(RunScales.None, root.RunScale);
+        root.RunScale = RunScales.FillWidth;
+        Assert.Equal(RunScales.FillWidth, root.RunScale);
+        Assert.ThrowsAny<WorldException>(() => root.RunScale = "stretch");
+    }
 }

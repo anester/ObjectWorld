@@ -1,6 +1,17 @@
 # Spec 3: Run mode
 
 **Status:** agreed 2026-12-04 as a starting point.
+| Part | State |
+|---|---|
+| Command-line options `--run`, `--trust`, `--locked` (parsing) | Done |
+| `runScale` world setting | Done (property; scaling in run mode not yet) |
+| `ShellMode` Edit/Run: hidden editor UI, thin bar, F5/Esc | Not started |
+| Starting with `--run` (library title or ID, or a file it imports) | Not started |
+| Never writing the world in run mode; Reload | Not started |
+| Scaling (`none`, `fit`, `fill-width`) and window size per world | Not started |
+| Message toasts | Not started |
+| UI Automation check in the running app | Not started |
+
 **Idea:** a way to open a world and just use it. Only the canvas is shown, in interact mode, with
 just enough around it to open a world, trust it and leave.
 

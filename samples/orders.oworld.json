@@ -39,6 +39,10 @@
       ],
       "revision": 4,
       "properties": {
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
         "title": {
           "kind": "string",
           "value": "Orders sample"

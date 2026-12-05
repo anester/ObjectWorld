@@ -289,6 +289,8 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*
   changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
   does not fire it, so behaviors can't loop through each other.
+  - **World** settings (nothing selected): `title` and `runScale` (Spec 3 run mode: `none`, `fit`
+    or `fill-width`).
   - **Text box** (`TextBoxObject`): `text`, `placeholder` (grey hint while empty), `multiline` and
     `readOnly`. `changeOn` = `commit` (the default) fires Changed when you press Enter in a
     single-line box or leave the box, with the text in `Event.Text` and `Event.Data`; a script
