@@ -449,6 +449,19 @@ Check these by hand on a real window:
 12. Import a text file renamed to `.oworld.json`: an error explains why, and the current world stays
     open.
 
+## Run mode
+
+Run mode ([docs/spec-3-run-mode.md](docs/spec-3-run-mode.md)) shows only the world, in interact
+mode, for using it rather than editing it.
+
+- **View → Run mode** (F5) switches the open world into run mode; **Esc** or **F5** returns to the
+  editor. This is a view change: the same world, undo history and trust, and your selection comes
+  back.
+- A thin bar shows the world's title, its trust state with **Trust**, and **☰**: Open…, Safe mode,
+  Secrets…, Edit this world and Exit. The menu, ribbons, panes and status bar are hidden.
+- **Nothing is saved while running.** Changes, by scripts or typed into controls, stay in memory.
+  Back in the editor they are saved like any other change.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`

@@ -85,6 +85,13 @@ inspector's editor does the same: it compiles off the UI thread and binds only o
 `BindBehaviorCommand` does not compile, and persistence (M3) uses it on load. A stored source that
 fails to compile at invocation time disables its slot and logs the errors.
 
+**Run mode (Spec 3).** `RunModeViewModel` (`ShellMode` = `Edit | Run`) belongs to the main window.
+Entering run mode remembers the canvas mode and selection, forces interact mode, and sets
+`DocumentViewModel.SavingSuspended`, which turns off saving, autosave and saving on leaving.
+`MainWindow` hides its editor chrome, shows the thin run bar, and sets `PaneFrame.CanvasOnly`,
+which hides the panes without touching the saved pane layout. The canvas keeps the same
+`WorldViewHost` and views.
+
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
 Clock.Tick from `ClockScheduler`. For a text box with `changeOn = keystroke` (schema version 1
 objects are migrated to it, so older worlds behave as before), TextBox.Changed is derived from

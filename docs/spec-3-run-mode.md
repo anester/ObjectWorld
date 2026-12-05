@@ -5,9 +5,9 @@
 |---|---|
 | Command-line options `--run`, `--trust`, `--locked` (parsing) | Done |
 | `runScale` world setting | Done (property; scaling in run mode not yet) |
-| `ShellMode` Edit/Run: hidden editor UI, thin bar, F5/Esc | Not started |
+| `ShellMode` Edit/Run: hidden editor UI, thin bar, F5/Esc | Done (Reload not yet) |
 | Starting with `--run` (library title or ID, or a file it imports) | Not started |
-| Never writing the world in run mode; Reload | Not started |
+| Never writing the world in run mode; Reload | Never writing: done. Reload: not started |
 | Scaling (`none`, `fit`, `fill-width`) and window size per world | Not started |
 | Message toasts | Not started |
 | UI Automation check in the running app | Not started |

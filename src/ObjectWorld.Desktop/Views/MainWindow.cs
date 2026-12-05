@@ -83,15 +83,27 @@ public sealed class MainWindow : Window
         var toolbar = new RibbonView(Ribbon);
         var trustBanner = BuildTrustBanner();
 
+        RunMode = new RunModeViewModel(shell, Document, scripting);
+        var runBar = BuildRunBar();
+
         DockPanel.SetDock(menu, Dock.Top);
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(trustBanner, Dock.Top);
+        DockPanel.SetDock(runBar, Dock.Top);
         DockPanel.SetDock(statusBar, Dock.Bottom);
 
         Content = new DockPanel
         {
-            Children = { menu, toolbar, trustBanner, statusBar, Frame },
+            Children = { menu, toolbar, trustBanner, runBar, statusBar, Frame },
         };
+        _editorChrome = [menu, toolbar, trustBanner, statusBar];
+        _runBar = runBar;
+        RunMode.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(RunModeViewModel.Mode))
+                ApplyShellMode();
+        };
+        ApplyShellMode();
         RestorePlacement();
         ShowGrid();
         shell.PropertyChanged += (_, e) =>
@@ -129,6 +141,80 @@ public sealed class MainWindow : Window
 
     public WorldViewHost ViewHost { get; }
     public DocumentViewModel Document { get; }
+
+    /// <summary>The editor or run mode (Spec 3).</summary>
+    public RunModeViewModel RunMode { get; }
+
+    private readonly Control[] _editorChrome;
+    private readonly Control _runBar;
+
+    /// <summary>The editor's menu, ribbons, banner and status bar, all hidden in run mode.</summary>
+    public IReadOnlyList<Control> EditorChrome => _editorChrome;
+    public Control RunBar => _runBar;
+
+    private void ApplyShellMode()
+    {
+        var running = RunMode.IsRunning;
+        foreach (var control in _editorChrome)
+            control.IsVisible = !running;
+        _runBar.IsVisible = running;
+        Frame.CanvasOnly = running;
+    }
+
+    /// <summary>
+    /// Run mode's thin bar: the world's title, its trust state with Trust, and the ☰ menu with Open…,
+    /// Safe mode, Secrets…, Edit this world and Exit (Spec 3 §2). Open… and Edit this world are hidden
+    /// when locked.
+    /// </summary>
+    private Control BuildRunBar()
+    {
+        var title = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        var trustText = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 6, 0) };
+        ToolTip.SetTip(trustText, PermissionsWarning);
+        var trust = new Button { Content = "Trust", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(trust, PermissionsWarning);
+        trust.Click += (_, _) => RunMode.Trust();
+
+        var open = new MenuItem { Header = "Open…" };
+        open.Click += async (_, _) => await ShowLibraryAsync();
+        var safe = new MenuItem { Header = "Safe mode", ToggleType = MenuItemToggleType.CheckBox };
+        safe.Click += (_, _) => _scripting.SafeMode = !_scripting.SafeMode;
+        var secrets = new MenuItem { Header = "Secrets…" };
+        secrets.Click += async (_, _) => await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
+        var edit = new MenuItem { Header = "Edit this world", InputGesture = new KeyGesture(Key.F5) };
+        edit.Click += (_, _) => RunMode.Exit();
+        var exit = new MenuItem { Header = "Exit" };
+        exit.Click += (_, _) => Close();
+        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, edit, new Separator(), exit } };
+        menuFlyout.Opening += (_, _) =>
+        {
+            safe.IsChecked = _scripting.SafeMode;
+            open.IsVisible = edit.IsVisible = !RunMode.IsLocked;
+        };
+        var menuButton = new Button { Content = "☰", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Flyout = menuFlyout };
+        Avalonia.Automation.AutomationProperties.SetName(menuButton, "Menu");
+
+        void Sync()
+        {
+            title.Text = RunMode.Title;
+            trustText.Text = RunMode.TrustText;
+            trust.IsVisible = RunMode.CanTrust;
+            trustText.Foreground = RunMode.TrustText == "Trusted" ? Brushes.Gray : new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C));
+        }
+        RunMode.PropertyChanged += (_, _) => Sync();
+        Sync();
+        return new Border
+        {
+            Height = 28,
+            Padding = new Thickness(8, 0, 4, 0),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = new DockPanel
+            {
+                Children = { WithDock(menuButton, Dock.Right), WithDock(trust, Dock.Right), WithDock(trustText, Dock.Right), title },
+            },
+        };
+    }
     public HostToolsViewModel Tools { get; }
     public RibbonViewModel Ribbon { get; }
     public PaneLayoutViewModel Panes { get; }
@@ -448,8 +534,13 @@ public sealed class MainWindow : Window
             Panes.PropertyChanged += (_, _) => item.IsChecked = isOpen();
             return item;
         }
+        var runItem = new MenuItem { Header = "_Run mode", InputGesture = new KeyGesture(Key.F5) };
+        ToolTip.SetTip(runItem, "Show only the world, in interact mode. Esc or F5 returns to the editor.");
+        runItem.Click += (_, _) => RunMode.Enter();
         var panelItems = new List<object>
         {
+            runItem,
+            new Separator(),
             PaneToggle("_Explorer & panels", "Ctrl+D1", () => !Panes.LeftCollapsed, Panes.ToggleLeft),
             PaneToggle("_Inspector", "Ctrl+D2", () => !Panes.InspectorCollapsed, Panes.ToggleInspector),
             PaneToggle("_Developer tools", "Ctrl+OemTilde", () => !Panes.DeveloperCollapsed, Panes.ToggleDeveloper),
@@ -630,6 +721,8 @@ public sealed class MainWindow : Window
     /// </summary>
     private void OnArrowKey(object? sender, KeyEventArgs e)
     {
+        if (RunMode.IsRunning)
+            return; // arrow keys belong to the controls
         if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) || _shell.Mode != CanvasMode.Design || !OnCanvasOrWindow(e.Source)
             || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt))
             return;
@@ -650,6 +743,19 @@ public sealed class MainWindow : Window
 
     private async void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        // Run mode (Spec 3 §1): F5 toggles it, Esc leaves it (neither when locked); no editor shortcuts.
+        if (e.Key == Key.F5 && e.KeyModifiers == KeyModifiers.None)
+        {
+            RunMode.Toggle();
+            e.Handled = true;
+            return;
+        }
+        if (RunMode.IsRunning)
+        {
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+                e.Handled = RunMode.Exit();
+            return;
+        }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             Func<Task<bool>>? command = e.Key switch

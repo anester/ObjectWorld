@@ -1,0 +1,118 @@
+using ObjectWorld.Core;
+using ObjectWorld.Extensibility.Avalonia;
+
+namespace ObjectWorld.Desktop.ViewModels;
+
+/// <summary>The editor, or run mode: only the canvas, in interact mode, with a thin bar (Spec 3).</summary>
+public enum ShellMode
+{
+    Edit,
+    Run,
+}
+
+/// <summary>
+/// Switches the main window between the editor and run mode. Run mode is a view change: the same
+/// world, views, undo history and trust. It forces interact mode, hides the selection (restored on
+/// return) and suspends saving, so the world file is never written while running.
+/// </summary>
+public sealed class RunModeViewModel : ObservableObject
+{
+    private readonly ShellViewModel _shell;
+    private readonly DocumentViewModel _document;
+    private readonly ScriptingViewModel _scripting;
+    private CanvasMode _editorCanvasMode;
+    private ObjectId? _editorSelection;
+
+    public RunModeViewModel(ShellViewModel shell, DocumentViewModel document, ScriptingViewModel scripting)
+    {
+        _shell = shell;
+        _document = document;
+        _scripting = scripting;
+        shell.PropertyChanged += (_, e) =>
+        {
+            // Nothing switches a running world back to design mode or selects in it.
+            if (Mode != ShellMode.Run)
+                return;
+            if (e.PropertyName == nameof(ShellViewModel.Mode) && shell.Mode != CanvasMode.Interact)
+                shell.Mode = CanvasMode.Interact;
+            else if (e.PropertyName == nameof(ShellViewModel.SelectedId) && shell.SelectedId is not null)
+                shell.SelectedId = null;
+        };
+        scripting.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ScriptingViewModel.IsTrusted) or nameof(ScriptingViewModel.SafeMode) or nameof(ScriptingViewModel.Session))
+                OnPropertyChanged(nameof(TrustText));
+        };
+        document.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentViewModel.Title))
+                OnPropertyChanged(nameof(Title));
+        };
+    }
+
+    public ShellMode Mode { get; private set; } = ShellMode.Edit;
+
+    public bool IsRunning => Mode == ShellMode.Run;
+
+    /// <summary>Locked run mode (<c>--locked</c>): no way back to the editor and no Open… (Spec 3 §4).</summary>
+    public bool IsLocked { get; set; }
+
+    public string Title => _document.Title;
+
+    /// <summary>The thin bar's trust text; Trust is offered while it isn't "Trusted".</summary>
+    public string TrustText => _scripting.SafeMode ? "Safe mode: behaviors are off"
+        : _scripting.IsTrusted ? "Trusted"
+        : "Untrusted: behaviors are off";
+
+    public bool CanTrust => !_scripting.IsTrusted;
+
+    public void Trust() => _scripting.TrustWorld();
+
+    /// <summary>Enters run mode; does nothing when already running.</summary>
+    public void Enter()
+    {
+        if (Mode == ShellMode.Run)
+            return;
+        _editorCanvasMode = _shell.Mode;
+        _editorSelection = _shell.SelectedId;
+        _document.SavingSuspended = true;
+        Mode = ShellMode.Run;
+        _shell.SelectedId = null;
+        _shell.Mode = CanvasMode.Interact;
+        Raise();
+    }
+
+    /// <summary>Back to the editor (Esc, F5, Edit this world). Refused when locked.</summary>
+    public bool Exit()
+    {
+        if (Mode == ShellMode.Edit)
+            return true;
+        if (IsLocked)
+            return false;
+        Mode = ShellMode.Edit;
+        _shell.Mode = _editorCanvasMode;
+        if (_editorSelection is { } selected && _shell.World.Contains(selected))
+            _shell.SelectedId = selected;
+        _document.SavingSuspended = false; // changes made while running are saved like any other
+        Raise();
+        return true;
+    }
+
+    /// <summary>F5: run mode on or off.</summary>
+    public bool Toggle()
+    {
+        if (Mode == ShellMode.Edit)
+        {
+            Enter();
+            return true;
+        }
+        return Exit();
+    }
+
+    private void Raise()
+    {
+        OnPropertyChanged(nameof(Mode));
+        OnPropertyChanged(nameof(IsRunning));
+        OnPropertyChanged(nameof(TrustText));
+    }
+}

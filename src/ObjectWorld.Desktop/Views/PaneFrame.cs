@@ -67,8 +67,33 @@ public sealed class PaneFrame : Grid
     public (double Left, double Inspector, double Developer) Sizes =>
         (_center.ColumnDefinitions[0].Width.Value, _center.ColumnDefinitions[4].Width.Value, RowDefinitions[2].Height.Value);
 
+    /// <summary>
+    /// Run mode (Spec 3): only the canvas, with every pane, strip and splitter hidden. The saved pane
+    /// layout is untouched, so turning it off brings the panes back as they were.
+    /// </summary>
+    public bool CanvasOnly
+    {
+        get => _canvasOnly;
+        set
+        {
+            _canvasOnly = value;
+            Apply();
+        }
+    }
+
+    private bool _canvasOnly;
+
     private void Apply()
     {
+        if (_canvasOnly)
+        {
+            foreach (var control in new Control[] { LeftPane, LeftStrip, _leftSplitter, InspectorPane, InspectorStrip, _inspectorSplitter, DeveloperPane, _developerSplitter })
+                control.IsVisible = false;
+            foreach (var column in new[] { 0, 1, 3, 4 })
+                _center.ColumnDefinitions[column].Width = new GridLength(0);
+            RowDefinitions[1].Height = RowDefinitions[2].Height = new GridLength(0);
+            return;
+        }
         var (left, inspector) = _layout.FitSidePanes(Bounds.Width > 0 ? Bounds.Width : double.MaxValue, MinCanvasWidth);
         SetSide(0, 1, LeftPane, LeftStrip, _leftSplitter, _layout.LeftCollapsed, left);
         SetSide(4, 3, InspectorPane, InspectorStrip, _inspectorSplitter, _layout.InspectorCollapsed, inspector);

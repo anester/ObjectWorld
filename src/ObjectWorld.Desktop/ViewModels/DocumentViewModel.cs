@@ -322,11 +322,31 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     // ---------------- Saving ----------------
 
+    /// <summary>
+    /// Run mode (Spec 3 §6): nothing is written. Changes stay in memory, autosave and saving on leaving
+    /// are off. Turning it off again schedules a normal autosave for the changes made meanwhile.
+    /// </summary>
+    public bool SavingSuspended
+    {
+        get => _savingSuspended;
+        set
+        {
+            if (_savingSuspended == value)
+                return;
+            _savingSuspended = value;
+            _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            if (!value)
+                OnContentChanged(null);
+        }
+    }
+
+    private bool _savingSuspended;
+
     /// <summary>Writes the open world now (Ctrl+S, autosave, leaving). False when the write failed.</summary>
     public bool SaveNow()
     {
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        if (CurrentId is null || _shell.World.IsClosed)
+        if (CurrentId is null || _shell.World.IsClosed || _savingSuspended)
             return true;
         if (!IsDirty && _state == SaveState.Saved)
             return true;
@@ -358,7 +378,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Leave()
     {
-        if (CurrentId is not { } id || _shell.World.IsClosed)
+        if (CurrentId is not { } id || _shell.World.IsClosed || _savingSuspended)
             return;
         var entry = Library.Find(id)!;
         var snapshot = _shell.World.CaptureSnapshot();
@@ -376,7 +396,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (change is { ObjectId: var id } && id == _shell.World.RootId)
             RaiseTitle(); // the title may have changed
-        if (!IsDirty || CurrentId is null)
+        if (!IsDirty || CurrentId is null || _savingSuspended)
             return;
         State = SaveState.Pending;
         _autosaveTimer.Change(_options.AutosaveDelay, Timeout.InfiniteTimeSpan); // restart the countdown
