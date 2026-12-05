@@ -940,13 +940,135 @@ public sealed class ClockView : ObjectView
     }
 }
 
+/// <summary>
+/// A canvas whose desired size is the bounding box of its children plus <see cref="Padding"/>, so a
+/// surrounding <see cref="ScrollViewer"/> can scroll to every child. Moving or resizing a child
+/// re-measures it.
+/// </summary>
+public sealed class ExtentCanvas : Canvas
+{
+    public const double Padding = 8;
+
+    static ExtentCanvas() => AffectsParentMeasure<ExtentCanvas>(LeftProperty, TopProperty);
+
+    /// <summary>The bounding box of the children (from their position and size) plus padding.</summary>
+    public Size Extent
+    {
+        get
+        {
+            double right = 0, bottom = 0;
+            foreach (var child in Children)
+            {
+                var left = GetLeft(child) is var l && double.IsFinite(l) ? l : 0;
+                var top = GetTop(child) is var t && double.IsFinite(t) ? t : 0;
+                right = Math.Max(right, left + (double.IsFinite(child.Width) ? child.Width : child.DesiredSize.Width));
+                bottom = Math.Max(bottom, top + (double.IsFinite(child.Height) ? child.Height : child.DesiredSize.Height));
+            }
+            return Children.Count == 0 ? default : new Size(right + Padding, bottom + Padding);
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        base.MeasureOverride(availableSize);
+        return Extent;
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var size = base.ArrangeOverride(finalSize);
+        Arranged?.Invoke();
+        return size;
+    }
+
+    /// <summary>Raised after each layout pass, e.g. when a child moved.</summary>
+    public event Action? Arranged;
+}
+
+/// <summary>
+/// A container's child canvas inside a scroll viewer, set up from the container's <c>scroll</c>,
+/// <c>scrollX</c> and <c>scrollY</c>. The user's scrolling is written back as runtime-only state, so
+/// scripts can read it; a script's <c>ScrollTo</c> scrolls the view.
+/// </summary>
+public sealed class ScrollingChildHost
+{
+    private readonly IRenderContext _context;
+    private readonly ObjectId _id;
+    private bool _applying;
+
+    public ScrollingChildHost(IRenderContext context, ObjectId id)
+    {
+        _context = context;
+        _id = id;
+        Viewer = new ScrollViewer { Content = Canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Viewer.ScrollChanged += (_, _) => OnUserScroll();
+        Canvas.Arranged += FollowSelectedChild;
+    }
+
+    public ExtentCanvas Canvas { get; } = new() { ClipToBounds = true };
+    public ScrollViewer Viewer { get; }
+    public string Mode { get; private set; } = ScrollModes.None;
+
+    public void Apply(ObjectSnapshot snapshot)
+    {
+        Mode = snapshot.GetProperty(PropertyKeys.Scroll).AsString().ToLowerInvariant();
+        _applying = true;
+        try
+        {
+            Viewer.HorizontalScrollBarVisibility = Mode is ScrollModes.Horizontal or ScrollModes.Both ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            Viewer.VerticalScrollBarVisibility = Mode is ScrollModes.Vertical or ScrollModes.Both ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            var target = new Vector(snapshot.GetProperty(PropertyKeys.ScrollX).AsDouble(), snapshot.GetProperty(PropertyKeys.ScrollY).AsDouble());
+            if (Mode == ScrollModes.None)
+                target = default;
+            if (Math.Abs(target.X - Viewer.Offset.X) > 0.5 || Math.Abs(target.Y - Viewer.Offset.Y) > 0.5)
+                Viewer.Offset = target;
+        }
+        finally { _applying = false; }
+    }
+
+    private (ObjectId Id, Rect Bounds)? _followed;
+
+    /// <summary>
+    /// In design mode, scrolls so the selected child stays in view when it moves or grows, so a drag
+    /// past the edge is followed. Only the child's own changes count, not the user scrolling.
+    /// </summary>
+    private void FollowSelectedChild()
+    {
+        if (Mode == ScrollModes.None || _context.Mode != CanvasMode.Design || _context.SelectedId is not { } selected)
+            return;
+        var child = Canvas.Children.OfType<ObjectView>().FirstOrDefault(v => v.Id == selected);
+        if (child is null)
+            return;
+        var bounds = new Rect(Avalonia.Controls.Canvas.GetLeft(child), Avalonia.Controls.Canvas.GetTop(child), child.Width, child.Height);
+        var previous = _followed;
+        _followed = (selected, bounds);
+        if (previous is { } p && p.Id == selected && p.Bounds != bounds)
+            child.BringIntoView();
+    }
+
+    private void OnUserScroll()
+    {
+        if (_applying || _context.World.IsClosed || _context.World.TryGetSnapshot(_id) is not { } snapshot)
+            return;
+        var (x, y) = (Math.Round(Viewer.Offset.X), Math.Round(Viewer.Offset.Y));
+        if (x == snapshot.GetProperty(PropertyKeys.ScrollX).AsDouble() && y == snapshot.GetProperty(PropertyKeys.ScrollY).AsDouble())
+            return;
+        _context.Run(new SetPropertiesCommand(_id, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.ScrollX] = WorldValue.Of(x),
+            [PropertyKeys.ScrollY] = WorldValue.Of(y),
+        }));
+    }
+}
+
 public sealed class PanelView : ObjectView
 {
     private readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, Margin = new Thickness(6, 2) };
-    private readonly Canvas _children = new() { ClipToBounds = true };
+    private readonly ScrollingChildHost _scroll;
 
     public PanelView(IRenderContext context, ObjectId id) : base(context, id)
     {
+        _scroll = new ScrollingChildHost(context, id);
         var header = new Border { Background = new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)), Child = _title };
         DockPanel.SetDock(header, Dock.Top);
         SetContent(new Border
@@ -954,14 +1076,20 @@ public sealed class PanelView : ObjectView
             BorderBrush = Brushes.Gray,
             BorderThickness = new Thickness(1),
             Background = new SolidColorBrush(Color.FromArgb(0x18, 0x80, 0x80, 0x80)),
-            Child = new DockPanel { Children = { header, _children } },
+            Child = new DockPanel { Children = { header, _scroll.Viewer } },
         });
     }
 
-    public override Canvas ChildHost => _children;
+    public override Canvas ChildHost => _scroll.Canvas;
 
-    protected override void Update(ObjectSnapshot snapshot) =>
+    public ScrollViewer Scroller => _scroll.Viewer;
+    public Size ScrollExtent => _scroll.Canvas.Extent;
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
         _title.Text = snapshot.GetProperty(PropertyKeys.Title).AsString();
+        _scroll.Apply(snapshot);
+    }
 }
 
 /// <summary>A container with a titled border; lighter than a panel, for grouping form fields.</summary>

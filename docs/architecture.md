@@ -276,6 +276,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     UI thread (current source only), and unsubscribes on rebind or dispose.
   - The view host now re-applies a view on `ReferencesChanged` as well as `PropertiesChanged`.
   - Reference deletion rules mean a source can't be deleted while a viewer references it.
+  - Scrolling containers: a panel's children sit on an `ExtentCanvas`, whose desired size is the
+    children's bounding box plus 8 px (`Canvas.Left`/`Top` affect its measure), inside a
+    `ScrollViewer` configured by `ScrollingChildHost` from `scroll`. The position is runtime-only
+    state (`scrollX`/`scrollY`, `persisted: false`), so undo, saving and the unsaved-changes flag
+    ignore it. The view writes the user's scrolling back, and a script's `ScrollTo` moves the view.
   - The built-in data views (stat tile, list) live in Core like the other built-in types. So the
     `source` slot and the `data-source` capability are defined there too
     (`BuiltInTypes.DataSourceSlot`, `DataSourceCapability`), and `DataSources.SourceSlot` and

@@ -314,6 +314,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     date-time value. With `includeTime` you also pick a time of day, shown and picked in your local
     time. Without it you pick a date, stored as that date at 00:00 UTC so it shows as the same date
     in every time zone. Clearing the date sets `value` to empty (`Event.Data` is null).
+  - **Panel** (`PanelObject`): `scroll` = `none` (children past the edge are cut off), `vertical`,
+    `horizontal` or `both`, which show scroll bars when children extend past the edges. The content
+    reaches 8 px past the furthest child and grows as you drag a child outward; the view follows
+    the drag. The scroll position isn't saved, but scripts can read `ScrollX`/`ScrollY` and call
+    `ScrollTo(x, y)`, e.g. to jump to a section.
   - **Group box** (`GroupBoxObject`): a container with a titled border (`title`), a lighter panel
     for grouping form fields. Select it before adding or pasting controls to put them inside.
   - **Stat tile** (`StatTileObject`, in **Data views**): one big number with a `label`. With a

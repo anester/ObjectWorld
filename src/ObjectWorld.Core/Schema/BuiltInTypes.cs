@@ -65,6 +65,9 @@ public static class PropertyKeys
     public const string Column = "column";
     public const string Aggregate = "aggregate";
     public const string NumberFormat = "format";
+    public const string Scroll = "scroll";
+    public const string ScrollX = "scrollX";
+    public const string ScrollY = "scrollY";
 }
 
 public static class SlotNames
@@ -73,6 +76,15 @@ public static class SlotNames
     public const string Changed = "Changed";
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
+}
+
+public static class ScrollModes
+{
+    public const string None = "none";
+    public const string Vertical = "vertical";
+    public const string Horizontal = "horizontal";
+    public const string Both = "both";
+    public static readonly string[] All = [None, Vertical, Horizontal, Both];
 }
 
 public static class StatAggregates
@@ -177,7 +189,7 @@ public static class BuiltInTypes
             [Size(PropertyKeys.Width, 1600), Size(PropertyKeys.Height, 1000)]);
 
         yield return new(TypeKeys.Panel, "Panel", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
-            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200)]) { Category = ControlsCategory, Icon = "Square" };
+            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200), .. ScrollProperties()]) { Category = ControlsCategory, Icon = "Square" };
 
         yield return new(TypeKeys.GroupBox, "Group box", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200)]) { Category = ControlsCategory, Icon = "GroupBox" };
@@ -393,6 +405,20 @@ public static class BuiltInTypes
     /// A number control's <c>value</c> must be within <c>min</c>..<c>max</c>. Setting it outside is rejected;
     /// moving <c>min</c> or <c>max</c> past it clamps it. <c>min</c> may not be above <c>max</c>.
     /// </summary>
+    /// <summary>
+    /// A container's <c>scroll</c> setting, plus its scroll position as runtime-only state: scripts can
+    /// read and set it, but it isn't saved and doesn't count as an edit.
+    /// </summary>
+    public static IEnumerable<PropertyDefinition> ScrollProperties() =>
+    [
+        new(PropertyKeys.Scroll, ValueKind.String, WorldValue.Of(ScrollModes.None), validator: OneOf(ScrollModes.All))
+        {
+            Description = "none clips children at the edges; vertical, horizontal or both show scroll bars when children extend past them.",
+        },
+        new(PropertyKeys.ScrollX, ValueKind.Double, WorldValue.Of(0.0), validator: Range(0, MaxCoordinate), persisted: false) { Description = "How far the content is scrolled right." },
+        new(PropertyKeys.ScrollY, ValueKind.Double, WorldValue.Of(0.0), validator: Range(0, MaxCoordinate), persisted: false) { Description = "How far the content is scrolled down." },
+    ];
+
     private static string? ValueWithinRange(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
     {
         var (value, min, max) = (properties[PropertyKeys.Value].AsDouble(), properties[PropertyKeys.Min].AsDouble(), properties[PropertyKeys.Max].AsDouble());

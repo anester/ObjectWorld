@@ -44,6 +44,23 @@ public sealed class PanelObject : VisualObject
         get => GetString(PropertyKeys.Title);
         set => Set(PropertyKeys.Title, WorldValue.Of(value));
     }
+
+    /// <summary>"none", "vertical", "horizontal" or "both".</summary>
+    public string Scroll
+    {
+        get => GetString(PropertyKeys.Scroll);
+        set => Set(PropertyKeys.Scroll, WorldValue.Of(value));
+    }
+
+    /// <summary>How far the panel is scrolled right; view state, not saved.</summary>
+    public double ScrollX => GetDouble(PropertyKeys.ScrollX);
+
+    /// <summary>How far the panel is scrolled down; view state, not saved.</summary>
+    public double ScrollY => GetDouble(PropertyKeys.ScrollY);
+
+    /// <summary>Scrolls so (x, y) of the content is at the top left, as far as the content allows.</summary>
+    public void ScrollTo(double x, double y) =>
+        Set(new Dictionary<string, WorldValue> { [PropertyKeys.ScrollX] = WorldValue.Of(Math.Max(0, x)), [PropertyKeys.ScrollY] = WorldValue.Of(Math.Max(0, y)) });
 }
 
 /// <summary>A container with a titled border, a lightweight panel for grouping form fields.</summary>

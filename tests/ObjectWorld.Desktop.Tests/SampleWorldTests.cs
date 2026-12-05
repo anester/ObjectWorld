@@ -19,11 +19,12 @@ public class SampleWorldTests
         throw new InvalidOperationException("Repository root not found.");
     }
 
-    private static byte[] Generate() =>
-        WorldDocumentSerializer.Serialize(
-            SampleWorlds.CreateCounterWorld(new ManualDispatcher()).CaptureSnapshot(),
-            new WorldMetadata(SampleWorlds.CounterWorkspace),
-            DateTimeOffset.UnixEpoch);
+    private static byte[] Generate()
+    {
+        var world = SampleWorlds.CreateCounterWorld(new ManualDispatcher());
+        // With the registry, as the app saves: runtime-only properties stay out of the file.
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(SampleWorlds.CounterWorkspace), DateTimeOffset.UnixEpoch, world.Types);
+    }
 
     [Fact]
     public void Generator_IsDeterministic() => Assert.Equal(Generate(), Generate());

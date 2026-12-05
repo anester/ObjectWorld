@@ -498,4 +498,43 @@ public class ControlViewTests
         view.Commit();
         Assert.Equal("", box.Text); // read-only
     }
+
+    [AvaloniaFact]
+    public void ScrollingPanel_ExtentFollowsChildren_AndScrollPositionIsSharedWithScripts() // Spec 2 §2
+    {
+        var (shell, host, _) = Setup();
+        using var _ = host;
+        var window = new Avalonia.Controls.Window { Content = host.DesktopCanvas, Width = 1200, Height = 900 };
+        window.Show();
+        var panel = shell.World.Create<PanelObject>("Long form");
+        var label = shell.World.Create<LabelObject>();
+        shell.World.ExecuteOrThrow(new Core.Commands.ReparentCommand(label.Id, panel.Id));
+        shell.World.ExecuteOrThrow(new Core.Commands.SetPropertiesCommand(label.Id, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.X] = WorldValue.Of(500.0),
+            [PropertyKeys.Y] = WorldValue.Of(400.0),
+        }));
+        var view = Assert.IsType<PanelView>(host.Views[panel.Id]);
+        Assert.Equal(new Avalonia.Size(500 + 120 + 8, 400 + 24 + 8), view.ScrollExtent);
+
+        Assert.Equal(ScrollModes.None, panel.Scroll);
+        Assert.Equal(Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, view.Scroller.VerticalScrollBarVisibility);
+        panel.Scroll = ScrollModes.Both;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, view.Scroller.VerticalScrollBarVisibility);
+        Assert.Equal(view.ScrollExtent, view.Scroller.Extent);
+
+        panel.ScrollTo(100, 50); // a script
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new Avalonia.Vector(100, 50), view.Scroller.Offset);
+
+        view.Scroller.Offset = new Avalonia.Vector(20, 30); // the user
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal((20.0, 30.0), (panel.ScrollX, panel.ScrollY));
+
+        label.X = 900; // moving a child grows the extent
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(900 + 120 + 8, view.Scroller.Extent.Width);
+        window.Close();
+    }
 }

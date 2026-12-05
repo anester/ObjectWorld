@@ -17,7 +17,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Progress bar | Done |
 | Stat tile | Done |
 | List | Done |
-| Scrollable panels (§2) | Not started |
+| Scrollable panels (§2) | Done |
 | Tabs | Not started |
 | Group box | Done |
 | Text box changes (§3) | Done |

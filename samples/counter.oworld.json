@@ -228,6 +228,10 @@
           "kind": "double",
           "value": 130
         },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
         "title": {
           "kind": "string",
           "value": "Clock"

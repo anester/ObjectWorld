@@ -230,4 +230,19 @@ public class ControlTypeTests
         type.MigrateProperties!(1, props);
         Assert.Equal(WorldValue.Of(TextChangeModes.Keystroke), props[PropertyKeys.ChangeOn]);
     }
+
+    [Fact]
+    public void Panel_Scroll_IsValidated_AndPositionIsRuntimeOnly()
+    {
+        var type = _registry.Get(TypeKeys.Panel);
+        Assert.True(type.Properties[PropertyKeys.Scroll].Persisted);
+        Assert.False(type.Properties[PropertyKeys.ScrollX].Persisted);
+        Assert.False(type.Properties[PropertyKeys.ScrollY].Persisted);
+        var world = TestWorld.Create();
+        var panel = world.Create<PanelObject>();
+        Assert.Equal(ScrollModes.None, panel.Scroll);
+        Assert.ThrowsAny<WorldException>(() => panel.Scroll = "sideways");
+        panel.ScrollTo(-5, 40);
+        Assert.Equal((0.0, 40.0), (panel.ScrollX, panel.ScrollY));
+    }
 }
