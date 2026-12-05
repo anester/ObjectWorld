@@ -305,6 +305,10 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
       you release it rather than on every step of a drag.
     - Progress bar: `indeterminate` for work of unknown length, and `state` = `normal`, `warning` or
       `error`, which picks the fill color. It has no Changed slot.
+  - **Date picker** (`DatePickerObject`): `value` is a date-time or empty, stored in UTC like every
+    date-time value. With `includeTime` you also pick a time of day, shown and picked in your local
+    time. Without it you pick a date, stored as that date at 00:00 UTC so it shows as the same date
+    in every time zone. Clearing the date sets `value` to empty (`Event.Data` is null).
   - **Image** (`ImageObject`): `path` to a local PNG, JPEG, BMP or GIF file, and `stretch` =
     `uniform`, `fill` or `none`. A relative path starts at the folder of the world's file, so it
     works once the world is saved. A missing file or a web address shows a note in place of the

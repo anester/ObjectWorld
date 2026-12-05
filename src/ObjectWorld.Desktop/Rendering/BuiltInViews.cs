@@ -273,6 +273,122 @@ public sealed class SliderView : ObjectView
 }
 
 /// <summary>
+/// A date, or a date and time. Without <c>includeTime</c> the value is the picked date at 00:00 UTC, so
+/// the same date shows everywhere; with it, date and time are shown and picked in local time and
+/// stored in UTC. A user's pick in interact mode is stored and raised as Changed.
+/// </summary>
+public sealed class DatePickerView : ObjectView
+{
+    private readonly CalendarDatePicker _date = new()
+    {
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+        IsTodayHighlighted = true,
+    };
+    private readonly TimePicker _time = new()
+    {
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+        MinWidth = 0,
+        Margin = new Thickness(4, 0, 0, 0),
+    };
+    private readonly Grid _host = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+    private DateTimeOffset? _stored;
+    private bool _includeTime;
+    private bool _applying;
+
+    public DatePickerView(IRenderContext context, ObjectId id) : base(context, id)
+    {
+        Grid.SetColumn(_time, 1);
+        _host.Children.Add(_date);
+        _host.Children.Add(_time);
+        // Property changes rather than SelectedDateChanged, which needs the control's template applied.
+        _date.PropertyChanged += (_, e) => { if (e.Property == CalendarDatePicker.SelectedDateProperty) OnUserChange(); };
+        _time.PropertyChanged += (_, e) => { if (e.Property == TimePicker.SelectedTimeProperty) OnUserChange(); };
+        SetContent(_host);
+    }
+
+    protected override Control InteractiveContent => _host;
+
+    public DateTime? DisplayedDate => _date.SelectedDate;
+    public TimeSpan? DisplayedTime => _time.IsVisible ? _time.SelectedTime : null;
+    public bool ShowsTime => _time.IsVisible;
+
+    /// <summary>What picking a date (null clears it) does in interact mode.</summary>
+    public void PickDate(DateTime? date)
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            _date.SelectedDate = date?.Date;
+    }
+
+    /// <summary>What picking a time of day does in interact mode, when the time is shown.</summary>
+    public void PickTime(TimeSpan? time)
+    {
+        if (Context.Mode == CanvasMode.Interact && _time.IsVisible)
+            _time.SelectedTime = time;
+    }
+
+    /// <summary>The value a picked date and time stand for: see the class summary.</summary>
+    public static DateTimeOffset? Compose(DateTime? date, TimeSpan? time, bool includeTime) =>
+        date is not { } d ? null
+        : includeTime ? new DateTimeOffset(DateTime.SpecifyKind(d.Date + (time ?? TimeSpan.Zero), DateTimeKind.Local)).ToUniversalTime()
+        : new DateTimeOffset(d.Date, TimeSpan.Zero);
+
+    protected override void Update(ObjectSnapshot snapshot)
+    {
+        _stored = snapshot.GetProperty(PropertyKeys.Value) is DateTimeValue t ? t.Value : null;
+        _includeTime = snapshot.GetProperty(PropertyKeys.IncludeTime).AsBool();
+        Reapply();
+        ControlViews.SetAutomationName(_date, null, snapshot);
+        Avalonia.Automation.AutomationProperties.SetName(_time, Avalonia.Automation.AutomationProperties.GetName(_date) + " time");
+    }
+
+    private void Reapply()
+    {
+        _applying = true;
+        try
+        {
+            _time.IsVisible = _includeTime;
+            if (_stored is not { } value)
+            {
+                _date.SelectedDate = null;
+                _time.SelectedTime = null;
+            }
+            else if (_includeTime)
+            {
+                var local = value.ToLocalTime();
+                _date.SelectedDate = local.Date;
+                _time.SelectedTime = local.TimeOfDay;
+            }
+            else
+            {
+                _date.SelectedDate = value.UtcDateTime.Date;
+                _time.SelectedTime = null;
+            }
+        }
+        finally { _applying = false; }
+    }
+
+    private void OnUserChange()
+    {
+        if (_applying || IsDisposed)
+            return;
+        if (Context.Mode != CanvasMode.Interact)
+        {
+            Reapply();
+            return;
+        }
+        var value = Compose(_date.SelectedDate, _time.SelectedTime, _includeTime);
+        if (value == _stored)
+            return;
+        var stored = value is { } v ? WorldValue.Of(v) : WorldValue.Null;
+        if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Value, stored)).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.Changed, stored);
+        else
+            Reapply();
+    }
+}
+
+/// <summary>
 /// A local image file. Relative paths resolve against the world file's folder; a missing or unreadable
 /// file shows a placeholder naming the problem. Clicking it in interact mode raises Click.
 /// </summary>

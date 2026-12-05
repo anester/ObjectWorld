@@ -10,7 +10,7 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Dropdown | Done |
 | Number box | Done |
 | Slider | Done |
-| Date picker | Not started |
+| Date picker | Done |
 | Radio group | Done |
 | Image | Done |
 | Hyperlink | Done |

@@ -251,6 +251,25 @@ public sealed class ProgressBarObject : RangeObject
     }
 }
 
+/// <summary>A date, or a date and time with <see cref="IncludeTime"/>. The value is stored in UTC.</summary>
+public sealed class DatePickerObject : VisualObject
+{
+    public DatePickerObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The chosen moment in UTC, or null when nothing is chosen.</summary>
+    public DateTimeOffset? Value
+    {
+        get => GetProperty(PropertyKeys.Value) is DateTimeValue t ? t.Value : null;
+        set => Set(PropertyKeys.Value, value is { } v ? WorldValue.Of(v.ToUniversalTime()) : WorldValue.Null);
+    }
+
+    public bool IncludeTime
+    {
+        get => GetBool(PropertyKeys.IncludeTime);
+        set => Set(PropertyKeys.IncludeTime, WorldValue.Of(value));
+    }
+}
+
 /// <summary>A local image file. Relative paths resolve against the world file's folder.</summary>
 public sealed class ImageObject : VisualObject
 {

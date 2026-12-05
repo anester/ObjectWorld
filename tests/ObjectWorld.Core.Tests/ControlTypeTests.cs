@@ -175,4 +175,30 @@ public class ControlTypeTests
         link.Url = "https://example.com";
         Assert.Equal("Link", link.Text);
     }
+
+    [Fact]
+    public void DatePicker_Defaults_AndStoresUtc()
+    {
+        var type = _registry.Get(TypeKeys.DatePicker);
+        Assert.Equal(BuiltInTypes.ControlsCategory, type.Category);
+        Assert.Equal([SlotNames.Changed], type.BehaviorSlots);
+        var world = TestWorld.Create();
+        var picker = world.Create<DatePickerObject>();
+        Assert.Null(picker.Value);
+        Assert.False(picker.IncludeTime);
+
+        var moment = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-5));
+        picker.Value = moment;
+        Assert.Equal(moment, picker.Value);
+        Assert.Equal(TimeSpan.Zero, picker.Value!.Value.Offset);
+
+        // Any route, not just the handle, stores UTC.
+        world.ExecuteOrThrow(new Commands.SetPropertyCommand(picker.Id, PropertyKeys.Value, WorldValue.Of(moment.AddDays(1))));
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 14, 30, 0, TimeSpan.Zero), picker.Value);
+        Assert.Equal(TimeSpan.Zero, picker.Value!.Value.Offset);
+
+        picker.Value = null;
+        Assert.Null(picker.Value);
+        Assert.ThrowsAny<WorldException>(() => world.ExecuteOrThrow(new Commands.SetPropertyCommand(picker.Id, PropertyKeys.Value, WorldValue.Of("tomorrow"))));
+    }
 }

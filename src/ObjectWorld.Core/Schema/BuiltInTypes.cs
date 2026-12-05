@@ -22,6 +22,7 @@ public static class TypeKeys
     public const string ProgressBar = "progressbar";
     public const string Image = "image";
     public const string Hyperlink = "hyperlink";
+    public const string DatePicker = "datepicker";
 }
 
 public static class PropertyKeys
@@ -53,6 +54,7 @@ public static class PropertyKeys
     public const string Path = "path";
     public const string Stretch = "stretch";
     public const string Url = "url";
+    public const string IncludeTime = "includeTime";
 }
 
 public static class SlotNames
@@ -201,6 +203,17 @@ public static class BuiltInTypes
                     Description = "normal, warning or error; picks the fill color.",
                 },
             ]) { Category = ControlsCategory, Icon = "Progress", NormalizeProperties = ValueWithinRange };
+
+        yield return new(TypeKeys.DatePicker, "Date picker", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(200, 32),
+                new(PropertyKeys.Value, ValueKind.DateTime, WorldValue.Null, allowNull: true)
+                {
+                    Description = "The chosen date (and time), stored as UTC, or empty. Without includeTime the user picks a date, stored at 00:00 UTC.",
+                },
+                new(PropertyKeys.IncludeTime, ValueKind.Bool, WorldValue.Of(false)) { Description = "Also lets the user pick a time of day, shown in local time." },
+            ],
+            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "Calendar" };
 
         yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

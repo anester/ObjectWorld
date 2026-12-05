@@ -108,7 +108,7 @@ public sealed class PropertyDefinition
     private readonly bool _multiline;
 
     /// <summary>
-    /// Validates a candidate value, coercing Int to Double where the schema expects Double.
+    /// Validates a candidate value, coercing Int to Double where the schema expects Double and date-times to UTC.
     /// Returns an error message, or null when the value is acceptable.
     /// </summary>
     public string? Validate(WorldValue value, out WorldValue coerced)
@@ -119,6 +119,8 @@ public sealed class PropertyDefinition
 
         if (Kind == ValueKind.Double && value is IntValue i)
             coerced = WorldValue.Of((double)i.Value);
+        else if (value is DateTimeValue t && t.Value.Offset != TimeSpan.Zero)
+            coerced = WorldValue.Of(t.Value.ToUniversalTime()); // every stored date-time is UTC
         else if (value.Kind != Kind)
             return $"'{Name}' expects a {Kind} value but got {value.Kind}.";
 

@@ -90,7 +90,10 @@ Clock.Tick from `ClockScheduler`. TextBox.Changed is derived from runtime change
 `text`, so scripted and typed edits behave alike. The Spec 2 input controls (check box and the
 others) work the other way: their view runs a `SetPropertyCommand` for the user's change and then
 raises Changed itself through `IRenderContext.RaiseObjectEvent`, with the new value as `Event.Data`,
-so a script setting the value never raises Changed. Rules that span properties, such as a
+so a script setting the value never raises Changed. Every DateTime property is stored in UTC:
+`PropertyDefinition.Validate` converts other offsets, just as it widens Int to Double. (Converting
+later would not work, because `DateTimeValue` equality compares instants, so the applier treats the
+same moment at another offset as unchanged.) Rules that span properties, such as a
 dropdown's `selected` having to be one of its `items`, are `ObjectTypeDefinition.NormalizeProperties`:
 `CommandApplier` runs it after the per-property validators, and it can reject the change or adjust
 other properties in the same change (clearing a dangling selection). Each invocation reads the slot's *current* source

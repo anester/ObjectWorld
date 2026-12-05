@@ -352,4 +352,62 @@ public class ControlViewTests
         link.Text = "";
         Assert.Equal("file:///C:/Windows/notepad.exe", view.DisplayedText);
     }
+
+    [AvaloniaFact]
+    public void DatePicker_DateOnly_ShowsAndPicksUtcDates()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var picker = shell.World.Create<DatePickerObject>("Due");
+        var view = Assert.IsType<DatePickerView>(host.Views[picker.Id]);
+        Assert.Null(view.DisplayedDate);
+        Assert.False(view.ShowsTime);
+
+        picker.Value = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(new DateTime(2026, 3, 1), view.DisplayedDate); // the UTC date, whatever the local zone
+        Assert.Empty(events); // a script setting the value doesn't raise Changed
+
+        view.PickDate(new DateTime(2026, 4, 2)); // design mode: ignored
+        Assert.Equal(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), picker.Value);
+
+        shell.Mode = CanvasMode.Interact;
+        view.PickDate(new DateTime(2026, 4, 2));
+        var expected = new DateTimeOffset(2026, 4, 2, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(expected, picker.Value);
+        Assert.Equal([new ObjectEvent(picker.Id, SlotNames.Changed, WorldValue.Of(expected))], events);
+
+        view.PickDate(null);
+        Assert.Null(picker.Value);
+        Assert.Equal(WorldValue.Null, events[^1].Data);
+        Assert.Equal("Due", Avalonia.Automation.AutomationProperties.GetName(view.GetLogicalDescendants().OfType<Avalonia.Controls.CalendarDatePicker>().Single()));
+    }
+
+    [AvaloniaFact]
+    public void DatePicker_WithTime_UsesLocalTime()
+    {
+        var (shell, host, events) = Setup();
+        using var _ = host;
+        var picker = shell.World.Create<DatePickerObject>();
+        picker.IncludeTime = true;
+        var view = Assert.IsType<DatePickerView>(host.Views[picker.Id]);
+        Assert.True(view.ShowsTime);
+
+        var utc = new DateTimeOffset(2026, 7, 15, 18, 45, 0, TimeSpan.Zero);
+        picker.Value = utc;
+        var local = utc.ToLocalTime();
+        Assert.Equal(local.Date, view.DisplayedDate);
+        Assert.Equal(local.TimeOfDay, view.DisplayedTime);
+
+        shell.Mode = CanvasMode.Interact;
+        view.PickTime(new TimeSpan(8, 15, 0));
+        var expected = DatePickerView.Compose(local.Date, new TimeSpan(8, 15, 0), includeTime: true)!.Value;
+        Assert.Equal(expected, picker.Value);
+        Assert.Equal(TimeSpan.Zero, picker.Value!.Value.Offset);
+        Assert.Equal(new TimeSpan(8, 15, 0), expected.ToLocalTime().TimeOfDay);
+        Assert.Equal([new ObjectEvent(picker.Id, SlotNames.Changed, WorldValue.Of(expected))], events);
+
+        picker.IncludeTime = false;
+        Assert.False(view.ShowsTime);
+        Assert.Equal(expected.UtcDateTime.Date, view.DisplayedDate);
+    }
 }

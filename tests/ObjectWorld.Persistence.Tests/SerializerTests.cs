@@ -95,6 +95,9 @@ public class SerializerTests
         var bar = world.Find<ProgressBarObject>("Progressbar");
         bar.Value = 70;
         bar.State = ProgressStates.Error;
+        var date = world.Find<DatePickerObject>("Datepicker");
+        date.IncludeTime = true;
+        date.Value = new DateTimeOffset(2026, 12, 4, 17, 5, 30, TimeSpan.Zero);
         world.Find<ImageObject>("Image").Path = @"pictures\logo.png";
         world.Find<HyperlinkObject>("Hyperlink").Url = "https://example.com/?q=1&r=2";
         var snapshot = world.CaptureSnapshot();
