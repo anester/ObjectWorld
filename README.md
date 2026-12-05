@@ -316,6 +316,14 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     in every time zone. Clearing the date sets `value` to empty (`Event.Data` is null).
   - **Group box** (`GroupBoxObject`): a container with a titled border (`title`), a lighter panel
     for grouping form fields. Select it before adding or pasting controls to put them inside.
+  - **Stat tile** (`StatTileObject`, in **Data views**): one big number with a `label`. With a
+    `source` it summarizes a `column` with `aggregate` = `first`, `sum` (the default), `count`,
+    `average`, `min` or `max`; an empty column means the first numeric one. Without a source it
+    shows `value`, which scripts can set. `format` = `number`, `currency` or `percent` with
+    `decimals`, and numbers of 10,000 or more are shortened (12.9K, 3.4M). Clicking it raises Click.
+  - **List** (`ListObject`, in **Data views**): the values of one `column` of its `source` (the
+    first column by default). Picking one in interact mode stores it as text in `selected` and
+    raises SelectionChanged with the whole row as a map in `Event.Data`.
   - **Image** (`ImageObject`): `path` to a local PNG, JPEG, BMP or GIF file, and `stretch` =
     `uniform`, `fill` or `none`. A relative path starts at the folder of the world's file, so it
     works once the world is saved. A missing file or a web address shows a note in place of the

@@ -24,6 +24,8 @@ public static class TypeKeys
     public const string Hyperlink = "hyperlink";
     public const string DatePicker = "datepicker";
     public const string GroupBox = "groupbox";
+    public const string StatTile = "stattile";
+    public const string List = "list";
 }
 
 public static class PropertyKeys
@@ -59,6 +61,10 @@ public static class PropertyKeys
     public const string Multiline = "multiline";
     public const string ReadOnly = "readOnly";
     public const string ChangeOn = "changeOn";
+    public const string Label = "label";
+    public const string Column = "column";
+    public const string Aggregate = "aggregate";
+    public const string NumberFormat = "format";
 }
 
 public static class SlotNames
@@ -66,6 +72,26 @@ public static class SlotNames
     public const string Click = "Click";
     public const string Changed = "Changed";
     public const string Tick = "Tick";
+    public const string SelectionChanged = "SelectionChanged";
+}
+
+public static class StatAggregates
+{
+    public const string First = "first";
+    public const string Sum = "sum";
+    public const string Count = "count";
+    public const string Average = "average";
+    public const string Min = "min";
+    public const string Max = "max";
+    public static readonly string[] All = [First, Sum, Count, Average, Min, Max];
+}
+
+public static class NumberFormats
+{
+    public const string Number = "number";
+    public const string Currency = "currency";
+    public const string Percent = "percent";
+    public static readonly string[] All = [Number, Currency, Percent];
 }
 
 public static class CheckBoxStyles
@@ -125,6 +151,19 @@ public static class BuiltInTypes
 
     /// <summary>Category of the built-in controls (panel, label, button, text box, note).</summary>
     public const string ControlsCategory = "Controls";
+
+    /// <summary>Category of data views (stat tile, list, and extension grids and charts).</summary>
+    public const string DataCategory = "Data";
+
+    /// <summary>Capability of types whose runtime publishes data (see <c>DataSources.Capability</c>).</summary>
+    public const string DataSourceCapability = "data-source";
+
+    /// <summary>The <c>source</c> reference a data view reads from.</summary>
+    public static ReferenceSlotDefinition DataSourceSlot { get; } = new("source")
+    {
+        Description = "The data source to show, e.g. a query or request.",
+        TargetCapability = DataSourceCapability,
+    };
 
     /// <summary>Category of the built-in clock and counter.</summary>
     public const string LogicCategory = "Logic";
@@ -249,6 +288,32 @@ public static class BuiltInTypes
                 new(PropertyKeys.IncludeTime, ValueKind.Bool, WorldValue.Of(false)) { Description = "Also lets the user pick a time of day, shown in local time." },
             ],
             [SlotNames.Changed]) { Category = ControlsCategory, Icon = "Calendar" };
+
+        yield return new(TypeKeys.StatTile, "Stat tile", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(180, 96),
+                Text(PropertyKeys.Label, "Total", 200, "Shown above the number."),
+                Text(PropertyKeys.Column, "", 200, "The column to summarize. Empty uses the first numeric column (any column for first and count)."),
+                new(PropertyKeys.Aggregate, ValueKind.String, WorldValue.Of(StatAggregates.Sum), validator: OneOf(StatAggregates.All))
+                {
+                    Description = "first (the first row's value), sum, count (rows), average, min or max.",
+                },
+                new(PropertyKeys.NumberFormat, ValueKind.String, WorldValue.Of(NumberFormats.Number), validator: OneOf(NumberFormats.All))
+                {
+                    Description = "number, currency (your computer's currency) or percent (0.25 shows as 25%). Large numbers are shortened: 12.9K, 3.4M.",
+                },
+                new(PropertyKeys.Decimals, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, 6)) { Description = "Digits after the decimal point." },
+                new(PropertyKeys.Value, ValueKind.Double, WorldValue.Of(0.0)) { Description = "The number shown when no source is set; scripts can set it." },
+            ],
+            [SlotNames.Click]) { Category = DataCategory, Icon = "StatTile", ReferenceSlots = [DataSourceSlot] };
+
+        yield return new(TypeKeys.List, "List", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(200, 200),
+                Text(PropertyKeys.Column, "", 200, "The column to list. Empty uses the first column."),
+                Text(PropertyKeys.Selected, "", 1000, "The selected value as text, or empty."),
+            ],
+            [SlotNames.SelectionChanged]) { Category = DataCategory, Icon = "TextBulletList", ReferenceSlots = [DataSourceSlot] };
 
         yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

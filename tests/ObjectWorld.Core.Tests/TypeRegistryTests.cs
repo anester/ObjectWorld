@@ -24,6 +24,8 @@ public class TypeRegistryTests
     [InlineData(TypeKeys.Slider)]
     [InlineData(TypeKeys.ProgressBar)]
     [InlineData(TypeKeys.GroupBox)]
+    [InlineData(TypeKeys.StatTile)]
+    [InlineData(TypeKeys.List)]
     [InlineData(TypeKeys.DatePicker)]
     [InlineData(TypeKeys.Image)]
     [InlineData(TypeKeys.Hyperlink)]

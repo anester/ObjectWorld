@@ -307,6 +307,74 @@ public sealed class DatePickerObject : VisualObject
     }
 }
 
+/// <summary>One big number: a summary of a column of its <c>source</c>, or <see cref="Value"/> without one.</summary>
+public sealed class StatTileObject : VisualObject
+{
+    public StatTileObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Label
+    {
+        get => GetString(PropertyKeys.Label);
+        set => Set(PropertyKeys.Label, WorldValue.Of(value));
+    }
+
+    public string Column
+    {
+        get => GetString(PropertyKeys.Column);
+        set => Set(PropertyKeys.Column, WorldValue.Of(value));
+    }
+
+    /// <summary>"first", "sum", "count", "average", "min" or "max".</summary>
+    public string Aggregate
+    {
+        get => GetString(PropertyKeys.Aggregate);
+        set => Set(PropertyKeys.Aggregate, WorldValue.Of(value));
+    }
+
+    /// <summary>"number", "currency" or "percent".</summary>
+    public string Format
+    {
+        get => GetString(PropertyKeys.NumberFormat);
+        set => Set(PropertyKeys.NumberFormat, WorldValue.Of(value));
+    }
+
+    public long Decimals
+    {
+        get => GetInt(PropertyKeys.Decimals);
+        set => Set(PropertyKeys.Decimals, WorldValue.Of(value));
+    }
+
+    /// <summary>The number shown when no source is set.</summary>
+    public double Value
+    {
+        get => GetDouble(PropertyKeys.Value);
+        set => Set(PropertyKeys.Value, WorldValue.Of(value));
+    }
+
+    public ObjectId? Source => TryGetReference("source");
+}
+
+/// <summary>A one-column list of its <c>source</c>'s values; the user's pick raises SelectionChanged.</summary>
+public sealed class ListObject : VisualObject
+{
+    public ListObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    public string Column
+    {
+        get => GetString(PropertyKeys.Column);
+        set => Set(PropertyKeys.Column, WorldValue.Of(value));
+    }
+
+    /// <summary>The selected value as text, or empty. Setting it from a script doesn't raise SelectionChanged.</summary>
+    public string Selected
+    {
+        get => GetString(PropertyKeys.Selected);
+        set => Set(PropertyKeys.Selected, WorldValue.Of(value));
+    }
+
+    public ObjectId? Source => TryGetReference("source");
+}
+
 /// <summary>A local image file. Relative paths resolve against the world file's folder.</summary>
 public sealed class ImageObject : VisualObject
 {

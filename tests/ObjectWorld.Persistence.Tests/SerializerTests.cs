@@ -98,6 +98,12 @@ public class SerializerTests
         var date = world.Find<DatePickerObject>("Datepicker");
         date.IncludeTime = true;
         date.Value = new DateTimeOffset(2026, 12, 4, 17, 5, 30, TimeSpan.Zero);
+        var tile = world.Find<StatTileObject>("Stattile");
+        tile.Aggregate = StatAggregates.Average;
+        tile.Format = NumberFormats.Currency;
+        tile.Value = 12.5;
+        tile.SetReference("source", world.Find("Counter"));
+        world.Find<ListObject>("List").Selected = "b";
         world.Find<ImageObject>("Image").Path = @"pictures\logo.png";
         world.Find<HyperlinkObject>("Hyperlink").Url = "https://example.com/?q=1&r=2";
         var snapshot = world.CaptureSnapshot();

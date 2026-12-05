@@ -15,8 +15,8 @@ connect them. No-code bindings are sketched in §6 for later, not built now.
 | Image | Done |
 | Hyperlink | Done |
 | Progress bar | Done |
-| Stat tile | Not started |
-| List | Not started |
+| Stat tile | Done |
+| List | Done |
 | Scrollable panels (§2) | Not started |
 | Tabs | Not started |
 | Group box | Done |

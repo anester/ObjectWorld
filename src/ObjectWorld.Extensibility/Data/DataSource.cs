@@ -9,7 +9,7 @@ public static class DataSources
     /// Capability declared by types whose runtime is an <see cref="IDataSource"/>, so a grid's
     /// <c>source</c> picker can offer them.
     /// </summary>
-    public const string Capability = "data-source";
+    public const string Capability = BuiltInTypes.DataSourceCapability;
 
     /// <summary>
     /// Capability of types that data sources run against: database connections, API endpoints.
@@ -43,11 +43,7 @@ public static class DataSources
     ];
 
     /// <summary>The conventional <c>source</c> reference slot of a data viewer.</summary>
-    public static ReferenceSlotDefinition SourceSlot { get; } = new("source")
-    {
-        Description = "The data source to show, e.g. a query or request.",
-        TargetCapability = Capability,
-    };
+    public static ReferenceSlotDefinition SourceSlot => BuiltInTypes.DataSourceSlot;
 }
 
 public sealed class DataResultChangedEventArgs(DataResult? result) : EventArgs

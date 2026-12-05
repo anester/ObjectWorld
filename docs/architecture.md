@@ -276,6 +276,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
     UI thread (current source only), and unsubscribes on rebind or dispose.
   - The view host now re-applies a view on `ReferencesChanged` as well as `PropertiesChanged`.
   - Reference deletion rules mean a source can't be deleted while a viewer references it.
+  - The built-in data views (stat tile, list) live in Core like the other built-in types. So the
+    `source` slot and the `data-source` capability are defined there too
+    (`BuiltInTypes.DataSourceSlot`, `DataSourceCapability`), and `DataSources.SourceSlot` and
+    `DataSources.Capability` refer to them. The stat tile's summary and number formatting are in
+    the pure `StatTileModel`.
 
 ## Secrets and the data grid (E4)
 

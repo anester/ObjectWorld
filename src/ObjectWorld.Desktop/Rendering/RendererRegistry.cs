@@ -28,6 +28,8 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.ProgressBar, (c, id) => new ProgressBarView(c, id))
         .AddRenderer(TypeKeys.GroupBox, (c, id) => new GroupBoxView(c, id))
         .AddRenderer(TypeKeys.DatePicker, (c, id) => new DatePickerView(c, id))
+        .AddRenderer(TypeKeys.StatTile, (c, id) => new StatTileView(c, id))
+        .AddRenderer(TypeKeys.List, (c, id) => new DataListView(c, id))
         .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))
         .AddRenderer(TypeKeys.Hyperlink, (c, id) => new HyperlinkView(c, id));
 }
