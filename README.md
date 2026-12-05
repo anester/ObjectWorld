@@ -460,7 +460,15 @@ mode, for using it rather than editing it.
 - A thin bar shows the world's title, its trust state with **Trust**, and **☰**: Open…, Safe mode,
   Secrets…, Edit this world and Exit. The menu, ribbons, panes and status bar are hidden.
 - **Nothing is saved while running.** Changes, by scripts or typed into controls, stay in memory.
-  Back in the editor they are saved like any other change.
+  Back in the editor they are saved like any other change. **Reload** (⟳) drops them and reads the
+  world again. It stays trusted unless its behavior code changed in the meantime.
+- **File → Run world…** imports a world file (untrusted) and opens it in run mode.
+- **From the command line:** `ObjectWorld.Desktop --run <world>` starts in run mode. `<world>` is
+  the title or ID of a world in your library, or a world file, which is imported first, untrusted.
+  - `--trust` trusts it. Use it only for your own worlds; it is ignored without `--run`.
+  - `--locked` hides *Edit this world* and *Open…* and turns Esc/F5 off. This is not a security
+    feature: it only keeps a casual user in the world.
+  - An unknown world starts the editor as usual, with the error in the status bar.
 
 ## The world library
 

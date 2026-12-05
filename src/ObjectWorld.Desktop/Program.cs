@@ -172,7 +172,9 @@ public sealed class App : Application
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
 
         // Open the library world first, so the startup messages below are logged into it.
-        _ = window.Document.StartAsync(startup.WorldPath is { } path ? Path.GetFullPath(path) : null);
+        _ = startup.RunTarget is { } run
+            ? window.StartRunAsync(run, startup.TrustRunWorld, startup.Locked)
+            : window.Document.StartAsync(startup.WorldPath is { } path ? Path.GetFullPath(path) : null);
         if (settings.LoadError is { } settingsError)
             shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);
 

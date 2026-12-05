@@ -152,6 +152,37 @@ public sealed class MainWindow : Window
     public IReadOnlyList<Control> EditorChrome => _editorChrome;
     public Control RunBar => _runBar;
 
+    /// <summary>File → Run world…: imports a world file (untrusted) and opens it in run mode.</summary>
+    public async Task<bool> RunWorldFileAsync(string? path = null)
+    {
+        if (!await Document.ImportAsync(path))
+            return false;
+        RunMode.Enter();
+        return true;
+    }
+
+    /// <summary>
+    /// Startup with <c>--run</c>: opens the world it names and enters run mode, trusting it with
+    /// <c>--trust</c> and locking with <c>--locked</c>. When the world can't be found the editor starts
+    /// as usual, with the error in the status bar.
+    /// </summary>
+    public async Task<bool> StartRunAsync(string target, bool trust, bool locked)
+    {
+        if (!await Document.OpenRunTargetAsync(target))
+        {
+            var error = _shell.StatusMessage;
+            await Document.StartAsync();
+            if (!string.IsNullOrEmpty(error))
+                _shell.ShowStatus(error, isError: true);
+            return false;
+        }
+        if (trust)
+            _scripting.TrustWorld();
+        RunMode.IsLocked = locked;
+        RunMode.Enter();
+        return true;
+    }
+
     private void ApplyShellMode()
     {
         var running = RunMode.IsRunning;
@@ -185,6 +216,10 @@ public sealed class MainWindow : Window
         edit.Click += (_, _) => RunMode.Exit();
         var exit = new MenuItem { Header = "Exit" };
         exit.Click += (_, _) => Close();
+        var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
+        ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
+        Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
+        reload.Click += (_, _) => Document.Reload();
         var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, edit, new Separator(), exit } };
         menuFlyout.Opening += (_, _) =>
         {
@@ -211,7 +246,7 @@ public sealed class MainWindow : Window
             BorderThickness = new Thickness(0, 0, 0, 1),
             Child = new DockPanel
             {
-                Children = { WithDock(menuButton, Dock.Right), WithDock(trust, Dock.Right), WithDock(trustText, Dock.Right), title },
+                Children = { WithDock(menuButton, Dock.Right), WithDock(reload, Dock.Right), WithDock(trust, Dock.Right), WithDock(trustText, Dock.Right), title },
             },
         };
     }
@@ -497,6 +532,7 @@ public sealed class MainWindow : Window
                 Item("Restore an _earlier version…", ShowVersionsAsync),
                 new Separator(),
                 Item("_Import world…", () => Document.ImportAsync()),
+                Item("_Run world…", () => RunWorldFileAsync()),
                 Item("E_xport world…", Document.ExportAsync),
                 new MenuItem
                 {

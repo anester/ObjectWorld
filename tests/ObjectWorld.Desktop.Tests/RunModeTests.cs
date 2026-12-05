@@ -1,6 +1,9 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Persistence;
 using ObjectWorld.Desktop.ViewModels;
 
 namespace ObjectWorld.Desktop.Tests;
@@ -106,6 +109,102 @@ public class RunModeTests
         Assert.Equal(SaveState.Pending, doc.State); // the editor saves them like any other change
         Assert.True(doc.SaveNow());
         Assert.NotEqual(saved, File.ReadAllBytes(path));
+        window.CloseAndFlush();
+    }
+
+    /// <summary>A world file outside the library, titled <paramref name="title"/>.</summary>
+    private static string WorldFile(string title)
+    {
+        var world = TestApp.CreateShell().World;
+        world.ExecuteOrThrow(new Core.Commands.SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of(title)));
+        world.Create<LabelObject>("Status");
+        var button = world.Create<ButtonObject>("Go");
+        world.ExecuteOrThrow(new Core.Commands.BindBehaviorCommand(button.Id, SlotNames.Click, "Print(1);"));
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "objectworld-tests", "run", Guid.NewGuid().ToString("N"))).FullName;
+        var path = Path.Combine(folder, "dashboard.oworld.json");
+        File.WriteAllBytes(path, WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, world.Types));
+        return path;
+    }
+
+    private static void Pump(Views.MainWindow window, ShellViewModel shell, Task task)
+    {
+        shell.PumpUntil(() => task.IsCompleted);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void RunOption_ImportsAFile_Untrusted_ThenFindsItByTitleOrId()
+    {
+        var shell = TestApp.CreateShell();
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
+        var window = TestApp.CreateWindow(shell, scripting);
+        window.Show();
+        var file = WorldFile("Orders dashboard");
+
+        var run = window.StartRunAsync(file, trust: false, locked: false);
+        Pump(window, shell, run);
+        Assert.True(run.Result);
+        Assert.True(window.RunMode.IsRunning);
+        Assert.Equal("Orders dashboard", window.RunMode.Title);
+        Assert.False(scripting.IsTrusted); // like any opened file
+        var id = window.Document.CurrentId!.Value;
+
+        window.RunMode.Exit();
+        Assert.True(window.Document.New());
+        run = window.StartRunAsync("orders DASHBOARD", trust: true, locked: true); // by title, with --trust and --locked
+        Pump(window, shell, run);
+        Assert.Equal(id, window.Document.CurrentId);
+        Assert.True(scripting.IsTrusted);
+        Assert.True(window.RunMode.IsLocked);
+        window.RunMode.IsLocked = false;
+        window.RunMode.Exit();
+
+        Assert.True(window.Document.New());
+        run = window.StartRunAsync(id.ToString(), trust: false, locked: false); // by ID
+        Pump(window, shell, run);
+        Assert.Equal(id, window.Document.CurrentId);
+        window.RunMode.Exit();
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void RunOption_UnknownWorld_StartsTheEditorWithAnError()
+    {
+        var window = Open(out var shell);
+        var run = window.StartRunAsync("No such world", trust: true, locked: true);
+        Pump(window, shell, run);
+        Assert.False(run.Result);
+        Assert.False(window.RunMode.IsRunning);
+        Assert.Contains("No world titled 'No such world'", shell.StatusMessage);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Reload_DropsChanges_KeepsTrustUnlessTheFileChanged()
+    {
+        var shell = TestApp.CreateShell();
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
+        var window = TestApp.CreateWindow(shell, scripting);
+        window.Show();
+        var run = window.RunWorldFileAsync(WorldFile("Board"));
+        Pump(window, shell, run);
+        Assert.True(window.RunMode.IsRunning);
+        window.RunMode.Trust();
+
+        shell.World.Find<LabelObject>("Status").Text = "in memory only";
+        Assert.True(window.Document.Reload());
+        Assert.Equal("Label", shell.World.Find<LabelObject>("Status").Text);
+        Assert.True(scripting.IsTrusted); // same contents: still trusted
+        Assert.True(window.RunMode.IsRunning);
+        Assert.Equal(CanvasMode.Interact, shell.Mode);
+
+        // Someone changes the file's code: Reload reads the new contents and asks for trust again.
+        var path = window.Document.Library.PathOf(window.Document.CurrentId!.Value);
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"Board\"", "\"Board v2\"").Replace("Print(1);", "Print(2);"));
+        Assert.True(window.Document.Reload());
+        Assert.Equal("Board v2", window.RunMode.Title);
+        Assert.False(scripting.IsTrusted);
+        window.RunMode.Exit();
         window.CloseAndFlush();
     }
 }

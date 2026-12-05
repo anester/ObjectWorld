@@ -138,6 +138,47 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         return New();
     }
 
+    /// <summary>
+    /// Opens the world <c>--run</c> names (Spec 3): a library world's ID or title (the most recently
+    /// used one when titles repeat), or else a world file, which is imported first.
+    /// </summary>
+    public async Task<bool> OpenRunTargetAsync(string target)
+    {
+        if (Guid.TryParse(target, out var id) && Library.Find(id) is { InTrash: false })
+            return Open(id);
+        if (Library.Worlds.FirstOrDefault(w => string.Equals(w.Title, target.Trim(), StringComparison.CurrentCultureIgnoreCase)) is { } byTitle)
+            return Open(byTitle.Id);
+        if (File.Exists(target))
+            return await ImportAsync(target);
+        _shell.ReportError($"No world titled '{target}' in your library, and no such file.");
+        return false;
+    }
+
+    /// <summary>
+    /// Run mode's Reload: drops in-memory changes and re-reads the world's file. Trust stays when the
+    /// contents are unchanged, since trust is remembered per contents, and is asked for again when
+    /// they changed.
+    /// </summary>
+    public bool Reload()
+    {
+        if (CurrentId is not { } id)
+            return false;
+        LoadedWorld loaded;
+        WorldRuntime runtime;
+        try
+        {
+            loaded = Library.Open(id);
+            runtime = _environment.Restore(loaded);
+        }
+        catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException or IOException)
+        {
+            _shell.ReportError($"Could not reload '{Title}': {FirstLine(ex.Message)}");
+            return false;
+        }
+        Show(id, runtime, Library.IsTrusted(id, loaded.Snapshot), loaded.Metadata.WorkspaceText);
+        return true;
+    }
+
     /// <summary>Creates "Untitled world" (or "… 2") in the library, trusted, and opens it.</summary>
     public bool New()
     {
