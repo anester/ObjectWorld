@@ -457,8 +457,11 @@ mode, for using it rather than editing it.
 - **View → Run mode** (F5) switches the open world into run mode; **Esc** or **F5** returns to the
   editor. This is a view change: the same world, undo history and trust, and your selection comes
   back.
-- A thin bar shows the world's title, its trust state with **Trust**, and **☰**: Open…, Safe mode,
-  Secrets…, Edit this world and Exit. The menu, ribbons, panes and status bar are hidden.
+- A thin bar shows the world's title, its trust state with **Trust**, **Reload** (⟳) and **☰**:
+  Open…, Safe mode, Secrets…, Messages, Edit this world and Exit. The menu, ribbons, panes and
+  status bar are hidden.
+- Warnings and errors (a failed query, a missing secret) appear as small toasts in the bottom-right
+  corner that fade after a few seconds, and stay listed under ☰ → Messages.
 - **Nothing is saved while running.** Changes, by scripts or typed into controls, stay in memory.
   Back in the editor they are saved like any other change. **Reload** (⟳) drops them and reads the
   world again. It stays trusted unless its behavior code changed in the meantime.

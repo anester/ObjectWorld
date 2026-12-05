@@ -256,4 +256,24 @@ public class RunModeTests
         window.RunMode.Exit();
         window.CloseAndFlush();
     }
+
+    [AvaloniaFact]
+    public void Errors_ShowAsToasts_OnlyInRunMode_AndStayInMessages()
+    {
+        var window = Open(out var shell);
+        shell.World.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Error, "test", "editor error");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.Toasts); // the editor has its status bar and Diagnostics
+
+        window.RunMode.Enter();
+        Task.Run(() => shell.World.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Warning, "sql", "Query 'Orders' failed: timeout")).Wait();
+        shell.World.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Info, "test", "just info");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["Query 'Orders' failed: timeout"], window.Toasts);
+        Assert.Equal(["Query 'Orders' failed: timeout"], window.RunMode.Messages.Select(m => m.Message));
+
+        window.RunMode.Exit();
+        Assert.Empty(window.Toasts);
+        window.CloseAndFlush();
+    }
 }

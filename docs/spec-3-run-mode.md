@@ -9,7 +9,7 @@
 | Starting with `--run` (library title or ID, or a file it imports), `--trust`, `--locked` | Done |
 | Never writing the world in run mode; Reload | Done (trust is kept while the behavior code is unchanged, as Spec 1b defines trust) |
 | Scaling (`none`, `fit`, `fill-width`) and window size per world | Done (sizes are kept per world ID in the settings file) |
-| Message toasts | Not started |
+| Message toasts | Done (warnings and errors from the world's diagnostics) |
 | UI Automation check in the running app | Not started |
 
 **Idea:** a way to open a world and just use it. Only the canvas is shown, in interact mode, with

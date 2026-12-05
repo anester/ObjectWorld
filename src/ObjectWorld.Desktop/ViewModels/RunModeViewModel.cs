@@ -1,4 +1,5 @@
 using ObjectWorld.Core;
+using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Extensibility.Avalonia;
 
 namespace ObjectWorld.Desktop.ViewModels;
@@ -48,6 +49,44 @@ public sealed class RunModeViewModel : ObservableObject
             if (e.PropertyName == nameof(DocumentViewModel.Title))
                 OnPropertyChanged(nameof(Title));
         };
+        shell.WorldReplaced += (_, _) => AttachLog();
+        AttachLog();
+    }
+
+    /// <summary>Most messages kept for ☰ → Messages.</summary>
+    public const int MaxMessages = 100;
+
+    private readonly List<DiagnosticEntry> _messages = [];
+    private DiagnosticsLog? _log;
+
+    /// <summary>Warnings and errors since run mode started, newest last (☰ → Messages).</summary>
+    public IReadOnlyList<DiagnosticEntry> Messages => _messages;
+
+    /// <summary>Raised on the UI thread for each warning or error while running, to show as a toast.</summary>
+    public event Action<DiagnosticEntry>? MessageArrived;
+
+    private void AttachLog()
+    {
+        if (_log is not null)
+            _log.EntryAdded -= OnEntryAdded;
+        _log = _shell.World.Diagnostics;
+        _log.EntryAdded += OnEntryAdded;
+    }
+
+    // Entries may be logged from background threads (a failing query, a behavior).
+    private void OnEntryAdded(DiagnosticEntry entry)
+    {
+        if (entry.Severity < DiagnosticSeverity.Warning)
+            return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsRunning)
+                return;
+            _messages.Add(entry);
+            if (_messages.Count > MaxMessages)
+                _messages.RemoveAt(0);
+            MessageArrived?.Invoke(entry);
+        });
     }
 
     public ShellMode Mode { get; private set; } = ShellMode.Edit;
@@ -75,6 +114,7 @@ public sealed class RunModeViewModel : ObservableObject
             return;
         _editorCanvasMode = _shell.Mode;
         _editorSelection = _shell.SelectedId;
+        _messages.Clear();
         _document.SavingSuspended = true;
         Mode = ShellMode.Run;
         _shell.SelectedId = null;

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
@@ -103,10 +104,19 @@ public sealed class MainWindow : Window
         DockPanel.SetDock(runBar, Dock.Top);
         DockPanel.SetDock(statusBar, Dock.Bottom);
 
+        _toasts = new StackPanel
+        {
+            Spacing = 6,
+            Margin = new Thickness(12),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            MaxWidth = 380,
+        };
         Content = new DockPanel
         {
-            Children = { menu, toolbar, trustBanner, runBar, statusBar, Frame },
+            Children = { menu, toolbar, trustBanner, runBar, statusBar, new Grid { Children = { Frame, _toasts } } },
         };
+        RunMode.MessageArrived += ShowToast;
         _editorChrome = [menu, toolbar, trustBanner, statusBar];
         _runBar = runBar;
         RunMode.PropertyChanged += (_, e) =>
@@ -196,6 +206,32 @@ public sealed class MainWindow : Window
         return true;
     }
 
+    private readonly StackPanel _toasts;
+
+    /// <summary>Messages currently shown as toasts in run mode.</summary>
+    public IReadOnlyList<string> Toasts => [.. _toasts.Children.OfType<Border>().Select(b => (b.Child as TextBlock)?.Text ?? "")];
+
+    /// <summary>
+    /// A small message in the bottom-right corner that fades after a few seconds (Spec 3 §2). At most
+    /// three show at once; all stay listed under ☰ → Messages.
+    /// </summary>
+    private void ShowToast(DiagnosticEntry entry)
+    {
+        var toast = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33)),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(12, 8),
+            Child = new TextBlock { Text = entry.Message, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap },
+            Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(600) }],
+        };
+        _toasts.Children.Add(toast);
+        while (_toasts.Children.Count > 3)
+            _toasts.Children.RemoveAt(0);
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => toast.Opacity = 0, TimeSpan.FromSeconds(5));
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => _toasts.Children.Remove(toast), TimeSpan.FromSeconds(5.7));
+    }
+
     private readonly LayoutTransformControl _canvasScale;
     private readonly ScrollViewer _canvasScroller;
     private Guid? _runSizedWorld;
@@ -209,6 +245,8 @@ public sealed class MainWindow : Window
         foreach (var control in _editorChrome)
             control.IsVisible = !running;
         _runBar.IsVisible = running;
+        if (!running)
+            _toasts.Children.Clear();
         Frame.CanvasOnly = running;
         if (running)
             RestoreRunWindowSize();
@@ -273,15 +311,22 @@ public sealed class MainWindow : Window
         secrets.Click += async (_, _) => await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);
         var edit = new MenuItem { Header = "Edit this world", InputGesture = new KeyGesture(Key.F5) };
         edit.Click += (_, _) => RunMode.Exit();
+        var messages = new MenuItem { Header = "Messages" };
+        messages.SubmenuOpened += (_, _) => FillMessages();
+        void FillMessages() => messages.ItemsSource = RunMode.Messages.Count == 0
+            ? new object[] { new MenuItem { Header = "No messages", IsEnabled = false } }
+            : RunMode.Messages.Reverse().Select(m => (object)new MenuItem { Header = $"{m.Timestamp.ToLocalTime():t}  {m.Message}" }).ToArray();
+        FillMessages();
         var exit = new MenuItem { Header = "Exit" };
         exit.Click += (_, _) => Close();
         var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
         reload.Click += (_, _) => Document.Reload();
-        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, edit, new Separator(), exit } };
+        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, new Separator(), exit } };
         menuFlyout.Opening += (_, _) =>
         {
+            FillMessages();
             safe.IsChecked = _scripting.SafeMode;
             open.IsVisible = edit.IsVisible = !RunMode.IsLocked;
         };
