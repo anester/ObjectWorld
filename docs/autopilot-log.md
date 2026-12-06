@@ -224,3 +224,18 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   - bracket matching doesn't skip strings or comments;
   - auto-indent is AvaloniaEdit's default (it keeps the previous line's indent).
 - Next: 4.2, a Roslyn document per editor.
+
+## 2026-12-06: Spec 4.2, language service (commit 0cd9dd5)
+
+- Added `Microsoft.CodeAnalysis.CSharp.Features` and `Workspaces.Common` 5.12.0, the same version as
+  the scripting package. They and their transitive packages are all MIT; they are listed in
+  THIRD-PARTY-NOTICES.md. A forced restore also dropped stale Roslyn entries from the Http.Tests lock
+  file.
+- `ScriptLanguageService` builds its projects from `ScriptCompiler.CreateCompilation`, the
+  compiler's own script compilation. Tests compare its diagnostics with the compiler's for both
+  globals types.
+- `ScriptingViewModel.Language` is lazy; warm-up is opt-in through `WarmUpLanguage`, which
+  Program.cs sets.
+- Full suite green. The only skips are the existing database integration tests, which need the
+  cluster.
+- Next: 4.3, the completion list.
