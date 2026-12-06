@@ -517,6 +517,7 @@ public sealed class InspectorView : ScrollViewer
 
         var source = new TextBox
         {
+            Classes = { HelpView.CodeEditorClass },
             Text = row.Draft,
             AcceptsReturn = true,
             AcceptsTab = true,

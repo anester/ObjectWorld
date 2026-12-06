@@ -644,6 +644,15 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `SelectableTextBlock`s; only `help:` and http(s) targets become `HyperlinkButton`s, raising
   `LinkClicked` (the view opens nothing itself); images only via `ImageResolver` for `help-image:`;
   code blocks have a Copy button (`CopyText`, else the window's clipboard).
+- **Help pane.** `PaneFrame` has a help column right of the inspector (`ShellLayout.HelpCollapsed`,
+  default hidden, and `HelpWidth`; no strip when closed). `MainWindow` builds the `HelpCatalog`
+  (host topics from `HostHelp`, i.e. `src/ObjectWorld.Desktop/Help/**/*.md` embedded as `Help.<file>.md`)
+  and the `HelpViewModel` on first use. `HelpViewModel` holds the tree (grouped by `Path`), search
+  hits, the open topic and Back/Forward (100 entries). F1 / Help → Help topics call `ShowHelp`: from a
+  `TextBox` with the `code-editor` class it opens the first `scripting/` topic (until Spec 4's symbol
+  lookup), with an object selected its type's topic, else the last or first topic. In run mode, F1 and
+  ☰ → Help open a separate help window with its own history. `help-image:` resolution is a stub
+  (no host or extension ships images yet), so images show their alt text.
 
 ## Trust boundaries
 

@@ -7,9 +7,11 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Desktop.Help;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Hosting;
+using ObjectWorld.Hosting.Help;
 using ObjectWorld.Persistence;
 
 namespace ObjectWorld.Desktop.Views;
@@ -29,9 +31,11 @@ public sealed class MainWindow : Window
     /// <param name="library">The world library when <paramref name="document"/> is omitted; a scratch one in the temp folder otherwise.</param>
     public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
         DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null,
-        UserSettingsStore? settings = null, WorldLibrary? library = null)
+        UserSettingsStore? settings = null, WorldLibrary? library = null, IHelp? help = null)
     {
         _shell = shell;
+        _helpSource = help;
+        _helpCatalog = environment?.Catalog;
         _scripting = scripting;
         _extensions = extensions ?? ExtensionsViewModel.Empty();
         environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
@@ -77,7 +81,14 @@ public sealed class MainWindow : Window
         };
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits));
         var inspector = new InspectorView(shell.Inspector, Dialogs);
-        Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane());
+        Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane(), _helpHost);
+        Panes.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PaneLayoutViewModel.HelpCollapsed) && !Panes.HelpCollapsed)
+                EnsureHelp();
+        };
+        if (!Panes.HelpCollapsed)
+            EnsureHelp();
         shell.Inspector.RenameRequested += (_, _) =>
         {
             Panes.SetInspectorCollapsed(false);
@@ -160,6 +171,63 @@ public sealed class MainWindow : Window
             _shell.World.Close();
             _scripting.Dispose();
         };
+    }
+
+    private readonly IHelp? _helpSource;
+    private readonly ExtensionCatalog? _helpCatalog;
+    private readonly ContentControl _helpHost = new();
+    private IHelp? _helpData;
+
+    /// <summary>All help, built on first use so startup doesn't read any topics.</summary>
+    public IHelp HelpData => _helpData ??= _helpSource ?? new HelpCatalog(
+        _helpCatalog ?? WorldEnvironment.BuiltIn(_shell.Dispatcher).Catalog,
+        HostHelp.Providers,
+        _extensions.Rows.Where(r => r.Info.Manifest is not null).ToDictionary(r => r.Info.Id, r => r.Info.Manifest!.Name),
+        _shell.World.Diagnostics);
+
+    /// <summary>The help pane's state; null until help is first opened.</summary>
+    public HelpViewModel? Help { get; private set; }
+
+    private HelpViewModel EnsureHelp()
+    {
+        if (Help is null)
+        {
+            Help = new HelpViewModel(HelpData, url => _shell.OpenUrl(url));
+            _helpHost.Content = new HelpView(Help);
+        }
+        return Help;
+    }
+
+    /// <summary>
+    /// F1 or Help → Help topics (spec 5 §5): opens the help pane on the selected object's type, on
+    /// scripting help from a code editor, or where it was.
+    /// </summary>
+    public void ShowHelp(object? source = null)
+    {
+        var help = EnsureHelp();
+        var opened = source is TextBox editor && editor.Classes.Contains(HelpView.CodeEditorClass) && help.OpenScripting();
+        if (!opened && _shell.SelectedSnapshot is { } selected && source is not TextBox)
+            opened = help.OpenForType(selected.TypeKey);
+        if (!opened)
+            help.OpenDefault();
+        Panes.SetHelpCollapsed(false);
+    }
+
+    /// <summary>Run mode hides the panes, so its ☰ menu opens help in a window of its own.</summary>
+    public Window ShowHelpWindow()
+    {
+        var help = new HelpViewModel(HelpData, url => _shell.OpenUrl(url));
+        help.OpenDefault();
+        var window = new Window
+        {
+            Title = "ObjectWorld Help",
+            Width = 900,
+            Height = 700,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new HelpView(help) { Margin = new Thickness(8) },
+        };
+        window.Show(this);
+        return window;
     }
 
     public WorldViewHost ViewHost { get; }
@@ -319,11 +387,13 @@ public sealed class MainWindow : Window
         FillMessages();
         var exit = new MenuItem { Header = "Exit" };
         exit.Click += (_, _) => Close();
+        var helpItem = new MenuItem { Header = "Help" };
+        helpItem.Click += (_, _) => ShowHelpWindow();
         var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
         reload.Click += (_, _) => Document.Reload();
-        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, new Separator(), exit } };
+        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, helpItem, new Separator(), exit } };
         menuFlyout.Opening += (_, _) =>
         {
             FillMessages();
@@ -702,6 +772,8 @@ public sealed class MainWindow : Window
             Header = "_Help",
             ItemsSource = new object[]
             {
+                Item("_Help topics", () => { ShowHelp(); return Task.CompletedTask; }, "F1"),
+                new Separator(),
                 Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
                 Item("_About ObjectWorld", () => AboutWindow().ShowDialog(this)),
             },
@@ -887,6 +959,15 @@ public sealed class MainWindow : Window
         if (e.Key == Key.F5 && e.KeyModifiers == KeyModifiers.None)
         {
             RunMode.Toggle();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None)
+        {
+            if (RunMode.IsRunning)
+                ShowHelpWindow();
+            else
+                ShowHelp(e.Source);
             e.Handled = true;
             return;
         }

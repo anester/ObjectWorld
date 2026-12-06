@@ -16,6 +16,7 @@ public sealed class WorkspaceView : DockPanel
     {
         var editor = new TextBox
         {
+            Classes = { HelpView.CodeEditorClass },
             AcceptsReturn = true,
             AcceptsTab = true,
             TextWrapping = TextWrapping.NoWrap,

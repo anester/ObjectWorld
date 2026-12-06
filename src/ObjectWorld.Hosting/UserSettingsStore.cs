@@ -20,6 +20,10 @@ public sealed record ShellLayout
     public bool Maximized { get; init; }
     public bool SnapToGrid { get; init; }
 
+    /// <summary>The help pane (Spec 5 §5): hidden by default, to the right of the inspector.</summary>
+    public double HelpWidth { get; init; } = 420;
+    public bool HelpCollapsed { get; init; } = true;
+
     /// <summary>Run mode's window size per world ID (Spec 3 §5), so a dashboard reopens at its last size.</summary>
     public IReadOnlyDictionary<string, WindowSize>? RunWindowSizes { get; init; }
 

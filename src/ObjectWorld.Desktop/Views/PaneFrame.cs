@@ -18,14 +18,16 @@ public sealed class PaneFrame : Grid
     private const double MinCanvasWidth = 240;
 
     private readonly PaneLayoutViewModel _layout;
-    private readonly Grid _center = new() { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto") };
+    private readonly Grid _center = new() { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto,Auto,Auto") };
     private readonly GridSplitter _leftSplitter = new() { ResizeDirection = GridResizeDirection.Columns, Width = SplitterSize, Background = Brushes.Transparent };
     private readonly GridSplitter _inspectorSplitter = new() { ResizeDirection = GridResizeDirection.Columns, Width = SplitterSize, Background = Brushes.Transparent };
+    private readonly GridSplitter _helpSplitter = new() { ResizeDirection = GridResizeDirection.Columns, Width = SplitterSize, Background = Brushes.Transparent };
     private readonly GridSplitter _developerSplitter = new() { ResizeDirection = GridResizeDirection.Rows, Height = SplitterSize, Background = Brushes.Transparent };
 
-    public PaneFrame(PaneLayoutViewModel layout, Control left, Control canvas, Control inspector, Control developer)
+    public PaneFrame(PaneLayoutViewModel layout, Control left, Control canvas, Control inspector, Control developer, Control? help = null)
     {
         _layout = layout;
+        HelpPane = Pane("Help", "ChevronRight", "Close help", layout.ToggleHelp, help ?? new Panel());
         LeftPane = Pane("Explorer & panels", "ChevronLeft", "Collapse (Ctrl+1)", layout.ToggleLeft, left);
         InspectorPane = Pane("Inspector", "ChevronRight", "Collapse (Ctrl+2)", layout.ToggleInspector, inspector);
         DeveloperPane = new Border { Child = developer, BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0) };
@@ -41,6 +43,8 @@ public sealed class PaneFrame : Grid
         Place(_center, _inspectorSplitter, 3);
         Place(_center, InspectorPane, 4);
         Place(_center, InspectorStrip, 4);
+        Place(_center, _helpSplitter, 5);
+        Place(_center, HelpPane, 6);
         Children.Add(_center);
         SetRow(_developerSplitter, 1);
         SetRow(DeveloperPane, 2);
@@ -49,6 +53,7 @@ public sealed class PaneFrame : Grid
 
         _leftSplitter.DragCompleted += (_, _) => _layout.ResizeLeft(_center.ColumnDefinitions[0].ActualWidth);
         _inspectorSplitter.DragCompleted += (_, _) => _layout.ResizeInspector(_center.ColumnDefinitions[4].ActualWidth);
+        _helpSplitter.DragCompleted += (_, _) => _layout.ResizeHelp(_center.ColumnDefinitions[6].ActualWidth);
         _developerSplitter.DragCompleted += (_, _) => _layout.ResizeDeveloper(RowDefinitions[2].ActualHeight);
         _layout.PropertyChanged += (_, _) => Apply();
         SizeChanged += (_, _) => Apply();
@@ -60,10 +65,15 @@ public sealed class PaneFrame : Grid
     public Control LeftPane { get; }
     public Control InspectorPane { get; }
     public Control DeveloperPane { get; }
+
+    /// <summary>The help pane (Spec 5 §5), right of the inspector; hidden until asked for, with no strip.</summary>
+    public Control HelpPane { get; }
     public Control LeftStrip { get; }
     public Control InspectorStrip { get; }
 
     /// <summary>Current widths of the side columns and the developer row, for tests.</summary>
+    public double HelpWidth => _center.ColumnDefinitions[6].Width.Value;
+
     public (double Left, double Inspector, double Developer) Sizes =>
         (_center.ColumnDefinitions[0].Width.Value, _center.ColumnDefinitions[4].Width.Value, RowDefinitions[2].Height.Value);
 
@@ -87,9 +97,9 @@ public sealed class PaneFrame : Grid
     {
         if (_canvasOnly)
         {
-            foreach (var control in new Control[] { LeftPane, LeftStrip, _leftSplitter, InspectorPane, InspectorStrip, _inspectorSplitter, DeveloperPane, _developerSplitter })
+            foreach (var control in new Control[] { LeftPane, LeftStrip, _leftSplitter, InspectorPane, InspectorStrip, _inspectorSplitter, HelpPane, _helpSplitter, DeveloperPane, _developerSplitter })
                 control.IsVisible = false;
-            foreach (var column in new[] { 0, 1, 3, 4 })
+            foreach (var column in new[] { 0, 1, 3, 4, 5, 6 })
                 _center.ColumnDefinitions[column].Width = new GridLength(0);
             RowDefinitions[1].Height = RowDefinitions[2].Height = new GridLength(0);
             return;
@@ -97,6 +107,13 @@ public sealed class PaneFrame : Grid
         var (left, inspector) = _layout.FitSidePanes(Bounds.Width > 0 ? Bounds.Width : double.MaxValue, MinCanvasWidth);
         SetSide(0, 1, LeftPane, LeftStrip, _leftSplitter, _layout.LeftCollapsed, left);
         SetSide(4, 3, InspectorPane, InspectorStrip, _inspectorSplitter, _layout.InspectorCollapsed, inspector);
+
+        var helpOpen = !_layout.HelpCollapsed;
+        HelpPane.IsVisible = _helpSplitter.IsVisible = helpOpen;
+        // The help pane gives way to the canvas on a narrow window, but never below its minimum.
+        var room = Bounds.Width > 0 ? Bounds.Width - _center.ColumnDefinitions[0].Width.Value - _center.ColumnDefinitions[4].Width.Value - MinCanvasWidth : double.MaxValue;
+        _center.ColumnDefinitions[5].Width = new GridLength(helpOpen ? SplitterSize : 0);
+        _center.ColumnDefinitions[6].Width = new GridLength(helpOpen ? Math.Max(PaneLayoutViewModel.MinSideWidth, Math.Min(_layout.HelpWidth, room)) : 0);
 
         var developerOpen = !_layout.DeveloperCollapsed;
         DeveloperPane.IsVisible = developerOpen;

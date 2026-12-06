@@ -44,6 +44,8 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public bool LeftCollapsed => _layout.LeftCollapsed;
     public bool InspectorCollapsed => _layout.InspectorCollapsed;
     public bool DeveloperCollapsed => _layout.DeveloperCollapsed;
+    public bool HelpCollapsed => _layout.HelpCollapsed;
+    public double HelpWidth => _layout.HelpWidth;
     public double LeftWidth => _layout.LeftWidth;
     public double InspectorWidth => _layout.InspectorWidth;
     public double DeveloperHeight => _layout.DeveloperHeight;
@@ -78,6 +80,8 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public void SetLeftCollapsed(bool collapsed) => Update(_layout with { LeftCollapsed = collapsed });
     public void SetInspectorCollapsed(bool collapsed) => Update(_layout with { InspectorCollapsed = collapsed });
     public void SetDeveloperCollapsed(bool collapsed) => Update(_layout with { DeveloperCollapsed = collapsed });
+    public void ToggleHelp() => Update(_layout with { HelpCollapsed = !_layout.HelpCollapsed });
+    public void SetHelpCollapsed(bool collapsed) => Update(_layout with { HelpCollapsed = collapsed });
 
     /// <summary>Opens the developer pane on a tab, e.g. from the status bar badge or a workspace run.</summary>
     public void ShowDeveloper(DeveloperTab tab)
@@ -97,6 +101,9 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
 
     public void ResizeDeveloper(double height) =>
         Update(height < MinDeveloperHeight ? _layout with { DeveloperCollapsed = true } : _layout with { DeveloperHeight = height, DeveloperCollapsed = false });
+
+    public void ResizeHelp(double width) =>
+        Update(width < MinSideWidth ? _layout with { HelpCollapsed = true } : _layout with { HelpWidth = width, HelpCollapsed = false });
 
     public void SetSnapToGrid(bool on) => Update(_layout with { SnapToGrid = on });
 
@@ -155,7 +162,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     {
         var left = LeftCollapsed ? 0 : LeftWidth;
         var inspector = InspectorCollapsed ? 0 : InspectorWidth;
-        var excess = left + inspector + minCanvas - windowWidth;
+        var excess = left + inspector + minCanvas + (HelpCollapsed ? 0 : HelpWidth) - windowWidth;
         if (excess <= 0 || left + inspector == 0)
             return (left, inspector);
         var scale = Math.Max(0, (left + inspector - excess) / (left + inspector));
@@ -176,6 +183,8 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         if (previous.LeftWidth != next.LeftWidth) OnPropertyChanged(nameof(LeftWidth));
         if (previous.InspectorWidth != next.InspectorWidth) OnPropertyChanged(nameof(InspectorWidth));
         if (previous.DeveloperHeight != next.DeveloperHeight) OnPropertyChanged(nameof(DeveloperHeight));
+        if (previous.HelpCollapsed != next.HelpCollapsed) OnPropertyChanged(nameof(HelpCollapsed));
+        if (previous.HelpWidth != next.HelpWidth) OnPropertyChanged(nameof(HelpWidth));
         OnPropertyChanged(nameof(Layout));
     }
 
@@ -183,6 +192,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     {
         LeftWidth = Math.Clamp(layout.LeftWidth, MinSideWidth, MaxSideWidth),
         InspectorWidth = Math.Clamp(layout.InspectorWidth, MinSideWidth, MaxSideWidth),
+        HelpWidth = Math.Clamp(layout.HelpWidth, MinSideWidth, MaxSideWidth),
         DeveloperHeight = Math.Clamp(layout.DeveloperHeight, MinDeveloperHeight, MaxDeveloperHeight),
     };
 

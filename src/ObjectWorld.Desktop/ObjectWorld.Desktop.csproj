@@ -11,6 +11,10 @@
     <Using Include="ObjectWorld.Extensibility.Avalonia" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The host's help topics (spec 5 §6): Help/**/*.md with front matter, read by HostHelp. -->
+    <EmbeddedResource Include="Help\**\*.md" LogicalName="Help.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
     <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
     <ProjectReference Include="..\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
