@@ -25,7 +25,8 @@ public enum SaveState
 }
 
 /// <summary>A built-in sample world the library can hold a copy of.</summary>
-public sealed record SampleWorld(string Key, string Title, Func<WorldEnvironment, WorldRuntime> Create, string Workspace);
+/// <param name="RequiredTypes">Extension types the sample uses; it is offered only when they are loaded.</param>
+public sealed record SampleWorld(string Key, string Title, Func<WorldEnvironment, WorldRuntime> Create, string Workspace, IReadOnlyList<string>? RequiredTypes = null);
 
 /// <summary>
 /// The open world as a member of the <see cref="WorldLibrary"/> (spec 1b): new, open, samples,
@@ -40,7 +41,19 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public static IReadOnlyList<SampleWorld> Samples { get; } =
     [
         new("counter", "Counter sample", Desktop.Samples.SampleWorlds.CreateCounterWorld, Desktop.Samples.SampleWorlds.CounterWorkspace),
+        new(Desktop.Samples.PhotoFolderSample.Key, Desktop.Samples.PhotoFolderSample.Title, Desktop.Samples.PhotoFolderSample.Create,
+            Desktop.Samples.PhotoFolderSample.Workspace, Desktop.Samples.PhotoFolderSample.RequiredTypes),
     ];
+
+    /// <summary>The samples whose extension types are loaded in this session.</summary>
+    public IReadOnlyList<SampleWorld> AvailableSamples
+    {
+        get
+        {
+            var types = _environment.Catalog.CreateTypeRegistry();
+            return [.. Samples.Where(s => (s.RequiredTypes ?? []).All(t => types.TryGet(t, out _)))];
+        }
+    }
 
     private readonly ShellViewModel _shell;
     private readonly WorldEnvironment _environment;

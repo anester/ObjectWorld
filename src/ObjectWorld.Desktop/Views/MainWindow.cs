@@ -641,7 +641,7 @@ public sealed class MainWindow : Window
                 new MenuItem
                 {
                     Header = "Open sa_mple world",
-                    ItemsSource = DocumentViewModel.Samples.Select(s => Item(s.Title, () => { Document.OpenSample(s.Key); return Task.CompletedTask; })).ToList(),
+                    ItemsSource = Document.AvailableSamples.Select(s => Item(s.Title, () => { Document.OpenSample(s.Key); return Task.CompletedTask; })).ToList(),
                 },
                 new Separator(),
                 Item("_Save now", () => { Document.SaveNow(); return Task.CompletedTask; }, "Ctrl+S"),

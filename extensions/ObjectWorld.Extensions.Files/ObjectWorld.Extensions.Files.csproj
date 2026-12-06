@@ -10,5 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Help topics; Spec 5 turns embedded Help/*.md into help. -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="Help.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

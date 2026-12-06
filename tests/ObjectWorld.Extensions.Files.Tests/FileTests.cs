@@ -154,3 +154,17 @@ public sealed class FileTests : IDisposable
         _w.Until(() => file.GetProperty("size").AsInt() == 5);
     }
 }
+
+public sealed class FilesHelpTests
+{
+    [Fact]
+    public void HelpTopics_AreEmbedded_ForBothTypes()
+    {
+        var assembly = typeof(FilesExtension).Assembly;
+        var names = assembly.GetManifestResourceNames();
+        Assert.Contains("Help.file.md", names);
+        Assert.Contains("Help.folder.md", names);
+        using var reader = new StreamReader(assembly.GetManifestResourceStream("Help.folder.md")!);
+        Assert.Contains("id: objectworld.files/folder", reader.ReadToEnd());
+    }
+}
