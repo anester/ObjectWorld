@@ -582,9 +582,17 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Reads** (`FileReading`) open with `FileShare.ReadWrite | Delete`, refuse files over 50 MB
   before reading, and turn a lock failure into an immediate error. `encoding` is the fallback; a
   byte-order mark wins.
+- **Folder.** `FolderListing` enumerates one directory at a time with `AttributesToSkip` = hidden,
+  system and reparse point, so junctions are neither listed nor followed; patterns are matched
+  with `FileSystemName.MatchesSimpleExpression`. `FolderRuntime` is a `DataSourceRuntime` and
+  `IRefreshable`: the listing runs on the thread pool, is published as a table and updates
+  `status`, `exists` and `itemCount`. `FolderObject.File(name)` returns a `FolderFile` whose path
+  must stay inside the folder.
+- **Ribbon.** `RibbonGroups.For` puts the `Files` category in its own group before the data-source
+  rule (which would otherwise put Folder under Queries); the explorer then lists both under Other.
 - **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object
-  is still in the world), so `FileObject` uses `FileName` and `FileExists` (a deviation from the
-  spec's `Name` and `Exists`).
+  is still in the world), so `FileObject` uses `FileName` and `FileExists`, and `FolderObject` uses
+  `FolderExists` (a deviation from the spec's `Name` and `Exists`).
 
 ## Trust boundaries
 

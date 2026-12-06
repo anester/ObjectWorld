@@ -55,6 +55,11 @@ public sealed class FilesExtension : IObjectWorldExtension
             .WithRuntime(context => new FileRuntime(context))
             .WithAction<FileObject>("refresh", "Refresh", (file, _) => Task.FromResult<object?>(file.Refresh().Message))
             .WithAction<FileObject>("show", "Open in Explorer", (file, _) => Task.FromResult<object?>(file.Runtime.ShowInExplorer()));
+        builder.AddType(FolderType.Definition)
+            .WithHandle((world, id) => new FolderObject(world, id))
+            .WithRuntime(context => new FolderRuntime(context))
+            .WithAction<FolderObject>("refresh", "Refresh", async (folder, ct) => (await folder.RunAsync(ct)).ToString())
+            .WithAction<FolderObject>("show", "Open in Explorer", (folder, _) => Task.FromResult<object?>(folder.Runtime.ShowInExplorer()));
         builder.AddScriptImport("ObjectWorld.Extensions.Files");
     }
 }

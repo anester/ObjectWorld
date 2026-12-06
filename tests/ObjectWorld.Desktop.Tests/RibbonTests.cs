@@ -244,3 +244,18 @@ public class RibbonTests
         s.Window.CloseAndFlush();
     }
 }
+
+public class RibbonGroupRuleTests
+{
+    [Fact]
+    public void FilesCategory_GetsItsOwnGroup_EvenForDataSources() // spec 7 §1
+    {
+        var folder = new ObjectWorld.Core.Schema.ObjectTypeDefinition("t.folder", "Folder", isVisual: false, isUserCreatable: true, ObjectWorld.Core.Schema.ContainmentKind.None, [])
+        {
+            Category = RibbonGroups.Files,
+            Capabilities = [ObjectWorld.Extensibility.Data.DataSources.Capability],
+        };
+        Assert.Equal(RibbonGroups.Files, RibbonGroups.For(folder));
+        Assert.Equal("FolderOpen", RibbonGroups.Icon(RibbonGroups.Files));
+    }
+}

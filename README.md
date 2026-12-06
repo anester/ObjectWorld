@@ -155,6 +155,14 @@ Shipped so far:
   - From scripts: `var f = World.Find<FileObject>("Orders file");` then `f.ReadText()`,
     `f.ReadLines()`, `f.ReadBytes()` (and `…Async(CancellationToken)`), `f.FileExists`, `f.Size`,
     `f.Modified`, `f.FileName` and `f.Extension`.
+  - A **Folder** has a `path`, `pattern` (several separated by `;`, e.g. `*.png;*.jpg`),
+    `recursive`, `includeFolders`, `maxItems` (default 5,000; the listing stops there and says so)
+    and auto-refresh. It's a data source with the columns `name`, `path`, `folder` (relative),
+    `extension`, `size`, `modified` (UTC) and `isFolder`, so a grid, list or stat tile can show it.
+    Hidden and system files are skipped, and so are junctions, so a recursive listing can't loop.
+  - From scripts: `var d = World.Find<FolderObject>("Drop");` then `d.Files("*.csv")`,
+    `d.Folders()`, `d.File("orders.csv").ReadText()` (names stay inside the folder),
+    `d.FolderExists` and `await d.RunAsync(CancellationToken)`.
 - **SQL tools** (`objectworld.sqltools`): host UI for the SQL connectors.
   - **View → SQL schema** opens a panel listing the tables, views and columns of the selected
     connection, or of the selected query's connection. Reading the schema is always read-only.

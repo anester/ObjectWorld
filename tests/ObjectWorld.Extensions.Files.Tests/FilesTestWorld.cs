@@ -48,6 +48,13 @@ public sealed class FilesTestWorld : IDisposable
     /// <summary>Runs posted work until the condition holds.</summary>
     public void Until(Func<bool> condition) => Assert.True(Dispatcher.RunUntil(condition, TimeSpan.FromSeconds(10)), "Timed out.");
 
+    /// <summary>Waits for a task while running the world's posted work, as the app's dispatcher would.</summary>
+    public T Run<T>(Task<T> task)
+    {
+        Until(() => task.IsCompleted);
+        return task.GetAwaiter().GetResult();
+    }
+
     public void Dispose()
     {
         World.Close();

@@ -6,6 +6,6 @@
   "sdk": "1.3",
   "assembly": "ObjectWorld.Extensions.Files.dll",
   "description": "Local files and folders, read-only: file contents and status for scripts and images. Never writes, deletes or moves anything.",
-  "types": ["files.file"],
+  "types": ["files.file", "files.folder"],
   "uses": ["filesystem"]
 }

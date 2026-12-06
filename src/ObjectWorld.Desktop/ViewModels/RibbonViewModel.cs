@@ -89,6 +89,9 @@ public static class RibbonGroups
     public const string Connections = "Connections";
     public const string Queries = "Queries";
     public const string Other = "Other";
+
+    /// <summary>The files extension's category: its types get their own group even when they are data sources (spec 7 §1).</summary>
+    public const string Files = "Files";
     public const string Arrange = "Arrange";
     public const string Panels = "Panels";
     public const string Tools = "Tools";
@@ -116,6 +119,7 @@ public static class RibbonGroups
         Arrange => "Layer",
         Panels => "PanelLeft",
         Tools => "Wrench",
+        Files => "FolderOpen",
         _ => "Cube",
     };
 
@@ -126,6 +130,8 @@ public static class RibbonGroups
     /// <summary>The group a creatable type's command goes in (ribbon spec §4).</summary>
     public static string For(ObjectTypeDefinition type)
     {
+        if (type.Category == Files)
+            return Files;
         if (!type.IsVisual && type.Capabilities.Contains(DataSources.Capability))
             return Queries;
         if (type.Capabilities.Contains(DataSources.ConnectionCapability))
