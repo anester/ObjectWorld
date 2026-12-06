@@ -282,3 +282,24 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Note: a script may end with an expression and no `;`, so `Print(1)` alone is not an error.
 - Full suite green.
 - Next: 4.6, hover info and F1 to help.
+
+## 2026-12-06: Spec 4.6, part 1: hover info (commit ed10876)
+
+- `GetQuickInfoAsync` (signature, summary, parameter docs, containing type) and a 500 ms hover
+  tooltip in `CodeEditor`. Tests in Scripting.Tests and Desktop.Tests. Full suite green, 15 of 15
+  assemblies. The only skips are the existing database integration tests, which need the cluster.
+- **Stopping here: the budget is nearly used up.** The tree is clean and committed.
+- **Next run:**
+  1. 4.6 F1 on a symbol. In `MainWindow.ShowHelp`, when the source is in a `CodeEditor` with a
+     `CodeCompletion`:
+     - get `GetQuickInfoAsync` at the caret;
+     - map `ContainingType` (or the symbol's own type) to a type key through the handle types the
+       help catalog knows (`HelpCatalog` builds `types/<key>` topics);
+     - open that topic, else fall back to `OpenScripting()`.
+     `ShowHelp` is synchronous today, so make it async or fire-and-forget.
+  2. 4.7, world-aware completion in strings.
+  3. 4.8, a UIA check of the editor in the running app. AvaloniaEdit's automation peer may not
+     expose ValuePattern; check that first.
+  4. docs/SPECS-DONE.md, only once 4.6 to 4.8 are done.
+- Scratch: `%TEMP%\ow-autopilot` holds my helper scripts (it's mine to delete). `%TEMP%\ow-uia-help`
+  has been removed.
