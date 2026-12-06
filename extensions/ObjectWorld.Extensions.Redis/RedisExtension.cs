@@ -6,6 +6,7 @@ using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Data;
 using static ObjectWorld.Core.Schema.PropertyDefinition;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Redis.RedisExtension))]
 
@@ -76,6 +77,7 @@ public sealed class RedisExtension : IObjectWorldExtension
             .WithRuntime(context => new RedisCommandRuntime(context))
             .WithAction<RedisCommandObject>("run", "Run", async (c, ct) => (await c.RunAsync(ct)).ToString());
         builder.AddScriptImport("ObjectWorld.Extensions.Redis");
+        builder.AddHelpResources(typeof(RedisExtension).Assembly);
     }
 }
 

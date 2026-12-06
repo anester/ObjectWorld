@@ -3,7 +3,7 @@
   "name": "SQL tools",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.2",
+  "sdk": "1.4",
   "assembly": "ObjectWorld.Extensions.SqlTools.dll",
   "description": "A schema browser panel for SQL Server and PostgreSQL connections, and a Tools command that tests every SQL connection in the world.",
   "types": [],

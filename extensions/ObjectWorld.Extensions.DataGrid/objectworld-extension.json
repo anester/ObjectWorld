@@ -3,7 +3,7 @@
   "name": "Data grid",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.1",
+  "sdk": "1.4",
   "assembly": "ObjectWorld.Extensions.DataGrid.dll",
   "description": "Read-only, virtualized grid that shows the results of any data source (SQL queries, Redis commands, HTTP requests).",
   "types": ["grid.datagrid"],

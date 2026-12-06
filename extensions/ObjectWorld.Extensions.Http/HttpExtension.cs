@@ -6,6 +6,7 @@ using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Data;
 using static ObjectWorld.Core.Schema.PropertyDefinition;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Http.HttpExtension))]
 
@@ -93,6 +94,7 @@ public sealed class HttpExtension : IObjectWorldExtension
                 return $"{response.Status} {response.Reason} in {response.Elapsed.TotalMilliseconds:0} ms; {response.Table}";
             });
         builder.AddScriptImport("ObjectWorld.Extensions.Http");
+        builder.AddHelpResources(typeof(HttpExtension).Assembly);
     }
 }
 

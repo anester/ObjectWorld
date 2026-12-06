@@ -6,6 +6,7 @@ using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Data;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.DataGrid.DataGridExtension))]
 
@@ -42,6 +43,7 @@ public sealed class DataGridExtension : IObjectWorldExtension
         builder.AddType(Definition).WithHandle((world, id) => new DataGridObject(world, id));
         builder.AddRenderer(TypeKey, (context, id) => new DataGridView(context, id));
         builder.AddScriptImport("ObjectWorld.Extensions.DataGrid");
+        builder.AddHelpResources(typeof(DataGridExtension).Assembly);
     }
 }
 

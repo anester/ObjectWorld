@@ -25,6 +25,8 @@
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.SqlTools\ObjectWorld.Extensions.SqlTools.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Charts\ObjectWorld.Extensions.Charts.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Files\ObjectWorld.Extensions.Files.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Redis\ObjectWorld.Extensions.Redis.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.MsSql\ObjectWorld.Extensions.MsSql.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- A local web server for the HTTP-to-grid test. -->

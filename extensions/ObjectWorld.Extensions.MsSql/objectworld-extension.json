@@ -3,7 +3,7 @@
   "name": "SQL Server",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.1",
+  "sdk": "1.4",
   "assembly": "ObjectWorld.Extensions.MsSql.dll",
   "description": "Microsoft SQL Server connections and queries (Microsoft.Data.SqlClient). Read-only by default.",
   "types": ["mssql.connection", "mssql.query"],

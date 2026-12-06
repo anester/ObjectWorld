@@ -5,6 +5,7 @@ using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Sql;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Postgres.PostgresExtension))]
 
@@ -12,11 +13,14 @@ namespace ObjectWorld.Extensions.Postgres;
 
 public sealed class PostgresExtension : IObjectWorldExtension
 {
-    public void Register(IExtensionBuilder builder) =>
-        SqlTypes.RegisterConnector(builder, new PostgresDialect(), "pg", "PostgreSQL",
-            (world, id) => new PgConnectionObject(world, id),
-            (world, id) => new PgQueryObject(world, id),
-            "ObjectWorld.Extensions.Postgres");
+    public void Register(IExtensionBuilder builder)
+    {
+            SqlTypes.RegisterConnector(builder, new PostgresDialect(), "pg", "PostgreSQL",
+                (world, id) => new PgConnectionObject(world, id),
+                (world, id) => new PgQueryObject(world, id),
+                "ObjectWorld.Extensions.Postgres");
+        builder.AddHelpResources(typeof(PostgresExtension).Assembly);
+    }
 }
 
 public sealed class PostgresDialect : SqlDialect

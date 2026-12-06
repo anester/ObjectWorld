@@ -1,0 +1,35 @@
+---
+id: objectworld.charts/chart
+types: charts.chart
+keywords: chart, column, bar, line, aggregate, series, pointselected
+order: 10
+---
+# Chart
+
+Plots its `source`'s rows.
+
+- `kind`: `column` (vertical bars), `bar` (horizontal bars, good for long labels) or `line`.
+- `xColumn`: the categories along the axis. Empty uses the first column that isn't plotted.
+- `yColumns`: comma-separated numeric columns, at most 8, on one axis. Empty uses the first numeric
+  column.
+- `aggregate`: `none` plots each row; `count`, `sum` or `average` group rows by the x column first.
+- `title`: shown above the chart. Empty describes what is plotted.
+
+In interact mode, hovering shows values, **Ctrl+C** copies the plotted data as tab-separated text, and
+clicking a category raises **PointSelected** with a map: `category` and `values` (one entry per
+series).
+
+```csharp
+// On PointSelected: show the clicked category.
+if (Event.Data is MapValue point && point.Entries.TryGetValue("category", out var category))
+    World.Find<LabelObject>("Picked").Text = $"Showing {category}";
+```
+
+```csharp
+// Switch a chart to totals per status.
+var chart = World.Find<ChartObject>("Orders chart");
+chart.Kind = "bar";
+chart.XColumn = "status";
+chart.YColumns = "total";
+chart.Aggregate = "sum";
+```

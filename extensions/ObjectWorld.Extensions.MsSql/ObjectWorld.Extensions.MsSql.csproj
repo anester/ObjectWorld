@@ -4,6 +4,10 @@
     <ObjectWorldExtensionId>objectworld.mssql</ObjectWorldExtensionId>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Help topics (spec 5): embedded Help/*.md. -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="Help.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The driver is private to this extension's load context. -->
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <!-- Shared with the host at run time: referenced, never copied. -->

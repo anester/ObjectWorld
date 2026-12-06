@@ -4,6 +4,7 @@ using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Sql;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.MsSql.MsSqlExtension))]
 
@@ -11,11 +12,14 @@ namespace ObjectWorld.Extensions.MsSql;
 
 public sealed class MsSqlExtension : IObjectWorldExtension
 {
-    public void Register(IExtensionBuilder builder) =>
-        SqlTypes.RegisterConnector(builder, new MsSqlDialect(), "mssql", "SQL Server",
-            (world, id) => new MsSqlConnectionObject(world, id),
-            (world, id) => new MsSqlQueryObject(world, id),
-            "ObjectWorld.Extensions.MsSql");
+    public void Register(IExtensionBuilder builder)
+    {
+            SqlTypes.RegisterConnector(builder, new MsSqlDialect(), "mssql", "SQL Server",
+                (world, id) => new MsSqlConnectionObject(world, id),
+                (world, id) => new MsSqlQueryObject(world, id),
+                "ObjectWorld.Extensions.MsSql");
+        builder.AddHelpResources(typeof(MsSqlExtension).Assembly);
+    }
 }
 
 /// <summary>

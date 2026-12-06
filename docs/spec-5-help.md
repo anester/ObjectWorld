@@ -11,7 +11,7 @@ generated from what types already declare, so it can't drift from the code.
 | 5.4 Markdown renderer (our own, for a subset) | Done |
 | 5.5 Help pane: topic tree, search, F1 | Done |
 | 5.6 Written topics: getting started, the shell, scripting, built-in types | Done |
-| 5.7 Topics for every extension | Not started |
+| 5.7 Topics for every extension | Done |
 | 5.8 `Help` in scripts, Help → Export, coverage tests | Not started |
 | 5.9 UI Automation check in the running app | Not started |
 

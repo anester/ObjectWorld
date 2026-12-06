@@ -3,7 +3,7 @@
   "name": "Charts",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.1",
+  "sdk": "1.4",
   "assembly": "ObjectWorld.Extensions.Charts.dll",
   "description": "Column, bar and line charts of any data source (SQL queries, Redis commands, HTTP requests), with grouping by count, sum or average.",
   "types": ["charts.chart"],

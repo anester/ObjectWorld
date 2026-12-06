@@ -178,8 +178,8 @@ public sealed class FilesHelpRegistrationTests
         var (id, provider) = Assert.Single(catalog.HelpProviders);
         Assert.Equal("objectworld.files", id);
         var topics = provider.GetTopics().ToList();
-        Assert.Equal(["objectworld.files/file", "objectworld.files/folder"], topics.Select(t => t.Id));
-        Assert.Equal(["File", "Folder"], topics.Select(t => t.Title));
+        Assert.Equal(["objectworld.files/file", "objectworld.files/folder", "objectworld.files/overview"], topics.Select(t => t.Id));
+        Assert.Equal(["File", "Folder", "Files & folders"], topics.Select(t => t.Title));
         Assert.Equal(["files.folder"], topics[1].TypeKeys);
     }
 }

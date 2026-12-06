@@ -244,7 +244,9 @@ why, and lets you disable an extension (applies after a restart). See
 `tests/ObjectWorld.TestExtension` for a minimal working extension.
 
 Extensions can ship help topics (SDK 1.4): Markdown files embedded as `Help.*.md` resources and
-registered with `builder.AddHelpResources(assembly)`. The files extension does this for File and Folder.
+registered with `builder.AddHelpResources(assembly)`. Every shipped extension does this: an overview
+(what it's for, setup, its `uses` permissions, troubleshooting such as SQL TLS errors) and a topic per
+type with examples, under `extensions/*/Help/`. Their manifests now ask for SDK 1.4.
 The host collects them in a help catalog with search, and generates a reference topic for every type
 from its schema (properties, defaults, allowed values, slots) and its script handle's members with
 their XML doc comments, so the reference can't drift from the code. Topics are rendered by a small built-in Markdown

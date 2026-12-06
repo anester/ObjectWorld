@@ -1,6 +1,7 @@
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Sql;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.SqlTools.SqlToolsExtension))]
 
@@ -13,6 +14,7 @@ public sealed class SqlToolsExtension : IObjectWorldExtension
     public const string TestConnectionsCommandId = "test-connections";
 
     public void Register(IExtensionBuilder builder) => builder
+        .AddHelpResources(typeof(SqlToolsExtension).Assembly)
         .AddPanel(new PanelDefinition(SchemaPanelId, "SQL schema", context => new SchemaBrowserView(new SchemaBrowserModel(context)))
         {
             Description = "Tables and columns of a SQL connection; double-click a table to create a query for it.",

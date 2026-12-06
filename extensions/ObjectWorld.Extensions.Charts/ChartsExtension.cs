@@ -6,6 +6,7 @@ using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Data;
+using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Charts.ChartsExtension))]
 
@@ -58,6 +59,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
         builder.AddType(Definition).WithHandle((world, id) => new ChartObject(world, id));
         builder.AddRenderer(TypeKey, (context, id) => new ChartView(context, id));
         builder.AddScriptImport("ObjectWorld.Extensions.Charts");
+        builder.AddHelpResources(typeof(ChartsExtension).Assembly);
     }
 
     public static ChartKind ParseKind(string text) => text.ToLowerInvariant() switch

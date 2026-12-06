@@ -4,6 +4,10 @@
     <ObjectWorldExtensionId>objectworld.http</ObjectWorldExtensionId>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Help topics (spec 5): embedded Help/*.md. -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="Help.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Shared with the host at run time: referenced, never copied. HttpClient is part of .NET. -->
     <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />

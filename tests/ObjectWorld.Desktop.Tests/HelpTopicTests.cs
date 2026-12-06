@@ -12,7 +12,7 @@ public sealed class HelpTopicTests
 {
     private static readonly IReadOnlyList<HelpTopic> Host = [.. HostHelp.Providers.SelectMany(p => p.GetTopics())];
 
-    private static IEnumerable<MdBlock> Flatten(IEnumerable<MdBlock> blocks) => blocks.SelectMany(b => b switch
+    public static IEnumerable<MdBlock> Flatten(IEnumerable<MdBlock> blocks) => blocks.SelectMany(b => b switch
     {
         MdList l => l.Items.SelectMany(Flatten),
         MdQuote q => Flatten(q.Blocks),
@@ -34,6 +34,10 @@ public sealed class HelpTopicTests
         MdLink l => All(l.Inlines).Prepend(i),
         _ => [i],
     });
+
+    /// <summary>The topic IDs of every <c>help:</c> link in the blocks.</summary>
+    public static IEnumerable<string> HelpLinks(IEnumerable<MdBlock> blocks) =>
+        blocks.SelectMany(Inlines).OfType<MdLink>().Where(l => l.Target.StartsWith("help:", StringComparison.Ordinal)).Select(l => l.Target[5..]);
 
     public static TheoryData<string> TopicIds() => [.. Host.Select(t => t.Id)];
 
@@ -67,8 +71,7 @@ public sealed class HelpTopicTests
     {
         var catalog = new HelpCatalog(WorldEnvironment.BuiltIn(new ManualDispatcher()).Catalog, HostHelp.Providers);
         var topic = catalog.Get(id)!;
-        var links = Flatten(MarkdownParser.Parse(topic.Markdown)).SelectMany(Inlines).OfType<MdLink>()
-            .Where(l => l.Target.StartsWith("help:", StringComparison.Ordinal)).Select(l => l.Target[5..]).ToList();
+        var links = HelpLinks(Flatten(MarkdownParser.Parse(topic.Markdown))).ToList();
         Assert.All(links, target => Assert.True(catalog.Get(target) is not null, $"{id} links to missing topic {target}"));
     }
 
