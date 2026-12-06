@@ -71,6 +71,9 @@ public sealed class ObjectTypeDefinition
     /// </summary>
     public Func<IDictionary<string, Values.WorldValue>, IReadOnlySet<string>, string?>? NormalizeProperties { get; init; }
 
+    /// <summary>One or two sentences on what the type is for, shown in the help reference.</summary>
+    public string? Description { get; init; }
+
     /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
     public string? Category { get; init; }
 

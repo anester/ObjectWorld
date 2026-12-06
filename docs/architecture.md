@@ -609,6 +609,27 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   is still in the world), so `FileObject` uses `FileName` and `FileExists`, and `FolderObject` uses
   `FolderExists` (a deviation from the spec's `Name` and `Exists`).
 
+## Help (`ObjectWorld.Hosting.Help`, spec 5)
+
+- **Catalog.** `HelpCatalog : IHelp` takes the `ExtensionCatalog`, the host's own providers, the
+  extensions' display names and the diagnostics log. Everything is gathered on first use. Host
+  topic IDs must start with `start/`, `shell/`, `scripting/` or `types/`; an extension's must start
+  with `<extension id>/`. A provider that throws, breaks the ID rules or repeats an ID is logged
+  (category `Help`) and all its topics are skipped. Extension topics without a path go under
+  Extensions → the extension's name.
+- **Type reference.** `TypeReference.Markdown` renders a type's description, key, category,
+  properties (kind, default, allowed values, description), behavior slots, reference slots and
+  inspector actions. "Allowed values" comes from `PropertyDefinition.Rule`, which describes
+  validators made by `OneOf`, `Range` and `MaxLength` (kept in a weak table keyed by the delegate).
+  The reference is appended under "## Reference" to the first topic naming the type in `TypeKeys`;
+  otherwise the type gets its own `types/<key>` topic. `ForType` returns that topic.
+- **Search.** `HelpSearchIndex` keeps a sorted token array with postings (title 5, keywords and
+  type keys 3, headings 2, body 1); a query term matches tokens it prefixes (half weight), every
+  term must match, and ties follow tree order. Snippets are ~160 characters with terms in `**bold**`.
+- **Tree order.** Getting started, The shell, Scripting, Built-in types, Extensions, then anything
+  else; within a branch, a group's own topics first, then `Order`, then title. `All()` emits a
+  contents list and every topic with its headings shifted below its path's headings.
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

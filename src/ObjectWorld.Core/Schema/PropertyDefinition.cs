@@ -154,13 +154,27 @@ public sealed class PropertyDefinition
         return _validator?.Invoke(coerced);
     }
 
+    /// <summary>
+    /// The rule of a validator made by <see cref="Range"/>, <see cref="OneOf"/> or <see cref="MaxLength"/>
+    /// in words, e.g. "one of: none, fit", for the help reference. Null for any other validator.
+    /// </summary>
+    public string? Rule => _validator is not null && Rules.TryGetValue(_validator, out var rule) ? rule : null;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Func<WorldValue, string?>, string> Rules = [];
+
+    private static Func<WorldValue, string?> Described(Func<WorldValue, string?> validator, string rule)
+    {
+        Rules.AddOrUpdate(validator, rule);
+        return validator;
+    }
+
     public static Func<WorldValue, string?> Range(double min, double max) =>
-        v => v.AsDouble() is var d && (d < min || d > max) ? $"must be between {min} and {max}." : null;
+        Described(v => v.AsDouble() is var d && (d < min || d > max) ? $"must be between {min} and {max}." : null, $"{min} to {max}");
 
     /// <summary>The value must be one of <paramref name="allowed"/> (case-insensitive), e.g. a style or mode.</summary>
     public static Func<WorldValue, string?> OneOf(params string[] allowed) =>
-        v => allowed.Contains(v.AsString(), StringComparer.OrdinalIgnoreCase) ? null : $"use one of: {string.Join(", ", allowed)}.";
+        Described(v => allowed.Contains(v.AsString(), StringComparer.OrdinalIgnoreCase) ? null : $"use one of: {string.Join(", ", allowed)}.", $"one of: {string.Join(", ", allowed)}");
 
     public static Func<WorldValue, string?> MaxLength(int max) =>
-        v => v.AsString().Length > max ? $"must be at most {max} characters." : null;
+        Described(v => v.AsString().Length > max ? $"must be at most {max} characters." : null, $"at most {max} characters");
 }
