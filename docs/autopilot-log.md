@@ -194,3 +194,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   MsSql first (build order only). Commit b765956. Full suite green twice.
 - Next: 5.8, the `Help` script global, Help → Export help…, and the remaining coverage tests
   (property descriptions, handle member summaries).
+- **5.8**: `ScriptHelp` (`Help.Search`, `Help.Get`) for behaviors and the workspace, Help → Export
+  help…, and the coverage tests for property descriptions and handle-member summaries. They found 40
+  properties without a `Description` and 100 handle members without a `<summary>` (built-ins and
+  extensions); all filled in. Commit d1b4216. Full suite green twice.
+- Next: 5.9, the UI Automation check of the help pane in the running app.
