@@ -62,4 +62,38 @@ public class LanguageServiceTests
         Assert.Equal(0, service.OpenCount);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.WarmUpAsync(new CancellationToken(canceled: true)));
     }
+
+    [Fact]
+    public async Task Completion_AfterDot_ListsMembers_WithKindsAndADescription()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+        const string text = "Self.";
+        Assert.True(service.ShouldTrigger(document, text, text.Length, '.'));
+
+        var list = await service.GetCompletionsAsync(document, text, text.Length, '.');
+        var name = Assert.Single(list.Items, i => i.DisplayText == "Name");
+        Assert.Equal(CompletionKind.Property, name.Kind);
+        Assert.Contains(list.Items, i => i.Kind == CompletionKind.Method);
+        Assert.Equal(text.Length, list.SpanStart);
+
+        var description = await service.GetDescriptionAsync(document, text, name);
+        Assert.Contains("Name", description);
+        var change = await service.GetChangeAsync(document, text, name);
+        Assert.Equal((5, 0, "Name"), change);
+    }
+
+    [Fact]
+    public async Task Completion_OnCtrlSpace_ListsGlobalsAndKeywords_AndCoversTheWord()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<WorkspaceGlobals>();
+        const string text = "var x = Sel";
+        var list = await service.GetCompletionsAsync(document, text, text.Length);
+        Assert.Contains(list.Items, i => i.DisplayText == "Selected");
+        Assert.Contains(list.Items, i => i.DisplayText == "World");
+        Assert.Contains(list.Items, i => i.Kind == CompletionKind.Keyword);
+        Assert.Equal((8, 3), (list.SpanStart, list.SpanLength));
+        Assert.False(service.ShouldTrigger(document, "x = 1;", 6, ';'));
+    }
 }

@@ -6,7 +6,7 @@
 |---|---|
 | 4.1 Code editor control: AvaloniaEdit in every code box, with C# highlighting | Done |
 | 4.2 Language service: a Roslyn document per editor, matching the compiler | Done |
-| 4.3 Completion list | Not started |
+| 4.3 Completion list | Done (filtering is AvaloniaEdit's prefix/substring matching, not Roslyn's; kind icons are letter glyphs; the 200 ms target isn't measured by a test) |
 | 4.4 Signature help | Not started |
 | 4.5 Live error squiggles | Not started |
 | 4.6 Hover info (and F1 to help) | Not started |

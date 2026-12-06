@@ -69,6 +69,9 @@ public sealed class InspectorViewModel : ObservableObject
     /// </summary>
     public Func<ObjectId, string, string, Task<string?>>? BehaviorApplier { get; set; }
 
+    /// <summary>The language service behavior editors use for completion; none in plain hosts and tests.</summary>
+    public Func<ObjectWorld.Scripting.Language.ScriptLanguageService?>? LanguageProvider { get; set; }
+
     /// <summary>Inspector actions declared by a type key; installed by the scripting layer.</summary>
     public Func<string, IReadOnlyList<ObjectActionDefinition>>? ActionsProvider { get; set; }
 

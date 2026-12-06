@@ -100,4 +100,45 @@ public sealed class CodeEditorTests
         Assert.Equal("if (x) { y(); }", editor.Text);
         window.Close();
     }
+
+    private static void Await(Task task)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (!task.IsCompleted && DateTime.UtcNow < deadline)
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(task.IsCompleted, "Timed out waiting for completion.");
+    }
+
+    [AvaloniaFact]
+    public void Completion_OpensOnDot_AcceptsWithTheSelection_AndDropsStaleResults()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var editor = view.Editor;
+        editor.Text = "Selected";
+        editor.CaretOffset = editor.Text.Length;
+
+        // Typing "." goes through the text area, as a key press would.
+        editor.TextArea.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "." });
+        Assert.Equal("Selected.", editor.Text);
+        Await(view.Completion.Pending);
+        var list = Assert.IsType<AvaloniaEdit.CodeCompletion.CompletionWindow>(view.Completion.Window);
+        Assert.Contains(list.CompletionList.CompletionData, d => d.Text == "Exists");
+
+        list.CompletionList.SelectedItem = list.CompletionList.CompletionData.First(d => d.Text == "Exists");
+        list.CompletionList.RequestInsertion(EventArgs.Empty);
+        Assert.Equal("Selected.Exists", editor.Text);
+        Assert.Null(view.Completion.Window);
+
+        // Ctrl+Space asks again; typing before the answer arrives drops it.
+        var stale = view.Completion.ShowAsync(null);
+        editor.Document.Insert(editor.Text.Length, "(");
+        Await(stale);
+        Assert.Null(view.Completion.Window);
+        window.Close();
+        Assert.Equal(0, scripting.Language.OpenCount); // closing the editor closes its document
+    }
 }

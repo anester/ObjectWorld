@@ -15,12 +15,16 @@ public sealed class WorkspaceView : DockPanel
     /// <summary>The C# editor, for tests.</summary>
     public Code.CodeEditor Editor { get; }
 
+    /// <summary>The editor's completion list.</summary>
+    public Code.CodeCompletion Completion { get; }
+
     public WorkspaceView(ScriptingViewModel scripting)
     {
         var editor = new Code.CodeEditor("C#", "Workspace code") { Text = scripting.WorkspaceText ?? "" };
         ToolTip.SetTip(editor, "C# statements or an expression. Globals: World, Selected, Help, Print, CancellationToken. Ctrl+Enter runs.");
         editor.TextChanged += (_, _) => scripting.WorkspaceText = editor.Text ?? "";
         Editor = editor;
+        Completion = new Code.CodeCompletion(editor, scripting.Language, typeof(ObjectWorld.Scripting.WorkspaceGlobals));
 
         var output = new TextBox
         {

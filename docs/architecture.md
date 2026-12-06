@@ -699,3 +699,13 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   thread at the same time; only opening and closing take a lock. `ScriptingViewModel.Language` creates
   it lazily. With `WarmUpLanguage` (set by the app, not in tests) it's warmed up in the background
   at startup and whenever a world opens.
+- **Completion.** `ScriptLanguageService.ShouldTrigger`, `GetCompletionsAsync`, `GetDescriptionAsync`
+  and `GetChangeAsync` wrap Roslyn's `CompletionService`. `ScriptCompletionItem` carries the
+  `CompletionKind` taken from Roslyn's tags. `Views/Code/CodeCompletion` attaches to a `CodeEditor`
+  (the workspace with `WorkspaceGlobals`, behavior editors with `BehaviorGlobals` through
+  `InspectorViewModel.LanguageProvider`). It opens its service document while the editor is in a window.
+  Typed characters ask Roslyn whether to trigger; Ctrl+Space always asks. Requests run on the thread
+  pool, and each one cancels the last. A result is dropped if the text or caret moved meanwhile.
+  The list is an AvaloniaEdit `CompletionWindow`: a kind glyph, the name and the inline detail on
+  the right. The description is loaded when first shown. A character that can't continue a name
+  accepts the selection and is then typed.

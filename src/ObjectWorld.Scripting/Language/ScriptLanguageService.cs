@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
@@ -79,6 +80,54 @@ public sealed class ScriptLanguageService : IDisposable
     }
 
     /// <summary>
+    /// True when typing <paramref name="typed"/> just before <paramref name="caret"/> should open the
+    /// completion list (Roslyn's rules: <c>.</c>, the first letter of an identifier, and so on).
+    /// </summary>
+    public bool ShouldTrigger(ScriptDocument document, string text, int caret, char typed)
+    {
+        var service = CompletionService.GetService(WithText(document, text));
+        return service is not null && service.ShouldTriggerCompletion(SourceText.From(text), caret, ScriptCompletionKinds.Trigger(typed));
+    }
+
+    /// <summary>
+    /// The completion list at <paramref name="caret"/>. <paramref name="typed"/> is the character just
+    /// typed, or null for Ctrl+Space. Items come in Roslyn's order; the editor filters them as you type.
+    /// </summary>
+    public async Task<ScriptCompletionList> GetCompletionsAsync(ScriptDocument document, string text, int caret, char? typed = null, CancellationToken cancellationToken = default)
+    {
+        var doc = WithText(document, text);
+        if (CompletionService.GetService(doc) is not { } service)
+            return ScriptCompletionList.Empty;
+        var list = await service.GetCompletionsAsync(doc, caret, ScriptCompletionKinds.Trigger(typed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        var span = ScriptCompletionKinds.Clamp(list.Span, text.Length);
+        return new ScriptCompletionList(span.Start, span.Length,
+        [
+            .. list.ItemsList.Select(i => new ScriptCompletionItem(i.DisplayTextPrefix + i.DisplayText + i.DisplayTextSuffix,
+                i.FilterText, i.SortText, ScriptCompletionKinds.From(i.Tags), i.InlineDescription, i)),
+        ]);
+    }
+
+    /// <summary>The selected item's description: its signature plus the XML summary, as plain text.</summary>
+    public async Task<string> GetDescriptionAsync(ScriptDocument document, string text, ScriptCompletionItem item, CancellationToken cancellationToken = default)
+    {
+        var doc = WithText(document, text);
+        if (CompletionService.GetService(doc) is not { } service)
+            return "";
+        var description = await service.GetDescriptionAsync(doc, item.Item, cancellationToken).ConfigureAwait(false);
+        return description?.Text ?? "";
+    }
+
+    /// <summary>The text change accepting <paramref name="item"/> makes (usually its name over the typed word).</summary>
+    public async Task<(int Start, int Length, string NewText)> GetChangeAsync(ScriptDocument document, string text, ScriptCompletionItem item, CancellationToken cancellationToken = default)
+    {
+        var doc = WithText(document, text);
+        var service = CompletionService.GetService(doc) ?? throw new InvalidOperationException("No completion service.");
+        var change = await service.GetChangeAsync(doc, item.Item, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var span = ScriptCompletionKinds.Clamp(change.TextChange.Span, text.Length);
+        return (span.Start, span.Length, change.TextChange.NewText ?? "");
+    }
+
+    /// <summary>
     /// Builds both globals setups and binds a small script, so the first real request is quick. Call
     /// it in the background when a world opens; it never needs the UI thread.
     /// </summary>
@@ -90,6 +139,7 @@ public sealed class ScriptLanguageService : IDisposable
             try
             {
                 await GetDiagnosticsAsync(document, "World.ToString();", cancellationToken).ConfigureAwait(false);
+                await GetCompletionsAsync(document, "World.", 6, '.', cancellationToken).ConfigureAwait(false);
             }
             finally
             {

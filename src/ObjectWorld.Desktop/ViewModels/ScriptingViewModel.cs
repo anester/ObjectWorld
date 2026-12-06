@@ -52,6 +52,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.ObjectEventRaised += OnObjectEvent;
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
+        shell.Inspector.LanguageProvider = () => Language;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
         shell.Inspector.SecretNamesProvider = () => _secrets.Names;

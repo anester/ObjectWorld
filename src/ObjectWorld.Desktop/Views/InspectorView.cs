@@ -81,7 +81,7 @@ public sealed class InspectorView : ScrollViewer
         AddSection(InspectorSections.Data, [.. _inspector.ReferenceSlots.Select(ReferencePicker), .. rows[InspectorSections.Data].Select(Row)]);
         _behaviors.Children.Clear();
         foreach (var row in _inspector.Behaviors)
-            _behaviors.Children.Add(BehaviorEditor(row));
+            _behaviors.Children.Add(BehaviorEditor(row, _inspector.LanguageProvider?.Invoke()));
         if (_behaviors.Children.Count > 0)
             AddSection(InspectorSections.Behaviors, [_behaviors]);
         AddSection(InspectorSections.Status, rows[InspectorSections.Status].Select(Row));
@@ -504,7 +504,7 @@ public sealed class InspectorView : ScrollViewer
         return button;
     }
 
-    private static Control BehaviorEditor(BehaviorSlotRow row)
+    private static Control BehaviorEditor(BehaviorSlotRow row, ObjectWorld.Scripting.Language.ScriptLanguageService? language)
     {
         var enabled = new CheckBox { Content = "enabled", Margin = new Thickness(8, 0, 0, 0) };
         var header = new StackPanel
@@ -519,7 +519,9 @@ public sealed class InspectorView : ScrollViewer
             MinHeight = 80,
             MaxHeight = 240,
         };
-        ToolTip.SetTip(source, "C# statements. Globals: World, Self, Event, Help, Print, CancellationToken");
+        ToolTip.SetTip(source, "C# statements. Globals: World, Self, Event, Help, Print, CancellationToken. Ctrl+Space completes.");
+        if (language is not null)
+            _ = new Code.CodeCompletion(source, language, typeof(ObjectWorld.Scripting.BehaviorGlobals));
         var apply = new Button { Content = "Apply" };
         var revert = new Button { Content = "Revert" };
         var remove = new Button { Content = "Remove" };
