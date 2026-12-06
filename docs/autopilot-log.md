@@ -136,3 +136,18 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   with optional front matter, read lazily); SDK 1.4; host catalog keeps the providers; the files
   extension registers its two topics. Build clean, 15 test assemblies green. Commit 182f956.
   Stopped here to stay within the run's budget. Next: Spec 5, task 5.2 (help catalog).
+
+## 2026-12-06: Spec 5.2 and 5.3
+
+- **5.2 help catalog**: `ObjectWorld.Hosting.Help.HelpCatalog : IHelp`, lazy; ID rules (host:
+  `start/`, `shell/`, `scripting/`, `types/`; extensions: `<id>/`); a bad provider is logged under
+  `Help` and skipped whole. Generated type reference per type, appended to a hand-written topic that
+  names the type. `PropertyDefinition.Rule` describes `OneOf`/`Range`/`MaxLength` validators for the
+  "Allowed values" column; `ObjectTypeDefinition.Description` added (optional). Search is a sorted
+  token index with prefix matching; 300 topics well under 20 ms. Commit c85f532.
+- **5.3 XML docs**: doc files on for Core, the SDK assemblies and extensions; CS1591 and CS1573
+  suppressed (CS1573 fired 31 times on partly documented records). `XmlDocs` (shared with Spec 4's
+  hover) and `HandleMembers`; checked that `dotnet publish` copies the `.xml` files (scratch folder
+  in %TEMP%, deleted). The coverage test requiring summaries on every handle member is left for
+  5.8, where the spec lists the coverage tests. Commit f836837.
+- Next: 5.4, the Markdown renderer.
