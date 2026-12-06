@@ -259,3 +259,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   - the kind icons are letter glyphs;
   - the 200 ms target isn't measured.
 - Next: 4.4, signature help.
+
+## 2026-12-06: Spec 4.4, signature help (commit a2ec1e2)
+
+- Roslyn's `SignatureHelpService` isn't public, so signatures are built from the semantic model (see
+  architecture.md).
+- `OverloadInsightWindow` sits in `CodeCompletion`.
+- Tests:
+  - service: overloads, the argument index, null outside a list;
+  - headless: opens on `(`, keeps the picked overload on refresh, closes after `)`.
+- Full suite green.
+- Deviation: XML docs appear only where Roslyn's references carry them.
+- Next: 4.5, live error squiggles (`GetDiagnosticsAsync` exists; needs a TextMarker renderer and
+  debounce).
