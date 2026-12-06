@@ -447,6 +447,14 @@ start with `--run "Counter sample" --locked` checks that the menu offers no way 
 powershell.exe -NoProfile -File scripts\uia-check-run-mode.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\counter.oworld.json -Work %TEMP%\ow-uia-run
 ```
 
+`scripts/uia-check-explorer.ps1` checks the collapsible explorer (Spec 6): it creates a group box
+with a check box inside, collapses and expands its row and the Screen heading through the chevron
+buttons, uses Collapse all and Expand all, and checks that the state went to the scratch settings file:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-explorer.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-explorer
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.

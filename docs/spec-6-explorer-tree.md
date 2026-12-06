@@ -1,6 +1,6 @@
 # Spec 6: Collapsible explorer tree
 
-**Status:** agreed 2026-12-06. Done first: small, and nothing else depends on it.
+**Status:** agreed 2026-12-06; done 2026-12-06. Done first: small, and nothing else depends on it.
 
 | Task | State |
 |---|---|
@@ -8,7 +8,7 @@
 | 6.2 Collapse all / Expand all, keyboard, reveal the selection | Done |
 | 6.3 Remember the expand state per world | Done |
 | 6.4 Drag to reparent and reorder (optional, see §5) | Done |
-| 6.5 UI Automation check in the running app | Not started |
+| 6.5 UI Automation check in the running app | Done |
 
 ## 1. Today
 
