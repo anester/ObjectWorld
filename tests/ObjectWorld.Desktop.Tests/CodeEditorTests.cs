@@ -173,4 +173,28 @@ public sealed class CodeEditorTests
         Assert.Null(view.Completion.Insight);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void Squiggles_MarkErrors_AndClearWhenFixed()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var completion = view.Completion;
+        Assert.Equal(TimeSpan.FromMilliseconds(500), ObjectWorld.Desktop.Views.Code.CodeCompletion.MarkerDelay);
+
+        view.Editor.Text = "World.Nope";
+        Await(completion.RefreshMarkersAsync());
+        var marker = Assert.Single(completion.Squiggles.Markers);
+        Assert.True(marker.IsError);
+        Assert.Same(marker, completion.Squiggles.At(7));
+        Assert.Null(completion.Squiggles.At(2));
+
+        view.Editor.Text = "World";
+        Await(completion.RefreshMarkersAsync());
+        Assert.Empty(completion.Squiggles.Markers);
+        window.Close();
+    }
 }

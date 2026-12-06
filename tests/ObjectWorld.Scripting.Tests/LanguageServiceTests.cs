@@ -120,4 +120,23 @@ public class LanguageServiceTests
         Assert.Null(await service.GetSignatureHelpAsync(document, "Print(1);", 9)); // past the list
         Assert.Null(await service.GetSignatureHelpAsync(document, "var x = 1;", 5));
     }
+
+    [Fact]
+    public async Task Markers_PlaceErrorsAndWarnings_InTheText()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+
+        var error = Assert.Single(await service.GetMarkersAsync(document, "Self.Nope();"));
+        Assert.Equal((5, 4, true), (error.Start, error.Length, error.IsError));
+        Assert.Contains("Nope", error.Message);
+
+        var warning = Assert.Single(await service.GetMarkersAsync(document, "#warning look" + Environment.NewLine + "Print(1);"));
+        Assert.False(warning.IsError);
+        Assert.Equal("CS1030", warning.Id);
+
+        var missing = Assert.Single(await service.GetMarkersAsync(document, "var x = 1"), m => m.Id == "CS1002"); // ; expected, at the end
+        Assert.Equal((8, 1), (missing.Start, missing.Length));
+        Assert.Empty(await service.GetMarkersAsync(document, "Print(1);"));
+    }
 }

@@ -8,7 +8,7 @@
 | 4.2 Language service: a Roslyn document per editor, matching the compiler | Done |
 | 4.3 Completion list | Done (filtering is AvaloniaEdit's prefix/substring matching, not Roslyn's; kind icons are letter glyphs; the 200 ms target isn't measured by a test) |
 | 4.4 Signature help | Done (XML docs show only where Roslyn's references carry them; framework summaries are usually empty) |
-| 4.5 Live error squiggles | Not started |
+| 4.5 Live error squiggles | Done (the 500 ms timer itself isn't covered by a headless test; the refresh it calls is) |
 | 4.6 Hover info (and F1 to help) | Not started |
 | 4.7 World-aware completion in strings | Not started |
 | 4.8 UI Automation check in the running app | Not started |

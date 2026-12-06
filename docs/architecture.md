@@ -717,3 +717,9 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   AvaloniaEdit `OverloadInsightWindow`. It opens on `(` and `,` and on Ctrl+Shift+Space, refreshes as
   the caret moves (keeping the picked overload), and closes when the caret leaves the parentheses.
   The current parameter is bold.
+- **Squiggles.** `ScriptLanguageService.GetMarkersAsync` returns `ScriptMarker`s, the errors and
+  warnings with their text spans, using the compiler's filter. A zero-width span at the end marks the
+  last character. `CodeCompletion` restarts a 500 ms `DispatcherTimer` on every text change, then
+  calls `RefreshMarkersAsync` (thread pool, latest-only, dropped if the text changed).
+  `SquiggleRenderer` draws red (error) or green (warning) wavy lines. Hovering one swaps the
+  editor's tooltip for `<id>: <message>`. The Diagnostics pane is unchanged.

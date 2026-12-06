@@ -8,6 +8,9 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace ObjectWorld.Scripting.Language;
 
+/// <summary>A diagnostic placed in the editor text: offset, length (at least 1 where the text allows), severity and message.</summary>
+public sealed record ScriptMarker(int Start, int Length, bool IsError, string Id, string Message);
+
 /// <summary>An open editor's script document. Each editor gets its own.</summary>
 public sealed record ScriptDocument(DocumentId Id, Type GlobalsType);
 
@@ -76,6 +79,27 @@ public sealed class ScriptLanguageService : IDisposable
             .. model.GetDiagnostics(cancellationToken: cancellationToken)
                 .Where(d => d.Severity >= DiagnosticSeverity.Warning)
                 .Select(ScriptCompiler.ToDiagnostic),
+        ];
+    }
+
+    /// <summary>Errors and warnings for <paramref name="text"/> with their spans, for squiggles (same filter as the compiler).</summary>
+    public async Task<ImmutableArray<ScriptMarker>> GetMarkersAsync(ScriptDocument document, string text, CancellationToken cancellationToken = default)
+    {
+        var model = await WithText(document, text).GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (model is null)
+            return [];
+        return
+        [
+            .. model.GetDiagnostics(cancellationToken: cancellationToken)
+                .Where(d => d.Severity >= DiagnosticSeverity.Warning && d.Location.IsInSource)
+                .Select(d =>
+                {
+                    var span = d.Location.SourceSpan;
+                    // A zero-width span (e.g. a missing ';') marks the character before it, so it can be seen.
+                    var start = span.Length == 0 && span.Start > 0 && span.Start >= text.Length ? span.Start - 1 : span.Start;
+                    var length = Math.Max(span.Length, Math.Min(1, text.Length - start));
+                    return new ScriptMarker(start, length, d.Severity == DiagnosticSeverity.Error, d.Id, d.GetMessage());
+                }),
         ];
     }
 

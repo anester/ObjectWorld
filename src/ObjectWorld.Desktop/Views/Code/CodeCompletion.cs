@@ -68,12 +68,66 @@ public sealed class CodeCompletion
             if (Insight is not null)
                 _ = ShowSignaturesAsync();
         };
+        // Squiggles: 500 ms after typing stops (spec 4 §5).
+        editor.TextArea.TextView.BackgroundRenderers.Add(Squiggles);
+        _markerTimer = new DispatcherTimer { Interval = MarkerDelay };
+        _markerTimer.Tick += (_, _) =>
+        {
+            _markerTimer.Stop();
+            _ = RefreshMarkersAsync();
+        };
+        editor.TextChanged += (_, _) =>
+        {
+            _markerTimer.Stop();
+            _markerTimer.Start();
+        };
+        // Hovering a squiggle shows its message in place of the editor's own tip.
+        editor.TextArea.TextView.PointerMoved += (_, e) =>
+        {
+            _editorTip ??= ToolTip.GetTip(editor) ?? "";
+            var position = editor.GetPositionFromPoint(e.GetPosition(editor));
+            var marker = position is { } p ? Squiggles.At(editor.Document.GetOffset(p.Location)) : null;
+            ToolTip.SetTip(editor, marker is null ? _editorTip : $"{marker.Id}: {marker.Message}");
+        };
         editor.AttachedToVisualTree += (_, _) => _document ??= _service.Open(_globalsType);
         editor.DetachedFromVisualTree += (_, _) => Close();
     }
 
     /// <summary>The open completion window, if any.</summary>
     public CompletionWindow? Window { get; private set; }
+
+    /// <summary>How long typing must pause before squiggles refresh.</summary>
+    public static readonly TimeSpan MarkerDelay = TimeSpan.FromMilliseconds(500);
+
+    private readonly DispatcherTimer _markerTimer;
+    private object? _editorTip;
+    private CancellationTokenSource? _markers;
+
+    /// <summary>The live diagnostics drawn under the text.</summary>
+    public SquiggleRenderer Squiggles { get; } = new();
+
+    /// <summary>Asks for diagnostics now (the timer calls this) and redraws the squiggles when they arrive.</summary>
+    public async Task RefreshMarkersAsync()
+    {
+        if (_document is not { } document)
+            return;
+        _markers?.Cancel();
+        var cancel = _markers = new CancellationTokenSource();
+        var text = _editor.Text;
+        IReadOnlyList<ScriptMarker> markers;
+        try
+        {
+            markers = await Task.Run(() => _service.GetMarkersAsync(document, text, cancel.Token), cancel.Token);
+        }
+        catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
+        {
+            return;
+        }
+        if (cancel.IsCancellationRequested || _document != document || _editor.Text != text)
+            return;
+        Squiggles.Markers = markers;
+        _editor.TextArea.TextView.InvalidateLayer(Squiggles.Layer);
+    }
 
     /// <summary>The open signature help window, if any.</summary>
     public OverloadInsightWindow? Insight { get; private set; }
@@ -189,6 +243,8 @@ public sealed class CodeCompletion
     {
         _request?.Cancel();
         _signatures?.Cancel();
+        _markers?.Cancel();
+        _markerTimer.Stop();
         Window?.Close();
         Insight?.Close();
         if (_document is { } document)
