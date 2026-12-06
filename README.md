@@ -254,7 +254,7 @@ renderer (headings, emphasis, code blocks with Copy, lists, tables, quotes, `hel
 
 Press **F1** (or Help → Help topics) to open the help pane on the right: a search box, the topic tree
 and the open topic, with Back and Forward (also the mouse's side buttons). F1 with an object selected
-opens its type's topic; F1 in a script editor opens scripting help. In run mode, F1 or ☰ → Help opens
+opens its type's topic; F1 in a script editor opens the help for the symbol at the caret (e.g. `label.Text` opens the Label topic), or scripting help when there is none. In run mode, F1 or ☰ → Help opens
 help in its own window. The pane is hidden by default and its width is remembered.
 
 The host's own topics (getting started, the shell, scripting, and one per built-in type) are

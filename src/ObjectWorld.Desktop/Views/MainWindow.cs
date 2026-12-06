@@ -229,12 +229,19 @@ public sealed class MainWindow : Window
 
     /// <summary>
     /// F1 or Help → Help topics (spec 5 §5): opens the help pane on the selected object's type, on
-    /// scripting help from a code editor, or where it was.
+    /// the help for the symbol at the caret in a code editor (spec 4 §6; scripting help when it has
+    /// none), or where it was. In a code editor the pane opens when the symbol lookup ends.
     /// </summary>
-    public void ShowHelp(object? source = null)
+    public void ShowHelp(object? source = null) => _ = ShowHelpAsync(source);
+
+    /// <inheritdoc cref="ShowHelp"/>
+    public async Task ShowHelpAsync(object? source = null)
     {
+        var code = Code.CodeEditor.From(source);
+        IReadOnlyList<string> symbolTypes = code?.Completion is { } completion ? await completion.HelpTypesAtCaretAsync() : [];
         var help = EnsureHelp();
-        var opened = (Code.CodeEditor.Contains(source) || source is TextBox editor && editor.Classes.Contains(HelpView.CodeEditorClass)) && help.OpenScripting();
+        var opened = help.OpenForCode(symbolTypes);
+        opened = opened || (code is not null || source is TextBox editor && editor.Classes.Contains(HelpView.CodeEditorClass)) && help.OpenScripting();
         if (!opened && _shell.SelectedSnapshot is { } selected && !Code.CodeEditor.IsTextInput(source))
             opened = help.OpenForType(selected.TypeKey);
         if (!opened)

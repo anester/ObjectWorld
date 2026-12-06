@@ -159,4 +159,23 @@ public class LanguageServiceTests
 
         Assert.Null(await service.GetQuickInfoAsync(document, text, 6)); // "=" is not an identifier
     }
+
+    [Fact]
+    public async Task QuickInfo_HelpTypes_PreferTheReceiverAndTheSymbolsOwnType()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<WorkspaceGlobals>();
+        const string text = "var l = World.Find<LabelObject>(\"x\"); var t = l.Name; var u = l.Text;";
+        const string label = "ObjectWorld.Core.Handles.LabelObject";
+
+        var name = await service.GetQuickInfoAsync(document, text, text.IndexOf("Name", StringComparison.Ordinal));
+        Assert.Equal(label, name!.HelpTypes[0]); // the receiver first, though ObjectHandle declares Name
+        Assert.Contains("ObjectWorld.Core.Handles.ObjectHandle", name.HelpTypes);
+        var textProperty = await service.GetQuickInfoAsync(document, text, text.IndexOf("Text", StringComparison.Ordinal));
+        Assert.Equal(label, textProperty!.HelpTypes[0]);
+        var local = await service.GetQuickInfoAsync(document, text, text.IndexOf("l.Name", StringComparison.Ordinal));
+        Assert.Equal(label, local!.HelpTypes[0]);
+        var type = await service.GetQuickInfoAsync(document, text, text.IndexOf("LabelObject", StringComparison.Ordinal));
+        Assert.Equal(label, type!.HelpTypes[0]);
+    }
 }

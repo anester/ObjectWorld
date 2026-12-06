@@ -19,6 +19,12 @@ public interface IHelp
     /// <summary>The topic F1 opens for an object of this type: a hand-written one with the reference appended, or the generated one.</summary>
     HelpTopic? ForType(string typeKey);
 
+    /// <summary>
+    /// F1 on a symbol in code: the topic of the type whose script handle class has this full name
+    /// (nested classes joined with <c>.</c>), e.g. <c>ObjectWorld.Core.Handles.LabelObject</c>. Null for none.
+    /// </summary>
+    HelpTopic? ForHandleType(string handleTypeName) => null;
+
     /// <summary>Topics containing every query term (prefixes count), best first.</summary>
     IReadOnlyList<HelpHit> Search(string query, int max = 20);
 
@@ -58,6 +64,9 @@ public sealed class HelpCatalog : IHelp
 
     public HelpTopic? ForType(string typeKey) => _state.Value.ByType.GetValueOrDefault(typeKey);
 
+    public HelpTopic? ForHandleType(string handleTypeName) =>
+        _state.Value.ByHandle.GetValueOrDefault(handleTypeName) is { } typeKey ? ForType(typeKey) : null;
+
     public IReadOnlyList<HelpHit> Search(string query, int max = 20) => _state.Value.Index.Search(query, max);
 
     public string All() => HelpExport.All(Topics);
@@ -66,6 +75,7 @@ public sealed class HelpCatalog : IHelp
         IReadOnlyList<HelpTopic> Topics,
         Dictionary<string, HelpTopic> ById,
         Dictionary<string, HelpTopic> ByType,
+        Dictionary<string, string> ByHandle,
         HelpSearchIndex Index);
 
     private static State Build(ExtensionCatalog extensions, List<IHelpProvider> hosts, IReadOnlyDictionary<string, string> names, DiagnosticsLog? diagnostics)
@@ -144,7 +154,11 @@ public sealed class HelpCatalog : IHelp
         foreach (var topic in ordered)
             foreach (var key in topic.TypeKeys ?? [])
                 byType.TryAdd(key, topic);
-        return new State(ordered, byId, byType, new HelpSearchIndex(ordered));
+        var byHandle = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (typeKey, handleType) in extensions.Handles.HandleTypes)
+            if (handleType.FullName is { } name)
+                byHandle.TryAdd(name.Replace('+', '.'), typeKey);
+        return new State(ordered, byId, byType, byHandle, new HelpSearchIndex(ordered));
     }
 
     /// <summary>Tree order: root groups as in <see cref="RootOrder"/>, then path, order and title.</summary>

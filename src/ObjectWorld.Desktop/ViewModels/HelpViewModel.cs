@@ -88,7 +88,14 @@ public sealed class HelpViewModel(IHelp help, Func<string, bool>? openUrl = null
             Show(Help.Topics[0]);
     }
 
-    /// <summary>F1 in a code editor until Spec 4's symbol lookup: the first scripting topic.</summary>
+    /// <summary>
+    /// F1 on a symbol in code (spec 4 §6): the topic of the first of <paramref name="typeNames"/> (full
+    /// type names, best first) that is a handle class with help. False (and nothing changes) for none.
+    /// </summary>
+    public bool OpenForCode(IEnumerable<string> typeNames) =>
+        typeNames.Select(Help.ForHandleType).FirstOrDefault(t => t is not null) is { } topic && Show(topic);
+
+    /// <summary>F1 in a code editor away from a known symbol: the first scripting topic.</summary>
     public bool OpenScripting() =>
         Help.Topics.FirstOrDefault(t => t.Id.StartsWith("scripting/", StringComparison.Ordinal)) is { } topic && Show(topic);
 

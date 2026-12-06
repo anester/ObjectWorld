@@ -8,7 +8,7 @@ order: 110
 
 | Keys | Does |
 |---|---|
-| F1 | Help: the selected object's type, or scripting help in a code editor |
+| F1 | Help: the selected object's type; in a code editor, the type of the symbol at the caret, or scripting help |
 | F5 | Run mode on and off |
 | Esc | Leave run mode |
 | Ctrl+N | New world |

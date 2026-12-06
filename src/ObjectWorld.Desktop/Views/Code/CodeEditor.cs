@@ -11,7 +11,7 @@ namespace ObjectWorld.Desktop.Views.Code;
 
 /// <summary>
 /// The code box (spec 4 §1): AvaloniaEdit with syntax highlighting, line numbers, the monospace font
-/// and Tab = 4 spaces. Window shortcuts treat it like a text box, and F1 in it opens scripting help.
+/// and Tab = 4 spaces. Window shortcuts treat it like a text box, and F1 in it opens help on the symbol at the caret.
 /// </summary>
 public sealed class CodeEditor : TextEditor
 {
@@ -41,6 +41,13 @@ public sealed class CodeEditor : TextEditor
         if (automationName is not null)
             AutomationProperties.SetName(this, automationName);
     }
+
+    /// <summary>The language features attached to this editor, if any (C# editors only).</summary>
+    public CodeCompletion? Completion { get; internal set; }
+
+    /// <summary>The code editor <paramref name="source"/> is, or is inside; null for none.</summary>
+    public static CodeEditor? From(object? source) =>
+        source as CodeEditor ?? (source as Visual)?.FindAncestorOfType<CodeEditor>();
 
     /// <summary>Draws the bracket pair next to the caret.</summary>
     public BracketHighlighter Brackets { get; } = new();

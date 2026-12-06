@@ -32,6 +32,7 @@ public sealed class CodeCompletion
         _editor = editor;
         _service = service;
         _globalsType = globalsType;
+        editor.Completion = this;
         if (editor.IsAttachedToVisualTree())
             _document = service.Open(globalsType);
         editor.TextArea.TextEntered += (_, e) =>
@@ -146,6 +147,29 @@ public sealed class CodeCompletion
         {
             return null; // the document closed meanwhile
         }
+    }
+
+    /// <summary>
+    /// For F1 (spec 4 §6): the full type names whose help fits the symbol at the caret, best first.
+    /// The caret may sit just after the name. Empty away from a symbol.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> HelpTypesAtCaretAsync()
+    {
+        if (_document is not { } document)
+            return [];
+        var text = _editor.Text;
+        var caret = _editor.CaretOffset;
+        try
+        {
+            foreach (var offset in new[] { caret, caret - 1 }.Where(o => o >= 0))
+                if (await Task.Run(() => _service.GetQuickInfoAsync(document, text, offset)) is { } info)
+                    return info.HelpTypes;
+        }
+        catch (InvalidOperationException)
+        {
+            // the document closed meanwhile
+        }
+        return [];
     }
 
     /// <summary>The live diagnostics drawn under the text.</summary>

@@ -101,6 +101,18 @@ public sealed class HelpPaneTests
     }
 
     [Fact]
+    public void OpenForCode_TakesTheFirstHandleTypeWithHelp()
+    {
+        var help = new HelpViewModel(Catalog());
+        Assert.False(help.OpenForCode(["System.String", "No.Such.Type"]));
+        Assert.Null(help.Current);
+        Assert.True(help.OpenForCode(["System.String", typeof(LabelObject).FullName!, typeof(ObjectHandle).FullName!]));
+        Assert.Equal("types/label-intro", help.Current?.Id);
+        Assert.True(help.OpenForCode([typeof(ButtonObject).FullName!]));
+        Assert.Equal($"types/{TypeKeys.Button}", help.Current?.Id); // the generated topic
+    }
+
+    [Fact]
     public void HostHelp_IsEmbedded_WithReservedIds()
     {
         var topics = HostHelp.Providers.SelectMany(p => p.GetTopics()).ToList();
@@ -156,6 +168,36 @@ public sealed class HelpPaneTests
         window.ShowHelp(editor);
         Assert.Equal("scripting/globals", window.Help!.Current?.Id);
         window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void F1_OnASymbolInTheWorkspace_OpensItsTypesTopic()
+    {
+        var (_, window) = Open();
+        var workspace = window.GetLogicalDescendants().OfType<WorkspaceView>().Single();
+        window.Panes.SetDeveloperCollapsed(false); // attaches the editor, which opens its document
+        window.Panes.DeveloperTab = DeveloperTab.Workspace;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        workspace.Editor.Text = "var l = World.Find<LabelObject>(\"x\"); l.Text = \"hi\";";
+
+        workspace.Editor.CaretOffset = workspace.Editor.Text.IndexOf("Text", StringComparison.Ordinal) + 4; // just after the name
+        Await(window.ShowHelpAsync(workspace.Editor.TextArea));
+        Assert.Equal("types/label-intro", window.Help!.Current?.Id);
+        Assert.True(window.Frame.HelpPane.IsVisible);
+
+        workspace.Editor.CaretOffset = workspace.Editor.Text.IndexOf("\"hi", StringComparison.Ordinal) + 2; // inside a string
+        Await(window.ShowHelpAsync(workspace.Editor.TextArea));
+        Assert.Equal("scripting/globals", window.Help.Current?.Id);
+        window.CloseAndFlush();
+    }
+
+    private static void Await(Task task)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (!task.IsCompleted && DateTime.UtcNow < deadline)
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(task.IsCompleted, "Timed out waiting for help.");
+        task.GetAwaiter().GetResult();
     }
 
     [AvaloniaFact]

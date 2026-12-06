@@ -12,8 +12,16 @@ public sealed record ScriptSignature(string Prefix, ImmutableArray<string> Param
 /// <summary>Signature help at a caret: the overloads, the one to show first and the argument the caret is in.</summary>
 public sealed record ScriptSignatureHelp(ImmutableArray<ScriptSignature> Signatures, int Selected, int ArgumentIndex, int ListStart);
 
-/// <summary>Hover info for a symbol: its signature, XML summary and (for methods) parameter docs, plus its containing type.</summary>
-public sealed record ScriptQuickInfo(string Signature, string Summary, ImmutableArray<string> Parameters, string? ContainingType, string Name);
+/// <summary>
+/// Hover info for a symbol: its signature, XML summary and (for methods) parameter docs, plus its
+/// containing type. <c>HelpTypes</c> are the full type names whose help topic F1 should open, best
+/// first: the type itself, a member's receiver type and its base types, then the declaring type; a
+/// local or parameter's own type.
+/// </summary>
+public sealed record ScriptQuickInfo(string Signature, string Summary, ImmutableArray<string> Parameters, string? ContainingType, string Name)
+{
+    public ImmutableArray<string> HelpTypes { get; init; } = [];
+}
 
 internal static class SignatureHelpBuilder
 {
@@ -36,7 +44,40 @@ internal static class SignatureHelpBuilder
             ? method.Parameters.Select(p => docs.Params.GetValueOrDefault(p.Name, "") is { Length: > 0 } d ? $"{p.Name}: {d}" : "").Where(d => d.Length > 0).ToImmutableArray()
             : [];
         return new ScriptQuickInfo(symbol.ToMinimalDisplayString(model, token.SpanStart), docs.Summary, parameters,
-            symbol.ContainingType?.ToDisplayString(), symbol.Name);
+            symbol.ContainingType?.ToDisplayString(), symbol.Name)
+        { HelpTypes = HelpTypes(symbol, node, model, cancellationToken) };
+    }
+
+    private static ImmutableArray<string> HelpTypes(ISymbol symbol, SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var types = new List<ITypeSymbol>();
+        void AddWithBases(ITypeSymbol? type)
+        {
+            for (var t = type; t is not null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
+                types.Add(t);
+        }
+        switch (symbol)
+        {
+            case ITypeSymbol type:
+                AddWithBases(type);
+                break;
+            case ILocalSymbol local:
+                AddWithBases(local.Type);
+                break;
+            case IParameterSymbol parameter:
+                AddWithBases(parameter.Type);
+                break;
+            case IFieldSymbol { ContainingType.IsScriptClass: true } scriptVariable: // a top-level var is a field of the script
+                AddWithBases(scriptVariable.Type);
+                break;
+            default:
+                // label.Text: the receiver's type comes before ObjectHandle, which declares Text.
+                if (node.Parent is MemberAccessExpressionSyntax access && access.Name == node)
+                    AddWithBases(model.GetTypeInfo(access.Expression, cancellationToken).Type);
+                AddWithBases(symbol.ContainingType);
+                break;
+        }
+        return [.. types.Where(t => t is not INamedTypeSymbol { IsScriptClass: true }).Select(t => t.OriginalDefinition.ToDisplayString()).Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>Signature help for the argument list around <paramref name="caret"/>, or null outside one.</summary>

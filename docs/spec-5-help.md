@@ -133,8 +133,8 @@ default**, so it doesn't clutter the UI.
 
 - **Opening:** **F1** or Help → Help topics opens it.
   - **F1 with an object selected** opens that type's topic.
-  - **F1 in a code editor** opens the topic for the symbol under the cursor, if any. This needs
-    Spec 4's symbol lookup; until then it opens the scripting topic.
+  - **F1 in a code editor** opens the topic for the symbol under the cursor, if any (done in
+    Spec 4.6), else the scripting topic.
 - **Layout:**
   - a search box at the top;
   - a topic tree (Getting started, The shell, Scripting, Built-in types, Extensions → each
