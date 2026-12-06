@@ -199,3 +199,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   properties without a `Description` and 100 handle members without a `<summary>` (built-ins and
   extensions); all filled in. Commit d1b4216. Full suite green twice.
 - Next: 5.9, the UI Automation check of the help pane in the running app.
+- **5.9 UIA check**: `scripts/uia-check-help.ps1`, run from a copy in %TEMP% with scratch library
+  and settings: 15 of 15 pass (first run: Windows PowerShell 5 misread a non-ASCII arrow in the
+  BOM-less script, and one check matched the hit list's text instead of the topic; both fixed). No
+  app process left; scratch folder deleted. Commit b9de480.
+- **Spec 5 is complete.** Deviation: `help-image:` images aren't resolved yet (nothing ships images),
+  so they show their alt text. Next: Spec 4 (IntelliSense), task 4.1.
