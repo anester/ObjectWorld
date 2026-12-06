@@ -6,6 +6,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Hosting;
 using ObjectWorld.Scripting;
+using ObjectWorld.Scripting.Language;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
@@ -43,6 +44,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _secrets = secrets ?? new InMemorySecretStore();
         _redact = redact ?? (s => s);
         _compiler = compiler;
+        _language = new(() => new ScriptLanguageService(compiler));
         _catalog = catalog;
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
@@ -56,6 +58,30 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     }
 
     public ScriptingSession Session { get; private set; }
+
+    /// <summary>The Roslyn language service for code editors (Spec 4.2), sharing this compiler's setup.</summary>
+    public ScriptLanguageService Language => _language.Value;
+
+    private readonly Lazy<ScriptLanguageService> _language;
+    private readonly CancellationTokenSource _warmUp = new();
+
+    /// <summary>
+    /// When set, <see cref="Language"/> is warmed up in the background now and whenever a world opens,
+    /// so the first completion is quick. Off by default, so tests don't pay for it.
+    /// </summary>
+    public bool WarmUpLanguage
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value)
+                StartWarmUp();
+        }
+    }
+
+    private void StartWarmUp() => _ = Language.WarmUpAsync(_warmUp.Token).ContinueWith(
+        t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
     private ScriptHelp? _help;
 
@@ -155,6 +181,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         // Trust is per session and per open: an opened world starts untrusted every time.
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
         ApplyRefreshPolicy();
+        if (WarmUpLanguage)
+            StartWarmUp();
         if (!stopped)
             _shell.ReportError("A script or extension runtime from the previous world did not stop cleanly and may still be running. Restart ObjectWorld to be sure.");
         UpdateStatus();
@@ -353,5 +381,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         _actionJob?.Cancel();
         StopSession();
+        _warmUp.Cancel();
+        if (_language.IsValueCreated)
+            _language.Value.Dispose();
     }
 }

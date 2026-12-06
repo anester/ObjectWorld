@@ -689,3 +689,13 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Bracket matching.** `BracketHighlighter` is a background renderer: the bracket just before the
   caret (else just after) and its partner get a box. `FindMatch` counts brackets only, without
   skipping strings or comments.
+- **Language service.** `ObjectWorld.Scripting.Language.ScriptLanguageService` keeps an
+  `AdhocWorkspace` (MEF default host, with `Microsoft.CodeAnalysis.CSharp.Features` and `Workspaces.Common`
+  at the scripting package's Roslyn version) with one submission project and script document per
+  editor (`Open<TGlobals>`, `Close`). Each project's references, usings, compilation and parse options
+  come from `ScriptCompiler.CreateCompilation(globalsType)`, which is the compiler's own script
+  compilation, so the service and compiler can't disagree, and extension assemblies are included. Requests take the
+  editor text (`WithText`, `GetDiagnosticsAsync`) and fork the immutable solution, so they run on any
+  thread at the same time; only opening and closing take a lock. `ScriptingViewModel.Language` creates
+  it lazily. With `WarmUpLanguage` (set by the app, not in tests) it's warmed up in the background
+  at startup and whenever a world opens.

@@ -74,6 +74,14 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     public int CachedCount => _cache.Count;
 
+    /// <summary>
+    /// The compilation the compiler would build for <paramref name="source"/> with these globals: its
+    /// references, usings and parse options are what <see cref="Language.ScriptLanguageService"/> uses,
+    /// so completion can't disagree with the compiler.
+    /// </summary>
+    public Compilation CreateCompilation(Type globalsType, string source = "") =>
+        CSharpScript.Create<object>(source, _options, globalsType, _assemblyLoader).GetCompilation();
+
     public CompileResult Compile<TGlobals>(string source, CancellationToken cancellationToken = default)
     {
         if (_cache.Count >= MaxCacheEntries)
@@ -99,7 +107,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
             : new CompileResult(script.CreateDelegate(cancellationToken), diagnostics);
     }
 
-    private static ScriptDiagnostic ToDiagnostic(Diagnostic diagnostic)
+    internal static ScriptDiagnostic ToDiagnostic(Diagnostic diagnostic)
     {
         var position = diagnostic.Location.GetLineSpan().StartLinePosition;
         return new ScriptDiagnostic(diagnostic.Severity, diagnostic.Id, position.Line + 1, position.Character + 1, diagnostic.GetMessage());

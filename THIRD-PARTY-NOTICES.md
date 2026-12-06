@@ -37,3 +37,13 @@ NuGet package `Avalonia.AvaloniaEdit` 12.0.0, the code editor control (Spec 4).
 Source: https://github.com/AvaloniaUI/AvaloniaEdit. License: MIT (package license expression
 `MIT`, https://licenses.nuget.org/MIT). It is a port of ICSharpCode.AvalonEdit,
 Copyright (c) AvalonEdit and AvaloniaEdit contributors; the MIT terms are as quoted above.
+
+## Roslyn language service packages
+
+NuGet packages `Microsoft.CodeAnalysis.CSharp.Features` and `Microsoft.CodeAnalysis.Workspaces.Common`
+5.12.0 (Spec 4.2), from https://github.com/dotnet/roslyn, Copyright (c) .NET Foundation and
+Contributors. License: MIT. They bring in these transitive packages, all MIT:
+`Microsoft.CodeAnalysis.Features`, `Microsoft.CodeAnalysis.CSharp.Workspaces`,
+`Microsoft.CodeAnalysis.Elfie` 1.0.0, `Microsoft.DiaSymReader` 2.2.10, `Humanizer.Core` 2.14.1,
+`System.Composition` 10.0.10 (and its parts), `System.Configuration.ConfigurationManager` 10.0.10 and
+`System.Data.DataSetExtensions` 4.5.0 (the .NET corefx MIT license).

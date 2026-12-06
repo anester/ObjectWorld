@@ -172,6 +172,7 @@ public sealed class App : Application
         var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact)
         {
             SafeMode = startup.SafeMode,
+            WarmUpLanguage = true,
         };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
         var settings = new UserSettingsStore(startup.SettingsPath ?? UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
