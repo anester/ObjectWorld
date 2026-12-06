@@ -180,3 +180,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   Deviation for now: `help-image:` resolution is a stub because nothing ships images. 12 tests.
   Commit e756c67.
 - Next: 5.6, the written topics (getting started, the shell, scripting, built-in types).
+- **5.6 written topics**: 25 topics for getting started, the shell and scripting (commit cb00e2e),
+  then one per built-in type plus World settings (commit 331ac4e). The sample
+  compile and link tests from 5.8 were written now, to check these topics as they were written;
+  the coverage test for user-creatable types covers built-ins (extensions follow in 5.7). The
+  `Help` script global is documented with 5.8, when it exists. Full suite green twice.
+- Next: 5.7, topics for every extension.
