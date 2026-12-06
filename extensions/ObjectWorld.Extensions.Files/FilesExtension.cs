@@ -5,6 +5,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Data;
 using static ObjectWorld.Core.Schema.PropertyDefinition;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Files.FilesExtension))]
@@ -36,8 +37,17 @@ public sealed class FilesExtension : IObjectWorldExtension
             },
             new PropertyDefinition("format", ValueKind.String, WorldValue.Of("auto"), validator: OneOf("auto", "csv", "json", "text"))
             {
-                Description = "How the file is read as a table; auto goes by its extension.",
+                Description = "How the file is read as a table: csv, json or text (one line per row); auto goes by its extension.",
             },
+            new PropertyDefinition("delimiter", ValueKind.String, WorldValue.Of(","), validator: FileTables.ValidateDelimiter)
+            {
+                Description = "CSV field separator: a character such as , or ;, tab, or auto to pick comma, semicolon or tab.",
+            },
+            new PropertyDefinition("hasHeader", ValueKind.Bool, WorldValue.Of(true))
+            {
+                Description = "The CSV's first row holds the column names; otherwise they are column1, column2, ….",
+            },
+            .. DataSources.AutoRefreshProperties,
             new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not read yet."), persisted: false),
             new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
             new PropertyDefinition("size", ValueKind.Int, WorldValue.Of(0L), persisted: false),
@@ -46,6 +56,7 @@ public sealed class FilesExtension : IObjectWorldExtension
     {
         Category = Category,
         Icon = "Document",
+        Capabilities = [DataSources.Capability],
     };
 
     public void Register(IExtensionBuilder builder)
@@ -98,13 +109,19 @@ public sealed class FileObject(WorldRuntime world, ObjectId id) : ObjectHandle(w
     public Task<string> ReadTextAsync(CancellationToken cancellationToken = default) => Runtime.ReadTextAsync(cancellationToken);
     public async Task<IReadOnlyList<string>> ReadLinesAsync(CancellationToken cancellationToken = default) => FileReading.Lines(await ReadTextAsync(cancellationToken));
     public Task<byte[]> ReadBytesAsync(CancellationToken cancellationToken = default) => Runtime.ReadBytesAsync(cancellationToken);
+
+    /// <summary>Reads the file as a table (by <c>format</c>) and publishes it, as Refresh does for a bound grid.</summary>
+    public Task<DataResult> RunAsync(CancellationToken cancellationToken = default) => Runtime.RunAsync(cancellationToken);
+
+    /// <summary>The last published table, or null before the first run.</summary>
+    public DataResult? Result => Runtime.Current;
 }
 
 /// <summary>
 /// Runtime of a File: checks the path (on Refresh, when the path changes and when the world becomes
 /// trusted) and reads it on request. It never touches the disk while the world is untrusted.
 /// </summary>
-public sealed class FileRuntime : ObjectRuntime
+public sealed class FileRuntime : DataSourceRuntime, IRefreshable
 {
     public FileRuntime(ObjectRuntimeContext context) : base(context)
     {
@@ -140,7 +157,7 @@ public sealed class FileRuntime : ObjectRuntime
         {
             if (throwIfUntrusted)
                 throw new InvalidOperationException(FilePaths.NotTrusted);
-            return Publish(new FileStatus(false, 0, null, FilePaths.NotTrusted));
+            return PublishStatus(new FileStatus(false, 0, null, FilePaths.NotTrusted));
         }
         FileStatus status;
         try
@@ -155,10 +172,10 @@ public sealed class FileRuntime : ObjectRuntime
         {
             status = new FileStatus(false, 0, null, ex.Message);
         }
-        return Publish(status);
+        return PublishStatus(status);
     }
 
-    private FileStatus Publish(FileStatus status)
+    private FileStatus PublishStatus(FileStatus status)
     {
         if (Context.World.IsClosed)
             return status;
@@ -199,6 +216,37 @@ public sealed class FileRuntime : ObjectRuntime
         else
             return $"{path} doesn't exist, and neither does its folder.";
         return $"Showing {path} in Explorer.";
+    }
+
+    Task IRefreshable.RefreshAsync(CancellationToken cancellationToken) => RunAsync(cancellationToken);
+
+    /// <summary>Reads the file, turns it into a table by its format, publishes it and updates the status.</summary>
+    public async Task<DataResult> RunAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = Snapshot;
+        try
+        {
+            var path = ReadablePath();
+            var text = await ReadTextAsync(cancellationToken).ConfigureAwait(false);
+            var format = FileTables.ResolveFormat(snapshot.GetProperty("format").AsString(), path);
+            var delimiter = snapshot.GetProperty("delimiter").AsString();
+            if (format == "csv" && delimiter == "," && Path.GetExtension(path).Equals(".tsv", StringComparison.OrdinalIgnoreCase))
+                delimiter = "tab";
+            var table = await Task.Run(() => FileTables.ToTable(text, format, delimiter, snapshot.GetProperty("hasHeader").AsBool(), Context.Services.Time.GetUtcNow()), cancellationToken)
+                .ConfigureAwait(false);
+            Publish(table);
+            var status = RefreshStatus();
+            var rows = $"{table.RowCount:N0} row{(table.RowCount == 1 ? "" : "s")} ({format})";
+            PublishStatus(status with { Message = table.Truncated ? $"{rows}; stopped at {FileTables.MaxRows:N0}. {status.Message}" : $"{rows}. {status.Message}" });
+            return table;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !Context.World.IsClosed)
+        {
+            var status = RefreshStatus(); // untrusted: says so without touching the disk
+            if (status.Exists)
+                PublishStatus(status with { Message = $"Could not read it as a table: {ex.Message}" });
+            throw;
+        }
     }
 
     public override void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys)

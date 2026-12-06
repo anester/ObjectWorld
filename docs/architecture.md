@@ -588,6 +588,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `IRefreshable`: the listing runs on the thread pool, is published as a table and updates
   `status`, `exists` and `itemCount`. `FolderObject.File(name)` returns a `FolderFile` whose path
   must stay inside the folder.
+- **File as a table.** `FileTables` holds a small RFC 4180 parser (no package), delimiter sniffing
+  on the first line, and per-column type inference (all numbers → Double, all ISO dates →
+  DateTime, else String; empty → null). JSON uses a copy of the HTTP extension's array-of-objects
+  rules, so neither extension depends on the other. `FileRuntime` is a `DataSourceRuntime` and
+  `IRefreshable`; a parse error shows in the status line and the previous table stays published.
 - **Ribbon.** `RibbonGroups.For` puts the `Files` category in its own group before the data-source
   rule (which would otherwise put Folder under Queries); the explorer then lists both under Other.
 - **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object

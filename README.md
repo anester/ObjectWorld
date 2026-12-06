@@ -152,6 +152,11 @@ Shipped so far:
   - Until the world is trusted (and outside safe mode), nothing is read: the status says
     "Not read: trust this world to read files".
   - Reads are capped at 50 MB, and files other programs hold open for writing can still be read.
+  - A File is also a data source, so a grid can show it. `format` decides how: **csv** (RFC 4180;
+    `delimiter` is `,` by default, or `;`, `tab`, or `auto`; `hasHeader`; columns whose values are
+    all numbers become numbers and all ISO dates become dates; empty cells are empty), **json** (an
+    array of objects becomes rows), or **text** (one `line` per row). `auto` goes by the extension.
+    Tables stop at 100,000 rows and say so. It re-reads on Refresh and with auto-refresh.
   - From scripts: `var f = World.Find<FileObject>("Orders file");` then `f.ReadText()`,
     `f.ReadLines()`, `f.ReadBytes()` (and `…Async(CancellationToken)`), `f.FileExists`, `f.Size`,
     `f.Modified`, `f.FileName` and `f.Extension`.
