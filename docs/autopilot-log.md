@@ -239,3 +239,23 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Full suite green. The only skips are the existing database integration tests, which need the
   cluster.
 - Next: 4.3, the completion list.
+
+## 2026-12-06: Spec 4.3, completion list (commit 11f30c8)
+
+- The service wraps Roslyn's `CompletionService`, covering trigger rules, items with kinds,
+  descriptions and changes.
+- `Views/Code/CodeCompletion` uses AvaloniaEdit's `CompletionWindow` in the workspace and behavior
+  editors. Requests run on the thread pool, each cancels the last, and a stale result is dropped.
+- Headless tests:
+  - "." opens the list;
+  - accepting inserts the item;
+  - a result is dropped when the text changes first;
+  - closing the window closes the service document.
+- Testing note: `CompletionList.SelectItem(text)` doesn't select in headless mode, so the test sets
+  `SelectedItem`.
+- Smoke check: `uia-check-help.ps1` still passes 15 of 15 with the startup warm-up.
+- Deviations:
+  - filtering is AvaloniaEdit's matching, not Roslyn's;
+  - the kind icons are letter glyphs;
+  - the 200 ms target isn't measured.
+- Next: 4.4, signature help.
