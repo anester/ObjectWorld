@@ -151,3 +151,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   in %TEMP%, deleted). The coverage test requiring summaries on every handle member is left for
   5.8, where the spec lists the coverage tests. Commit f836837.
 - Next: 5.4, the Markdown renderer.
+
+## 2026-12-06: Spec 5.4
+
+- **Leftovers:** the previous run left `Views/Markdown/` (parser and view) uncommitted and not
+  building (a `??` between a delegate and a lambda, and a missing `Avalonia.Input.Platform` using
+  for the clipboard extension). Fixed and finished rather than stashed.
+- **5.4 Markdown**: our own parser and renderer, no library. Markdig would only save the parsing
+  half, and the subset is small. 25 parser tests (one per construct, odd input never throws) and 4
+  headless render tests (blocks, links, images, Copy). Commit c42372e.
+- Next: 5.5, the help pane.
