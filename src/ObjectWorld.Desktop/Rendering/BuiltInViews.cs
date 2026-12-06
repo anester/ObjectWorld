@@ -405,9 +405,12 @@ public sealed class ImageView : ObjectView
     };
     private readonly Border _host = new() { Background = Brushes.Transparent };
     private string? _loadedPath;
+    private ObjectId? _fileId;
+    private string? _fileStamp;
 
     public ImageView(IRenderContext context, ObjectId id) : base(context, id)
     {
+        Context.World.Changed += OnWorldChanged;
         _host.Child = new Grid { Children = { _image, _placeholder } };
         _host.PointerReleased += (_, e) =>
         {
@@ -453,9 +456,33 @@ public sealed class ImageView : ObjectView
         return System.IO.Path.GetFullPath(System.IO.Path.Combine(worldFolder, path));
     }
 
+    /// <summary>A referenced File changed (its path, or its status after a change on disk): show it again.</summary>
+    private void OnWorldChanged(object? sender, WorldChange change)
+    {
+        if (_fileId is { } file && change.ObjectId == file && !IsDisposed && Context.World.TryGetSnapshot(Id) is { } self)
+            Apply(self);
+    }
+
+    /// <summary>The path to show: the referenced File's (variables expanded), else the Image's own.</summary>
+    private string PathToShow(ObjectSnapshot snapshot, out string? stamp)
+    {
+        stamp = null;
+        _fileId = null;
+        if (snapshot.References.TryGetValue(BuiltInTypes.ImageFileSlot.Name, out var fileId) && Context.World.TryGetSnapshot(fileId) is { } file)
+        {
+            _fileId = fileId;
+            string Prop(string key) => file.Properties.TryGetValue(key, out var value) ? value.ToString() : "";
+            stamp = $"{Prop("modified")}|{Prop("size")}";
+            return file.Properties.TryGetValue(PropertyKeys.Path, out var path) && path is StringValue s
+                ? Environment.ExpandEnvironmentVariables(s.Value.Trim())
+                : "";
+        }
+        return snapshot.GetProperty(PropertyKeys.Path).AsString();
+    }
+
     protected override void Update(ObjectSnapshot snapshot)
     {
-        var path = snapshot.GetProperty(PropertyKeys.Path).AsString();
+        var path = PathToShow(snapshot, out var stamp);
         _image.Stretch = snapshot.GetProperty(PropertyKeys.Stretch).AsString().ToLowerInvariant() switch
         {
             ImageStretches.Fill => Stretch.Fill,
@@ -463,8 +490,11 @@ public sealed class ImageView : ObjectView
             _ => Stretch.Uniform,
         };
         var full = Resolve(path, Context.WorldFolder, out var problem);
-        if (full != _loadedPath || full is null)
+        if (full != _loadedPath || full is null || stamp != _fileStamp)
+        {
+            _fileStamp = stamp;
             Load(full, problem, path);
+        }
         ControlViews.SetAutomationName(_host, null, snapshot);
         ControlViews.SetAutomationName(_image, null, snapshot); // the Image element is what UI Automation exposes
     }
@@ -492,6 +522,7 @@ public sealed class ImageView : ObjectView
 
     public override void Dispose()
     {
+        Context.World.Changed -= OnWorldChanged;
         (_image.Source as IDisposable)?.Dispose();
         _image.Source = null;
         base.Dispose();

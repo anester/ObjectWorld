@@ -188,6 +188,19 @@ public static class BuiltInTypes
     public const string DataSourceCapability = "data-source";
 
     /// <summary>The <c>source</c> reference a data view reads from.</summary>
+    /// <summary>The Files extension's File type, referenced by key so the core doesn't depend on it.</summary>
+    public const string FileTypeKey = "files.file";
+
+    /// <summary>
+    /// The Image's optional <c>file</c> slot (spec 7 §9): when set, the image shows that File's path
+    /// and reloads when the File reports a change; otherwise <c>path</c> is used.
+    /// </summary>
+    public static ReferenceSlotDefinition ImageFileSlot { get; } = new("file")
+    {
+        Description = "A File object (Files extension) to show instead of path; the image reloads when the file changes.",
+        TargetTypes = [FileTypeKey],
+    };
+
     public static ReferenceSlotDefinition DataSourceSlot { get; } = new("source")
     {
         Description = "The data source to show, e.g. a query or request.",
@@ -386,7 +399,12 @@ public static class BuiltInTypes
                     Description = "uniform (fit, keep proportions), fill (fill the box, stretching) or none (actual size).",
                 },
             ],
-            [SlotNames.Click]) { Category = ControlsCategory, Icon = "Image" };
+            [SlotNames.Click])
+        {
+            Category = ControlsCategory,
+            Icon = "Image",
+            ReferenceSlots = [ImageFileSlot],
+        };
 
         yield return new(TypeKeys.Hyperlink, "Hyperlink", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

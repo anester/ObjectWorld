@@ -383,7 +383,9 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - **Image** (`ImageObject`): `path` to a local PNG, JPEG, BMP or GIF file, and `stretch` =
     `uniform`, `fill` or `none`. A relative path starts at the folder of the world's file, so it
     works once the world is saved. A missing file or a web address shows a note in place of the
-    picture. Clicking it in interact mode raises Click.
+    picture. Clicking it in interact mode raises Click. Its optional `file` reference can point at
+    a File object (Files extension): the image then shows that File's path and reloads when the
+    File reports a change.
   - **Hyperlink** (`HyperlinkObject`): `text` and `url`. Clicking it in interact mode raises Click
     and opens `http` and `https` links in your default browser; other kinds of link are refused
     with a message in the status bar.

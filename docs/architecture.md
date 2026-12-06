@@ -599,6 +599,10 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   world's `TimeProvider`), and counts itself against 64 per world in a `ConditionalWeakTable`.
   After the debounce the runtime refreshes (a File re-publishes only if it was run before) and
   raises `Changed` through `Context.Events`, so behaviors see `{ path, change }`.
+- **Image and File.** The built-in Image has a `file` reference slot whose target type is the key
+  `files.file`, so the core needn't reference the extension. `ImageView` reads the referenced
+  File's `path` (variables expanded), subscribes to `World.Changed` for that object, and reloads
+  when its `modified` or `size` changes, which the File's runtime updates after a change on disk.
 - **Ribbon.** `RibbonGroups.For` puts the `Files` category in its own group before the data-source
   rule (which would otherwise put Folder under Queries); the explorer then lists both under Other.
 - **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object
