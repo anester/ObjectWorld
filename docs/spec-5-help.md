@@ -7,7 +7,7 @@ generated from what types already declare, so it can't drift from the code.
 |---|---|
 | 5.1 SDK: `HelpTopic`, `IHelpProvider`, `AddHelp`, embedded Markdown resources | Done |
 | 5.2 Host: `HelpCatalog` (`IHelp`): collect, search, generate the type reference | Done |
-| 5.3 XML doc comments on, and handle members in the reference | Not started |
+| 5.3 XML doc comments on, and handle members in the reference | Done |
 | 5.4 Markdown renderer (our own, for a subset) | Not started |
 | 5.5 Help pane: topic tree, search, F1 | Not started |
 | 5.6 Written topics: getting started, the shell, scripting, built-in types | Not started |

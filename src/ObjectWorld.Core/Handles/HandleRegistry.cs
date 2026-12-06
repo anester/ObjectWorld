@@ -12,6 +12,7 @@ public sealed class HandleRegistry
 {
     private readonly Dictionary<string, Func<WorldRuntime, ObjectId, ObjectHandle>> _factories = new(StringComparer.Ordinal);
     private readonly Dictionary<Type, string> _typeKeys = [];
+    private readonly Dictionary<string, Type> _handleTypes = new(StringComparer.Ordinal);
 
     public void Register<T>(string typeKey, Func<WorldRuntime, ObjectId, T> factory) where T : ObjectHandle
     {
@@ -19,7 +20,15 @@ public sealed class HandleRegistry
             throw new InvalidOperationException($"A handle is already registered for type '{typeKey}'.");
         if (!_typeKeys.TryAdd(typeof(T), typeKey))
             throw new InvalidOperationException($"{typeof(T).Name} is already registered for type '{_typeKeys[typeof(T)]}'.");
+        _handleTypes[typeKey] = typeof(T);
     }
+
+    /// <summary>The handle class scripts get for a type key, e.g. <c>LabelObject</c> for <c>label</c>.</summary>
+    public bool TryGetHandleType(string typeKey, [NotNullWhen(true)] out Type? handleType) =>
+        _handleTypes.TryGetValue(typeKey, out handleType);
+
+    /// <summary>Every registered type key with its handle class.</summary>
+    public IReadOnlyDictionary<string, Type> HandleTypes => _handleTypes;
 
     public bool TryGetTypeKey(Type handleType, [NotNullWhen(true)] out string? typeKey) =>
         _typeKeys.TryGetValue(handleType, out typeKey);

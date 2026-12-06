@@ -119,7 +119,7 @@ public sealed class HelpCatalog : IHelp
         var registry = extensions.CreateTypeRegistry();
         foreach (var type in registry.All.Where(t => !t.IsPlaceholder).OrderBy(t => t.Key, StringComparer.Ordinal))
         {
-            var reference = TypeReference.Markdown(type, extensions.ActionsFor(type.Key));
+            var reference = TypeReference.Markdown(type, extensions.ActionsFor(type.Key), extensions.Handles.TryGetHandleType(type.Key, out var handle) ? handle : null);
             var index = topics.FindIndex(t => t.TypeKeys?.Contains(type.Key) == true);
             if (index >= 0)
             {
@@ -191,7 +191,8 @@ internal static class IListExtensions
 /// <summary>The reference part of a type's topic, generated from its definition so it can't drift from the code.</summary>
 public static class TypeReference
 {
-    public static string Markdown(ObjectTypeDefinition type, IReadOnlyList<Extensibility.ObjectActionDefinition>? actions = null)
+    /// <param name="handleType">The script handle class, whose public members are listed with their XML summaries.</param>
+    public static string Markdown(ObjectTypeDefinition type, IReadOnlyList<Extensibility.ObjectActionDefinition>? actions = null, Type? handleType = null)
     {
         var sb = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(type.Description))
@@ -227,6 +228,8 @@ public static class TypeReference
         }
         if (actions is { Count: > 0 })
             sb.Append("**Inspector actions:** ").Append(string.Join(", ", actions.Select(a => a.Label))).Append("\n\n");
+        if (handleType is not null)
+            sb.Append(Documentation.HandleMembers.Markdown(handleType)).Append('\n');
         return sb.ToString().TrimEnd() + "\n";
     }
 

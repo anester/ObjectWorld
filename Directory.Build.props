@@ -6,6 +6,12 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!--
+      Spec 5 §3: the core, the SDK and the extensions ship XML docs for the help reference and hover
+      info. Missing comments (CS1591, CS1573) are not build errors; a test requires them on handle members.
+    -->
+    <GenerateDocumentationFile Condition="'$(MSBuildProjectName)' == 'ObjectWorld.Core' Or $(MSBuildProjectName.StartsWith('ObjectWorld.Extensibility')) Or $(MSBuildProjectFullPath.Contains('\extensions'))">true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <!-- Reproducible restores: exact transitive package graph is recorded in packages.lock.json. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Deterministic>true</Deterministic>

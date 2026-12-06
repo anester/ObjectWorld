@@ -626,6 +626,15 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Search.** `HelpSearchIndex` keeps a sorted token array with postings (title 5, keywords and
   type keys 3, headings 2, body 1); a query term matches tokens it prefixes (half weight), every
   term must match, and ties follow tree order. Snippets are ~160 characters with terms in `**bold**`.
+- **XML docs.** `GenerateDocumentationFile` is on for `ObjectWorld.Core`, the `ObjectWorld.Extensibility*`
+  SDK assemblies and everything under `extensions/` (CS1591 and CS1573 are suppressed; a coverage
+  test will require summaries on handle members). The `.xml` files travel with the assemblies to
+  the app's output, publish folder and `artifacts/extensions`. `Documentation/XmlDocs` reads them
+  lazily by documentation ID (computed from reflection; a test checks the IDs match the compiler's
+  for every documented member), turning `<see cref>`, `<c>` and `<paramref>` into code.
+  `Documentation/HandleMembers` lists a handle's public members below `ObjectHandle` with C#
+  signatures and summaries; `HandleRegistry.TryGetHandleType` maps a type key to its handle class,
+  and the type reference ends with that "Script handle" section.
 - **Tree order.** Getting started, The shell, Scripting, Built-in types, Extensions, then anything
   else; within a branch, a group's own topics first, then `Order`, then title. `All()` emits a
   contents list and every topic with its headings shifted below its path's headings.
