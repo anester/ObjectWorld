@@ -304,4 +304,92 @@ public class ExplorerTests
         _shell.Explorer.SetExpanded(Heading("Other"), true);
         Assert.Equal(3, _shell.Explorer.Nodes.Count);
     }
+
+    private (PanelObject Outer, PanelObject Inner, LabelObject A, LabelObject B) Nested()
+    {
+        var outer = _shell.World.Create<PanelObject>("Outer");
+        var inner = _shell.World.Create<PanelObject>("Inner");
+        var a = _shell.World.Create<LabelObject>("A");
+        var b = _shell.World.Create<LabelObject>("B");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(inner.Id, outer.Id));
+        _shell.World.Execute(new Core.Commands.ReparentCommand(a.Id, inner.Id));
+        _shell.World.Execute(new Core.Commands.ReparentCommand(b.Id, outer.Id));
+        return (outer, inner, a, b);
+    }
+
+    [Fact]
+    public void CollapseAll_AndExpandAll()
+    {
+        var (outer, inner, _, _) = Nested();
+        _shell.World.Create<CounterObject>("C");
+
+        _shell.Explorer.CollapseAll();
+        Assert.Equal(["Screen (4)", "Other (1)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Contains(outer.Id.ToString(), _shell.Explorer.CollapsedKeys);
+        Assert.Contains(inner.Id.ToString(), _shell.Explorer.CollapsedKeys); // hidden rows too
+
+        _shell.Explorer.ExpandAll();
+        Assert.Equal(7, _shell.Explorer.Nodes.Count);
+        Assert.Empty(_shell.Explorer.CollapsedKeys);
+    }
+
+    [Fact]
+    public void RightKey_ExpandsThenMovesToTheFirstChild()
+    {
+        var (outer, inner, _, _) = Nested();
+        _shell.Explorer.Toggle(Row(outer.Id));
+
+        Assert.Null(_shell.Explorer.ExpandOrFirstChild(Row(outer.Id)));
+        Assert.True(Row(outer.Id).IsExpanded);
+        Assert.Equal(inner.Id, _shell.Explorer.ExpandOrFirstChild(Row(outer.Id))?.Id);
+    }
+
+    [Fact]
+    public void LeftKey_CollapsesThenMovesToTheParent()
+    {
+        var (outer, inner, a, _) = Nested();
+
+        Assert.Equal(inner.Id, _shell.Explorer.CollapseOrParent(Row(a.Id))?.Id); // no children
+        Assert.Null(_shell.Explorer.CollapseOrParent(Row(inner.Id)));
+        Assert.False(Row(inner.Id).IsExpanded);
+        Assert.Equal(outer.Id, _shell.Explorer.CollapseOrParent(Row(inner.Id))?.Id); // already collapsed
+        _shell.Explorer.Toggle(Row(outer.Id));
+        Assert.Null(_shell.Explorer.CollapseOrParent(Row(outer.Id))); // the parent is a heading
+    }
+
+    [Fact]
+    public void Star_ExpandsEverythingUnderTheRow()
+    {
+        var (outer, _, a, _) = Nested();
+        _shell.World.Create<CounterObject>("C");
+        _shell.Explorer.CollapseAll();
+        _shell.Explorer.ExpandSubtree(Heading("Screen"));
+        Assert.Contains(a.Id, _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        Assert.True(Row(outer.Id).IsExpanded);
+        Assert.False(Heading("Other").IsExpanded); // other groups are left alone
+    }
+
+    [Fact]
+    public void SelectingAHiddenObject_RevealsIt()
+    {
+        var (outer, inner, a, b) = Nested();
+        _shell.Explorer.CollapseAll();
+        _shell.SelectedId = a.Id;
+        Assert.Equal([outer.Id, inner.Id, a.Id, b.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        Assert.True(Row(inner.Id).IsExpanded);
+    }
+
+    [Fact]
+    public void Search_IgnoresAndThenRestoresTheCollapsedState()
+    {
+        var (outer, _, a, _) = Nested();
+        _shell.Explorer.Toggle(Row(outer.Id));
+
+        _shell.Explorer.SearchText = "A";
+        Assert.Contains(a.Id, _shell.Explorer.Nodes.Select(n => n.Id));
+        Assert.True(_shell.Explorer.IsSearching);
+
+        _shell.Explorer.SearchText = "";
+        Assert.Equal([outer.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+    }
 }

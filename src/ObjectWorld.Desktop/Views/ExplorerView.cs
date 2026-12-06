@@ -2,6 +2,8 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ObjectWorld.Desktop.ViewModels;
@@ -27,9 +29,19 @@ public sealed class ExplorerView : DockPanel
         _edits = edits;
         var explorer = shell.Explorer;
 
-        var search = new TextBox { PlaceholderText = "Search name, type or ID", Margin = new Thickness(0, 0, 0, 6) };
+        var search = new TextBox { PlaceholderText = "Search name, type or ID" };
         search.TextChanged += (_, _) => explorer.SearchText = search.Text ?? "";
-        SetDock(search, Dock.Top);
+        var header = new DockPanel
+        {
+            Margin = new Thickness(0, 0, 0, 6),
+            Children =
+            {
+                WithDock(HeaderButton("ChevronDown", "Expand all", explorer.ExpandAll), Dock.Right),
+                WithDock(HeaderButton("ChevronRight", "Collapse all", explorer.CollapseAll), Dock.Right),
+                search,
+            },
+        };
+        SetDock(header, Dock.Top);
 
         _list = new ListBox
         {
@@ -46,6 +58,7 @@ public sealed class ExplorerView : DockPanel
                 SyncSelection(); // headings are not selectable
         };
         _list.ContextMenu = BuildContextMenu();
+        _list.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
 
         explorer.Nodes.CollectionChanged += (_, e) =>
         {
@@ -58,8 +71,46 @@ public sealed class ExplorerView : DockPanel
                 SyncSelection();
         };
 
-        Children.Add(search);
+        Children.Add(header);
         Children.Add(_list);
+    }
+
+    private static Button HeaderButton(string icon, string tip, Action action)
+    {
+        var button = new Button { Content = Icons.Create(icon, 14), Padding = new Thickness(4), Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch };
+        ToolTip.SetTip(button, tip);
+        Avalonia.Automation.AutomationProperties.SetName(button, tip);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    /// <summary>→ expands or moves to the first child, ← collapses or moves to the parent, keypad * expands everything under the row.</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_list.SelectedItem is not ExplorerNode node)
+            return;
+        var explorer = _shell.Explorer;
+        switch (e.Key)
+        {
+            case Key.Right:
+                Select(explorer.ExpandOrFirstChild(node));
+                break;
+            case Key.Left:
+                Select(explorer.CollapseOrParent(node));
+                break;
+            case Key.Multiply:
+                explorer.ExpandSubtree(node);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    private void Select(ExplorerNode? node)
+    {
+        if (node is { IsHeader: false })
+            _shell.SelectedId = node.Id;
     }
 
     private const double ChevronWidth = 14;
@@ -169,7 +220,10 @@ public sealed class ExplorerView : DockPanel
         _syncing = true;
         try
         {
-            _list.SelectedItem = _shell.Explorer.Nodes.FirstOrDefault(n => !n.IsHeader && n.Id == _shell.SelectedId);
+            var item = _shell.Explorer.Nodes.FirstOrDefault(n => !n.IsHeader && n.Id == _shell.SelectedId);
+            _list.SelectedItem = item;
+            if (item is not null)
+                _list.ScrollIntoView(item);
         }
         finally
         {

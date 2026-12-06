@@ -246,7 +246,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 - **Explorer** lists objects under Screen (visual objects, nested in their panels), Connections,
   Queries and Other. The ▸/▾ chevron on a heading or a container with children collapses it; a
   collapsed row shows how many objects it hides, e.g. `Orders panel (12)`. Collapsing is view state
-  and doesn't change the world. Right-click a row for Rename, Delete, Bring to front and Send to back.
+  and doesn't change the world. The header's buttons collapse or expand everything. On a row, → expands
+  (or moves to the first child), ← collapses (or moves to the parent), and keypad * expands everything
+  under it. Selecting a hidden object elsewhere expands its ancestors and scrolls it into view; search
+  shows a flat list and clearing it brings the collapsed rows back. Right-click a row for Rename,
+  Delete, Bring to front and Send to back.
 - **Inspector** shows the selected object's name (edit it in place) and type, then its actions and
   collapsible sections:
   - Content, Data (references and auto-refresh) and Behaviors;

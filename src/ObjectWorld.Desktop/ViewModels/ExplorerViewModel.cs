@@ -45,6 +45,10 @@ public sealed class ExplorerViewModel : ObservableObject
 
     private readonly ShellViewModel _shell;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
+    // From the last Rebuild: each row's parent row key (objects at the top of a group: the heading),
+    // and every expandable key, hidden or not.
+    private readonly Dictionary<string, string> _parents = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _expandable = new(StringComparer.Ordinal);
     private string _searchText = "";
 
     public ExplorerViewModel(ShellViewModel shell)
@@ -56,6 +60,11 @@ public sealed class ExplorerViewModel : ObservableObject
                 Rebuild();
         };
         shell.WorldReplaced += (_, _) => Rebuild();
+        shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.SelectedId) && shell.SelectedId is { } id)
+                Reveal(id);
+        };
         Rebuild();
     }
 
@@ -93,18 +102,98 @@ public sealed class ExplorerViewModel : ObservableObject
 
     public void Toggle(ExplorerNode node) => SetExpanded(node, !node.IsExpanded);
 
+    /// <summary>Collapses every heading and container (spec 6 §3).</summary>
+    public void CollapseAll()
+    {
+        var before = _collapsed.Count;
+        _collapsed.UnionWith(_expandable);
+        if (_collapsed.Count != before)
+            Rebuild();
+    }
+
+    public void ExpandAll()
+    {
+        if (_collapsed.Count == 0)
+            return;
+        _collapsed.Clear();
+        Rebuild();
+    }
+
+    /// <summary>The keypad * key: expands the row and everything under it.</summary>
+    public void ExpandSubtree(ExplorerNode node)
+    {
+        var key = node.ExpandKey;
+        if (_collapsed.RemoveWhere(k => k == key || Ancestors(k).Contains(key)) > 0)
+            Rebuild();
+    }
+
+    /// <summary>
+    /// The → key: expands a collapsed row, or returns the first child of an expanded one so the
+    /// caller can move the selection there.
+    /// </summary>
+    public ExplorerNode? ExpandOrFirstChild(ExplorerNode node)
+    {
+        if (!node.IsExpandable || IsSearching)
+            return null;
+        if (!node.IsExpanded)
+        {
+            SetExpanded(node, true);
+            return null;
+        }
+        var index = Nodes.IndexOf(node);
+        return index >= 0 && index + 1 < Nodes.Count && Nodes[index + 1] is { IsHeader: false } next && (node.IsHeader || next.Depth == node.Depth + 1)
+            ? next
+            : null;
+    }
+
+    /// <summary>
+    /// The ← key: collapses an expanded row, or returns its parent for a collapsed or childless one.
+    /// Headings aren't selectable, so an object at the top of a group has no parent to move to.
+    /// </summary>
+    public ExplorerNode? CollapseOrParent(ExplorerNode node)
+    {
+        if (IsSearching)
+            return null;
+        if (node.IsExpandable && node.IsExpanded)
+        {
+            SetExpanded(node, false);
+            return null;
+        }
+        return _parents.TryGetValue(node.ExpandKey, out var parent)
+            ? Nodes.FirstOrDefault(n => !n.IsHeader && n.ExpandKey == parent)
+            : null;
+    }
+
+    /// <summary>Expands the collapsed ancestors of an object selected elsewhere, so its row shows.</summary>
+    public void Reveal(ObjectId id)
+    {
+        if (_collapsed.RemoveWhere(Ancestors(id.ToString()).Contains) > 0)
+            Rebuild();
+    }
+
+    private HashSet<string> Ancestors(string key)
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        while (_parents.TryGetValue(key, out var parent) && result.Add(parent))
+            key = parent;
+        return result;
+    }
+
     public void Rebuild()
     {
         var snapshot = _shell.World.CaptureSnapshot();
         var nodes = new List<ExplorerNode>();
         var term = _searchText.Trim();
 
-        if (term.Length == 0)
+        // The tree is always built, so the parents and expandable keys stay current while searching.
+        _parents.Clear();
+        _expandable.Clear();
         {
             var screen = new List<ExplorerNode>();
+            var count = 0;
             foreach (var child in snapshot.Objects[snapshot.DesktopId].Children)
-                AddTree(snapshot, child, 0, screen);
-            AddGroup(Screen, screen, nodes);
+                count += 1 + AddTree(snapshot, child, 0, "#" + Screen, screen);
+            AddGroup(Screen, screen, count, nodes);
 
             var data = snapshot.Objects[snapshot.RootId].Children
                 .Where(id => id != snapshot.DesktopId)
@@ -113,13 +202,15 @@ public sealed class ExplorerViewModel : ObservableObject
             foreach (var bucket in new[] { Connections, Queries, Other })
             {
                 var group = new List<ExplorerNode>();
+                count = 0;
                 foreach (var id in data.GetValueOrDefault(bucket) ?? [])
-                    AddTree(snapshot, id, 0, group);
-                AddGroup(bucket, group, nodes);
+                    count += 1 + AddTree(snapshot, id, 0, "#" + bucket, group);
+                AddGroup(bucket, group, count, nodes);
             }
         }
-        else
+        if (term.Length > 0)
         {
+            nodes.Clear();
             nodes.AddRange(snapshot.Objects.Values
                 .Where(o => o.Id != snapshot.RootId && o.Id != snapshot.DesktopId && Matches(o, term))
                 .OrderBy(o => o.Name ?? "", StringComparer.OrdinalIgnoreCase)
@@ -135,11 +226,12 @@ public sealed class ExplorerViewModel : ObservableObject
             Nodes.Add(node);
     }
 
-    private void AddGroup(string heading, List<ExplorerNode> group, List<ExplorerNode> into)
+    private void AddGroup(string heading, List<ExplorerNode> group, int count, List<ExplorerNode> into)
     {
         if (group.Count == 0)
             return;
-        var node = ExplorerNode.Heading(heading) with { IsExpandable = true, DescendantCount = group.Count };
+        var node = ExplorerNode.Heading(heading) with { IsExpandable = true, DescendantCount = count };
+        _expandable.Add(node.ExpandKey);
         node = node with { IsExpanded = !_collapsed.Contains(node.ExpandKey) };
         into.Add(node);
         if (node.IsExpanded)
@@ -162,18 +254,21 @@ public sealed class ExplorerViewModel : ObservableObject
         obj.Id.ToString().Contains(term, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Adds the object and, unless it is collapsed, its descendants; returns how many descendants it has.</summary>
-    private int AddTree(WorldSnapshot snapshot, ObjectId id, int depth, List<ExplorerNode> into)
+    private int AddTree(WorldSnapshot snapshot, ObjectId id, int depth, string parentKey, List<ExplorerNode> into)
     {
         var obj = snapshot.Objects[id];
         var expandable = obj.Children.Length > 0 && _shell.World.Types.TryGet(obj.TypeKey, out var type) && type.IsContainer;
         var node = Node(obj, depth) with { IsExpandable = expandable };
+        _parents[node.ExpandKey] = parentKey;
+        if (expandable)
+            _expandable.Add(node.ExpandKey);
         var expanded = !expandable || !_collapsed.Contains(node.ExpandKey);
         var index = into.Count;
         into.Add(node);
         var children = expanded ? into : new List<ExplorerNode>();
         var count = 0;
         foreach (var child in obj.Children)
-            count += 1 + AddTree(snapshot, child, depth + 1, children);
+            count += 1 + AddTree(snapshot, child, depth + 1, node.ExpandKey, children);
         into[index] = node with { IsExpanded = expanded, DescendantCount = count };
         return count;
     }
