@@ -102,3 +102,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   folder and script copy were deleted.
 - **Spec 6 is complete.** Build clean, all test assemblies green (Sql/Redis integration tests skip
   without the cluster, as before). Next: Spec 7, task 7.1.
+
+## 2026-12-06: Spec 7 (files extension), first steps
+
+- **7.1 path hints**: `PropertyDefinition.PathHint`/`FileFilter`, file and folder pickers on
+  `IDialogService`, and a Browse… button in the inspector; the Image's `path` uses it. The picker
+  starts in the current value's folder only if it exists, and never creates one. Commit 8bc364b.
+- **7.2 extension and File**: `extensions/ObjectWorld.Extensions.Files` (SDK 1.3) with its own
+  test project, all test files under %TEMP%. SDK 1.3 adds `IExtensionServices.IsTrusted` and
+  `TrustChanged`, fed from trust and safe mode, so the runtime never touches the disk untrusted.
+  Deviation: the handle has `FileName`/`FileExists`, because `ObjectHandle` already defines `Name`
+  and `Exists`. Commit 3145549.
+- Next: 7.3, the Folder type and the folder as a data source.
