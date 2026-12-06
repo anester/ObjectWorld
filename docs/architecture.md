@@ -638,6 +638,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Tree order.** Getting started, The shell, Scripting, Built-in types, Extensions, then anything
   else; within a branch, a group's own topics first, then `Order`, then title. `All()` emits a
   contents list and every topic with its headings shifted below its path's headings.
+- **Markdown.** Our own, no library (`ObjectWorld.Desktop/Views/Markdown`). `MarkdownParser` turns
+  the spec 5 §4 subset into a small record model (`MdBlock`/`MdInline`) and never throws: anything
+  it doesn't recognise stays text. `MarkdownView` (a `StackPanel`) renders it with
+  `SelectableTextBlock`s; only `help:` and http(s) targets become `HyperlinkButton`s, raising
+  `LinkClicked` (the view opens nothing itself); images only via `ImageResolver` for `help-image:`;
+  code blocks have a Copy button (`CopyText`, else the window's clipboard).
 
 ## Trust boundaries
 
