@@ -58,7 +58,8 @@ public sealed class AutoRefreshTrustTests : IDisposable
 
     private void AssertRuns(int expected)
     {
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref _runs) >= expected, TimeSpan.FromSeconds(10)), $"Expected {expected} runs, saw {_runs}.");
+        // Generous, like PumpUntil: the whole solution's tests in parallel can starve the thread pool for seconds.
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref _runs) >= expected, TimeSpan.FromSeconds(60)), $"Expected {expected} runs, saw {_runs}.");
         Thread.Sleep(50);
         Assert.Equal(expected, Volatile.Read(ref _runs));
     }
