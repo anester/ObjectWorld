@@ -52,6 +52,15 @@ public sealed class HelpTopicTests
         });
     }
 
+    [Fact]
+    public void EveryUserCreatableBuiltInType_HasAHandWrittenTopic()
+    {
+        var registry = WorldEnvironment.BuiltIn(new ManualDispatcher()).Catalog.CreateTypeRegistry();
+        var documented = Host.SelectMany(t => t.TypeKeys ?? []).ToHashSet();
+        var missing = registry.All.Where(t => t.IsUserCreatable && !documented.Contains(t.Key)).Select(t => t.Key).ToList();
+        Assert.True(missing.Count == 0, $"No help topic for: {string.Join(", ", missing)}");
+    }
+
     [Theory]
     [MemberData(nameof(TopicIds))]
     public void Links_PointAtExistingTopics(string id)
