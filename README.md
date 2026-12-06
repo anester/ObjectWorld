@@ -528,6 +528,14 @@ and checks that the test images were not changed:
 powershell.exe -NoProfile -File scripts\uia-check-files.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Extension extensions\ObjectWorld.Extensions.Files\bin\Debug\net10.0 -Work %TEMP%\ow-uia-files
 ```
 
+`scripts/uia-check-help.ps1` checks the help pane (Spec 5): it opens Help > Help topics through the
+menu's UIA patterns (the F1 command), searches by setting the search box's value, opens a hit,
+follows a `help:` link, goes Back, and checks that the open pane went to the scratch settings file:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-help.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-help
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.

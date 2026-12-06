@@ -13,7 +13,7 @@ generated from what types already declare, so it can't drift from the code.
 | 5.6 Written topics: getting started, the shell, scripting, built-in types | Done |
 | 5.7 Topics for every extension | Done |
 | 5.8 `Help` in scripts, Help → Export, coverage tests | Done |
-| 5.9 UI Automation check in the running app | Not started |
+| 5.9 UI Automation check in the running app | Done |
 
 ## 1. SDK (5.1)
 
