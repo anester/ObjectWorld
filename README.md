@@ -250,7 +250,9 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   (or moves to the first child), ← collapses (or moves to the parent), and keypad * expands everything
   under it. Selecting a hidden object elsewhere expands its ancestors and scrolls it into view; search
   shows a flat list and clearing it brings the collapsed rows back. The collapsed rows are remembered
-  per world in your settings file (never in the world). Right-click a row for Rename,
+  per world in your settings file (never in the world). Drag a visual object's row onto a panel's
+  row (or Screen) to move it inside, or near the top or bottom edge of a row to reorder it among
+  that row's siblings; it's one undo step. Refused drops show the no-drop cursor. Right-click a row for Rename,
   Delete, Bring to front and Send to back.
 - **Inspector** shows the selected object's name (edit it in place) and type, then its actions and
   collapsible sections:

@@ -7,7 +7,7 @@
 | 6.1 Chevrons, collapse and expand, child counts | Done |
 | 6.2 Collapse all / Expand all, keyboard, reveal the selection | Done |
 | 6.3 Remember the expand state per world | Done |
-| 6.4 Drag to reparent and reorder (optional, see §5) | Not started |
+| 6.4 Drag to reparent and reorder (optional, see §5) | Done |
 | 6.5 UI Automation check in the running app | Not started |
 
 ## 1. Today

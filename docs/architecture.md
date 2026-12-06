@@ -102,6 +102,10 @@ under collapsed rows) and skips the descendants of collapsed rows. Collapsed row
 `PaneLayoutViewModel` saves the keys of the current world's ID in `ShellLayout.ExplorerCollapsed`
 whenever the user changes them (dropping IDs that no longer exist), at most 200 worlds, oldest
 first; it restores them when a world is loaded. Selecting an object anywhere expands its ancestors.
+Dragging rows (6.4) uses pointer capture inside the list rather than system drag and drop, since
+rows never leave the explorer. `ExplorerViewModel.PlanDrop` turns a drop into a `ReparentCommand`
+(or null when refused, which sets the no-drop cursor), and `Drop` runs it through
+`ShellViewModel.Run`, so it is one undo step.
 
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
 Clock.Tick from `ClockScheduler`. For a text box with `changeOn = keystroke` (schema version 1

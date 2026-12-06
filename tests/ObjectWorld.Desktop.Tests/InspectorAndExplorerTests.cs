@@ -394,6 +394,72 @@ public class ExplorerTests
     }
 }
 
+/// <summary>Spec 6 §5: dragging rows to reparent and reorder.</summary>
+public sealed class ExplorerDragTests
+{
+    private readonly ShellViewModel _shell = TestApp.CreateShell();
+
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
+
+    private ExplorerNode Heading(string name) => _shell.Explorer.Nodes.Single(n => n.Header == name);
+
+    private IEnumerable<ObjectId> ChildrenOf(ObjectId id) => _shell.World.GetSnapshot(id).Children;
+
+    [Fact]
+    public void DroppingOntoAContainer_Reparents_AsOneUndoStep()
+    {
+        var panel = _shell.World.Create<PanelObject>("P");
+        var label = _shell.World.Create<LabelObject>("L");
+
+        Assert.True(_shell.Explorer.Drop(Row(label.Id), Row(panel.Id), ExplorerDropPosition.Into));
+        Assert.Equal([label.Id], ChildrenOf(panel.Id));
+        Assert.Equal(label.Id, _shell.SelectedId);
+
+        _shell.History.Undo();
+        Assert.Empty(ChildrenOf(panel.Id));
+
+        // Onto the Screen heading: back onto the desktop.
+        _shell.History.Redo();
+        Assert.True(_shell.Explorer.Drop(Row(label.Id), Heading("Screen"), ExplorerDropPosition.Into));
+        Assert.Equal(_shell.World.DesktopId, _shell.World.GetSnapshot(label.Id).ParentId);
+    }
+
+    [Fact]
+    public void DroppingBetweenRows_Reorders()
+    {
+        var a = _shell.World.Create<LabelObject>("A");
+        var b = _shell.World.Create<LabelObject>("B");
+        var c = _shell.World.Create<LabelObject>("C");
+
+        Assert.True(_shell.Explorer.Drop(Row(c.Id), Row(a.Id), ExplorerDropPosition.Before));
+        Assert.Equal([c.Id, a.Id, b.Id], ChildrenOf(_shell.World.DesktopId));
+        Assert.True(_shell.Explorer.Drop(Row(c.Id), Row(b.Id), ExplorerDropPosition.After));
+        Assert.Equal([a.Id, b.Id, c.Id], ChildrenOf(_shell.World.DesktopId));
+        Assert.Null(_shell.Explorer.PlanDrop(Row(c.Id), Row(b.Id), ExplorerDropPosition.After)); // already there
+    }
+
+    [Fact]
+    public void RefusedDrops_DoNothing()
+    {
+        var outer = _shell.World.Create<PanelObject>("Outer");
+        var inner = _shell.World.Create<PanelObject>("Inner");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(inner.Id, outer.Id));
+        var counter = _shell.World.Create<CounterObject>("C");
+        var label = _shell.World.Create<LabelObject>("L");
+        var revision = _shell.World.Revision;
+
+        Assert.False(_shell.Explorer.CanDrag(Row(counter.Id))); // nonvisual
+        Assert.Null(_shell.Explorer.PlanDrop(Row(counter.Id), Heading("Screen"), ExplorerDropPosition.Into));
+        Assert.False(_shell.Explorer.CanDrag(Heading("Screen"))); // headings
+        Assert.Null(_shell.Explorer.PlanDrop(Row(outer.Id), Row(inner.Id), ExplorerDropPosition.Into)); // into its descendant
+        Assert.Null(_shell.Explorer.PlanDrop(Row(outer.Id), Row(outer.Id), ExplorerDropPosition.Into)); // into itself
+        Assert.Null(_shell.Explorer.PlanDrop(Row(inner.Id), Row(label.Id), ExplorerDropPosition.Into)); // a label accepts nothing
+        Assert.Null(_shell.Explorer.PlanDrop(Row(label.Id), Heading("Other"), ExplorerDropPosition.Into));
+        Assert.False(_shell.Explorer.Drop(Row(outer.Id), Row(inner.Id), ExplorerDropPosition.Into));
+        Assert.Equal(revision, _shell.World.Revision);
+    }
+}
+
 /// <summary>Spec 6 §4: the collapsed rows are remembered per world in the settings file.</summary>
 public sealed class ExplorerMemoryTests : IDisposable
 {

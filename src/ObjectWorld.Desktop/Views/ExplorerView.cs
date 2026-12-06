@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using ObjectWorld.Desktop.ViewModels;
 
 namespace ObjectWorld.Desktop.Views;
@@ -59,6 +60,10 @@ public sealed class ExplorerView : DockPanel
         };
         _list.ContextMenu = BuildContextMenu();
         _list.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        _list.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _list.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _list.AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _list.PointerCaptureLost += (_, _) => EndDrag();
 
         explorer.Nodes.CollectionChanged += (_, e) =>
         {
@@ -105,6 +110,108 @@ public sealed class ExplorerView : DockPanel
                 return;
         }
         e.Handled = true;
+    }
+
+    // Drag to reparent or reorder (spec 6 §5), kept inside the list with pointer capture rather than
+    // the system drag and drop, since rows never leave the explorer.
+    private const double DragThreshold = 4;
+    private ExplorerNode? _dragSource;
+    private Point _dragStart;
+    private bool _dragging;
+    private ListBoxItem? _dropIndicator;
+    private (ExplorerNode Target, ExplorerDropPosition Position)? _drop;
+
+    private static ExplorerNode? NodeAt(ListBox list, Point point, out ListBoxItem? item)
+    {
+        item = (list.InputHitTest(point) as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        return item?.DataContext as ExplorerNode;
+    }
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        EndDrag();
+        if (!e.GetCurrentPoint(_list).Properties.IsLeftButtonPressed)
+            return;
+        var node = NodeAt(_list, e.GetPosition(_list), out _);
+        if (node is not null && _shell.Explorer.CanDrag(node))
+            (_dragSource, _dragStart) = (node, e.GetPosition(_list));
+    }
+
+    private void OnPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_dragSource is not { } source)
+            return;
+        var point = e.GetPosition(_list);
+        if (!_dragging)
+        {
+            if (Math.Abs(point.X - _dragStart.X) < DragThreshold && Math.Abs(point.Y - _dragStart.Y) < DragThreshold)
+                return;
+            _dragging = true;
+            e.Pointer.Capture(_list);
+        }
+
+        var target = NodeAt(_list, point, out var item);
+        _drop = null;
+        if (target is not null && item is not null)
+        {
+            var position = DropPosition(target, e.GetPosition(item).Y / Math.Max(1, item.Bounds.Height));
+            if (_shell.Explorer.PlanDrop(source, target, position) is not null)
+                _drop = (target, position);
+        }
+        ShowIndicator(_drop is null ? null : item, _drop?.Position);
+        _list.Cursor = new Cursor(_drop is null ? StandardCursorType.No : StandardCursorType.DragMove);
+        e.Handled = true;
+    }
+
+    /// <summary>Headings take drops into them; containers in their middle half; elsewhere the nearer edge.</summary>
+    private ExplorerDropPosition DropPosition(ExplorerNode target, double fraction)
+    {
+        if (target.IsHeader)
+            return ExplorerDropPosition.Into;
+        var container = _shell.World.Types.TryGet(target.TypeKey, out var type) && type.IsContainer;
+        return container && fraction is >= 0.25 and <= 0.75 ? ExplorerDropPosition.Into
+            : fraction < 0.5 ? ExplorerDropPosition.Before
+            : ExplorerDropPosition.After;
+    }
+
+    private void ShowIndicator(ListBoxItem? item, ExplorerDropPosition? position)
+    {
+        if (_dropIndicator is not null && _dropIndicator != item)
+        {
+            _dropIndicator.ClearValue(Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty);
+            _dropIndicator.ClearValue(Avalonia.Controls.Primitives.TemplatedControl.BorderBrushProperty);
+        }
+        _dropIndicator = item;
+        if (item is null)
+            return;
+        item.BorderBrush = Brushes.DodgerBlue;
+        item.BorderThickness = position switch
+        {
+            ExplorerDropPosition.Before => new Thickness(0, 2, 0, 0),
+            ExplorerDropPosition.After => new Thickness(0, 0, 0, 2),
+            _ => new Thickness(2),
+        };
+    }
+
+    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_dragging && _dragSource is { } source && _drop is { } drop)
+        {
+            e.Handled = true;
+            EndDrag();
+            _shell.Explorer.Drop(source, drop.Target, drop.Position);
+            return;
+        }
+        if (_dragging)
+            e.Handled = true;
+        EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        (_dragSource, _dragging, _drop) = (null, false, null);
+        ShowIndicator(null, null);
+        _list.Cursor = null;
     }
 
     private void Select(ExplorerNode? node)

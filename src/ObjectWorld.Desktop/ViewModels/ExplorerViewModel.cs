@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Runtime;
 
 namespace ObjectWorld.Desktop.ViewModels;
@@ -28,6 +29,14 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
     public string ExpandKey => Header is { } header ? "#" + header : Id.ToString();
 
     public static ExplorerNode Heading(string text) => new(default, "", null, 0, "", text);
+}
+
+/// <summary>Where a dragged row lands relative to the row under the pointer (spec 6 §5).</summary>
+public enum ExplorerDropPosition
+{
+    Before,
+    Into,
+    After,
 }
 
 /// <summary>
@@ -197,6 +206,66 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         if (_collapsed.RemoveWhere(Ancestors(id.ToString()).Contains) > 0)
             Changed();
+    }
+
+    /// <summary>Only visual objects' rows can be dragged; headings and nonvisual objects can't.</summary>
+    public bool CanDrag(ExplorerNode node) =>
+        !node.IsHeader && !IsSearching && _shell.World.Types.TryGet(node.TypeKey, out var type) && type.IsVisual;
+
+    /// <summary>
+    /// The command a drop would run, or null for a refused drop: onto a container's row (or Screen)
+    /// reparents, between rows reorders among the target's siblings. Refused: anything that isn't
+    /// draggable, a container into itself or its descendants, and anything the new parent's
+    /// <c>Accepts</c> rejects.
+    /// </summary>
+    public ReparentCommand? PlanDrop(ExplorerNode source, ExplorerNode target, ExplorerDropPosition position)
+    {
+        if (!CanDrag(source) || source.Id == target.Id && !target.IsHeader)
+            return null;
+        var world = _shell.World;
+        ObjectId parentId;
+        int? index;
+        if (target.IsHeader)
+        {
+            if (target.Header != Screen)
+                return null;
+            parentId = world.DesktopId;
+            index = null;
+        }
+        else if (position == ExplorerDropPosition.Into)
+        {
+            parentId = target.Id;
+            index = null;
+        }
+        else
+        {
+            if (world.GetSnapshot(target.Id).ParentId is not { } parent)
+                return null;
+            parentId = parent;
+            var siblings = world.GetSnapshot(parent).Children.Remove(source.Id);
+            index = siblings.IndexOf(target.Id) + (position == ExplorerDropPosition.After ? 1 : 0);
+        }
+
+        if (!world.Types.TryGet(world.GetSnapshot(parentId).TypeKey, out var parentType) ||
+            !world.Types.TryGet(source.TypeKey, out var sourceType) || !parentType.Accepts(sourceType))
+            return null;
+        if (parentId == source.Id || Ancestors(parentId.ToString()).Contains(source.ExpandKey))
+            return null;
+        var current = world.GetSnapshot(source.Id);
+        if (current.ParentId == parentId && (index ?? world.GetSnapshot(parentId).Children.Length - 1) == world.GetSnapshot(parentId).Children.IndexOf(source.Id))
+            return null; // dropped where it already is
+        return new ReparentCommand(source.Id, parentId, index);
+    }
+
+    /// <summary>Runs a planned drop through the shell, so it is one undo step; false if it was refused.</summary>
+    public bool Drop(ExplorerNode source, ExplorerNode target, ExplorerDropPosition position)
+    {
+        if (PlanDrop(source, target, position) is not { } command)
+            return false;
+        var succeeded = _shell.Run(command).Succeeded;
+        if (succeeded)
+            _shell.SelectedId = source.Id;
+        return succeeded;
     }
 
     private HashSet<string> Ancestors(string key)
