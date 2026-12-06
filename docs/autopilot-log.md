@@ -161,3 +161,22 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   half, and the subset is small. 25 parser tests (one per construct, odd input never throws) and 4
   headless render tests (blocks, links, images, Copy). Commit c42372e.
 - Next: 5.5, the help pane.
+
+## 2026-12-06: two flaky tests, Spec 5.5
+
+- **Flaky tests** (seen only when the whole solution's tests run in parallel; checked on the
+  unchanged HEAD too, so not caused by 5.5):
+  - `SampleWorldTests.Sample_LoadsFromFile…` timed out: a behavior's 5 s `CancelAfter` began at
+    enqueue, so a slow Roslyn compile under load got cancelled and the click was lost. The budget
+    now starts when the body runs; a regression test fills the worker slots past the budget and
+    fails without the fix. Commit de82be0.
+  - `AutoRefreshTrustTests` waited only 10 s for a thread-pool work item; now 60 s like
+    `PumpUntil`. Commit 193a56d. Three full-solution runs green afterwards.
+- **5.5 help pane**: help column right of the inspector in `PaneFrame` (hidden by default, width in
+  `ShellLayout`), `HelpViewModel` (tree, search, Back/Forward), `HelpView` (wide: tree beside the
+  topic, narrow: above), F1 and Help → Help topics, F1 in code editors (marked with the
+  `code-editor` class) opens scripting help, run mode's F1 and ☰ → Help open a separate window.
+  Host topics embedded from `src/ObjectWorld.Desktop/Help` (`HostHelp`); one welcome topic so far.
+  Deviation for now: `help-image:` resolution is a stub because nothing ships images. 12 tests.
+  Commit e756c67.
+- Next: 5.6, the written topics (getting started, the shell, scripting, built-in types).
