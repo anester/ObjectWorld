@@ -75,3 +75,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   Next: `docs/SPECS-DONE.md`, which ends the scheduled runs.
 - **Both specs done**: `docs/SPECS-DONE.md` written with the summary and the deviations; this ends
   the scheduled runs. Next: nothing; the autopilot stops here.
+
+## 2026-12-06: Specs 4-7 agreed
+
+- Specs 2 and 3's summary moved to `docs/specs-2-3-summary.md`, so the scheduled runs resume.
+- New work, in order: `docs/spec-6-explorer-tree.md`, `docs/spec-7-files-extension.md`,
+  `docs/spec-5-help.md`, `docs/spec-4-intellisense.md`. Each has a task table.
+- Next: Spec 6, task 6.1.
+

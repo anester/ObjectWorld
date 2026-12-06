@@ -3,20 +3,25 @@ Task Scheduler every 30 minutes. Nobody is watching. Work carefully, in small co
 
 ## Goal
 
-Finish the agreed specs, in this order:
+Finish the agreed specs, in this order. Each spec has a numbered task table at the top; work through
+the tasks in order, one or more commits per task, and update the table's State column as you go
+(`Not started` → `In progress` → `Done`, or `Deferred: <reason>`).
 
-1. `docs/spec-2-controls.md`: every control in §3, scrollable panels (§2), the Text box changes and
-   their tests (§5). Behavior stays in scripts; bindings (§6) are out of scope.
-2. `docs/spec-3-run-mode.md`: run mode as specified. Spec 1b (`docs/spec-1b-world-library.md`) is
-   done, so `--run` takes a library world's title or ID, or a file, which it imports.
+1. `docs/spec-6-explorer-tree.md`: collapsible explorer. Task 6.4 (drag and drop) is optional: do it
+   only if it fits in about two steps, otherwise mark it Deferred.
+2. `docs/spec-7-files-extension.md`: the read-only files and folders extension.
+3. `docs/spec-5-help.md`: help topics, `IHelp`, the help pane, and the written documentation.
+4. `docs/spec-4-intellisense.md`: AvaloniaEdit and Roslyn completion, signature help, squiggles,
+   hover info and world-aware string completion. Tasks 4.3 to 4.7 each get their own commit.
 
-Spec 1 and Spec 1b are done; leave their "not done yet" notes alone unless a step needs them.
+Specs 1, 1b, 2 and 3 are done (`docs/specs-2-3-summary.md`); don't rework them unless a step needs
+it.
 
 ## Each run
 
 1. **Orient.**
    - Read `docs/autopilot-log.md` (create it if missing), `git log --oneline -15`, `git status`, the
-     two specs and the README.
+     spec you are on (its task table says where you are) and the README.
    - **Leftovers:** if the working tree has uncommitted changes from an interrupted run, either
      finish that step (build and test green) and commit it, or
      `git stash push -m "autopilot leftovers <date>"` and note it in the log.
@@ -38,9 +43,10 @@ Spec 1 and Spec 1b are done; leave their "not done yet" notes alone unless a ste
    step. Commit the log with the step or right after it.
 8. **Continue** with the next step while time and budget allow. Stop at a clean, committed point.
 
-When **both** specs are fully implemented, tested, documented and committed, create
-`docs/SPECS-DONE.md` with a short summary of what was built and any deviations from the specs, and
-commit it. That file ends the scheduled runs, so create it only when the work is truly complete.
+When **all four** specs are fully implemented, tested, documented and committed, create
+`docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, and any deviations
+from the specs, and commit it. That file ends the scheduled runs, so create it only when the work is
+truly complete.
 
 ## The boundary (the most important rule)
 
@@ -57,6 +63,16 @@ Everything else is off limits: other folders under your user profile, `%LOCALAPP
 `%APPDATA%`, other drives, drive roots, the registry, system settings, other programs and
 processes, other cluster namespaces, and anything on the network apart from the cluster. Reading
 build tools and SDKs that the build itself uses is fine.
+
+**One network exception:** `dotnet restore` (and the build's implicit restore) may download NuGet
+packages from nuget.org into the normal NuGet cache. Add only packages a spec names or clearly needs
+(e.g. `Avalonia.AvaloniaEdit`, the Roslyn `Features`/`Workspaces` packages, possibly `Markdig`), pin
+exact versions in `Directory.Packages.props`, update lock files, and add each to
+`THIRD-PARTY-NOTICES.md` with its license. Only MIT, Apache-2.0 or BSD licenses; anything else, stop
+and log it.
+
+Spec 7's files extension reads the file system. Its tests and checks use files **only** under
+`%TEMP%`; never point it at the user's folders.
 
 If a step seems to need something outside the boundary, don't do it. Write down why in
 `docs/autopilot-log.md` and choose another step.
