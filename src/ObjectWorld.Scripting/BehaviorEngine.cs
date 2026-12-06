@@ -17,7 +17,8 @@ public sealed record BehaviorEngineOptions
     public int MaxConsecutiveFailures { get; init; } = 3;
 
     /// <summary>
-    /// After this long the invocation's CancellationToken is signalled. This is a cooperative request,
+    /// After this long, counted from when the behavior body starts (not while queued or compiling), the
+    /// invocation's CancellationToken is signalled. This is a cooperative request,
     /// not a hard timeout: code that ignores the token keeps running.
     /// </summary>
     public TimeSpan CancelAfter { get; init; } = TimeSpan.FromSeconds(5);
@@ -133,7 +134,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
         if (isTick && !_ticksInFlight.TryAdd(target, true))
             return;
 
-        var job = _scheduler.TryEnqueue($"{evt.Slot} on {Describe(target)}", ct => RunAsync(invocation, ct), _options.CancelAfter);
+        // The CancelAfter budget starts when the body runs (see RunAsync), so a cold compile or a busy queue can't eat it.
+        var job = _scheduler.TryEnqueue($"{evt.Slot} on {Describe(target)}", ct => RunAsync(invocation, ct));
         if (job is null)
         {
             if (isTick)
@@ -165,15 +167,17 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 return;
             }
 
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            budget.CancelAfter(_options.CancelAfter);
             var globals = new BehaviorGlobals(
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
-                cancellationToken, Secrets);
+                budget.Token, Secrets);
 
             try
             {
                 using (WorldRuntime.BeginOrigin(invocation))
-                    await compiled.Runner!(globals, cancellationToken).ConfigureAwait(false);
+                    await compiled.Runner!(globals, budget.Token).ConfigureAwait(false);
                 _failures.TryRemove((target, evt.Slot), out _);
             }
             catch (Exception ex) when (!_world.IsClosed)

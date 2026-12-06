@@ -230,3 +230,34 @@ public sealed class BehaviorTests : IDisposable
         _f.PumpUntil(() => mirror.Text == "typed/typed");
     }
 }
+
+/// <summary>The CancelAfter budget covers the behavior body only, not time spent queued or compiling.</summary>
+public sealed class BehaviorBudgetTests : IDisposable
+{
+    private readonly ScriptingFixture _f = new(options: new BehaviorEngineOptions { CancelAfter = TimeSpan.FromMilliseconds(300) });
+
+    public void Dispose() => _f.Dispose();
+
+    [Fact]
+    public void TimeInTheQueue_DoesNotCountAgainstTheBudget()
+    {
+        var button = _f.World.Create<ButtonObject>("B");
+        button.SetBehavior(SlotNames.Click, """
+            CancellationToken.ThrowIfCancellationRequested();
+            World.Get<ButtonObject>(Self.Id).Text = "ran";
+            """);
+        _f.Dispatcher.RunPending();
+
+        // Fill every worker slot for longer than the budget, then click.
+        using var release = new ManualResetEventSlim();
+        var blockers = Enumerable.Range(0, 16)
+            .Select(i => _f.Session.Scheduler.TryEnqueue($"block {i}", _ => Task.Run(() => release.Wait(TimeSpan.FromSeconds(10)))))
+            .ToList();
+        Assert.All(blockers, Assert.NotNull);
+        _f.Session.Behaviors.Raise(button.Id, SlotNames.Click);
+        Thread.Sleep(600);
+        release.Set();
+
+        _f.PumpUntil(() => button.Text == "ran");
+    }
+}
