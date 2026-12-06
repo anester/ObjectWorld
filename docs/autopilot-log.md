@@ -205,3 +205,22 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   app process left; scratch folder deleted. Commit b9de480.
 - **Spec 5 is complete.** Deviation: `help-image:` images aren't resolved yet (nothing ships images),
   so they show their alt text. Next: Spec 4 (IntelliSense), task 4.1.
+
+## 2026-12-06: Spec 4.1, code editor
+
+- Added `Avalonia.AvaloniaEdit` 12.0.0 (MIT; it depends only on Avalonia), pinned in
+  `Directory.Packages.props`, with the lock files updated and an entry in THIRD-PARTY-NOTICES.md.
+- `Views/Code/CodeEditor` is now used by the workspace (commit 615263a), the behavior source and
+  Multiline properties (commit 64aee6a).
+- Bracket matching: `BracketHighlighter`.
+- Window shortcuts check `CodeEditor.IsTextInput`.
+- Ctrl+Enter and Escape are tunnelling handlers.
+- Headless test findings:
+  - a key event must be raised on the editor's `TextArea` after a layout pass;
+  - the workspace's async run needs `Dispatcher.UIThread.RunJobs()` pumped as well as the world.
+- `uia-check-help.ps1` passes 15 of 15 against the real app; no user instance was running.
+- Deviations:
+  - SQL boxes have no highlighting;
+  - bracket matching doesn't skip strings or comments;
+  - auto-indent is AvaloniaEdit's default (it keeps the previous line's indent).
+- Next: 4.2, a Roslyn document per editor.
