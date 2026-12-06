@@ -139,4 +139,24 @@ public class LanguageServiceTests
         Assert.Equal((8, 1), (missing.Start, missing.Length));
         Assert.Empty(await service.GetMarkersAsync(document, "Print(1);"));
     }
+
+    [Fact]
+    public async Task QuickInfo_DescribesTheIdentifierUnderTheOffset()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+        const string text = "var n = Self.Name; Math.Max(1, 2);";
+
+        var name = await service.GetQuickInfoAsync(document, text, 14);
+        Assert.NotNull(name);
+        Assert.Equal("Name", name.Name);
+        Assert.Contains("Name", name.Signature);
+        Assert.Equal("ObjectWorld.Core.Handles.ObjectHandle", name.ContainingType);
+
+        var max = await service.GetQuickInfoAsync(document, text, 25);
+        Assert.Equal("Max", max!.Name);
+        Assert.StartsWith("int Math.Max(int", max.Signature);
+
+        Assert.Null(await service.GetQuickInfoAsync(document, text, 6)); // "=" is not an identifier
+    }
 }

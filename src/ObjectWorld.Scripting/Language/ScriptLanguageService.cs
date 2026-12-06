@@ -151,6 +151,10 @@ public sealed class ScriptLanguageService : IDisposable
         return (span.Start, span.Length, change.TextChange.NewText ?? "");
     }
 
+    /// <summary>Hover info for the identifier at <paramref name="offset"/>, or null.</summary>
+    public Task<ScriptQuickInfo?> GetQuickInfoAsync(ScriptDocument document, string text, int offset, CancellationToken cancellationToken = default) =>
+        SignatureHelpBuilder.QuickInfoAsync(WithText(document, text), offset, cancellationToken);
+
     /// <summary>Signature help for the argument list around <paramref name="caret"/>, or null outside one.</summary>
     public Task<ScriptSignatureHelp?> GetSignatureHelpAsync(ScriptDocument document, string text, int caret, CancellationToken cancellationToken = default) =>
         SignatureHelpBuilder.BuildAsync(WithText(document, text), caret, cancellationToken);

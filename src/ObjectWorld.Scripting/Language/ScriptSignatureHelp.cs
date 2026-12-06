@@ -12,8 +12,33 @@ public sealed record ScriptSignature(string Prefix, ImmutableArray<string> Param
 /// <summary>Signature help at a caret: the overloads, the one to show first and the argument the caret is in.</summary>
 public sealed record ScriptSignatureHelp(ImmutableArray<ScriptSignature> Signatures, int Selected, int ArgumentIndex, int ListStart);
 
+/// <summary>Hover info for a symbol: its signature, XML summary and (for methods) parameter docs, plus its containing type.</summary>
+public sealed record ScriptQuickInfo(string Signature, string Summary, ImmutableArray<string> Parameters, string? ContainingType, string Name);
+
 internal static class SignatureHelpBuilder
 {
+    /// <summary>Quick info for the identifier at <paramref name="offset"/>, or null when there is none.</summary>
+    public static async Task<ScriptQuickInfo?> QuickInfoAsync(Document document, int offset, CancellationToken cancellationToken)
+    {
+        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (root is null || model is null || offset < 0 || offset >= root.FullSpan.End)
+            return null;
+        var token = root.FindToken(offset);
+        if (!token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not { } node)
+            return null;
+        var info = model.GetSymbolInfo(node, cancellationToken);
+        var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault() ?? model.GetDeclaredSymbol(node, cancellationToken);
+        if (symbol is null)
+            return null;
+        var docs = Docs(symbol is IMethodSymbol { ReducedFrom: { } reduced } ? reduced : symbol);
+        var parameters = symbol is IMethodSymbol method
+            ? method.Parameters.Select(p => docs.Params.GetValueOrDefault(p.Name, "") is { Length: > 0 } d ? $"{p.Name}: {d}" : "").Where(d => d.Length > 0).ToImmutableArray()
+            : [];
+        return new ScriptQuickInfo(symbol.ToMinimalDisplayString(model, token.SpanStart), docs.Summary, parameters,
+            symbol.ContainingType?.ToDisplayString(), symbol.Name);
+    }
+
     /// <summary>Signature help for the argument list around <paramref name="caret"/>, or null outside one.</summary>
     public static async Task<ScriptSignatureHelp?> BuildAsync(Document document, int caret, CancellationToken cancellationToken)
     {

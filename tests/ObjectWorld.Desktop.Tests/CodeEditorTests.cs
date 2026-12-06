@@ -197,4 +197,23 @@ public sealed class CodeEditorTests
         Assert.Empty(completion.Squiggles.Markers);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void Hover_ShowsTheSymbolsSignature()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        view.Editor.Text = "Math.Max(1, 2)";
+
+        var hover = view.Completion.HoverTextAsync(6);
+        Await(hover);
+        Assert.StartsWith("int Math.Max(int", hover.Result);
+        var none = view.Completion.HoverTextAsync(9);
+        Await(none);
+        Assert.Null(none.Result);
+        window.Close();
+    }
 }

@@ -723,3 +723,9 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   calls `RefreshMarkersAsync` (thread pool, latest-only, dropped if the text changed).
   `SquiggleRenderer` draws red (error) or green (warning) wavy lines. Hovering one swaps the
   editor's tooltip for `<id>: <message>`. The Diagnostics pane is unchanged.
+- **Hover info.** `ScriptLanguageService.GetQuickInfoAsync` returns a `ScriptQuickInfo` for the
+  identifier at an offset: its minimal display signature, its XML summary and parameter docs from the
+  symbol's documentation comment, and its containing type. After the pointer rests for 500 ms,
+  `CodeCompletion.HoverTextAsync` fills the editor's tooltip. A squiggle's message takes priority.
+  Like signature help, summaries appear only where Roslyn's references carry XML docs. F1 by symbol
+  isn't done yet.

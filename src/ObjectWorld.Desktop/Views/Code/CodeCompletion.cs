@@ -86,8 +86,31 @@ public sealed class CodeCompletion
         {
             _editorTip ??= ToolTip.GetTip(editor) ?? "";
             var position = editor.GetPositionFromPoint(e.GetPosition(editor));
-            var marker = position is { } p ? Squiggles.At(editor.Document.GetOffset(p.Location)) : null;
-            ToolTip.SetTip(editor, marker is null ? _editorTip : $"{marker.Id}: {marker.Message}");
+            var offset = position is { } p ? editor.Document.GetOffset(p.Location) : -1;
+            var marker = offset >= 0 ? Squiggles.At(offset) : null;
+            if (marker is not null)
+            {
+                _hoverTimer.Stop();
+                ToolTip.SetTip(editor, $"{marker.Id}: {marker.Message}"); // a squiggle's message wins over hover info
+                return;
+            }
+            if (offset != _hoverOffset)
+            {
+                // Quick info after the pointer rests on an identifier for 500 ms (spec 4 §6).
+                _hoverOffset = offset;
+                ToolTip.SetTip(editor, _editorTip);
+                _hoverTimer.Stop();
+                if (offset >= 0)
+                    _hoverTimer.Start();
+            }
+        };
+        _hoverTimer.Tick += async (_, _) =>
+        {
+            _hoverTimer.Stop();
+            var offset = _hoverOffset;
+            var hover = await HoverTextAsync(offset);
+            if (offset == _hoverOffset)
+                ToolTip.SetTip(editor, hover ?? _editorTip);
         };
         editor.AttachedToVisualTree += (_, _) => _document ??= _service.Open(_globalsType);
         editor.DetachedFromVisualTree += (_, _) => Close();
@@ -102,6 +125,28 @@ public sealed class CodeCompletion
     private readonly DispatcherTimer _markerTimer;
     private object? _editorTip;
     private CancellationTokenSource? _markers;
+
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = MarkerDelay };
+    private int _hoverOffset = -1;
+
+    /// <summary>The hover text for the identifier at <paramref name="offset"/>: signature, summary and parameter docs; null for none.</summary>
+    public async Task<string?> HoverTextAsync(int offset)
+    {
+        if (_document is not { } document || offset < 0)
+            return null;
+        var text = _editor.Text;
+        try
+        {
+            var info = await Task.Run(() => _service.GetQuickInfoAsync(document, text, offset));
+            if (info is null)
+                return null;
+            return string.Join(Environment.NewLine, new[] { info.Signature, info.Summary }.Concat(info.Parameters).Where(l => l.Length > 0));
+        }
+        catch (InvalidOperationException)
+        {
+            return null; // the document closed meanwhile
+        }
+    }
 
     /// <summary>The live diagnostics drawn under the text.</summary>
     public SquiggleRenderer Squiggles { get; } = new();
@@ -245,6 +290,7 @@ public sealed class CodeCompletion
         _signatures?.Cancel();
         _markers?.Cancel();
         _markerTimer.Stop();
+        _hoverTimer.Stop();
         Window?.Close();
         Insight?.Close();
         if (_document is { } document)
