@@ -96,4 +96,28 @@ public class LanguageServiceTests
         Assert.Equal((8, 3), (list.SpanStart, list.SpanLength));
         Assert.False(service.ShouldTrigger(document, "x = 1;", 6, ';'));
     }
+
+    [Fact]
+    public async Task SignatureHelp_ListsOverloads_AndTracksTheArgument()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+
+        const string text = "Math.Max(1, ";
+        var help = await service.GetSignatureHelpAsync(document, text, text.Length);
+        Assert.NotNull(help);
+        Assert.True(help.Signatures.Length > 1);
+        Assert.Equal(1, help.ArgumentIndex);
+        Assert.Equal(8, help.ListStart);
+        Assert.All(help.Signatures, s => Assert.Equal(2, s.Parameters.Length));
+        Assert.Contains(help.Signatures, s => s.Prefix == "int Math.Max(" && s.Parameters[0] == "int val1");
+
+        var print = await service.GetSignatureHelpAsync(document, "Print(", 6);
+        var signature = Assert.Single(print!.Signatures);
+        Assert.Equal(0, print.ArgumentIndex);
+        Assert.StartsWith("void BehaviorGlobals.Print(", signature.Prefix);
+
+        Assert.Null(await service.GetSignatureHelpAsync(document, "Print(1);", 9)); // past the list
+        Assert.Null(await service.GetSignatureHelpAsync(document, "var x = 1;", 5));
+    }
 }

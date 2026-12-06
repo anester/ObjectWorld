@@ -127,6 +127,10 @@ public sealed class ScriptLanguageService : IDisposable
         return (span.Start, span.Length, change.TextChange.NewText ?? "");
     }
 
+    /// <summary>Signature help for the argument list around <paramref name="caret"/>, or null outside one.</summary>
+    public Task<ScriptSignatureHelp?> GetSignatureHelpAsync(ScriptDocument document, string text, int caret, CancellationToken cancellationToken = default) =>
+        SignatureHelpBuilder.BuildAsync(WithText(document, text), caret, cancellationToken);
+
     /// <summary>
     /// Builds both globals setups and binds a small script, so the first real request is quick. Call
     /// it in the background when a world opens; it never needs the UI thread.

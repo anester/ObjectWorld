@@ -36,7 +36,11 @@ public sealed class CodeCompletion
             _document = service.Open(globalsType);
         editor.TextArea.TextEntered += (_, e) =>
         {
-            if (e.Text is { Length: 1 } typed && Window is null)
+            if (e.Text is not { Length: 1 } typed)
+                return;
+            if (typed[0] is '(' or ',')
+                _ = ShowSignaturesAsync();
+            else if (Window is null)
                 _ = ShowAsync(typed[0]);
         };
         editor.TextArea.TextEntering += (_, e) =>
@@ -52,13 +56,78 @@ public sealed class CodeCompletion
                 e.Handled = true;
                 _ = ShowAsync(null);
             }
+            else if (e.Key == Key.Space && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+            {
+                e.Handled = true;
+                _ = ShowSignaturesAsync();
+            }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // While signature help is open it follows the caret, and closes once the caret leaves the parentheses.
+        editor.TextArea.Caret.PositionChanged += (_, _) =>
+        {
+            if (Insight is not null)
+                _ = ShowSignaturesAsync();
+        };
         editor.AttachedToVisualTree += (_, _) => _document ??= _service.Open(_globalsType);
         editor.DetachedFromVisualTree += (_, _) => Close();
     }
 
     /// <summary>The open completion window, if any.</summary>
     public CompletionWindow? Window { get; private set; }
+
+    /// <summary>The open signature help window, if any.</summary>
+    public OverloadInsightWindow? Insight { get; private set; }
+
+    /// <summary>The overloads shown in <see cref="Insight"/>.</summary>
+    public IOverloadProvider? Overloads => Insight?.Provider;
+
+    /// <summary>The latest signature help request, for tests.</summary>
+    public Task PendingSignatures { get; private set; } = Task.CompletedTask;
+
+    private CancellationTokenSource? _signatures;
+
+    /// <summary>Shows (or refreshes, or closes) signature help for the argument list at the caret.</summary>
+    public Task ShowSignaturesAsync() => PendingSignatures = RequestSignatures();
+
+    private async Task RequestSignatures()
+    {
+        if (_document is not { } document)
+            return;
+        _signatures?.Cancel();
+        var cancel = _signatures = new CancellationTokenSource();
+        var text = _editor.Text;
+        var caret = _editor.CaretOffset;
+        ScriptSignatureHelp? help;
+        try
+        {
+            help = await Task.Run(() => _service.GetSignatureHelpAsync(document, text, caret, cancel.Token), cancel.Token);
+        }
+        catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
+        {
+            return;
+        }
+        if (cancel.IsCancellationRequested || _document != document || _editor.Text != text || _editor.CaretOffset != caret)
+            return;
+        if (help is null)
+        {
+            Insight?.Close();
+            return;
+        }
+        if (Insight is { Provider: SignatureList current } && current.Help.ListStart == help.ListStart)
+        {
+            current.Update(help);
+            return;
+        }
+        Insight?.Close();
+        var window = new OverloadInsightWindow(_editor.TextArea) { Provider = new SignatureList(help), CloseAutomatically = false };
+        window.Closed += (_, _) =>
+        {
+            if (Insight == window)
+                Insight = null;
+        };
+        Insight = window;
+        window.Show();
+    }
 
     /// <summary>The latest request, for tests: completes when its list is shown or dropped.</summary>
     public Task Pending { get; private set; } = Task.CompletedTask;
@@ -119,7 +188,9 @@ public sealed class CodeCompletion
     private void Close()
     {
         _request?.Cancel();
+        _signatures?.Cancel();
         Window?.Close();
+        Insight?.Close();
         if (_document is { } document)
             _service.Close(document);
         _document = null;
@@ -184,6 +255,80 @@ public sealed class CodeCompletion
         {
             DockPanel.SetDock(control, dock);
             return control;
+        }
+    }
+
+    /// <summary>Overloads for the insight window: the current parameter is bold, its doc below the summary.</summary>
+    private sealed class SignatureList(ScriptSignatureHelp help) : IOverloadProvider
+    {
+        private int _index = help.Selected;
+
+        public ScriptSignatureHelp Help { get; private set; } = help;
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public int Count => Help.Signatures.Length;
+        public string? CurrentIndexText => Count > 1 ? $"{_index + 1} of {Count}" : null;
+        private ScriptSignature Current => Help.Signatures[_index];
+
+        public int SelectedIndex
+        {
+            get => _index;
+            set
+            {
+                _index = Math.Clamp(value, 0, Count - 1);
+                Changed();
+            }
+        }
+
+        /// <summary>A refreshed answer for the same list keeps the overload the user picked.</summary>
+        public void Update(ScriptSignatureHelp help)
+        {
+            var keep = Count == help.Signatures.Length;
+            Help = help;
+            _index = keep ? Math.Clamp(_index, 0, Count - 1) : help.Selected;
+            Changed();
+        }
+
+        public object CurrentHeader
+        {
+            get
+            {
+                var block = new TextBlock { FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"), FontSize = 12 };
+                block.Inlines!.Add(new Avalonia.Controls.Documents.Run(Current.Prefix));
+                for (var i = 0; i < Current.Parameters.Length; i++)
+                {
+                    if (i > 0)
+                        block.Inlines.Add(new Avalonia.Controls.Documents.Run(", "));
+                    block.Inlines.Add(new Avalonia.Controls.Documents.Run(Current.Parameters[i])
+                    {
+                        FontWeight = i == CurrentParameter ? FontWeight.Bold : FontWeight.Normal,
+                    });
+                }
+                block.Inlines.Add(new Avalonia.Controls.Documents.Run(")"));
+                return block;
+            }
+        }
+
+        public object CurrentContent
+        {
+            get
+            {
+                var lines = new List<string>();
+                if (Current.Summary.Length > 0)
+                    lines.Add(Current.Summary);
+                if (CurrentParameter is var p and >= 0 && Current.ParameterDocs[p].Length > 0)
+                    lines.Add($"{Current.Parameters[p]}: {Current.ParameterDocs[p]}");
+                return new TextBlock { Text = string.Join(Environment.NewLine, lines), TextWrapping = TextWrapping.Wrap, MaxWidth = 480 };
+            }
+        }
+
+        /// <summary>The parameter the caret's argument maps to (the last one for <c>params</c>), or -1.</summary>
+        public int CurrentParameter => Current.Parameters.Length == 0 ? -1 : Math.Min(Help.ArgumentIndex, Current.Parameters.Length - 1);
+
+        private void Changed()
+        {
+            foreach (var name in new[] { nameof(SelectedIndex), nameof(CurrentIndexText), nameof(CurrentHeader), nameof(CurrentContent) })
+                PropertyChanged?.Invoke(this, new(name));
         }
     }
 }

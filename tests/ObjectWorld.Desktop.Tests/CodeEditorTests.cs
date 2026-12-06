@@ -141,4 +141,36 @@ public sealed class CodeEditorTests
         window.Close();
         Assert.Equal(0, scripting.Language.OpenCount); // closing the editor closes its document
     }
+
+    [AvaloniaFact]
+    public void SignatureHelp_OpensOnParen_FollowsArguments_AndClosesPastTheList()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var editor = view.Editor;
+        editor.Text = "Math.Max";
+        editor.CaretOffset = editor.Text.Length;
+        void Type(string text) => editor.TextArea.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = text });
+
+        Type("(");
+        Await(view.Completion.PendingSignatures);
+        Assert.NotNull(view.Completion.Insight);
+        var overloads = view.Completion.Overloads!;
+        Assert.True(overloads.Count > 1);
+        Assert.Equal($"{overloads.SelectedIndex + 1} of {overloads.Count}", overloads.CurrentIndexText);
+        overloads.SelectedIndex = 1; // Up/Down in the window
+
+        Type("1,");
+        Await(view.Completion.PendingSignatures);
+        Assert.Same(overloads, view.Completion.Overloads);
+        Assert.Equal(1, overloads.SelectedIndex); // the picked overload survives a refresh
+
+        Type("2)");
+        Await(view.Completion.PendingSignatures);
+        Assert.Null(view.Completion.Insight);
+        window.Close();
+    }
 }

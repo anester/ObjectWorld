@@ -709,3 +709,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   The list is an AvaloniaEdit `CompletionWindow`: a kind glyph, the name and the inline detail on
   the right. The description is loaded when first shown. A character that can't continue a name
   accepts the selection and is then typed.
+- **Signature help.** Roslyn's signature-help service is internal, so `SignatureHelpBuilder` works from
+  the semantic model. It finds the `ArgumentListSyntax` around the caret, takes the overloads from
+  `GetMemberGroup` (or a type's constructors), and gets the argument index by counting the commas
+  before the caret. It picks the bound overload, else the first with enough parameters, and reads
+  summary and parameter docs from `GetDocumentationCommentXml`. `CodeCompletion` shows it in an
+  AvaloniaEdit `OverloadInsightWindow`. It opens on `(` and `,` and on Ctrl+Shift+Space, refreshes as
+  the caret moves (keeping the picked overload), and closes when the caret leaves the parentheses.
+  The current parameter is bold.
