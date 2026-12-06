@@ -44,7 +44,7 @@ public static class PhotoFolderSample
                 "Trust this world to list your Pictures folder; nothing is read before that, and nothing is ever written.\n" +
                 "Select the Photos object to point it at another folder. Then, in Interact mode, pick a file to show it."));
         Create(20, "files.folder", "Photos",
-            ("path", DefaultFolder), ("pattern", "*.png;*.jpg;*.jpeg;*.gif;*.bmp"), ("maxItems", 500), ("watch", true));
+            ("path", DefaultFolder), ("pattern", "*.png;*.jpg;*.jpeg;*.gif;*.bmp"), ("maxItems", 500), ("watch", true), ("autoRun", true));
         Create(30, TypeKeys.List, "Photo list",
             (PropertyKeys.X, 30), (PropertyKeys.Y, 120), (PropertyKeys.Width, 220), (PropertyKeys.Height, 360), (PropertyKeys.Column, "name"));
         Create(40, TypeKeys.Image, "Photo",

@@ -41,6 +41,7 @@ public sealed class PhotoSampleTests : IDisposable
         var environment = Environment();
         var world = PhotoFolderSample.Create(environment);
         Assert.Equal(PhotoFolderSample.DefaultFolder, world.Find("Photos").GetProperty("path").AsString());
+        Assert.True(world.Find("Photos").GetProperty("autoRun").AsBool()); // lists itself when the trusted sample opens
         var compiler = environment.CreateCompiler();
         foreach (var behavior in world.CaptureSnapshot().Objects.Values.SelectMany(o => o.Behaviors.Values))
             Assert.True(compiler.Compile<BehaviorGlobals>(behavior.Source).Succeeded, behavior.Source);

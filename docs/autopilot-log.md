@@ -114,3 +114,21 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   Deviation: the handle has `FileName`/`FileExists`, because `ObjectHandle` already defines `Name`
   and `Exists`. Commit 3145549.
 - Next: 7.3, the Folder type and the folder as a data source.
+- **7.3 Folder**: listing with patterns, recursion, maxItems; hidden, system and reparse points
+  skipped (a junction loop test uses `mklink /J` inside the %TEMP% scratch folder). The Files
+  category gets its own ribbon group before the data-source rule. A first test run hung because
+  the tests awaited work that writes through the manual dispatcher without pumping it; fixed in
+  the tests (`FilesTestWorld.Run`). Commit e34c7d1.
+- **7.4 File as a table**: RFC 4180 CSV, delimiter sniffing, type inference; JSON rules copied from
+  the HTTP extension. Commit fcae7bd.
+- **7.5 watching**: debounced 500 ms, 64 per world, trusted only, `Changed` slot. Commit a6f89e2.
+- **7.6 Image `file` slot**: commit dc67eac.
+- **7.7 sample, help, UIA**: "Photo folder sample" (offered only with the extension loaded) and
+  embedded help Markdown for Spec 5 (commit 4257986). `scripts/uia-check-files.ps1` ran from a copy
+  in %TEMP%; the app got `USERPROFILE` pointing at a scratch profile under %TEMP%, a copy of the
+  extension with `--trust-extension-folder`, and scratch library and settings.
+  `%LOCALAPPDATA%\ObjectWorld\Extensions` doesn't exist here, so nothing needed approval and nothing
+  was written outside %TEMP%. The first run found the sample's Folder had `autoRun` off (its
+  default), so the list stayed empty; the sample now turns it on. Second run: 10 of 10 pass. No app
+  process was left; scratch folders deleted.
+- **Spec 7 is complete.** Build clean, 15 test assemblies green. Next: Spec 5, task 5.1.

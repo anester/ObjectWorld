@@ -1,6 +1,6 @@
 # Spec 7: Files & folders extension
 
-**Status:** agreed 2026-12-06. **Read-only.** The main use is pointing worlds at images and data files
+**Status:** agreed 2026-12-06; done 2026-12-06. **Read-only.** The main use is pointing worlds at images and data files
 on the local machine.
 
 | Task | State |
@@ -11,7 +11,7 @@ on the local machine.
 | 7.4 A CSV or JSON file as a data source | Done |
 | 7.5 Watching for changes | Done |
 | 7.6 Image control can use a File object | Done |
-| 7.7 Sample, help text, UI Automation check | Not started |
+| 7.7 Sample, help text, UI Automation check | Done |
 
 ## 1. The extension
 

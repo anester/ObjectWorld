@@ -50,6 +50,10 @@ running, because a running copy locks the files the build replaces.
 Start the app (`run.bat`), choose **File → Open sample world → Counter sample**, switch on
 **Interact mode** and click **Increment**. The sample lives in your library from then on.
 
+With the Files extension loaded, **File → Open sample world → Photo folder sample** lists your
+`%USERPROFILE%\Pictures` (read-only); pick a file in Interact mode to show it. Select the **Photos**
+object to point it at another folder.
+
 To try a world file, import it: `run.bat samples\counter.oworld.json`, or **File → Import world…**.
 Imported worlds start untrusted; click **Trust this world** in the banner once.
 
@@ -488,6 +492,17 @@ buttons, uses Collapse all and Expand all, and checks that the state went to the
 
 ```
 powershell.exe -NoProfile -File scripts\uia-check-explorer.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-explorer
+```
+
+`scripts/uia-check-files.ps1` checks the Photo folder sample (Spec 7). Everything is under the
+`%TEMP%` folder you give: library, settings, a copy of the files extension (trusted by folder, so
+nothing asks for approval) and a fake profile whose `Pictures` holds two test images. The app is
+started with `USERPROFILE` pointing there, so the sample never lists your own pictures. It opens
+the sample from the File menu, selects a file in Interact mode, checks that the image shows it,
+and checks that the test images were not changed:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-files.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Extension extensions\ObjectWorld.Extensions.Files\bin\Debug\net10.0 -Work %TEMP%\ow-uia-files
 ```
 
 Check these by hand on a real window:
