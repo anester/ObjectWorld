@@ -39,7 +39,8 @@ public static class FolderType
             new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not listed yet."), persisted: false),
             new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
             new PropertyDefinition("itemCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
-        ])
+        ],
+        [FilesExtension.ChangedSlot])
     {
         Category = FilesExtension.Category,
         Icon = "FolderOpen",
@@ -118,8 +119,64 @@ public sealed class FolderObject(WorldRuntime world, ObjectId id) : ObjectHandle
 }
 
 /// <summary>Runtime of a Folder: lists it on request (or on auto-refresh) and publishes the listing as a table.</summary>
-public sealed class FolderRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context), IRefreshable
+public sealed class FolderRuntime : DataSourceRuntime, IRefreshable
 {
+    private readonly WatchController _watch;
+
+    public FolderRuntime(ObjectRuntimeContext context) : base(context)
+    {
+        _watch = new WatchController(context, WatchTarget, OnWatchedChange, message => SetStatusText(message));
+        context.Services.TrustChanged += OnTrustChanged;
+        _watch.UpdateInBackground();
+    }
+
+    /// <summary>Whether a file-system watcher is running for this folder; for tests.</summary>
+    public bool IsWatching => _watch.IsWatching;
+
+    private (string, string?, bool)? WatchTarget()
+    {
+        var snapshot = Snapshot;
+        var path = FilePaths.Expand(snapshot.GetProperty("path").AsString());
+        return System.IO.Path.IsPathFullyQualified(path) ? (path, null, snapshot.GetProperty("recursive").AsBool()) : null;
+    }
+
+    // On a timer thread, after the debounce: list again (re-publish), then run Changed.
+    private async void OnWatchedChange(string path, string change)
+    {
+        try
+        {
+            await RunAsync(Context.WorldClosing).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception) { } // the status line says what went wrong
+        if (!Context.World.IsClosed)
+            Context.Events.Raise(Context.Id, FilesExtension.ChangedSlot, WorldValue.FromObject(new Dictionary<string, object?> { ["path"] = path, ["change"] = change }));
+    }
+
+    private void OnTrustChanged(object? sender, EventArgs e) => _watch.UpdateInBackground();
+
+    public override void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys)
+    {
+        if (keys.Contains("path") || keys.Contains("watch") || keys.Contains("recursive"))
+            _watch.UpdateInBackground();
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        Context.Services.TrustChanged -= OnTrustChanged;
+        _watch.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private void SetStatusText(string message)
+    {
+        try
+        {
+            Context.World.Invoke(new SetPropertyCommand(Context.Id, "status", WorldValue.Of(message)));
+        }
+        catch (WorldException) { }
+    }
+
     private ObjectSnapshot Snapshot => Context.World.GetSnapshot(Context.Id);
 
     internal string ReadablePath()

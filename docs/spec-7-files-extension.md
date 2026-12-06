@@ -9,7 +9,7 @@ on the local machine.
 | 7.2 Extension project, manifest, the File type and its handle | Done |
 | 7.3 The Folder type, its handle, and the folder as a data source | Done |
 | 7.4 A CSV or JSON file as a data source | Done |
-| 7.5 Watching for changes | Not started |
+| 7.5 Watching for changes | Done |
 | 7.6 Image control can use a File object | Not started |
 | 7.7 Sample, help text, UI Automation check | Not started |
 

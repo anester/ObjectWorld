@@ -157,6 +157,11 @@ Shipped so far:
     all numbers become numbers and all ISO dates become dates; empty cells are empty), **json** (an
     array of objects becomes rows), or **text** (one `line` per row). `auto` goes by the extension.
     Tables stop at 100,000 rows and say so. It re-reads on Refresh and with auto-refresh.
+  - **Watching:** with `watch` on (and the world trusted), a File or Folder notices changes on disk
+    (debounced to 500 ms), updates its status, publishes its table again and runs its **Changed**
+    behavior with `Event.Data` = `{ path, change }` (`created`, `changed`, `deleted` or
+    `renamed`). At most 64 watchers per world; watchers stop when `watch` is turned off, the
+    object is deleted or the world closes.
   - From scripts: `var f = World.Find<FileObject>("Orders file");` then `f.ReadText()`,
     `f.ReadLines()`, `f.ReadBytes()` (and `…Async(CancellationToken)`), `f.FileExists`, `f.Size`,
     `f.Modified`, `f.FileName` and `f.Extension`.

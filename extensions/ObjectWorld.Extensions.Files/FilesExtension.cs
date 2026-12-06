@@ -20,6 +20,9 @@ public sealed class FilesExtension : IObjectWorldExtension
 {
     public const string Category = "Files";
 
+    /// <summary>Runs when a watched file or folder changes; <c>Event.Data</c> is <c>{ path, change }</c>.</summary>
+    public const string ChangedSlot = "Changed";
+
     public static ObjectTypeDefinition File { get; } = new("files.file", "File", isVisual: false, isUserCreatable: true, ContainmentKind.None,
         [
             new PropertyDefinition("path", ValueKind.String, WorldValue.Of(""), validator: FilePaths.Validator)
@@ -52,7 +55,8 @@ public sealed class FilesExtension : IObjectWorldExtension
             new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
             new PropertyDefinition("size", ValueKind.Int, WorldValue.Of(0L), persisted: false),
             new PropertyDefinition("modified", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
-        ])
+        ],
+        [ChangedSlot])
     {
         Category = Category,
         Icon = "Document",
@@ -123,9 +127,49 @@ public sealed class FileObject(WorldRuntime world, ObjectId id) : ObjectHandle(w
 /// </summary>
 public sealed class FileRuntime : DataSourceRuntime, IRefreshable
 {
+    private readonly WatchController _watch;
+
     public FileRuntime(ObjectRuntimeContext context) : base(context)
     {
+        _watch = new WatchController(context, WatchTarget, OnWatchedChange, ReportStatus);
         context.Services.TrustChanged += OnTrustChanged;
+        _watch.UpdateInBackground();
+    }
+
+    /// <summary>Whether a file-system watcher is running for this file; for tests.</summary>
+    public bool IsWatching => _watch.IsWatching;
+
+    private (string, string?, bool)? WatchTarget()
+    {
+        var path = ExpandedPath;
+        return Path.IsPathFullyQualified(path) && Path.GetDirectoryName(path) is { } folder && Path.GetFileName(path) is { Length: > 0 } name
+            ? (folder, name, false)
+            : null;
+    }
+
+    // On a timer thread, after the debounce.
+    private async void OnWatchedChange(string path, string change)
+    {
+        try
+        {
+            if (Current is not null)
+                await RunAsync(Context.WorldClosing).ConfigureAwait(false);
+            else
+                RefreshStatus();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { } // the status line says what went wrong
+        catch (OperationCanceledException) { return; }
+        if (!Context.World.IsClosed)
+            Context.Events.Raise(Context.Id, FilesExtension.ChangedSlot, WorldValue.FromObject(new Dictionary<string, object?> { ["path"] = path, ["change"] = change }));
+    }
+
+    private void ReportStatus(string message)
+    {
+        try
+        {
+            Context.World.Invoke(new Core.Commands.SetPropertyCommand(Context.Id, "status", WorldValue.Of(message)));
+        }
+        catch (WorldException) { }
     }
 
     private ObjectSnapshot Snapshot => Context.World.GetSnapshot(Context.Id);
@@ -253,9 +297,15 @@ public sealed class FileRuntime : DataSourceRuntime, IRefreshable
     {
         if (keys.Contains("path"))
             RefreshInBackground();
+        if (keys.Contains("path") || keys.Contains("watch"))
+            _watch.UpdateInBackground();
     }
 
-    private void OnTrustChanged(object? sender, EventArgs e) => RefreshInBackground();
+    private void OnTrustChanged(object? sender, EventArgs e)
+    {
+        RefreshInBackground();
+        _watch.UpdateInBackground();
+    }
 
     // Off the world dispatcher: a slow network path must not stall the UI.
     private void RefreshInBackground() => _ = Task.Run(() =>
@@ -271,6 +321,7 @@ public sealed class FileRuntime : DataSourceRuntime, IRefreshable
     public override ValueTask DisposeAsync()
     {
         Context.Services.TrustChanged -= OnTrustChanged;
+        _watch.Dispose();
         return ValueTask.CompletedTask;
     }
 }

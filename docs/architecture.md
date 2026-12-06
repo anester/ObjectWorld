@@ -593,6 +593,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   DateTime, else String; empty → null). JSON uses a copy of the HTTP extension's array-of-objects
   rules, so neither extension depends on the other. `FileRuntime` is a `DataSourceRuntime` and
   `IRefreshable`; a parse error shows in the status line and the previous table stays published.
+- **Watching.** `WatchController` keeps one `PathWatch` per runtime in line with `watch`, the path
+  (and `recursive`) and `IsTrusted`; it re-evaluates on the thread pool when those change. A
+  `PathWatch` wraps a `FileSystemWatcher` and a `Debouncer` (500 ms after the last event, on the
+  world's `TimeProvider`), and counts itself against 64 per world in a `ConditionalWeakTable`.
+  After the debounce the runtime refreshes (a File re-publishes only if it was run before) and
+  raises `Changed` through `Context.Events`, so behaviors see `{ path, change }`.
 - **Ribbon.** `RibbonGroups.For` puts the `Files` category in its own group before the data-source
   rule (which would otherwise put Folder under Queries); the explorer then lists both under Other.
 - **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object
