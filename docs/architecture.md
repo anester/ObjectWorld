@@ -653,6 +653,15 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   lookup), with an object selected its type's topic, else the last or first topic. In run mode, F1 and
   ☰ → Help open a separate help window with its own history. `help-image:` resolution is a stub
   (no host or extension ships images yet), so images show their alt text.
+- **Scripts and export.** `ObjectWorld.Scripting.ScriptHelp` is the `Help` global (search and get
+  only, at most 100 hits, snippets without Markdown bold); `ScriptingSession.Help` hands it to
+  behaviors and the workspace, and `ScriptingViewModel.Help` carries it across sessions. `MainWindow`
+  builds it over a `Lazy<IHelp>`, so the first script call may build the catalog on the script
+  thread. Help → Export help… writes `IHelp.All()` through `IDialogService.PickMarkdownSavePathAsync`.
+- **Coverage tests** (`HelpTopicTests`, `ExtensionHelpTests`, `HelpCoverageTests` in
+  Desktop.Tests): host and extension topics compile and link correctly, every user-creatable type
+  has a hand-written topic, every property has a `Description`, every public handle member has a
+  `<summary>`. The extension tests load each shipped extension from its build output, as the app does.
 
 ## Trust boundaries
 

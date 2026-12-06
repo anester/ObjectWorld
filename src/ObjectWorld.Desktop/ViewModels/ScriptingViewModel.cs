@@ -57,6 +57,19 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     public ScriptingSession Session { get; private set; }
 
+    private ScriptHelp? _help;
+
+    /// <summary>The scripts' <c>Help</c> global; the host sets it once help exists. Applies to this and later sessions.</summary>
+    public ScriptHelp? Help
+    {
+        get => _help;
+        set
+        {
+            _help = value;
+            Session.Help = value;
+        }
+    }
+
     /// <summary>The user's secrets (names and values); shared by scripts, runtimes and the inspector.</summary>
     public ISecretStore Secrets => _secrets;
 
@@ -113,7 +126,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)
     {
         world.Diagnostics.Redactor = _redact;
-        var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode };
+        var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode, Help = _help };
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
         var services = new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets) { Trusted = () => session.Trusted && !_safeMode };

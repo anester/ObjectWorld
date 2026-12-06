@@ -20,6 +20,9 @@ public interface IDialogService
     /// <summary>Picks any existing file, e.g. for a path property; <paramref name="filter"/> as in <c>PropertyDefinition.FileFilter</c>.</summary>
     Task<string?> PickFilePathAsync(string title, string? filter, string? startDirectory);
 
+    /// <summary>Picks where to save a Markdown file, e.g. for Help → Export help….</summary>
+    Task<string?> PickMarkdownSavePathAsync(string title, string suggestedFileName);
+
     /// <summary>Picks an existing folder.</summary>
     Task<string?> PickFolderPathAsync(string title, string? startDirectory);
 }

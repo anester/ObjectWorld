@@ -25,7 +25,7 @@ public sealed class ExtensionHelpTests
         ("ObjectWorld.Extensions.SqlTools", "objectworld.sqltools"),
     ];
 
-    private static readonly Lazy<WorldEnvironment> Environment = new(() =>
+    internal static readonly Lazy<WorldEnvironment> Environment = new(() =>
     {
         var root = Path.Combine(Path.GetTempPath(), "objectworld-tests", "extension-help", Guid.NewGuid().ToString("N"));
         var sources = new List<ExtensionSource> { BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source };

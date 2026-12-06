@@ -40,6 +40,13 @@ public sealed class ScriptingSession : IDisposable
         ApplyPolicy();
     }
 
+    /// <summary>The <c>Help</c> global for behaviors and the workspace; none until the host sets it.</summary>
+    public ScriptHelp? Help
+    {
+        get => Behaviors.Help;
+        set => Workspace.Help = Behaviors.Help = value;
+    }
+
     public WorldRuntime World { get; }
     public ScriptCompiler Compiler { get; }
     public ScriptScheduler Scheduler { get; }

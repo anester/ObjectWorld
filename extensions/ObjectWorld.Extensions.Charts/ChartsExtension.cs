@@ -81,6 +81,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
 /// <summary>Script handle. Bind a source with <c>chart.SetReference("source", query)</c>.</summary>
 public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(world, id)
 {
+    /// <summary>Shown above the chart; empty describes what is plotted.</summary>
     public string Title
     {
         get => GetString("title");
@@ -94,12 +95,14 @@ public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(
         set => Set("kind", WorldValue.Of(value));
     }
 
+    /// <summary>Column for the categories; empty uses the first column that isn't plotted.</summary>
     public string XColumn
     {
         get => GetString("xColumn");
         set => Set("xColumn", WorldValue.Of(value));
     }
 
+    /// <summary>Comma-separated numeric columns to plot, at most 8.</summary>
     public string YColumns
     {
         get => GetString("yColumns");
@@ -113,5 +116,6 @@ public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(
         set => Set("aggregate", WorldValue.Of(value));
     }
 
+    /// <summary>The data source plotted, or null.</summary>
     public ObjectId? Source => TryGetReference("source");
 }

@@ -13,6 +13,7 @@ using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Hosting;
 using ObjectWorld.Hosting.Help;
 using ObjectWorld.Persistence;
+using ObjectWorld.Scripting;
 
 namespace ObjectWorld.Desktop.Views;
 
@@ -36,6 +37,7 @@ public sealed class MainWindow : Window
         _shell = shell;
         _helpSource = help;
         _helpCatalog = environment?.Catalog;
+        scripting.Help = CreateScriptHelp();
         _scripting = scripting;
         _extensions = extensions ?? ExtensionsViewModel.Empty();
         environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
@@ -176,14 +178,41 @@ public sealed class MainWindow : Window
     private readonly IHelp? _helpSource;
     private readonly ExtensionCatalog? _helpCatalog;
     private readonly ContentControl _helpHost = new();
-    private IHelp? _helpData;
+    private Lazy<IHelp>? _helpData;
 
-    /// <summary>All help, built on first use so startup doesn't read any topics.</summary>
-    public IHelp HelpData => _helpData ??= _helpSource ?? new HelpCatalog(
+    /// <summary>All help, built on first use (also from the script thread) so startup doesn't read any topics.</summary>
+    public IHelp HelpData => (_helpData ??= new Lazy<IHelp>(() => _helpSource ?? new HelpCatalog(
         _helpCatalog ?? WorldEnvironment.BuiltIn(_shell.Dispatcher).Catalog,
         HostHelp.Providers,
         _extensions.Rows.Where(r => r.Info.Manifest is not null).ToDictionary(r => r.Info.Id, r => r.Info.Manifest!.Name),
-        _shell.World.Diagnostics);
+        _shell.World.Diagnostics))).Value;
+
+    /// <summary>The scripts' read-only <c>Help</c> global over <see cref="HelpData"/>.</summary>
+    private ScriptHelp CreateScriptHelp() => new(
+        (query, max) => [.. HelpData.Search(query, max).Select(h => new HelpSearchHit(h.Topic.Id, h.Topic.Title, h.Snippet.Replace("**", "")))],
+        id => HelpData.Get(id)?.Markdown);
+
+    /// <summary>
+    /// Help → Export help…: writes the whole help as one Markdown file. <paramref name="path"/> skips
+    /// the dialog (for tests). False when cancelled or the file can't be written.
+    /// </summary>
+    public async Task<bool> ExportHelpAsync(string? path = null)
+    {
+        path ??= await Dialogs.PickMarkdownSavePathAsync("Export help", "ObjectWorld help.md");
+        if (path is null)
+            return false;
+        try
+        {
+            await File.WriteAllTextAsync(path, HelpData.All());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _shell.ShowStatus($"Help not exported: {ex.Message}", isError: true);
+            return false;
+        }
+        _shell.ShowStatus($"Help exported to {path}.");
+        return true;
+    }
 
     /// <summary>The help pane's state; null until help is first opened.</summary>
     public HelpViewModel? Help { get; private set; }
@@ -773,6 +802,7 @@ public sealed class MainWindow : Window
             ItemsSource = new object[]
             {
                 Item("_Help topics", () => { ShowHelp(); return Task.CompletedTask; }, "F1"),
+                Item("E_xport help…", () => ExportHelpAsync()),
                 new Separator(),
                 Item("_Extensions…", () => new ExtensionsWindow(_extensions).ShowDialog(this)),
                 Item("_About ObjectWorld", () => AboutWindow().ShowDialog(this)),

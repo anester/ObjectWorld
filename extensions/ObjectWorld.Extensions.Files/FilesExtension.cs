@@ -52,10 +52,10 @@ public sealed class FilesExtension : IObjectWorldExtension
                 Description = "The CSV's first row holds the column names; otherwise they are column1, column2, ….",
             },
             .. DataSources.AutoRefreshProperties,
-            new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not read yet."), persisted: false),
-            new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
-            new PropertyDefinition("size", ValueKind.Int, WorldValue.Of(0L), persisted: false),
-            new PropertyDefinition("modified", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
+            new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not read yet."), persisted: false) { Description = "What happened on the last read, in words; not saved." },
+            new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false) { Description = "Whether the file existed at the last read; not saved." },
+            new PropertyDefinition("size", ValueKind.Int, WorldValue.Of(0L), persisted: false) { Description = "Size in bytes at the last read; not saved." },
+            new PropertyDefinition("modified", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false) { Description = "When the file was last changed, at the last read; not saved." },
         ],
         [ChangedSlot])
     {
@@ -100,6 +100,7 @@ public sealed class FileObject(WorldRuntime world, ObjectId id) : ObjectHandle(w
 
     /// <summary>Whether the file is there now. (<c>Exists</c> says whether this object is still in the world.)</summary>
     public bool FileExists => Refresh().Exists;
+    /// <summary>Size in bytes now, or 0 if the file doesn't exist.</summary>
     public long Size => Refresh().Size;
 
     /// <summary>When the file was last written (UTC), or null if it doesn't exist.</summary>
@@ -108,12 +109,18 @@ public sealed class FileObject(WorldRuntime world, ObjectId id) : ObjectHandle(w
     /// <summary>Checks the file again and updates its status properties.</summary>
     public FileStatus Refresh() => Runtime.RefreshStatus(throwIfUntrusted: true);
 
+    /// <summary>Reads the whole file as text, decoded by its byte-order mark or the encoding property.</summary>
     public string ReadText() => Runtime.ReadText();
+    /// <summary>Reads the file as lines of text.</summary>
     public IReadOnlyList<string> ReadLines() => FileReading.Lines(ReadText());
+    /// <summary>Reads the whole file as bytes.</summary>
     public byte[] ReadBytes() => Runtime.ReadBytes();
 
+    /// <summary>Reads the whole file as text without blocking the script thread.</summary>
     public Task<string> ReadTextAsync(CancellationToken cancellationToken = default) => Runtime.ReadTextAsync(cancellationToken);
+    /// <summary>Reads the file as lines of text without blocking the script thread.</summary>
     public async Task<IReadOnlyList<string>> ReadLinesAsync(CancellationToken cancellationToken = default) => FileReading.Lines(await ReadTextAsync(cancellationToken));
+    /// <summary>Reads the whole file as bytes without blocking the script thread.</summary>
     public Task<byte[]> ReadBytesAsync(CancellationToken cancellationToken = default) => Runtime.ReadBytesAsync(cancellationToken);
 
     /// <summary>Reads the file as a table (by <c>format</c>) and publishes it, as Refresh does for a bound grid.</summary>

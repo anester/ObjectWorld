@@ -6,10 +6,13 @@ using ObjectWorld.Core.Values;
 namespace ObjectWorld.Scripting;
 
 /// <summary>Globals visible to workspace submissions. A fresh instance is created per Run.</summary>
-public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null)
+public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null)
 {
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;
+
+    /// <summary>Read-only access to the help: <c>Help.Search(query, max)</c> and <c>Help.Get(id)</c>.</summary>
+    public ScriptHelp Help { get; } = help ?? ScriptHelp.None;
 
     public IWorldRuntime World { get; } = world;
 
@@ -22,10 +25,13 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 }
 
 /// <summary>Globals visible to behavior source. A fresh instance is created per invocation.</summary>
-public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null)
+public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null)
 {
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;
+
+    /// <summary>Read-only access to the help: <c>Help.Search(query, max)</c> and <c>Help.Get(id)</c>.</summary>
+    public ScriptHelp Help { get; } = help ?? ScriptHelp.None;
 
     public IWorldRuntime World { get; } = world;
 

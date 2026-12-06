@@ -10,18 +10,21 @@ public abstract class VisualObject : ObjectHandle
 {
     protected VisualObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>Distance from the left edge of the desktop or the containing panel, in pixels.</summary>
     public double X
     {
         get => GetDouble(PropertyKeys.X);
         set => Set(PropertyKeys.X, WorldValue.Of(value));
     }
 
+    /// <summary>Distance from the top edge of the desktop or the containing panel, in pixels.</summary>
     public double Y
     {
         get => GetDouble(PropertyKeys.Y);
         set => Set(PropertyKeys.Y, WorldValue.Of(value));
     }
 
+    /// <summary>Width in pixels.</summary>
     public double Width
     {
         get => GetDouble(PropertyKeys.Width);
@@ -35,6 +38,7 @@ public abstract class VisualObject : ObjectHandle
         set => Set(PropertyKeys.Tab, WorldValue.Of(value));
     }
 
+    /// <summary>Height in pixels.</summary>
     public double Height
     {
         get => GetDouble(PropertyKeys.Height);
@@ -46,6 +50,7 @@ public sealed class PanelObject : VisualObject
 {
     public PanelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The title shown at the top.</summary>
     public string Title
     {
         get => GetString(PropertyKeys.Title);
@@ -79,27 +84,33 @@ public sealed class TabsObject : VisualObject
 {
     public TabsObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The page titles, in order.</summary>
     public IReadOnlyList<string> Tabs
     {
         get => BuiltInTypes.ItemTexts(GetProperty(PropertyKeys.TabTitles));
         set => Set(PropertyKeys.TabTitles, WorldValue.List(value.Select(WorldValue.Of)));
     }
 
+    /// <summary>The page shown; the first page is 0. Setting it does not raise SelectionChanged.</summary>
     public long SelectedIndex
     {
         get => GetInt(PropertyKeys.SelectedIndex);
         set => Set(PropertyKeys.SelectedIndex, WorldValue.Of(value));
     }
 
+    /// <summary>"none", "vertical", "horizontal" or "both".</summary>
     public string Scroll
     {
         get => GetString(PropertyKeys.Scroll);
         set => Set(PropertyKeys.Scroll, WorldValue.Of(value));
     }
 
+    /// <summary>How far the page is scrolled right; view state, not saved.</summary>
     public double ScrollX => GetDouble(PropertyKeys.ScrollX);
+    /// <summary>How far the page is scrolled down; view state, not saved.</summary>
     public double ScrollY => GetDouble(PropertyKeys.ScrollY);
 
+    /// <summary>Scrolls so (x, y) of the content is at the top left, as far as the content allows.</summary>
     public void ScrollTo(double x, double y) =>
         Set(new Dictionary<string, WorldValue> { [PropertyKeys.ScrollX] = WorldValue.Of(Math.Max(0, x)), [PropertyKeys.ScrollY] = WorldValue.Of(Math.Max(0, y)) });
 }
@@ -109,6 +120,7 @@ public sealed class GroupBoxObject : VisualObject
 {
     public GroupBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The title shown in the border.</summary>
     public string Title
     {
         get => GetString(PropertyKeys.Title);
@@ -120,12 +132,14 @@ public sealed class LabelObject : VisualObject
 {
     public LabelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The text shown.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
     }
 
+    /// <summary>Text size in points, 1 to 200.</summary>
     public double FontSize
     {
         get => GetDouble(PropertyKeys.FontSize);
@@ -137,6 +151,7 @@ public sealed class ButtonObject : VisualObject
 {
     public ButtonObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The caption.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
@@ -148,24 +163,28 @@ public sealed class TextBoxObject : VisualObject
 {
     public TextBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The text in the box.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
     }
 
+    /// <summary>Grey hint shown while the box is empty.</summary>
     public string Placeholder
     {
         get => GetString(PropertyKeys.Placeholder);
         set => Set(PropertyKeys.Placeholder, WorldValue.Of(value));
     }
 
+    /// <summary>Whether the box takes several lines.</summary>
     public bool Multiline
     {
         get => GetBool(PropertyKeys.Multiline);
         set => Set(PropertyKeys.Multiline, WorldValue.Of(value));
     }
 
+    /// <summary>Whether typing is turned off.</summary>
     public bool ReadOnly
     {
         get => GetBool(PropertyKeys.ReadOnly);
@@ -188,12 +207,14 @@ public sealed class CheckBoxObject : VisualObject
 {
     public CheckBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The caption beside the box.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
     }
 
+    /// <summary>Whether the box is ticked. Setting it does not raise Changed.</summary>
     public bool Checked
     {
         get => GetBool(PropertyKeys.Checked);
@@ -242,6 +263,7 @@ public sealed class DropdownObject : ChoiceObject
 {
     public DropdownObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>Shown while nothing is chosen.</summary>
     public string Placeholder
     {
         get => GetString(PropertyKeys.Placeholder);
@@ -269,18 +291,21 @@ public abstract class RangeObject : VisualObject
 {
     protected RangeObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The current value, between Min and Max.</summary>
     public double Value
     {
         get => GetDouble(PropertyKeys.Value);
         set => Set(PropertyKeys.Value, WorldValue.Of(value));
     }
 
+    /// <summary>The lowest value.</summary>
     public double Min
     {
         get => GetDouble(PropertyKeys.Min);
         set => Set(PropertyKeys.Min, WorldValue.Of(value));
     }
 
+    /// <summary>The highest value.</summary>
     public double Max
     {
         get => GetDouble(PropertyKeys.Max);
@@ -297,12 +322,14 @@ public sealed class NumberBoxObject : RangeObject
 {
     public NumberBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>How far the up and down buttons move the value.</summary>
     public double Step
     {
         get => GetDouble(PropertyKeys.Step);
         set => Set(PropertyKeys.Step, WorldValue.Of(value));
     }
 
+    /// <summary>Decimal places typed values are rounded to.</summary>
     public long Decimals
     {
         get => GetInt(PropertyKeys.Decimals);
@@ -315,12 +342,14 @@ public sealed class SliderObject : RangeObject
 {
     public SliderObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The value snaps to multiples of this.</summary>
     public double Step
     {
         get => GetDouble(PropertyKeys.Step);
         set => Set(PropertyKeys.Step, WorldValue.Of(value));
     }
 
+    /// <summary>Whether the number is shown beside the slider.</summary>
     public bool ShowValue
     {
         get => GetBool(PropertyKeys.ShowValue);
@@ -332,6 +361,7 @@ public sealed class ProgressBarObject : RangeObject
 {
     public ProgressBarObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>Shows activity of unknown length instead of a value.</summary>
     public bool Indeterminate
     {
         get => GetBool(PropertyKeys.Indeterminate);
@@ -358,6 +388,7 @@ public sealed class DatePickerObject : VisualObject
         set => Set(PropertyKeys.Value, value is { } v ? WorldValue.Of(v.ToUniversalTime()) : WorldValue.Null);
     }
 
+    /// <summary>Whether a time of day is picked too, in local time.</summary>
     public bool IncludeTime
     {
         get => GetBool(PropertyKeys.IncludeTime);
@@ -370,12 +401,14 @@ public sealed class StatTileObject : VisualObject
 {
     public StatTileObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The caption under the number.</summary>
     public string Label
     {
         get => GetString(PropertyKeys.Label);
         set => Set(PropertyKeys.Label, WorldValue.Of(value));
     }
 
+    /// <summary>The source column to summarize; empty uses the first numeric one.</summary>
     public string Column
     {
         get => GetString(PropertyKeys.Column);
@@ -396,6 +429,7 @@ public sealed class StatTileObject : VisualObject
         set => Set(PropertyKeys.NumberFormat, WorldValue.Of(value));
     }
 
+    /// <summary>Decimal places shown.</summary>
     public long Decimals
     {
         get => GetInt(PropertyKeys.Decimals);
@@ -409,6 +443,7 @@ public sealed class StatTileObject : VisualObject
         set => Set(PropertyKeys.Value, WorldValue.Of(value));
     }
 
+    /// <summary>The data source summarized, or null.</summary>
     public ObjectId? Source => TryGetReference("source");
 }
 
@@ -417,6 +452,7 @@ public sealed class ListObject : VisualObject
 {
     public ListObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The source column shown; empty uses the first.</summary>
     public string Column
     {
         get => GetString(PropertyKeys.Column);
@@ -430,6 +466,7 @@ public sealed class ListObject : VisualObject
         set => Set(PropertyKeys.Selected, WorldValue.Of(value));
     }
 
+    /// <summary>The data source listed, or null.</summary>
     public ObjectId? Source => TryGetReference("source");
 }
 
@@ -438,6 +475,7 @@ public sealed class ImageObject : VisualObject
 {
     public ImageObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The image file; a relative path starts at the world file's folder.</summary>
     public string Path
     {
         get => GetString(PropertyKeys.Path);
@@ -457,12 +495,14 @@ public sealed class HyperlinkObject : VisualObject
 {
     public HyperlinkObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The text shown.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
     }
 
+    /// <summary>Where the link goes; only http and https links open.</summary>
     public string Url
     {
         get => GetString(PropertyKeys.Url);
@@ -474,6 +514,7 @@ public sealed class NoteObject : VisualObject
 {
     public NoteObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The note's text.</summary>
     public string Text
     {
         get => GetString(PropertyKeys.Text);
@@ -485,18 +526,21 @@ public sealed class ClockObject : VisualObject
 {
     public ClockObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>Milliseconds between ticks.</summary>
     public long IntervalMs
     {
         get => GetInt(PropertyKeys.IntervalMs);
         set => Set(PropertyKeys.IntervalMs, WorldValue.Of(value));
     }
 
+    /// <summary>.NET time format of the time shown, e.g. HH:mm:ss.</summary>
     public string Format
     {
         get => GetString(PropertyKeys.Format);
         set => Set(PropertyKeys.Format, WorldValue.Of(value));
     }
 
+    /// <summary>Whether the clock ticks.</summary>
     public bool Running
     {
         get => GetBool(PropertyKeys.Running);
@@ -509,6 +553,7 @@ public sealed class CounterObject : ObjectHandle
 {
     public CounterObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The whole number the counter holds.</summary>
     public long Value
     {
         get => GetInt(PropertyKeys.Value);
@@ -525,6 +570,7 @@ public sealed class WorldObject : ObjectHandle
 {
     public WorldObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The world's name, shown in the title bar and the library.</summary>
     public string Title
     {
         get => GetString(PropertyKeys.Title);

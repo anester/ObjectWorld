@@ -36,9 +36,9 @@ public static class FolderType
                 Description = "Watch the folder, list it again and run Changed when something changes (trusted worlds only).",
             },
             .. DataSources.AutoRefreshProperties,
-            new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not listed yet."), persisted: false),
-            new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
-            new PropertyDefinition("itemCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
+            new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not listed yet."), persisted: false) { Description = "What happened on the last listing, in words; not saved." },
+            new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false) { Description = "Whether the folder existed at the last listing; not saved." },
+            new PropertyDefinition("itemCount", ValueKind.Int, WorldValue.Of(0L), persisted: false) { Description = "Files in the last listing; not saved." },
         ],
         [FilesExtension.ChangedSlot])
     {
@@ -115,6 +115,7 @@ public sealed class FolderObject(WorldRuntime world, ObjectId id) : ObjectHandle
     /// <summary>Lists the folder and publishes the table, as the Refresh action does.</summary>
     public Task<DataResult> RunAsync(CancellationToken cancellationToken = default) => Runtime.RunAsync(cancellationToken);
 
+    /// <summary>The last published listing, or null before the first run.</summary>
     public DataResult? Result => Runtime.Current;
 }
 

@@ -253,7 +253,7 @@ public static class BuiltInTypes
             [SlotNames.SelectionChanged]) { Category = ControlsCategory, Icon = "Tabs", NormalizeProperties = SelectedPageExists };
 
         yield return new(TypeKeys.Label, "Label", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200))]) { Category = ControlsCategory, Icon = "TextT" };
+            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200)) { Description = "Text size in points, 1 to 200." }]) { Category = ControlsCategory, Icon = "TextT" };
 
         yield return new(TypeKeys.Button, "Button", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(100, 32), Text(PropertyKeys.Text, "Button")],
@@ -290,7 +290,7 @@ public static class BuiltInTypes
             [
                 .. Geometry(160, 28),
                 Text(PropertyKeys.Text, "Check box", 1000),
-                new(PropertyKeys.Checked, ValueKind.Bool, WorldValue.Of(false)),
+                new(PropertyKeys.Checked, ValueKind.Bool, WorldValue.Of(false)) { Description = "Whether the box is ticked (or the switch is on). Scripts setting it don't raise Changed." },
                 new(PropertyKeys.Style, ValueKind.String, WorldValue.Of(CheckBoxStyles.CheckBox), validator: OneOf(CheckBoxStyles.All))
                 {
                     Description = "checkbox (a box with a tick) or switch (a sliding on/off toggle).",
@@ -417,14 +417,14 @@ public static class BuiltInTypes
         yield return new(TypeKeys.Clock, "Clock", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
                 .. Geometry(160, 32),
-                new(PropertyKeys.IntervalMs, ValueKind.Int, WorldValue.Of(1000L), validator: Range(100, 3_600_000)),
-                Text(PropertyKeys.Format, "HH:mm:ss", 100),
-                new(PropertyKeys.Running, ValueKind.Bool, WorldValue.Of(true)),
+                new(PropertyKeys.IntervalMs, ValueKind.Int, WorldValue.Of(1000L), validator: Range(100, 3_600_000)) { Description = "Milliseconds between ticks, 100 to 3,600,000." },
+                Text(PropertyKeys.Format, "HH:mm:ss", 100, ".NET time format of the time shown, e.g. HH:mm:ss."),
+                new(PropertyKeys.Running, ValueKind.Bool, WorldValue.Of(true)) { Description = "Whether the clock ticks. Safe mode pauses every clock." },
             ],
             [SlotNames.Tick]) { Category = LogicCategory, Icon = "Clock" };
 
         yield return new(TypeKeys.Counter, "Counter", isVisual: false, isUserCreatable: true, ContainmentKind.None,
-            [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L))]) { Category = LogicCategory, Icon = "NumberSymbol" };
+            [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L)) { Description = "The whole number the counter holds." }]) { Category = LogicCategory, Icon = "NumberSymbol" };
     }
 
     /// <summary>The text items of a dropdown or radio group, as a list of strings.</summary>
@@ -522,8 +522,14 @@ public static class BuiltInTypes
 
     private static PropertyDefinition[] Geometry(double width, double height) =>
     [
-        new(PropertyKeys.X, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate)),
-        new(PropertyKeys.Y, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate)),
+        new(PropertyKeys.X, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate))
+        {
+            Description = "Distance from the left edge of the desktop or the containing panel, in pixels.",
+        },
+        new(PropertyKeys.Y, ValueKind.Double, WorldValue.Of(0.0), validator: Range(-MaxCoordinate, MaxCoordinate))
+        {
+            Description = "Distance from the top edge of the desktop or the containing panel, in pixels.",
+        },
         Size(PropertyKeys.Width, width),
         Size(PropertyKeys.Height, height),
         new(PropertyKeys.Tab, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, MaxTabs - 1))
@@ -534,11 +540,21 @@ public static class BuiltInTypes
     ];
 
     private static PropertyDefinition Size(string name, double value) =>
-        new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize));
+        new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize))
+        {
+            Description = name == PropertyKeys.Width ? "Width in pixels." : "Height in pixels.",
+        };
 
     /// <summary>The file dialog filter for image paths.</summary>
     public const string ImageFileFilter = "Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp";
 
     private static PropertyDefinition Text(string name, string value, int maxLength = MaxTextLength, string? description = null) =>
-        new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength)) { Description = description };
+        new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength))
+        {
+            Description = description ?? name switch
+            {
+                PropertyKeys.Title => "The title shown at the top.",
+                _ => "The text shown.",
+            },
+        };
 }

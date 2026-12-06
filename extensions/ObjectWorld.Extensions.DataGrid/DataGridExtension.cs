@@ -28,8 +28,8 @@ public sealed class DataGridExtension : IObjectWorldExtension
             {
                 Description = "Column to sort by; empty keeps the source's order. Click a header in interact mode to change it.",
             },
-            new PropertyDefinition("sortDescending", ValueKind.Bool, WorldValue.Of(false)),
-            new PropertyDefinition("columnWidth", ValueKind.Double, WorldValue.Of(120.0), validator: PropertyDefinition.Range(30, 1000)),
+            new PropertyDefinition("sortDescending", ValueKind.Bool, WorldValue.Of(false)) { Description = "Sort from highest to lowest instead of lowest to highest." },
+            new PropertyDefinition("columnWidth", ValueKind.Double, WorldValue.Of(120.0), validator: PropertyDefinition.Range(30, 1000)) { Description = "Starting width of each column in pixels; drag a header's edge to change it." },
         ],
         [RowSelected])
     {
@@ -50,29 +50,34 @@ public sealed class DataGridExtension : IObjectWorldExtension
 /// <summary>Script handle. Bind a source with <c>grid.SetReference("source", query)</c>.</summary>
 public sealed class DataGridObject(WorldRuntime world, ObjectId id) : VisualObject(world, id)
 {
+    /// <summary>Comma-separated column names to show, in order; empty shows every column.</summary>
     public string Columns
     {
         get => GetString("columns");
         set => Set("columns", WorldValue.Of(value));
     }
 
+    /// <summary>Column to sort by; empty keeps the source's order.</summary>
     public string SortColumn
     {
         get => GetString("sortColumn");
         set => Set("sortColumn", WorldValue.Of(value));
     }
 
+    /// <summary>Sort from highest to lowest.</summary>
     public bool SortDescending
     {
         get => GetBool("sortDescending");
         set => Set("sortDescending", WorldValue.Of(value));
     }
 
+    /// <summary>Starting width of each column in pixels.</summary>
     public double ColumnWidth
     {
         get => GetDouble("columnWidth");
         set => Set("columnWidth", WorldValue.Of(value));
     }
 
+    /// <summary>The data source shown, or null.</summary>
     public ObjectId? Source => TryGetReference("source");
 }

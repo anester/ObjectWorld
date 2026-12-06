@@ -29,7 +29,7 @@ public static class SqlTypes
             {
                 Description = $"Keep data safe from queries that write. {dialect.ReadOnlyGuarantee}",
             },
-            new PropertyDefinition("commandTimeoutSec", ValueKind.Int, WorldValue.Of(30L), validator: Range(1, 3600)),
+            new PropertyDefinition("commandTimeoutSec", ValueKind.Int, WorldValue.Of(30L), validator: Range(1, 3600)) { Description = "Seconds a query may run before it is cancelled, 1 to 3600." },
             new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(100_000L), validator: Range(1, 1_000_000))
             {
                 Description = "Results are cut off after this many rows and marked truncated.",
@@ -58,10 +58,10 @@ public static class SqlTypes
                 Description = "Parameter values by name, used as @name in the SQL. Also settable from a script: query.SetParameter(\"status\", \"open\").",
             },
             .. DataSources.AutoRefreshProperties,
-            new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
-            new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false),
-            new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false),
-            new PropertyDefinition("lastError", ValueKind.String, WorldValue.Of(""), persisted: false),
+            new PropertyDefinition("lastRunAt", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false) { Description = "When the query last ran; not saved." },
+            new PropertyDefinition("rowCount", ValueKind.Int, WorldValue.Of(0L), persisted: false) { Description = "Rows in the last result; not saved." },
+            new PropertyDefinition("elapsedMs", ValueKind.Int, WorldValue.Of(0L), persisted: false) { Description = "How long the last run took, in milliseconds; not saved." },
+            new PropertyDefinition("lastError", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The last error, or empty after a success; not saved." },
         ],
         [Completed, Failed])
         {

@@ -14,16 +14,26 @@ These names are available in every behavior:
 | `Self` | The object whose behavior is running, as an `ObjectHandle`. |
 | `Event` | What happened: `Slot`, `SourceId`, `Timestamp` (UTC), `Text`, `Data` and `Depth`. |
 | `Secrets` | Your secrets by name: `Get`, `Has` and `Names`. Only in trusted worlds. |
+| `Help` | Read-only help: `Help.Search(query, max)` and `Help.Get(id)`. |
 | `Print(value)` | Writes a line to Diagnostics. |
 | `CancellationToken` | Signalled when the behavior should stop; see [Async](help:scripting/async). |
 
-The workspace has `World`, `Secrets`, `Print` and `CancellationToken` too, plus `Selected`: the
+The workspace has `World`, `Secrets`, `Help`, `Print` and `CancellationToken` too, plus `Selected`: the
 object selected in the shell, or null. It has no `Self` or `Event`.
 
 ```csharp
 Print($"{Event.Slot} on {Self.Name} at {Event.Timestamp:t}");
 if (Event.Data is { } data)
     Print($"New value: {data}");
+```
+
+`Help` lets a world build its own help panel. `Search` returns hits with `Id`, `Title` and a short
+`Snippet`; `Get` returns a topic's Markdown, or null:
+
+```csharp
+// On a text box's Changed: list matching help topics in a label.
+var hits = Help.Search(Event.Text ?? "", 5);
+World.Find<LabelObject>("Results").Text = string.Join(Environment.NewLine, hits.Select(h => $"{h.Title}: {h.Snippet}"));
 ```
 
 `World` is an `IWorldRuntime`. Its most used members:

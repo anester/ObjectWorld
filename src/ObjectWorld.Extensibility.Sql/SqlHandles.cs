@@ -19,26 +19,31 @@ public class SqlConnectionObject(WorldRuntime world, ObjectId id) : ObjectHandle
         set => Set("connectionString", WorldValue.Of(value));
     }
 
+    /// <summary>Keeps queries from writing while this is on.</summary>
     public bool ReadOnly
     {
         get => GetBool("readOnly");
         set => Set("readOnly", WorldValue.Of(value));
     }
 
+    /// <summary>Seconds a query may run before it is cancelled.</summary>
     public long CommandTimeoutSeconds
     {
         get => GetInt("commandTimeoutSec");
         set => Set("commandTimeoutSec", WorldValue.Of(value));
     }
 
+    /// <summary>Results are cut off after this many rows.</summary>
     public long MaxRows
     {
         get => GetInt("maxRows");
         set => Set("maxRows", WorldValue.Of(value));
     }
 
+    /// <summary>Reported by the last test; empty before.</summary>
     public string ServerVersion => GetString("serverVersion");
 
+    /// <summary>Connects and returns the server's version.</summary>
     public Task<string> TestAsync(CancellationToken cancellationToken = default) =>
         World.GetRuntime<SqlConnectionRuntime>(Id).TestAsync(cancellationToken);
 
@@ -57,12 +62,14 @@ public class SqlConnectionObject(WorldRuntime world, ObjectId id) : ObjectHandle
 /// <summary>Script handle for any SQL connector's query (each connector registers a subclass).</summary>
 public class SqlQueryObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
 {
+    /// <summary>The statement; use @name for parameters.</summary>
     public string Sql
     {
         get => GetString("sql");
         set => Set("sql", WorldValue.Of(value));
     }
 
+    /// <summary>Parameter values by name.</summary>
     public IReadOnlyDictionary<string, WorldValue> Parameters =>
         GetProperty("parameters") is MapValue map ? map.Entries : new Dictionary<string, WorldValue>();
 
@@ -77,14 +84,19 @@ public class SqlQueryObject(WorldRuntime world, ObjectId id) : ObjectHandle(worl
     /// <summary>The connection this query runs on.</summary>
     public ObjectId? Connection => TryGetReference("connection");
 
+    /// <summary>Rows in the last result.</summary>
     public long RowCount => GetInt("rowCount");
+    /// <summary>How long the last run took, in milliseconds.</summary>
     public long ElapsedMs => GetInt("elapsedMs");
+    /// <summary>The last error, or empty after a success.</summary>
     public string LastError => GetString("lastError");
+    /// <summary>When the query last ran, or null.</summary>
     public DateTimeOffset? LastRunAt => GetProperty("lastRunAt") is DateTimeValue t ? t.Value : null;
 
     /// <summary>The latest result, or null if it has not run since the world was opened.</summary>
     public DataResult? Result => World.GetRuntime<SqlQueryRuntime>(Id).Current;
 
+    /// <summary>Runs the query and publishes its result.</summary>
     public Task<DataResult> RunAsync(CancellationToken cancellationToken = default) =>
         World.GetRuntime<SqlQueryRuntime>(Id).RunAsync(null, cancellationToken);
 

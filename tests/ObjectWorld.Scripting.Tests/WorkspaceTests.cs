@@ -118,3 +118,48 @@ public sealed class WorkspaceTests : IDisposable
         Assert.IsType<Core.WorldClosedException>(result.Exception);
     }
 }
+
+/// <summary>Spec 5 §7: the read-only <c>Help</c> global.</summary>
+public sealed class ScriptHelpTests : IDisposable
+{
+    private readonly ScriptingFixture _f = new();
+
+    public ScriptHelpTests() =>
+        _f.Session.Help = new ScriptHelp(
+            (query, max) => [.. Enumerable.Range(1, 50).Select(i => new HelpSearchHit($"t/{i}", $"Topic {i} about {query}", "snippet")).Take(max)],
+            id => id == "t/1" ? "# Topic 1" : null);
+
+    public void Dispose() => _f.Dispose();
+
+    [Fact]
+    public async Task Workspace_CanSearchAndRead()
+    {
+        await _f.RunOkAsync("""
+            var hits = Help.Search("clock", 3);
+            Print(hits.Count);
+            Print(hits[0].Title);
+            Print(Help.Get("t/1"));
+            Print(Help.Get("missing") ?? "none");
+            Print(Help.Search("", 5).Count);
+            Print(Help.Search("x", 500).Count);
+            """);
+        Assert.Equal(["3", "Topic 1 about clock", "# Topic 1", "none", "0", "50"], _f.Output);
+    }
+
+    [Fact]
+    public void Behavior_CanSearch()
+    {
+        var button = _f.World.Create<Core.Handles.ButtonObject>("B");
+        button.SetBehavior("Click", """World.Get<ButtonObject>(Self.Id).Text = Help.Search("tabs", 1)[0].Id;""");
+        _f.Dispatcher.RunPending();
+        _f.RaiseAndWait(button.Id, "Click");
+        Assert.Equal("t/1", button.Text);
+    }
+
+    [Fact]
+    public void WithoutHelp_TheGlobalIsEmpty()
+    {
+        Assert.Empty(ScriptHelp.None.Search("anything"));
+        Assert.Null(ScriptHelp.None.Get("start/welcome"));
+    }
+}

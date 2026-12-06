@@ -210,3 +210,43 @@ public sealed class HelpPaneTests
         panes.Dispose();
     }
 }
+
+/// <summary>Spec 5 §7: Help → Export help… and the scripts' Help global in the real window.</summary>
+public sealed class HelpExportTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "objectworld-tests", "help-export", Guid.NewGuid().ToString("N"))).FullName;
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [AvaloniaFact]
+    public async Task Export_WritesTheWholeHelp()
+    {
+        var shell = TestApp.CreateShell();
+        var window = TestApp.CreateWindow(shell);
+        window.Show();
+        var path = Path.Combine(_dir, "help.md");
+        Assert.True(await window.ExportHelpAsync(path));
+        var text = await File.ReadAllTextAsync(path);
+        Assert.Contains("Welcome to ObjectWorld", text);
+        Assert.Contains("Keyboard shortcuts", text);
+        Assert.Contains("help.md", shell.StatusMessage);
+
+        Assert.False(await window.ExportHelpAsync(Path.Combine(_dir, "missing", "deeper", "help.md")));
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Scripts_GetTheHelpGlobal()
+    {
+        var shell = TestApp.CreateShell();
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
+        var window = new MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), TestApp.CreateDocument(shell, scripting));
+        var help = scripting.Session.Help!;
+        var hit = help.Search("keyboard shortcuts", 3)[0];
+        Assert.Equal("shell/keyboard", hit.Id);
+        Assert.DoesNotContain("**", hit.Snippet);
+        Assert.StartsWith("# Keyboard shortcuts", help.Get("shell/keyboard"));
+        Assert.Null(help.Get("nope/none"));
+        window.CloseAndFlush();
+    }
+}
