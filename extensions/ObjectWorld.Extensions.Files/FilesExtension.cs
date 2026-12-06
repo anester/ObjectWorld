@@ -5,6 +5,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Help;
 using ObjectWorld.Extensibility.Data;
 using static ObjectWorld.Core.Schema.PropertyDefinition;
 
@@ -76,6 +77,7 @@ public sealed class FilesExtension : IObjectWorldExtension
             .WithAction<FolderObject>("refresh", "Refresh", async (folder, ct) => (await folder.RunAsync(ct)).ToString())
             .WithAction<FolderObject>("show", "Open in Explorer", (folder, _) => Task.FromResult<object?>(folder.Runtime.ShowInExplorer()));
         builder.AddScriptImport("ObjectWorld.Extensions.Files");
+        builder.AddHelpResources(typeof(FilesExtension).Assembly);
     }
 }
 

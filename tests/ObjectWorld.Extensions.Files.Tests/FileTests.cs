@@ -168,3 +168,18 @@ public sealed class FilesHelpTests
         Assert.Contains("id: objectworld.files/folder", reader.ReadToEnd());
     }
 }
+
+public sealed class FilesHelpRegistrationTests
+{
+    [Fact]
+    public void Extension_RegistersItsHelp_ForBothTypes()
+    {
+        var catalog = Hosting.ExtensionCatalog.Build([Hosting.BuiltInTypesExtension.Source, new Hosting.ExtensionSource("objectworld.files", new FilesExtension())]);
+        var (id, provider) = Assert.Single(catalog.HelpProviders);
+        Assert.Equal("objectworld.files", id);
+        var topics = provider.GetTopics().ToList();
+        Assert.Equal(["objectworld.files/file", "objectworld.files/folder"], topics.Select(t => t.Id));
+        Assert.Equal(["File", "Folder"], topics.Select(t => t.Title));
+        Assert.Equal(["files.folder"], topics[1].TypeKeys);
+    }
+}

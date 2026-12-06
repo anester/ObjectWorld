@@ -46,6 +46,11 @@ public sealed partial class ExtensionCatalog
     public IReadOnlyList<ExtensionRecord> Extensions => _records;
     public IReadOnlyList<string> ScriptImports => _scriptImports;
 
+    private readonly List<(string ExtensionId, Extensibility.Help.IHelpProvider Provider)> _helpProviders = [];
+
+    /// <summary>Help providers by extension, not yet called (spec 5 §1: help is gathered lazily).</summary>
+    public IReadOnlyList<(string ExtensionId, Extensibility.Help.IHelpProvider Provider)> HelpProviders => _helpProviders;
+
     /// <summary>Extension assemblies scripts must be able to reference.</summary>
     public IReadOnlyList<Assembly> ScriptAssemblies => _scriptAssemblies;
 
@@ -105,6 +110,7 @@ public sealed partial class ExtensionCatalog
         }
         _features.AddRange(builder.Features.Select(f => (source.Id, f)));
         _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
+        _helpProviders.AddRange(builder.Help.Select(h => (source.Id, h)));
         if (source.Assembly is not null)
         {
             _scriptAssemblies.Add(source.Assembly);
@@ -165,7 +171,14 @@ public sealed partial class ExtensionCatalog
         public string ExtensionId { get; } = extensionId;
         public List<TypeRegistration> Types { get; } = [];
         public List<string> Imports { get; } = [];
+        public List<Extensibility.Help.IHelpProvider> Help { get; } = [];
         public IEnumerable<object> Features => _features.Values;
+
+        public IExtensionBuilder AddHelp(Extensibility.Help.IHelpProvider provider)
+        {
+            Help.Add(provider ?? throw new ArgumentNullException(nameof(provider)));
+            return this;
+        }
 
         public ITypeRegistration AddType(ObjectTypeDefinition definition)
         {

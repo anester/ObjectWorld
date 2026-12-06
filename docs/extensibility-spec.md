@@ -326,6 +326,12 @@ do not each reinvent them:
   Runtimes that touch the machine on their own (the files extension) do nothing while it's false.
 - `IDataSourceRegistry`: publish and resolve data results (§5).
 
+Help (SDK 1.4): `builder.AddHelp(IHelpProvider)` registers help topics (`HelpTopic`: id, title, Markdown body,
+types, keywords, path, order). `builder.AddHelpResources(assembly)` is the usual form: every embedded resource named
+`Help.*.md` becomes a topic, read lazily. Optional front matter between `---` lines sets `id` (default
+`<extension id>/<file name>`), `types`, `keywords` (comma-separated), `path` (`/`-separated) and `order`; the title is the
+first `# ` heading.
+
 ## 5. Data: from a query to a grid
 
 Real work mostly means moving tabular data. The value model (spec §3.1) deliberately limits

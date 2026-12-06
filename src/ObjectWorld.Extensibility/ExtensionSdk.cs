@@ -8,8 +8,9 @@ public static class ExtensionSdk
     /// 1.1 added reference slots, type capabilities, multi-line properties and auto-refresh.
     /// 1.2 added host UI: panels and Tools-menu commands (ObjectWorld.Extensibility.Avalonia).
     /// 1.3 added <c>IExtensionServices.IsTrusted</c> and <c>TrustChanged</c>, and <c>PropertyDefinition.PathHint</c>.
+    /// 1.4 added help: <c>HelpTopic</c>, <c>IHelpProvider</c>, <c>AddHelp</c> and <c>AddHelpResources</c>.
     /// </summary>
-    public static readonly Version Version = new(1, 3);
+    public static readonly Version Version = new(1, 4);
 
     public static bool IsCompatible(Version required) =>
         required.Major == Version.Major && required.Minor <= Version.Minor;

@@ -40,6 +40,13 @@ public interface IExtensionBuilder
     IExtensionBuilder AddScriptImport(string @namespace);
 
     /// <summary>
+    /// Adds help topics (SDK 1.4). The provider is called when help is first opened, never during
+    /// registration. Topic IDs must start with the extension's ID. Embedded Markdown files are the
+    /// usual way: <see cref="Help.HelpRegistration.AddHelpResources"/>.
+    /// </summary>
+    IExtensionBuilder AddHelp(Help.IHelpProvider provider);
+
+    /// <summary>
     /// Registration data contributed through optional SDK packages, e.g. renderers from
     /// <c>ObjectWorld.Extensibility.Avalonia</c>. One instance per feature type per extension.
     /// </summary>
