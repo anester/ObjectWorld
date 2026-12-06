@@ -303,3 +303,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   4. docs/SPECS-DONE.md, only once 4.6 to 4.8 are done.
 - Scratch: `%TEMP%\ow-autopilot` holds my helper scripts (it's mine to delete). `%TEMP%\ow-uia-help`
   has been removed.
+
+## 2026-12-06: Spec 4.6 done, F1 on a symbol (commit 3f99eac)
+
+- `ScriptQuickInfo.HelpTypes`, `IHelp.ForHandleType` (a default interface member returning null, so
+  other `IHelp` implementations still compile), `HelpViewModel.OpenForCode`, and
+  `MainWindow.ShowHelpAsync`.
+- Top-level script `var`s are fields of `Submission#0`, so they are handled as their type.
+- Tests: the language service ranks the help types; the headless test opens the Label topic from F1 on
+  `l.Text`; a string falls back to scripting help.
+- Full suite green.
+- Next: 4.7, world-aware completion in strings.
