@@ -244,7 +244,9 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     status bar appears for new warnings and errors and opens Diagnostics.
   - **Layout** and window placement are remembered per user.
 - **Explorer** lists objects under Screen (visual objects, nested in their panels), Connections,
-  Queries and Other. Right-click a row for Rename, Delete, Bring to front and Send to back.
+  Queries and Other. The ▸/▾ chevron on a heading or a container with children collapses it; a
+  collapsed row shows how many objects it hides, e.g. `Orders panel (12)`. Collapsing is view state
+  and doesn't change the world. Right-click a row for Rename, Delete, Bring to front and Send to back.
 - **Inspector** shows the selected object's name (edit it in place) and type, then its actions and
   collapsible sections:
   - Content, Data (references and auto-refresh) and Behaviors;

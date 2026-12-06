@@ -11,7 +11,21 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
 {
     public bool IsHeader => Header is not null;
 
-    public string Display => Header ?? (Name is null ? TypeName : $"{Name}  ({TypeName})");
+    /// <summary>Group headings and containers with children (spec 6 §2) show a chevron.</summary>
+    public bool IsExpandable { get; init; }
+
+    public bool IsExpanded { get; init; } = true;
+
+    /// <summary>All descendants (a heading's: everything in its group), shown while collapsed.</summary>
+    public int DescendantCount { get; init; }
+
+    /// <summary>" (12)" on a collapsed row, otherwise empty.</summary>
+    public string CountSuffix => IsExpandable && !IsExpanded ? $" ({DescendantCount})" : "";
+
+    public string Display => (Header ?? (Name is null ? TypeName : $"{Name}  ({TypeName})")) + CountSuffix;
+
+    /// <summary>The key the collapsed state is kept by: the heading's name, or the object's ID.</summary>
+    public string ExpandKey => Header is { } header ? "#" + header : Id.ToString();
 
     public static ExplorerNode Heading(string text) => new(default, "", null, 0, "", text);
 }
@@ -19,7 +33,8 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
 /// <summary>
 /// Lists the world's objects (spec 1 §5): visual objects under "Screen" in their containment tree
 /// and z-order, then nonvisual ones under Connections, Queries and Other. The world root and the
-/// desktop are not listed. A search term switches to a flat list matched against name, type and ID.
+/// desktop are not listed. Headings and containers collapse (spec 6); a search term switches to a
+/// flat list matched against name, type and ID, which ignores the collapsed state.
 /// </summary>
 public sealed class ExplorerViewModel : ObservableObject
 {
@@ -29,6 +44,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public const string Other = "Other";
 
     private readonly ShellViewModel _shell;
+    private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
     private string _searchText = "";
 
     public ExplorerViewModel(ShellViewModel shell)
@@ -58,6 +74,24 @@ public sealed class ExplorerViewModel : ObservableObject
                 Rebuild();
         }
     }
+
+    /// <summary>
+    /// Keys (<see cref="ExplorerNode.ExpandKey"/>) of the collapsed rows. Collapsing is view state
+    /// only: no command, no undo entry, no unsaved change.
+    /// </summary>
+    public IReadOnlyCollection<string> CollapsedKeys => _collapsed;
+
+    public bool IsSearching => _searchText.Trim().Length > 0;
+
+    public void SetExpanded(ExplorerNode node, bool expanded)
+    {
+        if (!node.IsExpandable)
+            return;
+        if (expanded ? _collapsed.Remove(node.ExpandKey) : _collapsed.Add(node.ExpandKey))
+            Rebuild();
+    }
+
+    public void Toggle(ExplorerNode node) => SetExpanded(node, !node.IsExpanded);
 
     public void Rebuild()
     {
@@ -101,12 +135,15 @@ public sealed class ExplorerViewModel : ObservableObject
             Nodes.Add(node);
     }
 
-    private static void AddGroup(string heading, List<ExplorerNode> group, List<ExplorerNode> into)
+    private void AddGroup(string heading, List<ExplorerNode> group, List<ExplorerNode> into)
     {
         if (group.Count == 0)
             return;
-        into.Add(ExplorerNode.Heading(heading));
-        into.AddRange(group);
+        var node = ExplorerNode.Heading(heading) with { IsExpandable = true, DescendantCount = group.Count };
+        node = node with { IsExpanded = !_collapsed.Contains(node.ExpandKey) };
+        into.Add(node);
+        if (node.IsExpanded)
+            into.AddRange(group);
     }
 
     /// <summary>Connections and queries by the ribbon's rule; every other nonvisual object is Other.</summary>
@@ -124,11 +161,20 @@ public sealed class ExplorerViewModel : ObservableObject
         TypeName(obj.TypeKey).Contains(term, StringComparison.OrdinalIgnoreCase) ||
         obj.Id.ToString().Contains(term, StringComparison.OrdinalIgnoreCase);
 
-    private void AddTree(WorldSnapshot snapshot, ObjectId id, int depth, List<ExplorerNode> into)
+    /// <summary>Adds the object and, unless it is collapsed, its descendants; returns how many descendants it has.</summary>
+    private int AddTree(WorldSnapshot snapshot, ObjectId id, int depth, List<ExplorerNode> into)
     {
         var obj = snapshot.Objects[id];
-        into.Add(Node(obj, depth));
+        var expandable = obj.Children.Length > 0 && _shell.World.Types.TryGet(obj.TypeKey, out var type) && type.IsContainer;
+        var node = Node(obj, depth) with { IsExpandable = expandable };
+        var expanded = !expandable || !_collapsed.Contains(node.ExpandKey);
+        var index = into.Count;
+        into.Add(node);
+        var children = expanded ? into : new List<ExplorerNode>();
+        var count = 0;
         foreach (var child in obj.Children)
-            AddTree(snapshot, child, depth + 1, into);
+            count += 1 + AddTree(snapshot, child, depth + 1, children);
+        into[index] = node with { IsExpanded = expanded, DescendantCount = count };
+        return count;
     }
 }

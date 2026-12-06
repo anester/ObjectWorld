@@ -1,3 +1,4 @@
+using ObjectWorld.Core;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -246,5 +247,61 @@ public class ExplorerTests
         var note = _shell.World.Create<NoteObject>("Old");
         note.Name = "New";
         Assert.Contains(_shell.Explorer.Nodes, n => n.Id == note.Id && n.Name == "New");
+    }
+
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
+
+    private ExplorerNode Heading(string name) => _shell.Explorer.Nodes.Single(n => n.Header == name);
+
+    [Fact]
+    public void Containers_WithChildren_AndHeadings_AreExpandable_AndStartExpanded()
+    {
+        var panel = _shell.World.Create<PanelObject>("P");
+        var empty = _shell.World.Create<PanelObject>("E");
+        var label = _shell.World.Create<LabelObject>("L");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(label.Id, panel.Id));
+
+        Assert.True(Row(panel.Id).IsExpandable);
+        Assert.True(Row(panel.Id).IsExpanded);
+        Assert.False(Row(empty.Id).IsExpandable);
+        Assert.False(Row(label.Id).IsExpandable);
+        Assert.True(Heading("Screen").IsExpandable);
+        Assert.Equal("", Row(panel.Id).CountSuffix);
+    }
+
+    [Fact]
+    public void Collapsing_HidesDescendants_AndShowsTheCount()
+    {
+        var outer = _shell.World.Create<PanelObject>("Outer");
+        var inner = _shell.World.Create<PanelObject>("Inner");
+        var a = _shell.World.Create<LabelObject>("A");
+        var b = _shell.World.Create<LabelObject>("B");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(inner.Id, outer.Id));
+        _shell.World.Execute(new Core.Commands.ReparentCommand(a.Id, inner.Id));
+        _shell.World.Execute(new Core.Commands.ReparentCommand(b.Id, outer.Id));
+        var revision = _shell.World.Revision;
+
+        _shell.Explorer.Toggle(Row(outer.Id));
+        Assert.Equal(["Screen", "Outer  (Panel) (3)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.False(Row(outer.Id).IsExpanded);
+
+        _shell.Explorer.Toggle(Row(outer.Id));
+        _shell.Explorer.Toggle(Row(inner.Id));
+        Assert.Equal([outer.Id, inner.Id, b.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        Assert.Equal(" (1)", Row(inner.Id).CountSuffix);
+
+        // View state only: the world is not changed.
+        Assert.Equal(revision, _shell.World.Revision);
+    }
+
+    [Fact]
+    public void CollapsedHeading_ShowsItsGroupCount()
+    {
+        _shell.World.Create<CounterObject>("C1");
+        _shell.World.Create<CounterObject>("C2");
+        _shell.Explorer.Toggle(Heading("Other"));
+        Assert.Equal(["Other (2)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        _shell.Explorer.SetExpanded(Heading("Other"), true);
+        Assert.Equal(3, _shell.Explorer.Nodes.Count);
     }
 }

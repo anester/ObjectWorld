@@ -10,7 +10,8 @@ namespace ObjectWorld.Desktop.Views;
 
 /// <summary>
 /// Objects grouped under Screen, Connections, Queries and Other; each row shows the name and the
-/// type's friendly name. Right-click for Rename, Delete and z-order.
+/// type's friendly name. Headings and containers have a chevron that collapses them (spec 6).
+/// Right-click for Rename, Delete and z-order.
 /// </summary>
 public sealed class ExplorerView : DockPanel
 {
@@ -61,23 +62,54 @@ public sealed class ExplorerView : DockPanel
         Children.Add(_list);
     }
 
-    private static Control Row(ExplorerNode node)
+    private const double ChevronWidth = 14;
+
+    /// <summary>▸/▾ for expandable rows (a button, so UI Automation can invoke it); otherwise a spacer.</summary>
+    private Control Chevron(ExplorerNode node)
+    {
+        if (!node.IsExpandable || _shell.Explorer.IsSearching)
+            return new Control { Width = ChevronWidth };
+        var label = node.Header ?? node.Name ?? node.TypeName;
+        var button = new Button
+        {
+            Content = node.IsExpanded ? "▾" : "▸",
+            Width = ChevronWidth,
+            Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = Brushes.DimGray,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Focusable = false,
+        };
+        Avalonia.Automation.AutomationProperties.SetName(button, (node.IsExpanded ? "Collapse " : "Expand ") + label);
+        ToolTip.SetTip(button, node.IsExpanded ? "Collapse" : "Expand");
+        button.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _shell.Explorer.Toggle(node);
+        };
+        return button;
+    }
+
+    private Control Row(ExplorerNode node)
     {
         if (node.IsHeader)
         {
-            return new TextBlock
+            var heading = new TextBlock
             {
-                Text = node.Header,
+                Text = node.Header + node.CountSuffix,
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 6, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
                 IsHitTestVisible = false,
             };
+            return new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), heading } };
         }
         var name = new TextBlock
         {
-            Text = node.Name ?? node.TypeName,
+            Text = (node.Name ?? node.TypeName) + node.CountSuffix,
             FontStyle = node.Name is null ? FontStyle.Italic : FontStyle.Normal,
             Foreground = node.Name is null ? Brushes.Gray : null,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -95,7 +127,7 @@ public sealed class ExplorerView : DockPanel
         var icon = Icons.Create(node.Icon, 16);
         icon.Margin = new Thickness(0, 0, 6, 0);
         icon.Foreground = Brushes.DimGray;
-        var row = new DockPanel { Margin = new Thickness(8 + node.Depth * 14, 0, 0, 0), Children = { WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
+        var row = new DockPanel { Margin = new Thickness(node.Depth * 14, 0, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
         ToolTip.SetTip(row, $"{node.TypeName} ({node.TypeKey})");
         return row;
     }
