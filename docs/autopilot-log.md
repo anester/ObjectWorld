@@ -83,3 +83,22 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `docs/spec-5-help.md`, `docs/spec-4-intellisense.md`. Each has a task table.
 - Next: Spec 6, task 6.1.
 
+
+## 2026-12-06: Spec 6 (explorer tree)
+
+- No `ObjectWorld.Desktop` was running at the start; the tree was clean.
+- **6.1 chevrons and counts**: `ExplorerNode.IsExpandable/IsExpanded/DescendantCount`; `Rebuild`
+  skips collapsed descendants. Commit 1bac011.
+- **6.2 navigation**: Collapse all / Expand all in the pane header, →/←/keypad *, and selecting a
+  hidden object expands its ancestors and scrolls it into view. Headings aren't selectable, so ← on
+  an object at the top of a group stays put. Commit 4049973.
+- **6.3 memory**: `ShellLayout.ExplorerCollapsed` per world ID (at most 200, oldest first), saved
+  by `PaneLayoutViewModel` on each change, restored on load. Commit 6a130d5.
+- **6.4 drag and drop**: fitted in two steps, so done rather than deferred. Pointer capture inside
+  the list (not system drag and drop); drops become a `ReparentCommand` through `ShellViewModel.Run`.
+  Headless tests drive the real mouse path. Commit b4e281a.
+- **6.5 UI Automation check**: `scripts/uia-check-explorer.ps1`, run from a copy in %TEMP% with a
+  scratch library and settings under %TEMP%: 11 of 11 pass. No app process was left; the scratch
+  folder and script copy were deleted.
+- **Spec 6 is complete.** Build clean, all test assemblies green (Sql/Redis integration tests skip
+  without the cluster, as before). Next: Spec 7, task 7.1.
