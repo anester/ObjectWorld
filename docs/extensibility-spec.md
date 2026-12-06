@@ -322,6 +322,8 @@ do not each reinvent them:
   certificate configuration.
 - `DiagnosticsLog`: structured logging into the existing diagnostics pane.
 - `TimeProvider`: the shared clock, faked in tests.
+- `IsTrusted` and `TrustChanged` (SDK 1.3): whether the world is trusted and not in safe mode.
+  Runtimes that touch the machine on their own (the files extension) do nothing while it's false.
 - `IDataSourceRegistry`: publish and resolve data results (§5).
 
 ## 5. Data: from a query to a grid

@@ -51,6 +51,20 @@ public interface IExtensionServices
 
     /// <summary>The user's secrets. Resolve values only when needed and never log them.</summary>
     ISecretStore Secrets { get; }
+
+    /// <summary>
+    /// True while the world is trusted and not in safe mode (SDK 1.3). Runtimes that touch the
+    /// machine on their own, such as reading or watching local files, do nothing while it's false.
+    /// Hosts without a trust model leave it true.
+    /// </summary>
+    bool IsTrusted => true;
+
+    /// <summary>Raised when <see cref="IsTrusted"/> may have changed (SDK 1.3); on any thread.</summary>
+    event EventHandler? TrustChanged
+    {
+        add { }
+        remove { }
+    }
 }
 
 /// <summary>

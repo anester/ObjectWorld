@@ -6,7 +6,7 @@ on the local machine.
 | Task | State |
 |---|---|
 | 7.1 Path hints and a Browse… button in the inspector | Done |
-| 7.2 Extension project, manifest, the File type and its handle | In progress |
+| 7.2 Extension project, manifest, the File type and its handle | Done |
 | 7.3 The Folder type, its handle, and the folder as a data source | Not started |
 | 7.4 A CSV or JSON file as a data source | Not started |
 | 7.5 Watching for changes | Not started |

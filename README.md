@@ -141,6 +141,20 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
+- **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never
+  writes, deletes or moves anything. The ribbon shows it in a **Files** group; the explorer lists
+  its objects under Other.
+  - A **File** has a `path` (with Browse…), `encoding` (used when there's no byte-order mark),
+    `format` and `watch`. Its status (`exists`, `size`, `modified` and a status line) is checked on
+    Refresh, when the path changes and when the world becomes trusted.
+  - Paths must be full (`C:\Data\orders.csv`). Variables such as `%USERPROFILE%` are kept as typed
+    and expanded when the file is read, so a world can move between machines.
+  - Until the world is trusted (and outside safe mode), nothing is read: the status says
+    "Not read: trust this world to read files".
+  - Reads are capped at 50 MB, and files other programs hold open for writing can still be read.
+  - From scripts: `var f = World.Find<FileObject>("Orders file");` then `f.ReadText()`,
+    `f.ReadLines()`, `f.ReadBytes()` (and `…Async(CancellationToken)`), `f.FileExists`, `f.Size`,
+    `f.Modified`, `f.FileName` and `f.Extension`.
 - **SQL tools** (`objectworld.sqltools`): host UI for the SQL connectors.
   - **View → SQL schema** opens a panel listing the tables, views and columns of the selected
     connection, or of the selected query's connection. Reading the schema is always read-only.

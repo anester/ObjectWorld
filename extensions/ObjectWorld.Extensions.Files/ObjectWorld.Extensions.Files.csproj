@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ObjectWorldExtensionId>objectworld.files</ObjectWorldExtensionId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Shared with the host at run time: referenced, never copied. File IO is part of .NET. -->
+    <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

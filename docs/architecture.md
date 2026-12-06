@@ -568,6 +568,24 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   Rendering was checked by capturing Skia frames of column, bar (with negatives), multi-series line
   (with a gap) and dense charts.
 
+## Files & folders (`objectworld.files`, SDK 1.3)
+
+- **Read-only.** The extension has no API that writes, deletes or moves anything.
+- **Trust.** `IExtensionServices.IsTrusted` (new in SDK 1.3, default true for hosts without trust)
+  is true while the world is trusted and not in safe mode. `ScriptingViewModel` supplies it per
+  world, and raises `TrustChanged` whenever trust or safe mode changes. `FileRuntime` checks it
+  before every stat or read; untrusted, the status line says "Not read: trust this world to read
+  files" and reads throw that message.
+- **Status.** `exists`, `size`, `modified` and `status` are runtime-only properties, updated on the
+  Refresh action, when `path` changes and on `TrustChanged`. Those updates stat the file on the
+  thread pool and write back through `World.Invoke`, so a slow network path can't stall the UI.
+- **Reads** (`FileReading`) open with `FileShare.ReadWrite | Delete`, refuse files over 50 MB
+  before reading, and turn a lock failure into an immediate error. `encoding` is the fallback; a
+  byte-order mark wins.
+- **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object
+  is still in the world), so `FileObject` uses `FileName` and `FileExists` (a deviation from the
+  spec's `Name` and `Exists`).
+
 ## Trust boundaries
 
 - **Script trust:** authored C# runs with the user's full privileges. Imports are limited to keep

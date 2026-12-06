@@ -7,8 +7,9 @@ public static class ExtensionSdk
     /// major versions match and this host's minor version is at least <c>m</c>.
     /// 1.1 added reference slots, type capabilities, multi-line properties and auto-refresh.
     /// 1.2 added host UI: panels and Tools-menu commands (ObjectWorld.Extensibility.Avalonia).
+    /// 1.3 added <c>IExtensionServices.IsTrusted</c> and <c>TrustChanged</c>, and <c>PropertyDefinition.PathHint</c>.
     /// </summary>
-    public static readonly Version Version = new(1, 2);
+    public static readonly Version Version = new(1, 3);
 
     public static bool IsCompatible(Version required) =>
         required.Major == Version.Major && required.Minor <= Version.Minor;

@@ -1,0 +1,223 @@
+using System.Diagnostics;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Extensibility;
+using static ObjectWorld.Core.Schema.PropertyDefinition;
+
+[assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Files.FilesExtension))]
+
+namespace ObjectWorld.Extensions.Files;
+
+/// <summary>
+/// Read-only local files and folders (spec 7). Nothing here writes, deletes or moves anything, and
+/// nothing touches the disk until the world is trusted.
+/// </summary>
+public sealed class FilesExtension : IObjectWorldExtension
+{
+    public const string Category = "Files";
+
+    public static ObjectTypeDefinition File { get; } = new("files.file", "File", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("path", ValueKind.String, WorldValue.Of(""), validator: FilePaths.Validator)
+            {
+                PathHint = PathHint.File,
+                Description = @"A full path, e.g. C:\Data\orders.csv. Variables such as %USERPROFILE% are expanded when it's read.",
+            },
+            new PropertyDefinition("encoding", ValueKind.String, WorldValue.Of("utf-8"), validator: OneOf("utf-8", "utf-16", "latin1", "ascii"))
+            {
+                Description = "Used when the file has no byte-order mark.",
+            },
+            new PropertyDefinition("watch", ValueKind.Bool, WorldValue.Of(false))
+            {
+                Description = "Watch the file and run Changed when it changes (trusted worlds only).",
+            },
+            new PropertyDefinition("format", ValueKind.String, WorldValue.Of("auto"), validator: OneOf("auto", "csv", "json", "text"))
+            {
+                Description = "How the file is read as a table; auto goes by its extension.",
+            },
+            new PropertyDefinition("status", ValueKind.String, WorldValue.Of("Not read yet."), persisted: false),
+            new PropertyDefinition("exists", ValueKind.Bool, WorldValue.Of(false), persisted: false),
+            new PropertyDefinition("size", ValueKind.Int, WorldValue.Of(0L), persisted: false),
+            new PropertyDefinition("modified", ValueKind.DateTime, WorldValue.Null, allowNull: true, persisted: false),
+        ])
+    {
+        Category = Category,
+        Icon = "Document",
+    };
+
+    public void Register(IExtensionBuilder builder)
+    {
+        builder.AddType(File)
+            .WithHandle((world, id) => new FileObject(world, id))
+            .WithRuntime(context => new FileRuntime(context))
+            .WithAction<FileObject>("refresh", "Refresh", (file, _) => Task.FromResult<object?>(file.Refresh().Message))
+            .WithAction<FileObject>("show", "Open in Explorer", (file, _) => Task.FromResult<object?>(file.Runtime.ShowInExplorer()));
+        builder.AddScriptImport("ObjectWorld.Extensions.Files");
+    }
+}
+
+/// <summary>What the file system last said about a file's path; <see cref="Message"/> is the inspector's status line.</summary>
+public sealed record FileStatus(bool Exists, long Size, DateTime? ModifiedUtc, string Message);
+
+/// <summary>A local file, read-only. Every member that touches the disk throws until the world is trusted.</summary>
+public sealed class FileObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
+{
+    internal FileRuntime Runtime => World.GetRuntime<FileRuntime>(Id);
+
+    /// <summary>The path with environment variables expanded.</summary>
+    public string Path => FilePaths.Expand(GetString("path"));
+
+    /// <summary>The file's name, e.g. "orders.csv". (<c>Name</c> is the object's own name.)</summary>
+    public string FileName => System.IO.Path.GetFileName(Path);
+
+    /// <summary>Including the dot, e.g. ".csv"; empty if none.</summary>
+    public string Extension => System.IO.Path.GetExtension(Path);
+
+    /// <summary>Whether the file is there now. (<c>Exists</c> says whether this object is still in the world.)</summary>
+    public bool FileExists => Refresh().Exists;
+    public long Size => Refresh().Size;
+
+    /// <summary>When the file was last written (UTC), or null if it doesn't exist.</summary>
+    public DateTime? Modified => Refresh().ModifiedUtc;
+
+    /// <summary>Checks the file again and updates its status properties.</summary>
+    public FileStatus Refresh() => Runtime.RefreshStatus(throwIfUntrusted: true);
+
+    public string ReadText() => Runtime.ReadText();
+    public IReadOnlyList<string> ReadLines() => FileReading.Lines(ReadText());
+    public byte[] ReadBytes() => Runtime.ReadBytes();
+
+    public Task<string> ReadTextAsync(CancellationToken cancellationToken = default) => Runtime.ReadTextAsync(cancellationToken);
+    public async Task<IReadOnlyList<string>> ReadLinesAsync(CancellationToken cancellationToken = default) => FileReading.Lines(await ReadTextAsync(cancellationToken));
+    public Task<byte[]> ReadBytesAsync(CancellationToken cancellationToken = default) => Runtime.ReadBytesAsync(cancellationToken);
+}
+
+/// <summary>
+/// Runtime of a File: checks the path (on Refresh, when the path changes and when the world becomes
+/// trusted) and reads it on request. It never touches the disk while the world is untrusted.
+/// </summary>
+public sealed class FileRuntime : ObjectRuntime
+{
+    public FileRuntime(ObjectRuntimeContext context) : base(context)
+    {
+        context.Services.TrustChanged += OnTrustChanged;
+    }
+
+    private ObjectSnapshot Snapshot => Context.World.GetSnapshot(Context.Id);
+
+    internal string ExpandedPath => FilePaths.Expand(Snapshot.GetProperty("path").AsString());
+
+    private void EnsureTrusted()
+    {
+        if (!Context.Services.IsTrusted)
+            throw new InvalidOperationException(FilePaths.NotTrusted);
+    }
+
+    /// <summary>The expanded path, checked: trusted, set, and full.</summary>
+    private string ReadablePath()
+    {
+        EnsureTrusted();
+        var raw = Snapshot.GetProperty("path").AsString();
+        if (raw.Trim().Length == 0)
+            throw new InvalidOperationException("This file has no path. Set its 'path' property.");
+        var path = FilePaths.Expand(raw);
+        if (FilePaths.Validate(path) is { } error || !Path.IsPathFullyQualified(path))
+            throw new InvalidOperationException(FilePaths.Validate(path) ?? $"{path} isn't a full path; is an environment variable missing?");
+        return path;
+    }
+
+    public FileStatus RefreshStatus(bool throwIfUntrusted = false)
+    {
+        if (!Context.Services.IsTrusted)
+        {
+            if (throwIfUntrusted)
+                throw new InvalidOperationException(FilePaths.NotTrusted);
+            return Publish(new FileStatus(false, 0, null, FilePaths.NotTrusted));
+        }
+        FileStatus status;
+        try
+        {
+            var path = ReadablePath();
+            var info = new FileInfo(path);
+            status = info.Exists
+                ? new FileStatus(true, info.Length, info.LastWriteTimeUtc, $"{FilePaths.Size(info.Length)}, modified {info.LastWriteTimeUtc:yyyy-MM-dd HH:mm} UTC")
+                : new FileStatus(false, 0, null, Directory.Exists(path) ? "That's a folder, not a file." : "Not found.");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            status = new FileStatus(false, 0, null, ex.Message);
+        }
+        return Publish(status);
+    }
+
+    private FileStatus Publish(FileStatus status)
+    {
+        if (Context.World.IsClosed)
+            return status;
+        try
+        {
+            Context.World.Invoke(new Core.Commands.SetPropertiesCommand(Context.Id, new Dictionary<string, WorldValue>
+            {
+                ["status"] = WorldValue.Of(status.Message),
+                ["exists"] = WorldValue.Of(status.Exists),
+                ["size"] = WorldValue.Of(status.Size),
+                ["modified"] = status.ModifiedUtc is { } at ? WorldValue.Of(new DateTimeOffset(at, TimeSpan.Zero)) : WorldValue.Null,
+            }));
+        }
+        catch (WorldException) { } // the object was deleted or the world closed meanwhile
+        return status;
+    }
+
+    private System.Text.Encoding Encoding => FilePaths.EncodingFor(Snapshot.GetProperty("encoding").AsString());
+
+    public byte[] ReadBytes() => FileReading.ReadBytes(ReadablePath());
+
+    public Task<byte[]> ReadBytesAsync(CancellationToken cancellationToken) =>
+        FileReading.ReadBytesAsync(ReadablePath(), CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing).Token);
+
+    public string ReadText() => FileReading.Decode(ReadBytes(), Encoding);
+
+    public async Task<string> ReadTextAsync(CancellationToken cancellationToken) =>
+        FileReading.Decode(await ReadBytesAsync(cancellationToken).ConfigureAwait(false), Encoding);
+
+    /// <summary>The inspector's Open in Explorer: only ever from the user's click, never from a script.</summary>
+    internal string ShowInExplorer()
+    {
+        var path = ReadablePath();
+        if (System.IO.File.Exists(path))
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
+        else if (Path.GetDirectoryName(path) is { } folder && Directory.Exists(folder))
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = false });
+        else
+            return $"{path} doesn't exist, and neither does its folder.";
+        return $"Showing {path} in Explorer.";
+    }
+
+    public override void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys)
+    {
+        if (keys.Contains("path"))
+            RefreshInBackground();
+    }
+
+    private void OnTrustChanged(object? sender, EventArgs e) => RefreshInBackground();
+
+    // Off the world dispatcher: a slow network path must not stall the UI.
+    private void RefreshInBackground() => _ = Task.Run(() =>
+    {
+        try
+        {
+            if (!Context.World.IsClosed)
+                RefreshStatus();
+        }
+        catch (Exception ex) when (ex is WorldException or ObjectDisposedException) { }
+    });
+
+    public override ValueTask DisposeAsync()
+    {
+        Context.Services.TrustChanged -= OnTrustChanged;
+        return ValueTask.CompletedTask;
+    }
+}

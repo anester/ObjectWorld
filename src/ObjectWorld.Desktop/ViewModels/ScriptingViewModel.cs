@@ -70,7 +70,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     {
         if (Refresh is { } refresh)
             refresh.Enabled = Session.Trusted && !_safeMode;
+        _services?.RaiseTrustChanged();
     }
+
+    // The current world's services; runtimes read IsTrusted from them.
+    private ExtensionServices? _services;
 
     public string WorkspaceText
     {
@@ -112,8 +116,10 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode };
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
+        var services = new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets) { Trusted = () => session.Trusted && !_safeMode };
+        _services = services;
         var runtimes = _catalog is null ? null
-            : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets));
+            : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, services);
         var refresh = runtimes is null ? null : new DataRefreshScheduler(world, _time);
         return (session, runtimes, refresh);
     }

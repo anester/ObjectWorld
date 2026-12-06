@@ -6,7 +6,18 @@ using ObjectWorld.Extensibility;
 
 namespace ObjectWorld.Hosting;
 
-public sealed record ExtensionServices(DiagnosticsLog Diagnostics, TimeProvider Time, ISecretStore Secrets) : IExtensionServices;
+public sealed record ExtensionServices(DiagnosticsLog Diagnostics, TimeProvider Time, ISecretStore Secrets) : IExtensionServices
+{
+    /// <summary>Supplies <see cref="IsTrusted"/>: the world is trusted and not in safe mode. Null means trusted.</summary>
+    public Func<bool>? Trusted { get; init; }
+
+    public bool IsTrusted => Trusted?.Invoke() ?? true;
+
+    public event EventHandler? TrustChanged;
+
+    /// <summary>The host calls this after trusting the world or switching safe mode.</summary>
+    public void RaiseTrustChanged() => TrustChanged?.Invoke(this, EventArgs.Empty);
+}
 
 /// <summary>
 /// Owns the runtime companions of one world (extensibility spec §4.3). Companions are created lazily
