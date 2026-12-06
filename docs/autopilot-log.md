@@ -186,3 +186,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   the coverage test for user-creatable types covers built-ins (extensions follow in 5.7). The
   `Help` script global is documented with 5.8, when it exists. Full suite green twice.
 - Next: 5.7, topics for every extension.
+- **5.7 extension topics**: overview + per-type topics for all eight shipped extensions (Files got
+  its missing overview), manifests bumped to SDK 1.4 since they now call `AddHelpResources`.
+  `ExtensionHelpTests` loads every extension from its build output (copied under %TEMP%) and checks
+  overviews, type coverage, `help:` links and that every C# sample compiles with the extensions'
+  script assemblies; it caught one wrong API in a sample. Desktop.Tests now also builds Redis and
+  MsSql first (build order only). Commit b765956. Full suite green twice.
+- Next: 5.8, the `Help` script global, Help → Export help…, and the remaining coverage tests
+  (property descriptions, handle member summaries).
