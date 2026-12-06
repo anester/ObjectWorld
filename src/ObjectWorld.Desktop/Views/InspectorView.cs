@@ -346,14 +346,11 @@ public sealed class InspectorView : ScrollViewer
     /// <summary>Long text: Enter inserts a newline; Ctrl+Enter or leaving the box applies; Escape reverts.</summary>
     private static Control MultilineEditor(PropertyRow row)
     {
-        var text = new TextBox
+        var text = new Code.CodeEditor(language: null, automationName: row.Key)
         {
             Text = row.Text,
-            AcceptsReturn = true,
-            AcceptsTab = true,
-            TextWrapping = TextWrapping.Wrap,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
-            FontSize = 12,
+            WordWrap = true,
+            ShowLineNumbers = false,
             MinHeight = 60,
             MaxHeight = 240,
         };
@@ -361,7 +358,8 @@ public sealed class InspectorView : ScrollViewer
         var error = new TextBlock { Foreground = ErrorBrush, TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
 
         text.TextChanged += (_, _) => row.Text = text.Text ?? "";
-        text.KeyDown += (_, e) =>
+        // Tunnel: the editor's text area handles Enter itself before a bubbling handler would see it.
+        text.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
             {
@@ -373,7 +371,7 @@ public sealed class InspectorView : ScrollViewer
                 row.Revert();
                 e.Handled = true;
             }
-        };
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         text.LostFocus += (_, _) => row.Commit();
         row.PropertyChanged += (_, e) =>
         {
@@ -515,19 +513,13 @@ public sealed class InspectorView : ScrollViewer
             Children = { new TextBlock { Text = row.Slot, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, enabled },
         };
 
-        var source = new TextBox
+        var source = new Code.CodeEditor("C#", $"Behavior {row.Slot}")
         {
-            Classes = { HelpView.CodeEditorClass },
             Text = row.Draft,
-            AcceptsReturn = true,
-            AcceptsTab = true,
-            TextWrapping = TextWrapping.NoWrap,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
-            FontSize = 12,
             MinHeight = 80,
             MaxHeight = 240,
-            PlaceholderText = "C# statements. Globals: World, Self, Event, Print, CancellationToken",
         };
+        ToolTip.SetTip(source, "C# statements. Globals: World, Self, Event, Help, Print, CancellationToken");
         var apply = new Button { Content = "Apply" };
         var revert = new Button { Content = "Revert" };
         var remove = new Button { Content = "Remove" };

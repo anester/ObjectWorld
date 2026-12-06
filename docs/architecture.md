@@ -682,5 +682,10 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   Fluent theme is included in `App.Initialize`) with the `code-editor` class, monospace font, line
   numbers, 4-space indents and the built-in C# highlighting. `CodeEditor.IsTextInput(source)` is what
   window shortcuts check instead of `source is TextBox`, so keys typed in the editor's inner
-  `TextArea` never trigger them. The workspace uses it; Ctrl+Enter is a tunnelling handler because the
-  text area handles Enter itself.
+  `TextArea` never trigger them. The workspace, the inspector's behavior source and Multiline
+  properties (e.g. SQL; no highlighting, word wrap, no line numbers) use it. Ctrl+Enter (and Escape
+  for properties) are tunnelling handlers because the text area handles Enter itself. Undo is
+  AvaloniaEdit's; auto-indent is its default (a new line keeps the previous line's indent).
+- **Bracket matching.** `BracketHighlighter` is a background renderer: the bracket just before the
+  caret (else just after) and its partner get a box. `FindMatch` counts brackets only, without
+  skipping strings or comments.

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
@@ -266,6 +267,32 @@ public sealed class InspectorEditingTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void LongText_IsACodeEditor_CtrlEnterApplies_EscapeReverts()
+    {
+        var query = _shell.World.Create("t.query", "Orders");
+        var view = new InspectorView(_shell.Inspector);
+        var window = new Window { Content = view, Width = 500, Height = 800 };
+        window.Show();
+        _shell.SelectedId = query.Id;
+        window.UpdateLayout(); // applies the editors' templates, so a key press routes through them
+        var sql = view.GetLogicalDescendants().OfType<ObjectWorld.Desktop.Views.Code.CodeEditor>().Single(e => Avalonia.Automation.AutomationProperties.GetName(e) == "sql");
+
+        static void Press(ObjectWorld.Desktop.Views.Code.CodeEditor editor, Key key, KeyModifiers modifiers) =>
+            editor.TextArea.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
+
+        sql.Text = "select 1";
+        Press(sql, Key.Enter, KeyModifiers.Control);
+        Assert.Equal("select 1", query.GetProperty("sql").AsString());
+        Assert.Equal("select 1", sql.Text); // no newline added
+
+        sql.Text = "select 2";
+        Press(sql, Key.Escape, KeyModifiers.None);
+        Assert.Equal("select 1", sql.Text);
+        Assert.Equal("select 1", query.GetProperty("sql").AsString());
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void View_BuildsPickersAndEditors_AndPickingSetsTheReference()
     {
         var conn = _shell.World.Create("t.conn", "Prod");
@@ -275,7 +302,7 @@ public sealed class InspectorEditingTests : IDisposable
         _shell.SelectedId = query.Id;
 
         var controls = view.GetLogicalDescendants().ToList();
-        Assert.Contains(controls.OfType<TextBox>(), t => t.AcceptsReturn && t.Text == ""); // sql
+        Assert.Contains(controls.OfType<ObjectWorld.Desktop.Views.Code.CodeEditor>(), t => t.Text == ""); // sql, in a code editor
         Assert.Contains(controls.OfType<TextBox>(), t => t.Text == "status");
         Assert.Contains(controls.OfType<Button>(), b => (string?)b.Content == "Add entry");
         Assert.Contains(controls.OfType<Button>(), b => (string?)b.Content == "Add item");

@@ -35,8 +35,23 @@ public sealed class CodeEditor : TextEditor
         Options.EnableEmailHyperlinks = false;
         if (language is not null)
             SyntaxHighlighting = HighlightingManager.Instance.GetDefinition(language);
+        TextArea.TextView.BackgroundRenderers.Add(Brackets);
+        TextArea.Caret.PositionChanged += (_, _) => UpdateBrackets();
+        TextChanged += (_, _) => UpdateBrackets();
         if (automationName is not null)
             AutomationProperties.SetName(this, automationName);
+    }
+
+    /// <summary>Draws the bracket pair next to the caret.</summary>
+    public BracketHighlighter Brackets { get; } = new();
+
+    private void UpdateBrackets()
+    {
+        var match = BracketHighlighter.FindMatch(Text, CaretOffset);
+        if (match == Brackets.Match)
+            return;
+        Brackets.Match = match;
+        TextArea.TextView.InvalidateLayer(Brackets.Layer);
     }
 
     /// <summary>True when <paramref name="source"/> (e.g. a key event's source) is a code editor or inside one.</summary>

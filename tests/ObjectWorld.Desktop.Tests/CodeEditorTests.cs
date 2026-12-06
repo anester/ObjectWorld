@@ -67,4 +67,37 @@ public sealed class CodeEditorTests
         window.Close();
         scripting.Dispose();
     }
+
+    [Theory]
+    [InlineData("f(a[1])", 1, 1, 6)]   // after "f": the "(" right after the caret
+    [InlineData("f(a[1])", 7, 1, 6)]   // after the last ")"
+    [InlineData("f(a[1])", 4, 3, 5)]   // after "[": its own pair wins over the outer one
+    [InlineData("{ x }", 5, 0, 4)]
+    public void FindMatch_PairsTheBracketNextToTheCaret(string text, int caret, int first, int second) =>
+        Assert.Equal((first, second), BracketHighlighter.FindMatch(text, caret));
+
+    [Theory]
+    [InlineData("f(a", 2)]  // unmatched
+    [InlineData("abc", 1)]  // no bracket
+    [InlineData("", 0)]
+    public void FindMatch_IsNull_WithoutAPair(string text, int caret) =>
+        Assert.Null(BracketHighlighter.FindMatch(text, caret));
+
+    [AvaloniaFact]
+    public void Editor_TracksTheBracketPairAtTheCaret_AndUndoesTyping()
+    {
+        var editor = new CodeEditor { Text = "if (x) { y(); }" };
+        var window = new Window { Content = editor };
+        window.Show();
+        editor.CaretOffset = 3;
+        Assert.Equal((3, 5), editor.Brackets.Match);
+        editor.CaretOffset = 1;
+        Assert.Null(editor.Brackets.Match);
+
+        editor.Document.Insert(editor.Document.TextLength, " z();");
+        Assert.True(editor.CanUndo);
+        editor.Undo();
+        Assert.Equal("if (x) { y(); }", editor.Text);
+        window.Close();
+    }
 }

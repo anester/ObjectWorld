@@ -4,7 +4,7 @@
 
 | Task | State |
 |---|---|
-| 4.1 Code editor control: AvaloniaEdit in every code box, with C# highlighting | In progress (workspace done; behavior and SQL boxes next) |
+| 4.1 Code editor control: AvaloniaEdit in every code box, with C# highlighting | Done |
 | 4.2 Language service: a Roslyn document per editor, matching the compiler | Not started |
 | 4.3 Completion list | Not started |
 | 4.4 Signature help | Not started |

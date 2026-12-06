@@ -429,7 +429,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 - **Behavior editor** (inspector, under Behaviors): one editor per slot the type declares (Button.Click,
   TextBox.Changed, Clock.Tick). Apply compiles first. If compilation fails, the errors appear with
   line and column and the previous behavior keeps working. The checkbox enables or disables the slot.
-- **Workspace** (bottom left): C# statements or an expression, in a code editor with line numbers and C# highlighting; Ctrl+Enter or Run. Globals are `World`,
+- **Workspace** (bottom left): C# statements or an expression, in a code editor with line numbers, C# highlighting and bracket matching (behavior code and long text such as SQL use the same editor); Ctrl+Enter or Run. Globals are `World`,
   `Selected` (the shell selection), `Print(...)` and `CancellationToken`. Each run starts with fresh
   script state: keep anything persistent in world objects. Cancel requests cooperative cancellation.
 - **Safe mode**: no authored behavior runs and clocks are paused. Workspace runs still work.
