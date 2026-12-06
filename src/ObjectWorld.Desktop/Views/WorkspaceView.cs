@@ -12,20 +12,15 @@ public sealed class WorkspaceView : DockPanel
 {
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, monospace");
 
+    /// <summary>The C# editor, for tests.</summary>
+    public Code.CodeEditor Editor { get; }
+
     public WorkspaceView(ScriptingViewModel scripting)
     {
-        var editor = new TextBox
-        {
-            Classes = { HelpView.CodeEditorClass },
-            AcceptsReturn = true,
-            AcceptsTab = true,
-            TextWrapping = TextWrapping.NoWrap,
-            FontFamily = Mono,
-            FontSize = 12,
-            Text = scripting.WorkspaceText,
-            PlaceholderText = "C# statements or an expression. Globals: World, Selected, Print, CancellationToken. Ctrl+Enter runs.",
-        };
+        var editor = new Code.CodeEditor("C#", "Workspace code") { Text = scripting.WorkspaceText ?? "" };
+        ToolTip.SetTip(editor, "C# statements or an expression. Globals: World, Selected, Help, Print, CancellationToken. Ctrl+Enter runs.");
         editor.TextChanged += (_, _) => scripting.WorkspaceText = editor.Text ?? "";
+        Editor = editor;
 
         var output = new TextBox
         {
@@ -50,14 +45,15 @@ public sealed class WorkspaceView : DockPanel
         run.Click += async (_, _) => await Run();
         cancel.Click += (_, _) => scripting.Cancel();
         clear.Click += (_, _) => scripting.ClearOutput();
-        editor.KeyDown += async (_, e) =>
+        // Tunnel: the editor's text area handles Enter itself before a bubbling handler would see it.
+        editor.AddHandler(KeyDownEvent, async (_, e) =>
         {
             if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
             {
                 e.Handled = true;
                 await Run();
             }
-        };
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
 
         void Sync()
         {

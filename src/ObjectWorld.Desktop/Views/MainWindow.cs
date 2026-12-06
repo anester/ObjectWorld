@@ -234,8 +234,8 @@ public sealed class MainWindow : Window
     public void ShowHelp(object? source = null)
     {
         var help = EnsureHelp();
-        var opened = source is TextBox editor && editor.Classes.Contains(HelpView.CodeEditorClass) && help.OpenScripting();
-        if (!opened && _shell.SelectedSnapshot is { } selected && source is not TextBox)
+        var opened = (Code.CodeEditor.Contains(source) || source is TextBox editor && editor.Classes.Contains(HelpView.CodeEditorClass)) && help.OpenScripting();
+        if (!opened && _shell.SelectedSnapshot is { } selected && !Code.CodeEditor.IsTextInput(source))
             opened = help.OpenForType(selected.TypeKey);
         if (!opened)
             help.OpenDefault();
@@ -1018,13 +1018,13 @@ public sealed class MainWindow : Window
                 Key.D2 => Toggle(Panes.ToggleInspector),
                 Key.OemTilde => Toggle(Panes.ToggleDeveloper),
                 // Text boxes keep their own undo; elsewhere these undo world edits.
-                Key.Z when e.Source is not TextBox && e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Toggle(() => _shell.History.Redo()),
-                Key.Z when e.Source is not TextBox => Toggle(() => _shell.History.Undo()),
-                Key.Y when e.Source is not TextBox => Toggle(() => _shell.History.Redo()),
-                Key.C when e.Source is not TextBox => Edits.CopyAsync,
-                Key.X when e.Source is not TextBox => Edits.CutAsync,
-                Key.V when e.Source is not TextBox => Edits.PasteAsync,
-                Key.D when e.Source is not TextBox => Toggle(() => Edits.Duplicate()),
+                Key.Z when !Code.CodeEditor.IsTextInput(e.Source) && e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Toggle(() => _shell.History.Redo()),
+                Key.Z when !Code.CodeEditor.IsTextInput(e.Source) => Toggle(() => _shell.History.Undo()),
+                Key.Y when !Code.CodeEditor.IsTextInput(e.Source) => Toggle(() => _shell.History.Redo()),
+                Key.C when !Code.CodeEditor.IsTextInput(e.Source) => Edits.CopyAsync,
+                Key.X when !Code.CodeEditor.IsTextInput(e.Source) => Edits.CutAsync,
+                Key.V when !Code.CodeEditor.IsTextInput(e.Source) => Edits.PasteAsync,
+                Key.D when !Code.CodeEditor.IsTextInput(e.Source) => Toggle(() => Edits.Duplicate()),
                 _ => null,
             };
             if (command is not null)
@@ -1036,7 +1036,7 @@ public sealed class MainWindow : Window
         }
 
         // Leave Delete alone while the user is editing text.
-        if (e.Key == Key.Delete && e.Source is not TextBox && _shell.Mode == CanvasMode.Design)
+        if (e.Key == Key.Delete && !Code.CodeEditor.IsTextInput(e.Source) && _shell.Mode == CanvasMode.Design)
         {
             _shell.DeleteSelected();
             e.Handled = true;

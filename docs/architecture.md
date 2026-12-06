@@ -649,7 +649,7 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   (host topics from `HostHelp`, i.e. `src/ObjectWorld.Desktop/Help/**/*.md` embedded as `Help.<file>.md`)
   and the `HelpViewModel` on first use. `HelpViewModel` holds the tree (grouped by `Path`), search
   hits, the open topic and Back/Forward (100 entries). F1 / Help → Help topics call `ShowHelp`: from a
-  `TextBox` with the `code-editor` class it opens the first `scripting/` topic (until Spec 4's symbol
+  `TextBox` with the `code-editor` class (or a `CodeEditor`) it opens the first `scripting/` topic (until Spec 4's symbol
   lookup), with an object selected its type's topic, else the last or first topic. In run mode, F1 and
   ☰ → Help open a separate help window with its own history. `help-image:` resolution is a stub
   (no host or extension ships images yet), so images show their alt text.
@@ -675,3 +675,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   timers or UI state. Loading only parses and validates; no authored source is compiled or run until
   trust. Behavior source in a file is untrusted input: trusting a world means agreeing to run it as a
   program.
+
+## Code editor (Spec 4)
+
+- **`Views/Code/CodeEditor`** is an AvaloniaEdit `TextEditor` (package `Avalonia.AvaloniaEdit`, MIT; its
+  Fluent theme is included in `App.Initialize`) with the `code-editor` class, monospace font, line
+  numbers, 4-space indents and the built-in C# highlighting. `CodeEditor.IsTextInput(source)` is what
+  window shortcuts check instead of `source is TextBox`, so keys typed in the editor's inner
+  `TextArea` never trigger them. The workspace uses it; Ctrl+Enter is a tunnelling handler because the
+  text area handles Enter itself.

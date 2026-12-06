@@ -8,6 +8,8 @@
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <!-- Code editor (Spec 4): MIT -->
+    <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
     <!-- Hosting: DPAPI secret store (Windows) -->
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- SQL connector drivers (private to their extensions) and test-only SQLite -->

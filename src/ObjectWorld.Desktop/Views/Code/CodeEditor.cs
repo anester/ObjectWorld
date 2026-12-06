@@ -1,0 +1,48 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using AvaloniaEdit.Highlighting;
+
+namespace ObjectWorld.Desktop.Views.Code;
+
+/// <summary>
+/// The code box (spec 4 §1): AvaloniaEdit with syntax highlighting, line numbers, the monospace font
+/// and Tab = 4 spaces. Window shortcuts treat it like a text box, and F1 in it opens scripting help.
+/// </summary>
+public sealed class CodeEditor : TextEditor
+{
+    public static readonly FontFamily Monospace = new("Cascadia Mono, Consolas, monospace");
+
+    protected override Type StyleKeyOverride => typeof(TextEditor);
+
+    /// <param name="language">An AvaloniaEdit highlighting name, e.g. <c>C#</c> or <c>TSQL</c>; null for none.</param>
+    public CodeEditor(string? language = "C#", string? automationName = null)
+    {
+        Classes.Add(HelpView.CodeEditorClass);
+        FontFamily = Monospace;
+        FontSize = 12;
+        ShowLineNumbers = true;
+        WordWrap = false;
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        Options.ConvertTabsToSpaces = true;
+        Options.IndentationSize = 4;
+        Options.EnableHyperlinks = false;
+        Options.EnableEmailHyperlinks = false;
+        if (language is not null)
+            SyntaxHighlighting = HighlightingManager.Instance.GetDefinition(language);
+        if (automationName is not null)
+            AutomationProperties.SetName(this, automationName);
+    }
+
+    /// <summary>True when <paramref name="source"/> (e.g. a key event's source) is a code editor or inside one.</summary>
+    public static bool Contains(object? source) =>
+        source is Visual visual && (visual is CodeEditor || visual.FindAncestorOfType<CodeEditor>() is not null);
+
+    /// <summary>True for text boxes and code editors, where Ctrl+C, Ctrl+Z and Delete belong to the text.</summary>
+    public static bool IsTextInput(object? source) => source is TextBox || Contains(source);
+}

@@ -30,3 +30,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## AvaloniaEdit
+
+NuGet package `Avalonia.AvaloniaEdit` 12.0.0, the code editor control (Spec 4).
+Source: https://github.com/AvaloniaUI/AvaloniaEdit. License: MIT (package license expression
+`MIT`, https://licenses.nuget.org/MIT). It is a port of ICSharpCode.AvalonEdit,
+Copyright (c) AvalonEdit and AvaloniaEdit contributors; the MIT terms are as quoted above.
