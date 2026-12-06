@@ -31,6 +31,8 @@ public sealed class InspectorEditingTests : IDisposable
                 Capabilities = [DataSources.Capability],
                 ReferenceSlots = [new("connection") { TargetTypes = ["t.conn"] }],
             });
+            builder.AddType(new ObjectTypeDefinition("t.drop", "Drop", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+                [new PropertyDefinition("folder", ValueKind.String, WorldValue.Of("")) { PathHint = PathHint.Folder }]));
             builder.AddType(new ObjectTypeDefinition("t.viewer", "Viewer", isVisual: false, isUserCreatable: true, ContainmentKind.None, [])
             {
                 ReferenceSlots = [DataSources.SourceSlot],
@@ -208,6 +210,61 @@ public sealed class InspectorEditingTests : IDisposable
         Assert.Equal("select *\nfrom orders\nwhere status = @status", query.GetProperty("sql").AsString());
     }
 
+    [Fact]
+    public async Task PathProperties_BrowseForAFileOrFolder_AndCommitTheChoice()
+    {
+        var scratch = Path.Combine(Path.GetTempPath(), "objectworld-tests", "browse", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scratch);
+        try
+        {
+            var dialogs = new FakeDialogs();
+            var image = _shell.World.Create(TypeKeys.Image, "Logo");
+            _shell.SelectedId = image.Id;
+            var path = Row(PropertyKeys.Path);
+            Assert.Equal(PathHint.File, path.PathHint);
+            Assert.Equal(BuiltInTypes.ImageFileFilter, path.FileFilter);
+
+            path.Text = Path.Combine(scratch, "old.png"); // the file needn't exist; its folder does
+            dialogs.OpenPaths.Enqueue(Path.Combine(scratch, "new.png"));
+            Assert.True(await path.BrowseAsync(dialogs));
+            Assert.Equal(Path.Combine(scratch, "new.png"), image.GetProperty(PropertyKeys.Path).AsString());
+            Assert.Equal(("Choose a file for Path", BuiltInTypes.ImageFileFilter, scratch), dialogs.PathPicks[^1]);
+
+            Assert.False(await path.BrowseAsync(dialogs)); // cancelled
+            Assert.Equal(Path.Combine(scratch, "new.png"), image.GetProperty(PropertyKeys.Path).AsString());
+
+            var drop = _shell.World.Create("t.drop", "Drop");
+            _shell.SelectedId = drop.Id;
+            Row("folder").Text = scratch;
+            dialogs.OpenPaths.Enqueue(scratch);
+            Assert.True(await Row("folder").BrowseAsync(dialogs));
+            Assert.Equal(("Choose a folder for Folder", (string?)null, scratch), dialogs.PathPicks[^1]);
+            Assert.Null(PropertyRow.StartDirectory(@"relative\x.png", PathHint.File));
+            Assert.Null(PropertyRow.StartDirectory(Path.Combine(scratch, "missing", "x.png"), PathHint.File));
+        }
+        finally
+        {
+            Directory.Delete(scratch, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void View_ShowsBrowse_OnPathProperties_WhenItHasDialogs()
+    {
+        var image = _shell.World.Create(TypeKeys.Image, "Logo");
+        var dialogs = new FakeDialogs();
+        dialogs.OpenPaths.Enqueue(@"C:\pictures\logo.png");
+        var view = new InspectorView(_shell.Inspector, dialogs);
+        _shell.SelectedId = image.Id;
+
+        var browse = view.GetLogicalDescendants().OfType<Button>().Single(b => (string?)b.Content == "Browse…");
+        browse.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(@"C:\pictures\logo.png", image.GetProperty(PropertyKeys.Path).AsString());
+
+        var plain = new InspectorView(_shell.Inspector); // hosts without dialogs, as in tests
+        Assert.DoesNotContain(plain.GetLogicalDescendants().OfType<Button>(), b => (string?)b.Content == "Browse…");
+    }
+
     [AvaloniaFact]
     public void View_BuildsPickersAndEditors_AndPickingSetsTheReference()
     {
@@ -273,5 +330,6 @@ public sealed class InspectorEditingTests : IDisposable
             ReferenceSlots = [new("a"), new("a")],
         });
         Assert.Throws<ArgumentException>(() => new PropertyDefinition("n", ValueKind.Int, WorldValue.Of(0L)) { Multiline = true });
+        Assert.Throws<ArgumentException>(() => new PropertyDefinition("n", ValueKind.Int, WorldValue.Of(0L)) { PathHint = PathHint.File });
     }
 }

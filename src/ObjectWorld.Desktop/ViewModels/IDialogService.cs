@@ -16,4 +16,10 @@ public interface IDialogService
 
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
+
+    /// <summary>Picks any existing file, e.g. for a path property; <paramref name="filter"/> as in <c>PropertyDefinition.FileFilter</c>.</summary>
+    Task<string?> PickFilePathAsync(string title, string? filter, string? startDirectory);
+
+    /// <summary>Picks an existing folder.</summary>
+    Task<string?> PickFolderPathAsync(string title, string? startDirectory);
 }

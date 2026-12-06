@@ -170,6 +170,8 @@ public sealed class InspectorViewModel : ObservableObject
                 IsRuntimeOnly = !p.Persisted,
                 IsSecret = p.Secret,
                 IsMultiline = p.Multiline,
+                PathHint = p.PathHint,
+                FileFilter = p.FileFilter,
                 Description = p.Description,
                 Label = p.Label,
                 Section = InspectorSections.For(p),
@@ -267,6 +269,49 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 
     /// <summary>Long text: edited in a multi-line box where Enter inserts a newline.</summary>
     public bool IsMultiline { get; init; }
+
+    /// <summary>A file or folder path: the inspector adds a Browse… button (<see cref="BrowseAsync"/>).</summary>
+    public PathHint PathHint { get; init; }
+
+    public string? FileFilter { get; init; }
+
+    /// <summary>
+    /// Browse…: opens the file or folder picker near the current path and commits the choice.
+    /// Returns false when cancelled or when the value was refused.
+    /// </summary>
+    public async Task<bool> BrowseAsync(IDialogService dialogs)
+    {
+        var start = StartDirectory(_text, PathHint);
+        var picked = PathHint switch
+        {
+            PathHint.File => await dialogs.PickFilePathAsync($"Choose a file for {Label}", FileFilter, start),
+            PathHint.Folder => await dialogs.PickFolderPathAsync($"Choose a folder for {Label}", start),
+            _ => null,
+        };
+        if (picked is null)
+            return false;
+        Text = picked;
+        return Commit();
+    }
+
+    /// <summary>The folder the current value points into, if it exists; environment variables are expanded.</summary>
+    public static string? StartDirectory(string current, PathHint hint)
+    {
+        try
+        {
+            var path = Environment.ExpandEnvironmentVariables(current.Trim());
+            if (path.Length == 0 || !Path.IsPathFullyQualified(path))
+                return null;
+            if (hint == PathHint.Folder && Directory.Exists(path))
+                return path;
+            var parent = Path.GetDirectoryName(path);
+            return parent is not null && Directory.Exists(parent) ? parent : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 
     public string? Description { get; init; }
 

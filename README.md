@@ -260,8 +260,9 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - Status, Layout and Advanced (ID, type key, links), collapsed by default.
 
   Labels are readable ("Connection string"), the property key is in the tooltip, and each
-  property's help text sits under its editor. With nothing selected, it shows the world's own
-  settings.
+  property's help text sits under its editor. Path properties (such as the Image's `path`) have a
+  **Browse…** button that opens the Windows file or folder dialog. With nothing selected, it shows
+  the world's own settings.
 - **Status bar** shows the latest message, whether the world is trusted, and the problems badge. The
   full script-permissions warning is in the trust banner and Help → About.
 - **Undo / redo** (Edit menu, Edit ribbon group, Ctrl+Z / Ctrl+Y) covers your own edits:

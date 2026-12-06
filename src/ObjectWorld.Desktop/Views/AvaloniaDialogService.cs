@@ -38,6 +38,45 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return file?.TryGetLocalPath();
     }
 
+    public async Task<string?> PickFilePathAsync(string title, string? filter, string? startDirectory)
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [.. ParseFilter(filter), FilePickerFileTypes.All],
+            SuggestedStartLocation = await ExistingFolder(startDirectory),
+        });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> PickFolderPathAsync(string title, string? startDirectory)
+    {
+        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            SuggestedStartLocation = await ExistingFolder(startDirectory),
+        });
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    /// <summary><c>Images|*.png;*.jpg|CSV|*.csv</c> → one file type per name|patterns pair.</summary>
+    internal static IEnumerable<FilePickerFileType> ParseFilter(string? filter)
+    {
+        var parts = (filter ?? "").Split('|');
+        for (var i = 0; i + 1 < parts.Length; i += 2)
+        {
+            var patterns = parts[i + 1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts[i].Trim().Length > 0 && patterns.Length > 0)
+                yield return new FilePickerFileType(parts[i].Trim()) { Patterns = patterns };
+        }
+    }
+
+    /// <summary>A start folder for path pickers; never created, unlike the world export folder.</summary>
+    private async Task<IStorageFolder?> ExistingFolder(string? directory) =>
+        directory is not null && Directory.Exists(directory) ? await owner.StorageProvider.TryGetFolderFromPathAsync(directory) : null;
+
     private async Task<IStorageFolder?> StartFolder(string? directory)
     {
         if (directory is null)

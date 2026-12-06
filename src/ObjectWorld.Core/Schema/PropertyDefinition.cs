@@ -2,6 +2,14 @@ using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Core.Schema;
 
+/// <summary>What a String property's path points at, for the inspector's Browse… button.</summary>
+public enum PathHint
+{
+    None,
+    File,
+    Folder,
+}
+
 /// <summary>Schema for one built-in property: its kind, default and validation rule.</summary>
 public sealed class PropertyDefinition
 {
@@ -106,6 +114,25 @@ public sealed class PropertyDefinition
     }
 
     private readonly bool _multiline;
+
+    /// <summary>
+    /// A path to a file or folder on this machine: the inspector offers a Browse… button. String only.
+    /// </summary>
+    public PathHint PathHint
+    {
+        get => _pathHint;
+        init => _pathHint = value == PathHint.None || Kind == ValueKind.String
+            ? value
+            : throw new ArgumentException($"Path property '{Name}' must be a String.");
+    }
+
+    private readonly PathHint _pathHint;
+
+    /// <summary>
+    /// For <see cref="PathHint.File"/>: the file dialog's filter as name|patterns pairs, e.g.
+    /// <c>Images|*.png;*.jpg</c> or <c>CSV|*.csv|JSON|*.json</c>.
+    /// </summary>
+    public string? FileFilter { get; init; }
 
     /// <summary>
     /// Validates a candidate value, coercing Int to Double where the schema expects Double and date-times to UTC.

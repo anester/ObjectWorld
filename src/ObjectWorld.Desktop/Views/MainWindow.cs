@@ -76,7 +76,7 @@ public sealed class MainWindow : Window
             ShowGrid();
         };
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits));
-        var inspector = new InspectorView(shell.Inspector);
+        var inspector = new InspectorView(shell.Inspector, Dialogs);
         Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane());
         shell.Inspector.RenameRequested += (_, _) =>
         {

@@ -435,9 +435,14 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 
 - **Schema hints, not rules.** `ReferenceSlotDefinition` (name, description, `TargetTypes`,
   `TargetCapability`), `ObjectTypeDefinition.ReferenceSlots` and `Capabilities`, and
-  `PropertyDefinition.Multiline` are hints for the inspector. `CommandApplier` doesn't consult them:
-  scripts may still set any reference name, and existing worlds load unchanged.
-  - Duplicate slot names, and `Multiline` on a non-String property, throw when the type is defined.
+  `PropertyDefinition.Multiline`, `PathHint` and `FileFilter` are hints for the inspector.
+  `CommandApplier` doesn't consult them: scripts may still set any reference name, and existing
+  worlds load unchanged.
+  - Duplicate slot names, and `Multiline` or a `PathHint` on a non-String property, throw when the
+    type is defined.
+  - A `PathHint` row gets a Browse… button when the `InspectorView` has an `IDialogService`;
+    `PropertyRow.BrowseAsync` starts the picker in the current value's folder (only if it exists;
+    it never creates one) and commits the choice like a typed edit.
 - **Reference slots.** `ReferenceSlotRow` lists candidates when the picker opens: objects whose type
   `Accepts` the slot, excluding the object itself, the root, the desktop and placeholders. Choosing
   one runs `SetReferenceCommand`, and "(none)" clears the reference.

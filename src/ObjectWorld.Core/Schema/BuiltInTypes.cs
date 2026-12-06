@@ -375,7 +375,12 @@ public static class BuiltInTypes
         yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
                 .. Geometry(160, 120),
-                Text(PropertyKeys.Path, "", 2000, "A local image file (PNG, JPEG, BMP, GIF). Relative paths start at the world file's folder."),
+                new(PropertyKeys.Path, ValueKind.String, WorldValue.Of(""), validator: MaxLength(2000))
+                {
+                    Description = "A local image file (PNG, JPEG, BMP, GIF). Relative paths start at the world file's folder.",
+                    PathHint = PathHint.File,
+                    FileFilter = ImageFileFilter,
+                },
                 new(PropertyKeys.Stretch, ValueKind.String, WorldValue.Of(ImageStretches.Uniform), validator: OneOf(ImageStretches.All))
                 {
                     Description = "uniform (fit, keep proportions), fill (fill the box, stretching) or none (actual size).",
@@ -512,6 +517,9 @@ public static class BuiltInTypes
 
     private static PropertyDefinition Size(string name, double value) =>
         new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize));
+
+    /// <summary>The file dialog filter for image paths.</summary>
+    public const string ImageFileFilter = "Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp";
 
     private static PropertyDefinition Text(string name, string value, int maxLength = MaxTextLength, string? description = null) =>
         new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength)) { Description = description };

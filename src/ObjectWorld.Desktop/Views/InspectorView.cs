@@ -26,9 +26,11 @@ public sealed class InspectorView : ScrollViewer
     // Themes are looked up by exact type: without this the subclass gets no template and never scrolls.
     protected override Type StyleKeyOverride => typeof(ScrollViewer);
 
-    public InspectorView(InspectorViewModel inspector)
+    /// <param name="dialogs">Enables the Browse… button on file and folder path properties.</param>
+    public InspectorView(InspectorViewModel inspector, IDialogService? dialogs = null)
     {
         _inspector = inspector;
+        _dialogs = dialogs;
         Content = _root;
         inspector.RowsReplaced += (_, _) => Build();
         inspector.PropertyChanged += (_, _) => RefreshDynamic();
@@ -38,6 +40,7 @@ public sealed class InspectorView : ScrollViewer
     /// <summary>Expanded state per section name, kept for the session so each object opens the same way.</summary>
     private static readonly Dictionary<string, bool> Expanded = InspectorSections.All.ToDictionary(s => s.Name, s => !s.Collapsed);
 
+    private readonly IDialogService? _dialogs;
     private readonly TextBlock _typeName = new() { Foreground = Brushes.Gray, FontSize = 12 };
     private TextBox? _nameBox;
 
@@ -172,7 +175,7 @@ public sealed class InspectorView : ScrollViewer
         row.IsSecret ? SecretEditor(row)
         : row.Collection is { } collection ? CollectionEditorView(row, collection)
         : row.IsMultiline ? MultilineEditor(row)
-        : Editor(row);
+        : Editor(row, _dialogs);
 
     /// <summary>Puts the cursor in the name box, e.g. after the explorer's Rename.</summary>
     public void FocusName()
@@ -592,7 +595,7 @@ public sealed class InspectorView : ScrollViewer
         return button;
     }
 
-    private static Control Editor(PropertyRow row)
+    private static Control Editor(PropertyRow row, IDialogService? dialogs = null)
     {
         var error = new TextBlock { Foreground = ErrorBrush, TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
         Control input;
@@ -636,6 +639,8 @@ public sealed class InspectorView : ScrollViewer
                     text.Text = row.Text;
             };
             input = text;
+            if (row.PathHint != PathHint.None && dialogs is not null && row.IsEditable)
+                input = WithBrowse(row, text, dialogs);
         }
 
         row.PropertyChanged += (_, e) =>
@@ -648,5 +653,16 @@ public sealed class InspectorView : ScrollViewer
         };
 
         return Labeled(row, input, error);
+    }
+
+    /// <summary>The path box with a Browse… button that opens the file or folder picker.</summary>
+    private static Control WithBrowse(PropertyRow row, TextBox text, IDialogService dialogs)
+    {
+        var browse = new Button { Content = "Browse…", Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(browse, $"Browse for {row.Label}");
+        ToolTip.SetTip(browse, row.PathHint == PathHint.Folder ? "Choose a folder" : "Choose a file");
+        browse.Click += async (_, _) => await row.BrowseAsync(dialogs);
+        DockPanel.SetDock(browse, Dock.Right);
+        return new DockPanel { Children = { browse, text } };
     }
 }
