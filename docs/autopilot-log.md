@@ -272,3 +272,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Deviation: XML docs appear only where Roslyn's references carry them.
 - Next: 4.5, live error squiggles (`GetDiagnosticsAsync` exists; needs a TextMarker renderer and
   debounce).
+
+## 2026-12-06: Spec 4.5, squiggles (commit 73db0d5)
+
+- `GetMarkersAsync`, `SquiggleRenderer`, the 500 ms debounce and hover messages in `CodeCompletion`.
+- Tests:
+  - service: an error span, a CS1030 warning, a missing `;` at the end;
+  - headless: an error is marked and cleared after the fix.
+- Note: a script may end with an expression and no `;`, so `Print(1)` alone is not an error.
+- Full suite green.
+- Next: 4.6, hover info and F1 to help.
