@@ -95,6 +95,14 @@ which hides the panes without touching the saved pane layout. The canvas keeps t
 is recomputed when any of them changes. Run window sizes are stored per world ID in
 `ShellLayout.RunWindowSizes`, in the user's settings file.
 
+**Explorer tree (Spec 6).** `ExplorerViewModel` keeps a flattened list rather than a `TreeView`;
+`Rebuild` always walks the whole tree (so it knows every row's parent and every expandable key, even
+under collapsed rows) and skips the descendants of collapsed rows. Collapsed rows are kept as keys:
+`#Heading` for group headings, the object ID otherwise. It is view state only, never a command.
+`PaneLayoutViewModel` saves the keys of the current world's ID in `ShellLayout.ExplorerCollapsed`
+whenever the user changes them (dropping IDs that no longer exist), at most 200 worlds, oldest
+first; it restores them when a world is loaded. Selecting an object anywhere expands its ancestors.
+
 **Behavior engine.** Button.Click comes from user input via `ShellViewModel.ObjectEventRaised`, and
 Clock.Tick from `ClockScheduler`. For a text box with `changeOn = keystroke` (schema version 1
 objects are migrated to it, so older worlds behave as before), TextBox.Changed is derived from

@@ -59,7 +59,11 @@ public sealed class ExplorerViewModel : ObservableObject
             if (change.Kind is not (WorldChangeKind.PropertiesChanged or WorldChangeKind.ReferencesChanged or WorldChangeKind.BehaviorsChanged))
                 Rebuild();
         };
-        shell.WorldReplaced += (_, _) => Rebuild();
+        shell.WorldReplaced += (_, _) =>
+        {
+            _collapsed.Clear(); // the new world's state is restored by whoever keeps it
+            Rebuild();
+        };
         shell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.SelectedId) && shell.SelectedId is { } id)
@@ -92,12 +96,36 @@ public sealed class ExplorerViewModel : ObservableObject
 
     public bool IsSearching => _searchText.Trim().Length > 0;
 
+    /// <summary>Raised when the user collapses or expands rows (not when the world changes).</summary>
+    public event EventHandler? CollapsedChanged;
+
+    /// <summary>
+    /// The collapsed keys worth keeping: headings, and objects that still exist. IDs of deleted
+    /// objects are dropped here, when the state is saved.
+    /// </summary>
+    public IReadOnlyList<string> CollapsedKeysToSave() =>
+        [.. _collapsed.Where(k => k.StartsWith('#') || _parents.ContainsKey(k)).Order(StringComparer.Ordinal)];
+
+    /// <summary>Replaces the collapsed state, e.g. with the one remembered for this world.</summary>
+    public void RestoreCollapsed(IEnumerable<string> keys)
+    {
+        _collapsed.Clear();
+        _collapsed.UnionWith(keys);
+        Rebuild();
+    }
+
+    private void Changed()
+    {
+        Rebuild();
+        CollapsedChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void SetExpanded(ExplorerNode node, bool expanded)
     {
         if (!node.IsExpandable)
             return;
         if (expanded ? _collapsed.Remove(node.ExpandKey) : _collapsed.Add(node.ExpandKey))
-            Rebuild();
+            Changed();
     }
 
     public void Toggle(ExplorerNode node) => SetExpanded(node, !node.IsExpanded);
@@ -108,7 +136,7 @@ public sealed class ExplorerViewModel : ObservableObject
         var before = _collapsed.Count;
         _collapsed.UnionWith(_expandable);
         if (_collapsed.Count != before)
-            Rebuild();
+            Changed();
     }
 
     public void ExpandAll()
@@ -116,7 +144,7 @@ public sealed class ExplorerViewModel : ObservableObject
         if (_collapsed.Count == 0)
             return;
         _collapsed.Clear();
-        Rebuild();
+        Changed();
     }
 
     /// <summary>The keypad * key: expands the row and everything under it.</summary>
@@ -124,7 +152,7 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         var key = node.ExpandKey;
         if (_collapsed.RemoveWhere(k => k == key || Ancestors(k).Contains(key)) > 0)
-            Rebuild();
+            Changed();
     }
 
     /// <summary>
@@ -168,7 +196,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public void Reveal(ObjectId id)
     {
         if (_collapsed.RemoveWhere(Ancestors(id.ToString()).Contains) > 0)
-            Rebuild();
+            Changed();
     }
 
     private HashSet<string> Ancestors(string key)

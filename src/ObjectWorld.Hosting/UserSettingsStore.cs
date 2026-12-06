@@ -22,6 +22,12 @@ public sealed record ShellLayout
 
     /// <summary>Run mode's window size per world ID (Spec 3 §5), so a dashboard reopens at its last size.</summary>
     public IReadOnlyDictionary<string, WindowSize>? RunWindowSizes { get; init; }
+
+    /// <summary>
+    /// The explorer's collapsed rows per world ID (Spec 6 §4): heading keys ("#Queries") and object IDs.
+    /// Oldest world first, so the oldest is dropped at the cap.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>>? ExplorerCollapsed { get; init; }
 }
 
 /// <summary>

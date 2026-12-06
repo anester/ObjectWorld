@@ -393,3 +393,90 @@ public class ExplorerTests
         Assert.Equal([outer.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
     }
 }
+
+/// <summary>Spec 6 §4: the collapsed rows are remembered per world in the settings file.</summary>
+public sealed class ExplorerMemoryTests : IDisposable
+{
+    private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), "objectworld-tests", "explorer", Guid.NewGuid().ToString("N"), "settings.json");
+    private readonly ShellViewModel _shell = TestApp.CreateShell();
+
+    public void Dispose()
+    {
+        try { Directory.Delete(Path.GetDirectoryName(_settingsPath)!, recursive: true); } catch (DirectoryNotFoundException) { }
+    }
+
+    private PaneLayoutViewModel Panes() => new(_shell, new Hosting.UserSettingsStore(_settingsPath, []));
+
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
+
+    [Fact]
+    public void CollapsedState_RoundTripsThroughTheSettingsFile()
+    {
+        var panel = _shell.World.Create<PanelObject>("P");
+        var label = _shell.World.Create<LabelObject>("L");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(label.Id, panel.Id));
+        _shell.World.Create<CounterObject>("C");
+        var world = _shell.World.WorldId;
+
+        using (var panes = Panes())
+        {
+            _shell.Explorer.Toggle(Row(panel.Id));
+            _shell.Explorer.Toggle(_shell.Explorer.Nodes.Single(n => n.Header == "Other"));
+            Assert.Equal(["#Other", panel.Id.ToString()], panes.ExplorerCollapsed(world));
+        }
+
+        _shell.Explorer.RestoreCollapsed([]);
+        Assert.Contains(label.Id, _shell.Explorer.Nodes.Select(n => n.Id));
+
+        using var reopened = Panes(); // reads the file again
+        Assert.Equal(["#Other", panel.Id.ToString()], reopened.ExplorerCollapsed(world));
+        Assert.Equal(["Screen", "P  (Panel) (1)", "Other (1)"], _shell.Explorer.Nodes.Select(n => n.Display));
+    }
+
+    [Fact]
+    public void State_IsPerWorld()
+    {
+        using var panes = Panes();
+        _shell.World.Create<CounterObject>("C");
+        var first = _shell.World.WorldId;
+        _shell.Explorer.Toggle(_shell.Explorer.Nodes.Single(n => n.Header == "Other"));
+
+        _shell.NewWorld();
+        Assert.NotEqual(first, _shell.World.WorldId);
+        Assert.Empty(_shell.Explorer.CollapsedKeys);
+        Assert.Empty(panes.ExplorerCollapsed(_shell.World.WorldId));
+        Assert.Equal(["#Other"], panes.ExplorerCollapsed(first));
+    }
+
+    [Fact]
+    public void DeletedObjects_AreDroppedWhenSaved()
+    {
+        using var panes = Panes();
+        var gone = _shell.World.Create<PanelObject>("Gone");
+        var kept = _shell.World.Create<PanelObject>("Kept");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(_shell.World.Create<LabelObject>("A").Id, gone.Id));
+        _shell.World.Execute(new Core.Commands.ReparentCommand(_shell.World.Create<LabelObject>("B").Id, kept.Id));
+        _shell.Explorer.Toggle(Row(gone.Id));
+        _shell.SelectedId = gone.Id;
+        _shell.DeleteSelected();
+
+        _shell.Explorer.Toggle(Row(kept.Id));
+        Assert.Equal([kept.Id.ToString()], panes.ExplorerCollapsed(_shell.World.WorldId));
+    }
+
+    [Fact]
+    public void AtMost200Worlds_OldestDroppedFirst()
+    {
+        using var panes = Panes();
+        var worlds = Enumerable.Range(0, PaneLayoutViewModel.MaxExplorerStates + 1).Select(_ => Guid.NewGuid()).ToList();
+        foreach (var world in worlds)
+            panes.SaveExplorerCollapsed(world, ["#Other"]);
+
+        Assert.Equal(PaneLayoutViewModel.MaxExplorerStates, panes.Layout.ExplorerCollapsed!.Count);
+        Assert.Empty(panes.ExplorerCollapsed(worlds[0]));
+        Assert.Equal(["#Other"], panes.ExplorerCollapsed(worlds[^1]));
+
+        panes.SaveExplorerCollapsed(worlds[^1], []); // nothing collapsed: forgotten
+        Assert.Equal(PaneLayoutViewModel.MaxExplorerStates - 1, panes.Layout.ExplorerCollapsed!.Count);
+    }
+}

@@ -249,7 +249,8 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   and doesn't change the world. The header's buttons collapse or expand everything. On a row, → expands
   (or moves to the first child), ← collapses (or moves to the parent), and keypad * expands everything
   under it. Selecting a hidden object elsewhere expands its ancestors and scrolls it into view; search
-  shows a flat list and clearing it brings the collapsed rows back. Right-click a row for Rename,
+  shows a flat list and clearing it brings the collapsed rows back. The collapsed rows are remembered
+  per world in your settings file (never in the world). Right-click a row for Rename,
   Delete, Bring to front and Send to back.
 - **Inspector** shows the selected object's name (edit it in place) and type, then its actions and
   collapsible sections:

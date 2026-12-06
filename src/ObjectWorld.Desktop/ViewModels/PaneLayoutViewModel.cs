@@ -34,6 +34,8 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         _settings = settings;
         _layout = Clamp(settings.Layout);
         _shell.WorldReplaced += OnWorldReplaced;
+        _shell.Explorer.CollapsedChanged += OnExplorerCollapsedChanged;
+        RestoreExplorer();
         AttachLog();
     }
 
@@ -117,6 +119,31 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         Update(_layout with { RunWindowSizes = sizes });
     }
 
+    /// <summary>Most worlds whose explorer state is remembered.</summary>
+    public const int MaxExplorerStates = 200;
+
+    /// <summary>The explorer rows collapsed in a world, as last left (Spec 6 §4).</summary>
+    public IReadOnlyList<string> ExplorerCollapsed(Guid world) =>
+        _layout.ExplorerCollapsed?.GetValueOrDefault(world.ToString("D")) ?? [];
+
+    /// <summary>Remembers a world's collapsed rows; that world becomes the newest, and the oldest is dropped past the cap.</summary>
+    public void SaveExplorerCollapsed(Guid world, IReadOnlyList<string> keys)
+    {
+        var key = world.ToString("D");
+        var current = _layout.ExplorerCollapsed ?? new Dictionary<string, IReadOnlyList<string>>();
+        if (current.TryGetValue(key, out var old) ? old.SequenceEqual(keys) : keys.Count == 0)
+            return;
+        // Rebuilt by appending only, so the dictionary (and the JSON) keeps oldest-first order.
+        var others = current.Where(p => p.Key != key).ToList();
+        var keep = keys.Count == 0 ? others : others.Skip(Math.Max(0, others.Count - (MaxExplorerStates - 1))).ToList();
+        var next = new Dictionary<string, IReadOnlyList<string>>();
+        foreach (var (id, state) in keep)
+            next[id] = state;
+        if (keys.Count > 0)
+            next[key] = [.. keys];
+        Update(_layout with { ExplorerCollapsed = next });
+    }
+
     public void SaveWindow(double width, double height, int x, int y, bool maximized) =>
         Update(_layout with { WindowWidth = width, WindowHeight = height, WindowX = x, WindowY = y, Maximized = maximized });
 
@@ -162,8 +189,14 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     private void OnWorldReplaced(object? sender, EventArgs e)
     {
         UnseenProblems = 0;
+        RestoreExplorer();
         AttachLog();
     }
+
+    private void RestoreExplorer() => _shell.Explorer.RestoreCollapsed(ExplorerCollapsed(_shell.World.WorldId));
+
+    private void OnExplorerCollapsedChanged(object? sender, EventArgs e) =>
+        SaveExplorerCollapsed(_shell.World.WorldId, _shell.Explorer.CollapsedKeysToSave());
 
     private void AttachLog()
     {
@@ -188,6 +221,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _shell.WorldReplaced -= OnWorldReplaced;
+        _shell.Explorer.CollapsedChanged -= OnExplorerCollapsedChanged;
         if (_log is not null)
             _log.EntryAdded -= OnEntryAdded;
     }
