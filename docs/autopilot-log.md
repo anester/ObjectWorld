@@ -132,3 +132,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   default), so the list stayed empty; the sample now turns it on. Second run: 10 of 10 pass. No app
   process was left; scratch folders deleted.
 - **Spec 7 is complete.** Build clean, 15 test assemblies green. Next: Spec 5, task 5.1.
+- **5.1 SDK help**: `HelpTopic`, `IHelpProvider`, `AddHelp`, `AddHelpResources` (embedded `Help.*.md`
+  with optional front matter, read lazily); SDK 1.4; host catalog keeps the providers; the files
+  extension registers its two topics. Build clean, 15 test assemblies green. Commit 182f956.
+  Stopped here to stay within the run's budget. Next: Spec 5, task 5.2 (help catalog).
