@@ -1,0 +1,26 @@
+---
+id: shell/keyboard
+path: The shell
+keywords: keyboard, shortcuts, keys, hotkeys
+order: 110
+---
+# Keyboard shortcuts
+
+| Keys | Does |
+|---|---|
+| F1 | Help: the selected object's type, or scripting help in a code editor |
+| F5 | Run mode on and off |
+| Esc | Leave run mode |
+| Ctrl+N | New world |
+| Ctrl+O | Open world… |
+| Ctrl+S | Save now |
+| Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Undo / redo |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy / cut / paste |
+| Ctrl+D | Duplicate |
+| Delete | Delete the selection (design mode) |
+| Arrow keys (Shift: 10 px) | Nudge the selection (design mode) |
+| Ctrl+1 / Ctrl+2 / Ctrl+` | Explorer / inspector / developer tools |
+| Ctrl+Enter | Run the workspace; apply long text in the inspector |
+| → / ← / keypad * | Expand / collapse / expand all in the explorer |
+
+Text boxes keep their own undo and clipboard while you type in them.
