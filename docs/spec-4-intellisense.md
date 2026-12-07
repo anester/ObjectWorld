@@ -11,7 +11,7 @@
 | 4.5 Live error squiggles | Done (the 500 ms timer itself isn't covered by a headless test; the refresh it calls is) |
 | 4.6 Hover info (and F1 to help) | Done (F1 maps to handle types only; other symbols, e.g. `Math.Max`, open the scripting topic) |
 | 4.7 World-aware completion in strings | Done (receivers resolve only from `Self`/`Selected`, a literal-name lookup, or a variable set from one; the per-revision cache is a per-snapshot cache of named objects) |
-| 4.8 UI Automation check in the running app | Not started |
+| 4.8 UI Automation check in the running app | Done (`CodeEditorAutomationPeer` adds ValuePattern and ExpandCollapsePattern; the check reads items near the top because the list is virtualized) |
 
 Each of 4.3–4.7 is its own commit (at least).
 

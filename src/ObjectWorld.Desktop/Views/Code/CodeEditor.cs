@@ -42,6 +42,8 @@ public sealed class CodeEditor : TextEditor
             AutomationProperties.SetName(this, automationName);
     }
 
+    protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new CodeEditorAutomationPeer(this);
+
     /// <summary>The language features attached to this editor, if any (C# editors only).</summary>
     public CodeCompletion? Completion { get; internal set; }
 

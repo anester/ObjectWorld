@@ -746,3 +746,7 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `[WorldObjectName]` literal, or a local or script variable initialized with one. Named objects are
   cached per snapshot. The items replace the string's contents with the escaped name (`\"` or `""`
   in verbatim strings); an opening `"` triggers the list.
+- **Automation.** AvaloniaEdit has no automation peer, so `CodeEditorAutomationPeer` makes a
+  `CodeEditor` an Edit control: ValuePattern reads and sets the text (the caret goes to the end), and
+  ExpandCollapsePattern opens the completion list at the caret (`CodeCompletion.ShowAsync(null)`) and
+  closes it. `scripts/uia-check-intellisense.ps1` uses both.

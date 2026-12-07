@@ -536,6 +536,15 @@ follows a `help:` link, goes Back, and checks that the open pane went to the scr
 powershell.exe -NoProfile -File scripts\uia-check-help.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-help
 ```
 
+`scripts/uia-check-intellisense.ps1` checks completion in the workspace editor (Spec 4): the code
+editor is an Edit control whose ValuePattern sets the text and whose ExpandCollapsePattern opens the
+completion list at the caret (as Ctrl+Space does). The script sets `World.`, expands, checks the
+list's items and collapses it:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-intellisense.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-intellisense
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.

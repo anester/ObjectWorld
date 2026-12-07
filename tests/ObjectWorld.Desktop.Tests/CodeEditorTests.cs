@@ -143,6 +143,35 @@ public sealed class CodeEditorTests
     }
 
     [AvaloniaFact]
+    public void AutomationPeer_SetsTheText_AndOpensCompletion_WithoutKeystrokes()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(view.Editor);
+        Assert.Equal(Avalonia.Automation.Peers.AutomationControlType.Edit, peer.GetAutomationControlType());
+        Assert.Equal("Workspace code", peer.GetName());
+
+        var value = Assert.IsAssignableFrom<Avalonia.Automation.Provider.IValueProvider>(peer);
+        value.SetValue("World.");
+        Assert.Equal("World.", value.Value);
+        Assert.Equal(6, view.Editor.CaretOffset);
+
+        var expand = Assert.IsAssignableFrom<Avalonia.Automation.Provider.IExpandCollapseProvider>(peer);
+        Assert.Equal(Avalonia.Automation.ExpandCollapseState.Collapsed, expand.ExpandCollapseState);
+        expand.Expand();
+        Await(view.Completion.Pending);
+        var list = Assert.IsType<AvaloniaEdit.CodeCompletion.CompletionWindow>(view.Completion.Window);
+        Assert.Contains(list.CompletionList.CompletionData, d => d.Text == "ListObjects");
+        Assert.Equal(Avalonia.Automation.ExpandCollapseState.Expanded, expand.ExpandCollapseState);
+        expand.Collapse();
+        Assert.Null(view.Completion.Window);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Completion_InAFindString_OffersObjectNames_AndInsertsInsideTheQuotes()
     {
         var (shell, scripting, _) = TestApp.CreateScriptedShell();
