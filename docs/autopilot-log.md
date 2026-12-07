@@ -314,3 +314,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `l.Text`; a string falls back to scripting help.
 - Full suite green.
 - Next: 4.7, world-aware completion in strings.
+
+## 2026-12-06: Spec 4.7 done, world-aware completion in strings (commit abc362a)
+
+- Leftover from the last run: `CompletionAttributes.cs` (untracked) was finished and committed
+  with this step.
+- Attributes on `IWorldRuntime.Find`/`Find<T>`/`FindAll`, `ObjectHandle.GetProperty`/`SetProperty`,
+  `ScriptSecrets.Get`/`Has` and `SqlQueryObject.SetParameter` (`SqlParameterNames`).
+- `WorldCompletion` in Scripting/Language, with a `WorldCompletionContext` built on the UI thread by
+  `ScriptingViewModel.CompletionContext` and passed through `CodeCompletion.WorldContext`.
+- Tests: every row of §7 (Scripting.Tests and Extensibility.Sql.Tests) plus a headless editor test.
+  Full suite green.
+- Next: 4.8, the UIA check in the running app.
