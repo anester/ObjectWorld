@@ -326,3 +326,21 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Tests: every row of §7 (Scripting.Tests and Extensibility.Sql.Tests) plus a headless editor test.
   Full suite green.
 - Next: 4.8, the UIA check in the running app.
+
+## 2026-12-06: Spec 4.8 and the §8 tests; all specs done
+
+- 4.8 (commit b795565): `CodeEditorAutomationPeer` (Edit, ValuePattern, ExpandCollapsePattern) and
+  `scripts/uia-check-intellisense.ps1`.
+  - No user instance of the app was running.
+  - First run: 8 of 9 checks passed. `ListObjects` is below the visible rows of the virtualized
+    list, so the check now looks for `FindAll` and `Create`.
+  - Second run: 9 of 9 checks pass.
+  - The scratch folder `%TEMP%\ow-uia-intellisense` was deleted, and no app process was left.
+- §8 test gaps closed (commit 5367a59):
+  - completion after `World.` and `Event.`, and on an extension handle;
+  - the properties completion offers compile;
+  - cancellation;
+  - the warm speed test (89 ms);
+  - Esc and Tab in the headless editor.
+- Full suite green.
+- `docs/SPECS-DONE.md` written: all four specs are done. This ends the scheduled runs.
