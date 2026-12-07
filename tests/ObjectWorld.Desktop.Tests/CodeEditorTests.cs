@@ -143,6 +143,37 @@ public sealed class CodeEditorTests
     }
 
     [AvaloniaFact]
+    public void Completion_EscCloses_AndTabInserts()
+    {
+        var (_, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var editor = view.Editor;
+        editor.Text = "World";
+        editor.CaretOffset = editor.Text.Length;
+        void Type(string text) => editor.TextArea.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = text });
+        void Press(Key key) => editor.TextArea.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key });
+
+        Type(".");
+        Await(view.Completion.Pending);
+        Assert.NotNull(view.Completion.Window);
+        Press(Key.Escape);
+        Assert.Null(view.Completion.Window);
+        Assert.Equal("World.", editor.Text);
+
+        Type("Lis");
+        Await(view.Completion.ShowAsync(null));
+        var list = Assert.IsType<AvaloniaEdit.CodeCompletion.CompletionWindow>(view.Completion.Window);
+        Assert.Equal("ListObjects", list.CompletionList.SelectedItem?.Text);
+        Press(Key.Tab);
+        Assert.Equal("World.ListObjects", editor.Text);
+        Assert.Null(view.Completion.Window);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void AutomationPeer_SetsTheText_AndOpensCompletion_WithoutKeystrokes()
     {
         var (_, scripting, _) = TestApp.CreateScriptedShell();

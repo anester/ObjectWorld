@@ -269,6 +269,17 @@ public sealed class SqlLayerTests : IDisposable
     }
 
     [Fact]
+    public async Task Completion_ListsAnExtensionHandlesMembers()
+    {
+        using var service = new ObjectWorld.Scripting.Language.ScriptLanguageService(new ScriptCompiler(_f.Catalog.ScriptAssemblies, _f.Catalog.ScriptImports));
+        var document = service.Open<WorkspaceGlobals>();
+        const string text = "var q = World.Find<SqlQueryObject>(\"Open orders\");\nq.";
+        var list = await service.GetCompletionsAsync(document, text, text.Length, '.');
+        Assert.Contains(list.Items, i => i.DisplayText == "SetParameter");
+        Assert.Contains(list.Items, i => i.DisplayText == "Sql");
+    }
+
+    [Fact]
     public async Task SetParameter_OffersTheQuerysParameterNames()
     {
         var (_, query) = _f.CreateObjects("SELECT * FROM orders WHERE status = @status AND total > @min");

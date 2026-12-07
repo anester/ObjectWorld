@@ -83,6 +83,63 @@ public class LanguageServiceTests
         Assert.Equal((5, 0, "Name"), change);
     }
 
+    [Theory]
+    [InlineData("World.", "Find")]
+    [InlineData("World.", "ListObjects")]
+    [InlineData("Self.", "SetProperty")]
+    [InlineData("Event.", "Slot")]
+    [InlineData("Event.", "SourceId")]
+    public async Task Completion_AfterABehaviorGlobal_ListsItsMembers(string text, string member)
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+        var list = await service.GetCompletionsAsync(document, text, text.Length, '.');
+        Assert.Contains(list.Items, i => i.DisplayText == member);
+    }
+
+    [Theory]
+    [InlineData("Self.")]
+    [InlineData("Event.")]
+    public async Task Completion_PropertiesItOffers_Compile(string receiver)
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<BehaviorGlobals>();
+        var list = await service.GetCompletionsAsync(document, receiver, receiver.Length, '.');
+        var properties = list.Items.Where(i => i.Kind == CompletionKind.Property).ToList();
+        Assert.NotEmpty(properties);
+        foreach (var item in properties)
+        {
+            var change = await service.GetChangeAsync(document, receiver, item);
+            var source = $"var value = {receiver.Remove(change.Start, change.Length).Insert(change.Start, change.NewText)};";
+            Assert.DoesNotContain(_compiler.Compile<BehaviorGlobals>(source).Diagnostics, d => d.IsError);
+        }
+    }
+
+    [Fact]
+    public async Task Completion_HonorsCancellation()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        var document = service.Open<WorkspaceGlobals>();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.GetCompletionsAsync(document, "World.", 6, '.', new CancellationToken(canceled: true)));
+    }
+
+    [Fact]
+    public async Task Completion_OnAWarmWorkspace_IsQuick()
+    {
+        using var service = new ScriptLanguageService(_compiler);
+        await service.WarmUpAsync();
+        var document = service.Open<WorkspaceGlobals>();
+        await service.GetCompletionsAsync(document, "Print(1);\nWorld.", 16, '.'); // this document's first request
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var list = await service.GetCompletionsAsync(document, "Print(2);\nWorld.", 16, '.');
+        watch.Stop();
+        TestContext.Current.TestOutputHelper?.WriteLine($"Warm completion took {watch.ElapsedMilliseconds} ms.");
+        Assert.NotEmpty(list.Items);
+        Assert.True(watch.ElapsedMilliseconds < 500, $"Warm completion took {watch.ElapsedMilliseconds} ms (limit 500).");
+    }
+
     [Fact]
     public async Task Completion_OnCtrlSpace_ListsGlobalsAndKeywords_AndCoversTheWord()
     {
