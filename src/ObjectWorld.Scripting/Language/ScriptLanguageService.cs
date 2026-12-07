@@ -109,17 +109,25 @@ public sealed class ScriptLanguageService : IDisposable
     /// </summary>
     public bool ShouldTrigger(ScriptDocument document, string text, int caret, char typed)
     {
-        var service = CompletionService.GetService(WithText(document, text));
+        var doc = WithText(document, text);
+        if (typed == '"' && WorldCompletion.OpensString(CSharpSyntaxTree.ParseText(text, (CSharpParseOptions?)doc.Project.ParseOptions).GetRoot(), caret, typed))
+            return true; // an opening quote: the world-aware list may apply (spec 4 §7)
+        var service = CompletionService.GetService(doc);
         return service is not null && service.ShouldTriggerCompletion(SourceText.From(text), caret, ScriptCompletionKinds.Trigger(typed));
     }
 
     /// <summary>
     /// The completion list at <paramref name="caret"/>. <paramref name="typed"/> is the character just
     /// typed, or null for Ctrl+Space. Items come in Roslyn's order; the editor filters them as you type.
+    /// Inside a string passed to a parameter marked with a completion attribute (e.g.
+    /// <c>World.Find("…")</c>), the list holds names from <paramref name="world"/> instead (spec 4 §7).
     /// </summary>
-    public async Task<ScriptCompletionList> GetCompletionsAsync(ScriptDocument document, string text, int caret, char? typed = null, CancellationToken cancellationToken = default)
+    public async Task<ScriptCompletionList> GetCompletionsAsync(ScriptDocument document, string text, int caret, char? typed = null,
+        CancellationToken cancellationToken = default, WorldCompletionContext? world = null)
     {
         var doc = WithText(document, text);
+        if (world is not null && await WorldCompletion.GetAsync(doc, caret, world, cancellationToken).ConfigureAwait(false) is { } names)
+            return names;
         if (CompletionService.GetService(doc) is not { } service)
             return ScriptCompletionList.Empty;
         var list = await service.GetCompletionsAsync(doc, caret, ScriptCompletionKinds.Trigger(typed), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -134,6 +142,8 @@ public sealed class ScriptLanguageService : IDisposable
     /// <summary>The selected item's description: its signature plus the XML summary, as plain text.</summary>
     public async Task<string> GetDescriptionAsync(ScriptDocument document, string text, ScriptCompletionItem item, CancellationToken cancellationToken = default)
     {
+        if (WorldCompletion.Owns(item.Item))
+            return item.Item.Properties[WorldCompletion.DescriptionKey];
         var doc = WithText(document, text);
         if (CompletionService.GetService(doc) is not { } service)
             return "";
@@ -144,6 +154,8 @@ public sealed class ScriptLanguageService : IDisposable
     /// <summary>The text change accepting <paramref name="item"/> makes (usually its name over the typed word).</summary>
     public async Task<(int Start, int Length, string NewText)> GetChangeAsync(ScriptDocument document, string text, ScriptCompletionItem item, CancellationToken cancellationToken = default)
     {
+        if (WorldCompletion.Owns(item.Item))
+            return WorldCompletion.Change(item.Item, text.Length);
         var doc = WithText(document, text);
         var service = CompletionService.GetService(doc) ?? throw new InvalidOperationException("No completion service.");
         var change = await service.GetChangeAsync(doc, item.Item, cancellationToken: cancellationToken).ConfigureAwait(false);

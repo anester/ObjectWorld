@@ -271,6 +271,15 @@ public sealed class SqlQueryObject : ObjectHandle
   worker, never from the UI thread. Behavior and workspace globals already supply `CancellationToken`.
 - Handle methods may raise the type's events (`Completed`, `Failed`). Behaviors bound to those slots
   run through the existing behavior engine, which enforces chain-depth limits and failure disabling.
+- **Completion in strings.** Mark a `string` parameter so the code editor offers names inside its
+  quotes (spec 4 §7). The attributes live in `ObjectWorld.Core.Handles`:
+  - `[WorldObjectName]`: object names. On a generic method (`Find<T>`), only objects whose handle is a `T`.
+  - `[PropertyKey]`: property keys of the receiver's type (or of the object the receiver resolves to).
+  - `[SecretName]`: secret names, never values.
+  - `[CompletionNames(typeof(MySource))]`: names from your `ICompletionNameSource`, given the receiver's
+    `ObjectSnapshot` when the editor can resolve it (`Self`, `Selected`, a lookup by a literal name, or
+    a variable set from one). The source needs a public parameterless constructor, runs off the UI
+    thread, and must only read the snapshot. `SqlQueryObject.SetParameter` uses `SqlParameterNames`.
 
 ### 4.5 Inspector actions
 

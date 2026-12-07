@@ -252,6 +252,12 @@ public sealed class CodeCompletion
         window.Show();
     }
 
+    /// <summary>
+    /// Supplies what in-string completion may know about the world (spec 4 §7). Read on the UI thread
+    /// when a request starts; null turns it off.
+    /// </summary>
+    public Func<WorldCompletionContext?>? WorldContext { get; set; }
+
     /// <summary>The latest request, for tests: completes when its list is shown or dropped.</summary>
     public Task Pending { get; private set; } = Task.CompletedTask;
 
@@ -266,6 +272,7 @@ public sealed class CodeCompletion
         var cancel = _request = new CancellationTokenSource();
         var text = _editor.Text;
         var caret = _editor.CaretOffset;
+        var world = WorldContext?.Invoke();
         ScriptCompletionList list;
         try
         {
@@ -273,7 +280,7 @@ public sealed class CodeCompletion
             {
                 if (typed is { } c && !_service.ShouldTrigger(document, text, caret, c))
                     return ScriptCompletionList.Empty;
-                return await _service.GetCompletionsAsync(document, text, caret, typed, cancel.Token).ConfigureAwait(false);
+                return await _service.GetCompletionsAsync(document, text, caret, typed, cancel.Token, world).ConfigureAwait(false);
             }, cancel.Token);
         }
         catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)

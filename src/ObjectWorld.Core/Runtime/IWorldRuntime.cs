@@ -13,9 +13,9 @@ public interface IWorldRuntime
     T Get<T>(ObjectId id) where T : ObjectHandle;
 
     /// <summary>Finds the single object with this name; throws if none or several match.</summary>
-    ObjectHandle Find(string uniqueName);
-    T Find<T>(string uniqueName) where T : ObjectHandle;
-    IReadOnlyList<ObjectHandle> FindAll(string name);
+    ObjectHandle Find([WorldObjectName] string uniqueName);
+    T Find<T>([WorldObjectName] string uniqueName) where T : ObjectHandle;
+    IReadOnlyList<ObjectHandle> FindAll([WorldObjectName] string name);
 
     /// <summary>Creates an object; visual objects go under the desktop, others under the world root.</summary>
     T Create<T>(string? name = null) where T : ObjectHandle;

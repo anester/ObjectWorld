@@ -72,6 +72,9 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>The language service behavior editors use for completion; none in plain hosts and tests.</summary>
     public Func<ObjectWorld.Scripting.Language.ScriptLanguageService?>? LanguageProvider { get; set; }
 
+    /// <summary>The world-aware completion context for a behavior of the given object, when scripting is on.</summary>
+    public Func<ObjectId?, ObjectWorld.Scripting.Language.WorldCompletionContext?>? CompletionContextProvider { get; set; }
+
     /// <summary>Inspector actions declared by a type key; installed by the scripting layer.</summary>
     public Func<string, IReadOnlyList<ObjectActionDefinition>>? ActionsProvider { get; set; }
 
@@ -444,6 +447,12 @@ public sealed class BehaviorSlotRow(InspectorViewModel owner, ObjectId target, s
     private bool _loaded;
 
     public string Slot { get; } = slot;
+
+    /// <summary>The object whose behavior this is.</summary>
+    public ObjectId Target => target;
+
+    /// <summary>What in-string completion may know, with <c>Self</c> as <see cref="Target"/>.</summary>
+    public ObjectWorld.Scripting.Language.WorldCompletionContext? CompletionContext() => owner.CompletionContextProvider?.Invoke(target);
 
     /// <summary>The bound behavior, or null if the slot is empty.</summary>
     public BehaviorRecord? Active => _active;

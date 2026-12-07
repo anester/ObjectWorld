@@ -2,6 +2,7 @@ using ObjectWorld.Core;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Values;
+using System.Text.RegularExpressions;
 using ObjectWorld.Extensibility.Data;
 
 namespace ObjectWorld.Extensibility.Sql;
@@ -74,7 +75,7 @@ public class SqlQueryObject(WorldRuntime world, ObjectId id) : ObjectHandle(worl
         GetProperty("parameters") is MapValue map ? map.Entries : new Dictionary<string, WorldValue>();
 
     /// <summary>Sets one saved parameter value (<c>@name</c> in the SQL).</summary>
-    public void SetParameter(string name, object? value)
+    public void SetParameter([CompletionNames(typeof(SqlParameterNames))] string name, object? value)
     {
         var entries = Parameters.ToDictionary(StringComparer.Ordinal);
         entries[name] = WorldValue.FromObject(value);
@@ -103,4 +104,24 @@ public class SqlQueryObject(WorldRuntime world, ObjectId id) : ObjectHandle(worl
     /// <summary>Runs with some parameters overridden for this run only.</summary>
     public Task<DataResult> RunAsync(IReadOnlyDictionary<string, object?> parameters, CancellationToken cancellationToken = default) =>
         World.GetRuntime<SqlQueryRuntime>(Id).RunAsync(parameters.ToDictionary(p => p.Key, p => WorldValue.FromObject(p.Value)), cancellationToken);
+}
+
+/// <summary>
+/// The parameter names the code editor offers in <c>query.SetParameter("…")</c>: the saved parameters
+/// and every <c>@name</c> in the query's SQL.
+/// </summary>
+public sealed partial class SqlParameterNames : ICompletionNameSource
+{
+    public IEnumerable<CompletionName> GetNames(ObjectSnapshot target)
+    {
+        var saved = target.Properties.TryGetValue("parameters", out var p) && p is MapValue map ? map.Entries : null;
+        var names = new SortedSet<string>(saved?.Keys ?? [], StringComparer.Ordinal);
+        if (target.Properties.TryGetValue("sql", out var sql) && sql is StringValue text)
+            foreach (Match match in ParameterPattern().Matches(text.Value))
+                names.Add(match.Groups[1].Value);
+        return names.Select(n => new CompletionName(n, saved is not null && saved.ContainsKey(n) ? "saved parameter" : "used in the SQL"));
+    }
+
+    [GeneratedRegex(@"(?<!@)@([A-Za-z_][A-Za-z0-9_]*)")]
+    private static partial Regex ParameterPattern();
 }

@@ -398,13 +398,13 @@ public sealed class WorldRuntime : IWorldRuntime
     public T Get<T>(ObjectId id) where T : ObjectHandle =>
         Get(id) as T ?? throw new WorldException($"Object {id} is a '{GetSnapshot(id).TypeKey}', not a {typeof(T).Name}.");
 
-    public IReadOnlyList<ObjectHandle> FindAll(string name)
+    public IReadOnlyList<ObjectHandle> FindAll([WorldObjectName] string name)
     {
         ThrowIfClosed();
         return [.. _state.Objects.Values.Where(o => o.Name == name).Select(o => Handles.Create(this, o))];
     }
 
-    public ObjectHandle Find(string uniqueName)
+    public ObjectHandle Find([WorldObjectName] string uniqueName)
     {
         var matches = FindAll(uniqueName);
         return matches.Count switch
@@ -415,7 +415,7 @@ public sealed class WorldRuntime : IWorldRuntime
         };
     }
 
-    public T Find<T>(string uniqueName) where T : ObjectHandle =>
+    public T Find<T>([WorldObjectName] string uniqueName) where T : ObjectHandle =>
         Find(uniqueName) as T ?? throw new WorldException($"Object '{uniqueName}' is not a {typeof(T).Name}.");
 
     public ObjectHandle Create(string typeKey, string? name = null)

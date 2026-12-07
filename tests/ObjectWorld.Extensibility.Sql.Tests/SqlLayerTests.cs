@@ -267,4 +267,20 @@ public sealed class SqlLayerTests : IDisposable
         Assert.True(outcome.Outcome == WorkspaceOutcome.Completed, $"{outcome.Outcome} {outcome.Exception} {string.Join("; ", outcome.Diagnostics)}");
         Assert.Equal("3 rows, 1 big", outcome.ReturnValue);
     }
+
+    [Fact]
+    public async Task SetParameter_OffersTheQuerysParameterNames()
+    {
+        var (_, query) = _f.CreateObjects("SELECT * FROM orders WHERE status = @status AND total > @min");
+        query.SetParameter("saved", 1);
+        using var service = new ObjectWorld.Scripting.Language.ScriptLanguageService(new ScriptCompiler(_f.Catalog.ScriptAssemblies, _f.Catalog.ScriptImports));
+        var document = service.Open<WorkspaceGlobals>();
+        var context = new ObjectWorld.Scripting.Language.WorldCompletionContext(_f.World.CaptureSnapshot(), _f.World.Types, _f.World.Handles, []);
+
+        var text = $"var q = World.Find<SqlQueryObject>(\"{query.Name}\");\nq.SetParameter(\"\", 1);";
+        var list = await service.GetCompletionsAsync(document, text, text.IndexOf("(\"\"", StringComparison.Ordinal) + 2, world: context);
+
+        Assert.Equal(["min", "saved", "status"], list.Items.Select(i => i.DisplayText));
+        Assert.Equal("used in the SQL", await service.GetDescriptionAsync(document, text, list.Items[0]));
+    }
 }

@@ -24,7 +24,10 @@ public sealed class WorkspaceView : DockPanel
         ToolTip.SetTip(editor, "C# statements or an expression. Globals: World, Selected, Help, Print, CancellationToken. Ctrl+Enter runs.");
         editor.TextChanged += (_, _) => scripting.WorkspaceText = editor.Text ?? "";
         Editor = editor;
-        Completion = new Code.CodeCompletion(editor, scripting.Language, typeof(ObjectWorld.Scripting.WorkspaceGlobals));
+        Completion = new Code.CodeCompletion(editor, scripting.Language, typeof(ObjectWorld.Scripting.WorkspaceGlobals))
+        {
+            WorldContext = scripting.WorkspaceCompletionContext,
+        };
 
         var output = new TextBox
         {

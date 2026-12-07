@@ -521,7 +521,7 @@ public sealed class InspectorView : ScrollViewer
         };
         ToolTip.SetTip(source, "C# statements. Globals: World, Self, Event, Help, Print, CancellationToken. Ctrl+Space completes.");
         if (language is not null)
-            _ = new Code.CodeCompletion(source, language, typeof(ObjectWorld.Scripting.BehaviorGlobals));
+            _ = new Code.CodeCompletion(source, language, typeof(ObjectWorld.Scripting.BehaviorGlobals)) { WorldContext = row.CompletionContext };
         var apply = new Button { Content = "Apply" };
         var revert = new Button { Content = "Revert" };
         var remove = new Button { Content = "Remove" };

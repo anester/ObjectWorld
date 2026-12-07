@@ -38,9 +38,9 @@ public class ObjectHandle : IEquatable<ObjectHandle>
 
     // ---- Generic property API (inspector and dynamic access) ----
 
-    public WorldValue GetProperty(string key) => Snapshot.GetProperty(key);
+    public WorldValue GetProperty([PropertyKey] string key) => Snapshot.GetProperty(key);
 
-    public void SetProperty(string key, object? value) =>
+    public void SetProperty([PropertyKey] string key, object? value) =>
         Run(new SetPropertyCommand(Id, key, World.ToValue(value)));
 
     public IReadOnlyDictionary<string, WorldValue> Properties => Snapshot.Properties;

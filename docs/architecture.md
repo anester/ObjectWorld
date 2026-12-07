@@ -735,3 +735,14 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   topic, and `HelpViewModel.OpenForCode` opens the first match. `MainWindow.ShowHelpAsync` awaits the
   lookup (at the caret, or just before it) and then opens the pane, so a miss falls back to
   scripting help without an extra Back entry.
+- **World-aware completion in strings.** `WorldCompletion` runs before Roslyn's list when the caret
+  is inside a string literal passed to a parameter carrying `[WorldObjectName]`, `[PropertyKey]`,
+  `[SecretName]` or `[CompletionNames]` (in `ObjectWorld.Core.Handles`; they're read from the
+  semantic model, so extension methods get the same treatment). The data comes in a
+  `WorldCompletionContext`: a `WorldSnapshot`, the type and handle registries, secret names and the
+  object `Self`/`Selected` stands for. `ScriptingViewModel.CompletionContext` builds it on the UI
+  thread when a request starts (`CodeCompletion.WorldContext`); the request never reads the live
+  world. Receivers are resolved syntactically: `Self`/`Selected`, a call whose first argument is a
+  `[WorldObjectName]` literal, or a local or script variable initialized with one. Named objects are
+  cached per snapshot. The items replace the string's contents with the escaped name (`\"` or `""`
+  in verbatim strings); an opening `"` triggers the list.

@@ -53,6 +53,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
         shell.Inspector.LanguageProvider = () => Language;
+        shell.Inspector.CompletionContextProvider = CompletionContext;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
         shell.Inspector.SecretNamesProvider = () => _secrets.Names;
@@ -99,6 +100,20 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     /// <summary>The user's secrets (names and values); shared by scripts, runtimes and the inspector.</summary>
     public ISecretStore Secrets => _secrets;
+
+    /// <summary>
+    /// What the code editor's in-string completion may know (spec 4 §7): a snapshot of the world, the
+    /// registries and secret names (never values). <paramref name="self"/> is the object <c>Self</c> (or
+    /// <c>Selected</c>) stands for. Call it on the UI thread.
+    /// </summary>
+    public ObjectWorld.Scripting.Language.WorldCompletionContext CompletionContext(ObjectId? self)
+    {
+        var world = _shell.World;
+        return new(world.CaptureSnapshot(), world.Types, world.Handles, [.. _secrets.Names], self);
+    }
+
+    /// <summary>The workspace editor's context: <c>Selected</c> is the shell selection.</summary>
+    public ObjectWorld.Scripting.Language.WorldCompletionContext? WorkspaceCompletionContext() => CompletionContext(_shell.SelectedId);
 
     /// <summary>Runtime companions of the current world's objects; null without a catalog.</summary>
     public ObjectRuntimeManager? Runtimes { get; private set; }

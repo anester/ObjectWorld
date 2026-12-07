@@ -143,6 +143,33 @@ public sealed class CodeEditorTests
     }
 
     [AvaloniaFact]
+    public void Completion_InAFindString_OffersObjectNames_AndInsertsInsideTheQuotes()
+    {
+        var (shell, scripting, _) = TestApp.CreateScriptedShell();
+        using var _ = scripting;
+        shell.World.Create<ObjectWorld.Core.Handles.LabelObject>("Greeting");
+        shell.World.Create<ObjectWorld.Core.Handles.ButtonObject>("Go");
+        var view = new WorkspaceView(scripting);
+        var window = new Window { Content = view, Width = 600, Height = 300 };
+        window.Show();
+        var editor = view.Editor;
+        editor.Text = "World.Find<LabelObject>(";
+        editor.CaretOffset = editor.Text.Length;
+
+        // The opening quote opens the list (spec 4 §7), filtered to labels.
+        editor.TextArea.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "\"" });
+        Await(view.Completion.Pending);
+        var list = Assert.IsType<AvaloniaEdit.CodeCompletion.CompletionWindow>(view.Completion.Window);
+        Assert.Contains(list.CompletionList.CompletionData, d => d.Text == "Greeting");
+        Assert.DoesNotContain(list.CompletionList.CompletionData, d => d.Text == "Go");
+
+        list.CompletionList.SelectedItem = list.CompletionList.CompletionData.First(d => d.Text == "Greeting");
+        list.CompletionList.RequestInsertion(EventArgs.Empty);
+        Assert.StartsWith("World.Find<LabelObject>(\"Greeting", editor.Text, StringComparison.Ordinal);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void SignatureHelp_OpensOnParen_FollowsArguments_AndClosesPastTheList()
     {
         var (_, scripting, _) = TestApp.CreateScriptedShell();
