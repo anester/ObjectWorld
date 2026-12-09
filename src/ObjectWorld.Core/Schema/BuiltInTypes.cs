@@ -69,6 +69,9 @@ public static class PropertyKeys
     public const string Scroll = "scroll";
     public const string RunScale = "runScale";
     public const string DesktopSize = "desktopSize";
+    public const string Dock = "dock";
+    public const string Margin = "margin";
+    public const string Padding = "padding";
     public const string MinWidth = "minWidth";
     public const string MinHeight = "minHeight";
     public const string Tab = "tab";
@@ -85,6 +88,19 @@ public static class SlotNames
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
     public const string Resized = "Resized";
+}
+
+/// <summary>The <c>dock</c> values (Spec 9 §2): placed by x/y, or docked in the container.</summary>
+public static class DockModes
+{
+    public const string None = "none";
+    public const string Fill = "fill";
+    public const string Left = "left";
+    public const string Right = "right";
+    public const string Top = "top";
+    public const string Bottom = "bottom";
+    public const string Center = "center";
+    public static readonly string[] All = [None, Fill, Left, Right, Top, Bottom, Center];
 }
 
 /// <summary>The world's <c>desktopSize</c> (Spec 8 §3): the designed size, or the canvas viewport's.</summary>
@@ -245,14 +261,15 @@ public static class BuiltInTypes
                 Size(PropertyKeys.Height, 1000, "Height in pixels. While the desktop stretches it is used only when desktopSize goes back to fixed.", "Designed height"),
                 Size(PropertyKeys.MinWidth, 800, "While the desktop stretches: the smallest width it gets; below it the canvas scrolls."),
                 Size(PropertyKeys.MinHeight, 600, "While the desktop stretches: the smallest height it gets; below it the canvas scrolls."),
+                PaddingProperty(),
             ],
             [SlotNames.Resized]);
 
         yield return new(TypeKeys.Panel, "Panel", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
-            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200), .. ScrollProperties()]) { Category = ControlsCategory, Icon = "Square" };
+            [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200), .. ScrollProperties(), PaddingProperty()]) { Category = ControlsCategory, Icon = "Square" };
 
         yield return new(TypeKeys.GroupBox, "Group box", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
-            [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200)]) { Category = ControlsCategory, Icon = "GroupBox" };
+            [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200), PaddingProperty()]) { Category = ControlsCategory, Icon = "GroupBox" };
 
         yield return new(TypeKeys.Tabs, "Tabs", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [
@@ -272,6 +289,7 @@ public static class BuiltInTypes
                     Description = "The page shown, starting at 0. New objects go on this page. In design mode, change it here to work on another page.",
                 },
                 .. ScrollProperties(),
+                PaddingProperty(),
             ],
             [SlotNames.SelectionChanged]) { Category = ControlsCategory, Icon = "Tabs", NormalizeProperties = SelectedPageExists };
 
@@ -560,7 +578,31 @@ public static class BuiltInTypes
             Description = "The page of the Tabs container this object is on; the first page is 0. Only used inside Tabs.",
             Section = "Layout",
         },
+        new(PropertyKeys.Dock, ValueKind.String, WorldValue.Of(DockModes.None), validator: OneOf(DockModes.All))
+        {
+            Description = "none places the object by x and y. left, right, top or bottom docks it to that edge of what is left of its container; fill takes all the space left; center centers it. Docked objects are laid out in child order.",
+            Section = "Layout",
+        },
+        new(PropertyKeys.Margin, ValueKind.Double, WorldValue.Of(0.0), validator: Range(0, MaxPadding))
+        {
+            Description = "Space kept around the object while it is docked, in pixels.",
+            Section = "Layout",
+        },
     ];
+
+    /// <summary>Most padding or margin, in pixels.</summary>
+    public const double MaxPadding = 1000;
+
+    /// <summary>
+    /// A container's <c>padding</c> (Spec 9 §2): space kept inside its edges for docked children.
+    /// Extension container types add it to their properties to get the same.
+    /// </summary>
+    public static PropertyDefinition PaddingProperty() =>
+        new(PropertyKeys.Padding, ValueKind.Double, WorldValue.Of(0.0), validator: Range(0, MaxPadding))
+        {
+            Description = "Space kept inside the edges for docked children, in pixels. Objects placed by x and y ignore it.",
+            Section = "Layout",
+        };
 
     private static PropertyDefinition Size(string name, double value, string? description = null, string? displayName = null) =>
         new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize))

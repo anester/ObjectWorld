@@ -82,6 +82,10 @@
           "kind": "double",
           "value": 800
         },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
         "width": {
           "kind": "double",
           "value": 1600
@@ -99,9 +103,17 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 190
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -144,9 +156,17 @@
           "kind": "string",
           "value": ""
         },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 300
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "sortColumn": {
           "kind": "string",
@@ -187,9 +207,17 @@
       "children": [],
       "revision": 3,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -235,9 +263,17 @@
           "kind": "string",
           "value": "commit"
         },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "multiline": {
           "kind": "bool",
@@ -291,6 +327,10 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "fontSize": {
           "kind": "double",
           "value": 14
@@ -298,6 +338,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",

@@ -7,7 +7,7 @@ container: the desktop, Panel, Group box, Tabs pages, and the Window container (
 
 | Task | State |
 |---|---|
-| 9.1 The `dock` and `margin` properties and the layout rules | Not started |
+| 9.1 The `dock` and `margin` properties and the layout rules | Done |
 | 9.2 The layout in the view: every container docks its children | Not started |
 | 9.3 Design mode: the dock picker, resizing a docked object, no dragging | Not started |
 | 9.4 Script handles: `Dock`, actual bounds | Not started |

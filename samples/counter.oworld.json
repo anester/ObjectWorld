@@ -68,6 +68,10 @@
           "kind": "double",
           "value": 800
         },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
         "width": {
           "kind": "double",
           "value": 1600
@@ -85,9 +89,17 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 150
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -122,6 +134,10 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "fontSize": {
           "kind": "double",
           "value": 28
@@ -129,6 +145,10 @@
         "height": {
           "kind": "double",
           "value": 40
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -163,9 +183,17 @@
       "children": [],
       "revision": 4,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -208,9 +236,17 @@
       "children": [],
       "revision": 4,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -256,9 +292,21 @@
       ],
       "revision": 3,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 130
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
         },
         "scroll": {
           "kind": "string",
@@ -297,6 +345,10 @@
       "children": [],
       "revision": 4,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "format": {
           "kind": "string",
           "value": "HH:mm:ss"
@@ -308,6 +360,10 @@
         "intervalMs": {
           "kind": "int",
           "value": 1000
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "running": {
           "kind": "bool",
@@ -350,6 +406,10 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "fontSize": {
           "kind": "double",
           "value": 14
@@ -357,6 +417,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
@@ -395,9 +459,17 @@
           "kind": "string",
           "value": "commit"
         },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "height": {
           "kind": "double",
           "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "multiline": {
           "kind": "bool",
@@ -451,6 +523,10 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
         "fontSize": {
           "kind": "double",
           "value": 14
@@ -458,6 +534,10 @@
         "height": {
           "kind": "double",
           "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
         },
         "tab": {
           "kind": "int",
