@@ -650,6 +650,10 @@ container instead of fixed `x`/`y` positions:
   has a resize handle: the right edge of a `left` object, the top edge of a `bottom` one; `center`
   resizes from the corner symmetrically, `fill` has none. An object docked after a `fill` gets no
   room, and the inspector says so.
+- **Scripts:** every visual handle has `Dock`, `Margin` and the read-only `ActualX`, `ActualY`,
+  `ActualWidth` and `ActualHeight` (where it is shown, after docking). Panel, Group box and Tabs
+  handles (`ContainerObject`) and `World.Desktop` have `Padding`. Inside `obj.Dock = "…"` the editor
+  offers the dock values, as it does for `DesktopSize` and `RunScale`.
 
 ## The world library
 

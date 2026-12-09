@@ -86,6 +86,6 @@ public class XmlDocsTests
         var panel = help.ForType(TypeKeys.Panel)!.Markdown;
         Assert.Contains("### Script handle: `PanelObject`", panel);
         Assert.Contains("| `void ScrollTo(double x, double y)` | Scrolls so (x, y)", panel);
-        Assert.Contains("Inherits `VisualObject` → `ObjectHandle`", panel);
+        Assert.Contains("Inherits `ContainerObject` → `VisualObject` → `ObjectHandle`", panel);
     }
 }

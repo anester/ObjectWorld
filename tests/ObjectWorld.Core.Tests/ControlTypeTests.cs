@@ -299,4 +299,25 @@ public class ControlTypeTests
         Assert.Equal(revision, world.Revision); // runtime-only, never a change
         Assert.Contains(SlotNames.Resized, world.Types.Get(TypeKeys.Desktop).BehaviorSlots);
     }
+
+    [Fact]
+    public void Handles_Dock_Margin_Padding_AndActualBounds() // Spec 9 §6
+    {
+        var world = TestWorld.Create();
+        var panel = world.Create<PanelObject>();
+        Assert.Equal(DockModes.None, panel.Dock);
+        panel.Dock = DockModes.Left;
+        panel.Margin = 4;
+        panel.Padding = 6;
+        world.Desktop.Padding = 2;
+        Assert.Equal((DockModes.Left, 4.0, 6.0, 2.0), (panel.Dock, panel.Margin, panel.Padding, world.Desktop.Padding));
+        Assert.ThrowsAny<WorldException>(() => panel.Dock = "sideways");
+
+        Assert.Equal((panel.X, panel.Y, panel.Width, panel.Height), (panel.ActualX, panel.ActualY, panel.ActualWidth, panel.ActualHeight));
+        world.SetActualBounds(panel.Id, new ActualBounds(6, 6, 300, 988));
+        Assert.Equal((6.0, 6.0, 300.0, 988.0), (panel.ActualX, panel.ActualY, panel.ActualWidth, panel.ActualHeight));
+
+        panel.Dock = DockModes.None; // keeps the place it was shown at
+        Assert.Equal((6.0, 6.0, 300.0, 988.0), (panel.X, panel.Y, panel.Width, panel.Height));
+    }
 }

@@ -42,6 +42,7 @@ internal static class WorldCompletion
     private static readonly string PropertyKey = typeof(PropertyKeyAttribute).FullName!;
     private static readonly string SecretName = typeof(SecretNameAttribute).FullName!;
     private static readonly string CompletionNames = typeof(CompletionNamesAttribute).FullName!;
+    private static readonly string CompletionValues = typeof(CompletionValuesAttribute).FullName!;
 
     // Object names per world revision, so typing in a big world doesn't rescan it on every key.
     private static readonly ConditionalWeakTable<WorldSnapshot, ObjectSnapshot[]> Named = new();
@@ -66,6 +67,9 @@ internal static class WorldCompletion
     internal static async Task<ScriptCompletionList?> GetAsync(Document document, int caret, WorldCompletionContext world, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        if (root is not null && StringAt(root, caret) is { } assigned
+            && assigned.Parent is LiteralExpressionSyntax { Parent: AssignmentExpressionSyntax assignment } value && assignment.Right == value)
+            return await AssignedValuesAsync(document, assigned, assignment, cancellationToken).ConfigureAwait(false);
         if (root is null || StringAt(root, caret) is not { } token
             || token.Parent is not LiteralExpressionSyntax literal
             || literal.Parent is not ArgumentSyntax argument
@@ -98,6 +102,22 @@ internal static class WorldCompletion
         return null;
     }
 
+    /// <summary><c>obj.Dock = "…"</c>: the values a <see cref="CompletionValuesAttribute"/> property accepts.</summary>
+    private static async Task<ScriptCompletionList?> AssignedValuesAsync(Document document, SyntaxToken token, AssignmentExpressionSyntax assignment, CancellationToken cancellationToken)
+    {
+        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (model?.GetSymbolInfo(assignment.Left, cancellationToken).Symbol is not IPropertySymbol property || Values(property.GetAttributes()) is not { } names)
+            return null;
+        var (start, end) = ContentSpan(token);
+        var verbatim = token.Text.StartsWith('@');
+        return new ScriptCompletionList(start, end - start, [.. names.Select(n => Item(n, verbatim, start, end))]);
+    }
+
+    private static List<CompletionName>? Values(IEnumerable<AttributeData> attributes) =>
+        attributes.FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == CompletionValues) is { ConstructorArguments: [{ Kind: TypedConstantKind.Array } values] }
+            ? [.. values.Values.Select(v => v.Value as string).OfType<string>().Select(v => new CompletionName(v, "value"))]
+            : null;
+
     private static IEnumerable<CompletionName>? Names(IParameterSymbol parameter, IMethodSymbol method, InvocationExpressionSyntax invocation,
         SemanticModel model, WorldCompletionContext world, CancellationToken cancellationToken)
     {
@@ -110,6 +130,8 @@ internal static class WorldCompletion
                 return world.SecretNames.Select(n => new CompletionName(n, "secret"));
             if (name == PropertyKey)
                 return PropertyKeys(world, Receiver(invocation), model, cancellationToken);
+            if (name == CompletionValues)
+                return Values([attribute]);
             if (name == CompletionNames && attribute.ConstructorArguments is [{ Value: INamedTypeSymbol source }])
                 return SourceNames(source, Receiver(invocation), model, world, cancellationToken);
         }

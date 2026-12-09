@@ -10,7 +10,7 @@ container: the desktop, Panel, Group box, Tabs pages, and the Window container (
 | 9.1 The `dock` and `margin` properties and the layout rules | Done |
 | 9.2 The layout in the view: every container docks its children | Done |
 | 9.3 Design mode: the dock picker, resizing a docked object, no dragging | Done (one corner handle for `center`, see the log) |
-| 9.4 Script handles: `Dock`, actual bounds | Not started |
+| 9.4 Script handles: `Dock`, actual bounds | Done |
 | 9.5 A sample, help, UI Automation check | Not started |
 
 ## 1. What can dock

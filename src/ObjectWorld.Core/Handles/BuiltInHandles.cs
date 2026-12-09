@@ -44,9 +44,52 @@ public abstract class VisualObject : ObjectHandle
         get => GetDouble(PropertyKeys.Height);
         set => Set(PropertyKeys.Height, WorldValue.Of(value));
     }
+
+    /// <summary>
+    /// "none" (placed by X and Y), or docked in the container: "left", "right", "top", "bottom", "fill"
+    /// or "center". Setting "none" keeps the object where it was shown.
+    /// </summary>
+    [CompletionValues(DockModes.None, DockModes.Fill, DockModes.Left, DockModes.Right, DockModes.Top, DockModes.Bottom, DockModes.Center)]
+    public string Dock
+    {
+        get => GetString(PropertyKeys.Dock);
+        set => Set(PropertyKeys.Dock, WorldValue.Of(value));
+    }
+
+    /// <summary>Space kept around the object while it is docked, in pixels.</summary>
+    public double Margin
+    {
+        get => GetDouble(PropertyKeys.Margin);
+        set => Set(PropertyKeys.Margin, WorldValue.Of(value));
+    }
+
+    /// <summary>Where the object is shown, from the left of its container: after docking, else X. Read only.</summary>
+    public double ActualX => World.TryGetActualBounds(Id)?.X ?? X;
+
+    /// <summary>Where the object is shown, from the top of its container: after docking, else Y. Read only.</summary>
+    public double ActualY => World.TryGetActualBounds(Id)?.Y ?? Y;
+
+    /// <summary>The width the object is shown at: after docking, else Width. Read only.</summary>
+    public double ActualWidth => World.TryGetActualBounds(Id)?.Width ?? Width;
+
+    /// <summary>The height the object is shown at: after docking, else Height. Read only.</summary>
+    public double ActualHeight => World.TryGetActualBounds(Id)?.Height ?? Height;
 }
 
-public sealed class PanelObject : VisualObject
+/// <summary>A visual object that holds others and docks them (Spec 9): it has <see cref="Padding"/>.</summary>
+public abstract class ContainerObject : VisualObject
+{
+    protected ContainerObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>Space kept inside the edges for docked children, in pixels.</summary>
+    public double Padding
+    {
+        get => GetDouble(PropertyKeys.Padding);
+        set => Set(PropertyKeys.Padding, WorldValue.Of(value));
+    }
+}
+
+public sealed class PanelObject : ContainerObject
 {
     public PanelObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
@@ -80,7 +123,7 @@ public sealed class PanelObject : VisualObject
 /// the selected page shows. A user switching pages in interact mode raises SelectionChanged with the
 /// new index; a script setting <see cref="SelectedIndex"/> doesn't.
 /// </summary>
-public sealed class TabsObject : VisualObject
+public sealed class TabsObject : ContainerObject
 {
     public TabsObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
@@ -116,7 +159,7 @@ public sealed class TabsObject : VisualObject
 }
 
 /// <summary>A container with a titled border, a lightweight panel for grouping form fields.</summary>
-public sealed class GroupBoxObject : VisualObject
+public sealed class GroupBoxObject : ContainerObject
 {
     public GroupBoxObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
@@ -585,6 +628,13 @@ public sealed class DesktopObject : ObjectHandle
         set => Set(PropertyKeys.Height, WorldValue.Of(value));
     }
 
+    /// <summary>Space kept inside the desktop's edges for docked objects, in pixels.</summary>
+    public double Padding
+    {
+        get => GetDouble(PropertyKeys.Padding);
+        set => Set(PropertyKeys.Padding, WorldValue.Of(value));
+    }
+
     /// <summary>While the desktop stretches: the smallest width it gets.</summary>
     public double MinWidth
     {
@@ -618,6 +668,7 @@ public sealed class WorldObject : ObjectHandle
     }
 
     /// <summary>"fixed" (the designed size) or "stretch" (the desktop fills the canvas).</summary>
+    [CompletionValues(DesktopSizes.Fixed, DesktopSizes.Stretch)]
     public string DesktopSize
     {
         get => GetString(PropertyKeys.DesktopSize);
@@ -625,6 +676,7 @@ public sealed class WorldObject : ObjectHandle
     }
 
     /// <summary>How run mode fits the desktop to the window: "none", "fit" or "fill-width".</summary>
+    [CompletionValues(RunScales.None, RunScales.Fit, RunScales.FillWidth)]
     public string RunScale
     {
         get => GetString(PropertyKeys.RunScale);

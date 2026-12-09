@@ -103,6 +103,16 @@ public sealed class WorldCompletionTests : IDisposable
     }
 
     [Fact]
+    public async Task DockValues_AreOfferedWhenAssigningDock() // Spec 9 §6
+    {
+        Assert.Equal(["none", "fill", "left", "right", "top", "bottom", "center"],
+            Names(await At<WorkspaceGlobals>("World.Find<LabelObject>(\"Title\").Dock = \"|\";")));
+        Assert.Contains("stretch", Names(await At<WorkspaceGlobals>("World.Get<WorldObject>(World.Root.Id).DesktopSize = \"|")));
+        // Assigning a plain string property offers nothing.
+        Assert.Empty((await At<WorkspaceGlobals>("World.Find<LabelObject>(\"Title\").Text = \"|\";")).Items);
+    }
+
+    [Fact]
     public async Task OtherStrings_FallBackToRoslyn()
     {
         Assert.Empty((await At<WorkspaceGlobals>("Print(\"|\")")).Items);

@@ -33,6 +33,16 @@ public sealed class CompletionNamesAttribute(Type source) : Attribute
     public Type Source { get; } = source;
 }
 
+/// <summary>
+/// On a <c>string</c> property or parameter: the fixed values it accepts, which the code editor offers
+/// inside a string assigned to the property or passed as the argument, e.g. <c>label.Dock = "left"</c>.
+/// </summary>
+[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
+public sealed class CompletionValuesAttribute(params string[] values) : Attribute
+{
+    public IReadOnlyList<string> Values { get; } = values;
+}
+
 /// <summary>A name the code editor offers inside a string, with an optional description.</summary>
 public sealed record CompletionName(string Name, string? Description = null);
 
