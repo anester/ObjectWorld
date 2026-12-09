@@ -95,6 +95,8 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     /// <summary>False when <see cref="StatusMessage"/> is information rather than an error.</summary>
     public bool StatusIsError => _statusIsError && _statusMessage is not null;
 
+    void IRenderContext.ShowInfo(string message) => ShowStatus(message);
+
     /// <summary>Shows a message in the status bar and logs it, as information or as an error.</summary>
     public void ShowStatus(string message, bool isError = false, string category = Category)
     {

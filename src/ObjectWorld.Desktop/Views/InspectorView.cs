@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -173,7 +174,8 @@ public sealed class InspectorView : ScrollViewer
 
     private Control Row(PropertyRow row)
     {
-        var editor = row.IsSecret ? SecretEditor(row)
+        var editor = row.Key == PropertyKeys.Dock && row.Kind == ValueKind.String ? DockPicker(row)
+            : row.IsSecret ? SecretEditor(row)
             : row.Collection is { } collection ? CollectionEditorView(row, collection)
             : row.IsMultiline ? MultilineEditor(row)
             : Editor(row, _dialogs);
@@ -182,12 +184,12 @@ public sealed class InspectorView : ScrollViewer
         void Sync()
         {
             editor.IsEnabled = row.DisabledHint is null;
-            hint.Text = row.DisabledHint ?? "";
-            hint.IsVisible = row.DisabledHint is not null;
+            hint.Text = row.DisabledHint ?? row.Note ?? "";
+            hint.IsVisible = hint.Text.Length > 0;
         }
         row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(PropertyRow.DisabledHint))
+            if (e.PropertyName is nameof(PropertyRow.DisabledHint) or nameof(PropertyRow.Note))
                 Sync();
         };
         Sync();
@@ -594,6 +596,61 @@ public sealed class InspectorView : ScrollViewer
     }
 
 
+
+    /// <summary>
+    /// The dock picker (Spec 9 §5): a cross of toggle buttons (top, left, fill, right, bottom) with
+    /// Center and None beside it, instead of a dropdown.
+    /// </summary>
+    private static Control DockPicker(PropertyRow row)
+    {
+        var buttons = new List<(string Value, ToggleButton Button)>();
+        ToggleButton Make(string value, string glyph, int column, int gridRow)
+        {
+            var button = new ToggleButton { Content = glyph, Width = 30, Height = 24, Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(1) };
+            ToolTip.SetTip(button, $"Dock {value}");
+            Avalonia.Automation.AutomationProperties.SetName(button, $"Dock {value}");
+            button.Click += (_, _) =>
+            {
+                row.Text = value;
+                row.Commit();
+                Sync();
+            };
+            Grid.SetColumn(button, column);
+            Grid.SetRow(button, gridRow);
+            buttons.Add((value, button));
+            return button;
+        }
+        var cross = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        cross.Children.Add(Make(DockModes.Top, "▀", 1, 0));
+        cross.Children.Add(Make(DockModes.Left, "▌", 0, 1));
+        cross.Children.Add(Make(DockModes.Fill, "█", 1, 1));
+        cross.Children.Add(Make(DockModes.Right, "▐", 2, 1));
+        cross.Children.Add(Make(DockModes.Bottom, "▄", 1, 2));
+        var side = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var center = Make(DockModes.Center, "Center", 0, 0);
+        var none = Make(DockModes.None, "None", 0, 0);
+        center.Width = none.Width = 60;
+        side.Children.Add(center);
+        side.Children.Add(none);
+        void Sync()
+        {
+            foreach (var (value, button) in buttons)
+                button.IsChecked = string.Equals(row.Value.AsString(), value, StringComparison.OrdinalIgnoreCase);
+        }
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PropertyRow.Value))
+                Sync();
+        };
+        Sync();
+        var error = new TextBlock { Foreground = ErrorBrush, TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PropertyRow.Error))
+                (error.Text, error.IsVisible) = (row.Error, row.Error is not null);
+        };
+        return Labeled(row, new StackPanel { Orientation = Orientation.Horizontal, Children = { cross, side } }, error);
+    }
 
     private static Control Link(LinkRow link)
     {

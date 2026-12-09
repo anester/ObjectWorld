@@ -93,6 +93,7 @@ public abstract class ObjectView : Border, IDisposable
         Page = snapshot.Properties.TryGetValue(PropertyKeys.Tab, out var tab) && tab is IntValue page ? page.Value : 0;
         if (!IsDocked)
             Place(new DockRect(DockInfo.X, DockInfo.Y, DockInfo.Width, DockInfo.Height));
+        PlaceResizeThumb();
         Update(snapshot);
         UpdateChrome();
     }
@@ -131,8 +132,8 @@ public abstract class ObjectView : Border, IDisposable
         var design = Context.Mode == CanvasMode.Design;
         var selected = Context.SelectedId == Id;
         BorderBrush = selected && design ? SelectionBrush : Brushes.Transparent;
-        _resizeThumb.IsVisible = selected && design;
-        Cursor = design ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+        _resizeThumb.IsVisible = selected && design && ResizeMode != DockModes.Fill;
+        Cursor = design && !IsDocked ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
         if (InteractiveContent is { } interactive)
         {
             interactive.IsHitTestVisible = !design;
@@ -142,11 +143,69 @@ public abstract class ObjectView : Border, IDisposable
 
     // ---- Design-mode move and resize ----
 
-    private void OnMovePressed(object? sender, PointerPressedEventArgs e) =>
-        BeginEdit(e, this, GeometryEditSession.Move(Context.World, Id, Context.Run), PropertyKeys.X, PropertyKeys.Y);
+    /// <summary>
+    /// How the resize handle works (Spec 9 §5): <c>none</c> resizes from the bottom-right corner; a
+    /// docked object only from its free edge (the right edge of a <c>left</c> object, the top edge of a
+    /// <c>bottom</c> one, …); <c>center</c> from the corner, symmetrically; <c>fill</c> not at all.
+    /// </summary>
+    public string ResizeMode => IsDocked ? DockInfo.Dock.ToLowerInvariant() : DockModes.None;
 
-    private void OnResizePressed(object? sender, PointerPressedEventArgs e) =>
+    private void PlaceResizeThumb()
+    {
+        var (h, v, w, ht, cursor) = ResizeMode switch
+        {
+            DockModes.Left => (HorizontalAlignment.Right, VerticalAlignment.Center, 6.0, 24.0, StandardCursorType.SizeWestEast),
+            DockModes.Right => (HorizontalAlignment.Left, VerticalAlignment.Center, 6.0, 24.0, StandardCursorType.SizeWestEast),
+            DockModes.Top => (HorizontalAlignment.Center, VerticalAlignment.Bottom, 24.0, 6.0, StandardCursorType.SizeNorthSouth),
+            DockModes.Bottom => (HorizontalAlignment.Center, VerticalAlignment.Top, 24.0, 6.0, StandardCursorType.SizeNorthSouth),
+            _ => (HorizontalAlignment.Right, VerticalAlignment.Bottom, 10.0, 10.0, StandardCursorType.BottomRightCorner),
+        };
+        _resizeThumb.HorizontalAlignment = h;
+        _resizeThumb.VerticalAlignment = v;
+        _resizeThumb.Width = w;
+        _resizeThumb.Height = ht;
+        _resizeThumb.Cursor = new Cursor(cursor);
+    }
+
+    /// <summary>The free-edge thumb, exposed for tests.</summary>
+    public Control ResizeHandle => _resizeThumb;
+
+    private void OnMovePressed(object? sender, PointerPressedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(this).Properties;
+        if (Context.Mode == CanvasMode.Design && point.IsRightButtonPressed)
+        {
+            Context.SelectedId = Id; // so the canvas's context menu acts on this object
+            return;
+        }
+        if (Context.Mode == CanvasMode.Design && IsDocked && point.IsLeftButtonPressed)
+        {
+            // Docked objects are placed by their container; they can be reordered in the explorer.
+            Context.SelectedId = Id;
+            Context.ShowInfo($"Docked {DockInfo.Dock.ToLowerInvariant()}: set Dock to None to move it freely");
+            e.Handled = true;
+            return;
+        }
+        BeginEdit(e, this, GeometryEditSession.Move(Context.World, Id, Context.Run), PropertyKeys.X, PropertyKeys.Y);
+    }
+
+    private void OnResizePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ResizeMode == DockModes.Fill)
+            return;
         BeginEdit(e, _resizeThumb, GeometryEditSession.Resize(Context.World, Id, Context.Run), PropertyKeys.Width, PropertyKeys.Height);
+    }
+
+    /// <summary>The new stored size for a resize drag of (<paramref name="dx"/>, <paramref name="dy"/>) from (<paramref name="width"/>, <paramref name="height"/>).</summary>
+    public static (double Width, double Height) Resized(string mode, double width, double height, double dx, double dy) => mode switch
+    {
+        DockModes.Left => (width + dx, height),
+        DockModes.Right => (width - dx, height),
+        DockModes.Top => (width, height + dy),
+        DockModes.Bottom => (width, height - dy),
+        DockModes.Center => (width + 2 * dx, height + 2 * dy),
+        _ => (width + dx, height + dy),
+    };
 
     private void BeginEdit(PointerPressedEventArgs e, IInputElement captureTarget, GeometryEditSession session, string firstKey, string secondKey)
     {
@@ -171,8 +230,13 @@ public abstract class ObjectView : Border, IDisposable
         if (_session is null || Parent is not Visual container)
             return;
         var delta = e.GetPosition(container) - _pointerStart;
-        var min = sender == _resizeThumb ? MinSize : 0;
-        _session.Update(Math.Max(min, _valueStart.X + delta.X), Math.Max(min, _valueStart.Y + delta.Y));
+        if (sender == _resizeThumb)
+        {
+            var (w, h) = Resized(ResizeMode, _valueStart.X, _valueStart.Y, delta.X, delta.Y);
+            _session.Update(Math.Max(MinSize, w), Math.Max(MinSize, h));
+        }
+        else
+            _session.Update(_valueStart.X + delta.X, _valueStart.Y + delta.Y);
         e.Handled = true;
     }
 

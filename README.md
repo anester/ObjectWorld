@@ -644,6 +644,12 @@ container instead of fixed `x`/`y` positions:
 - Docking never writes `x`, `y`, `width` or `height`, so resizing never makes the world dirty.
   Setting `dock` back to `none` copies where the object was shown into its geometry, in one undo
   step.
+- **Design mode:** the inspector shows `dock` as a cross of buttons (top, left, fill, right, bottom,
+  with Center and None beside it), and right-clicking an object offers **Dock** too. A docked object
+  can't be dragged (the status bar says why; reorder it in the explorer instead). Only its free edge
+  has a resize handle: the right edge of a `left` object, the top edge of a `bottom` one; `center`
+  resizes from the corner symmetrically, `fill` has none. An object docked after a `fill` gets no
+  room, and the inspector says so.
 
 ## The world library
 

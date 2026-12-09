@@ -150,6 +150,8 @@ public sealed class InspectorViewModel : ObservableObject
         {
             foreach (var row in Properties)
                 row.Refresh(obj.GetProperty(row.Key));
+            if (Properties.FirstOrDefault(r => r.Key == PropertyKeys.Dock) is { } dockRow)
+                dockRow.Note = HasNoRoom(obj) ? Extensibility.Avalonia.DockLayout.NoRoomMessage : null;
             if (IsWorld && Properties.FirstOrDefault(r => r.Key == PropertyKeys.RunScale) is { } runScale)
                 runScale.DisabledHint = DesktopSizing.Stretches(obj.GetProperty(PropertyKeys.DesktopSize).AsString())
                     ? RunScaleUnusedHint : null;
@@ -170,6 +172,28 @@ public sealed class InspectorViewModel : ObservableObject
         }
 
         OnPropertyChanged(null);
+    }
+
+    /// <summary>
+    /// Docked to an edge or fill after a sibling (on the same Tabs page) that fills the container, so
+    /// it gets no space (Spec 9 §3). Depends only on the order, not on the container's size.
+    /// </summary>
+    private bool HasNoRoom(ObjectSnapshot obj)
+    {
+        var dock = obj.GetProperty(PropertyKeys.Dock).AsString();
+        if (dock is DockModes.None or DockModes.Center || obj.ParentId is not { } parentId || _shell.World.TryGetSnapshot(parentId) is not { } parent)
+            return false;
+        var perPage = parent.TypeKey == TypeKeys.Tabs;
+        long Page(ObjectSnapshot o) => perPage && o.Properties.TryGetValue(PropertyKeys.Tab, out var t) ? t.AsInt() : 0;
+        foreach (var siblingId in parent.Children)
+        {
+            if (siblingId == obj.Id)
+                return false;
+            if (_shell.World.TryGetSnapshot(siblingId) is { } sibling && Page(sibling) == Page(obj) &&
+                sibling.Properties.TryGetValue(PropertyKeys.Dock, out var d) && d.AsString() == DockModes.Fill)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Shown under <c>runScale</c> while the desktop stretches (Spec 8 §3).</summary>
@@ -328,6 +352,15 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     public string? Description { get; init; }
 
     private string? _disabledHint;
+
+    private string? _note;
+
+    /// <summary>A remark shown under the editor, e.g. that a docked object gets no room; the editor stays enabled.</summary>
+    public string? Note
+    {
+        get => _note;
+        internal set => SetField(ref _note, value);
+    }
 
     /// <summary>When set, the property has no effect right now: its editor is disabled and this says why.</summary>
     public string? DisabledHint

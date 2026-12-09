@@ -34,6 +34,9 @@ public interface IRenderContext : INotifyPropertyChanged
 
     void ReportError(string message, ObjectId? objectId = null);
 
+    /// <summary>Shows information in the status bar, e.g. why a docked object can't be dragged.</summary>
+    void ShowInfo(string message) { }
+
     /// <summary>Fires a behavior slot from user input, e.g. a click. Only meaningful in interact mode.</summary>
     /// <param name="data">Payload for <c>Event.Data</c>, e.g. the selected row as a map.</param>
     void RaiseObjectEvent(ObjectId target, string slot, Core.Values.WorldValue? data = null);

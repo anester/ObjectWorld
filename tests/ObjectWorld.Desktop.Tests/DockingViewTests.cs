@@ -1,4 +1,8 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
@@ -152,5 +156,83 @@ public class DockingViewTests
         Assert.Equal(a.ActualBounds, b.ActualBounds);
         Assert.True(a.ActualBounds.Width > 300);
         window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void DesignMode_OnlyTheFreeEdgeHasAHandle()
+    {
+        var window = Open(out var shell);
+        var obj = shell.World.Create<PanelObject>();
+        shell.SelectedId = obj.Id;
+        var view = window.ViewHost.Views[obj.Id];
+        void Dock(string mode)
+        {
+            Set(shell, obj, PropertyKeys.Dock, mode);
+            Pump(window);
+        }
+
+        Assert.Equal((HorizontalAlignment.Right, VerticalAlignment.Bottom), (view.ResizeHandle.HorizontalAlignment, view.ResizeHandle.VerticalAlignment));
+        Dock(DockModes.Left);
+        Assert.True(view.ResizeHandle.IsVisible);
+        Assert.Equal((HorizontalAlignment.Right, VerticalAlignment.Center), (view.ResizeHandle.HorizontalAlignment, view.ResizeHandle.VerticalAlignment));
+        Dock(DockModes.Bottom);
+        Assert.Equal((HorizontalAlignment.Center, VerticalAlignment.Top), (view.ResizeHandle.HorizontalAlignment, view.ResizeHandle.VerticalAlignment));
+        Dock(DockModes.Right);
+        Assert.Equal(HorizontalAlignment.Left, view.ResizeHandle.HorizontalAlignment);
+        Dock(DockModes.Fill);
+        Assert.False(view.ResizeHandle.IsVisible);
+        window.CloseAndFlush();
+    }
+
+    [Theory]
+    [InlineData(DockModes.None, 10, 20, 110, 70)]
+    [InlineData(DockModes.Left, 10, 20, 110, 50)]
+    [InlineData(DockModes.Right, 10, 20, 90, 50)]
+    [InlineData(DockModes.Top, 10, 20, 100, 70)]
+    [InlineData(DockModes.Bottom, 10, 20, 100, 30)]
+    [InlineData(DockModes.Center, 10, 20, 120, 90)]
+    public void ResizeDrags_ChangeOnlyTheFreeDimension(string mode, double dx, double dy, double width, double height) =>
+        Assert.Equal((width, height), ObjectView.Resized(mode, 100, 50, dx, dy));
+
+    [AvaloniaFact]
+    public void TheContextMenu_DocksTheSelection_AndTheInspectorSaysWhenThereIsNoRoom()
+    {
+        var window = Open(out var shell);
+        var fill = shell.World.Create<PanelObject>();
+        var late = shell.World.Create<LabelObject>();
+        shell.SelectedId = fill.Id;
+        Assert.Equal(DockModes.None, window.ViewHost.SelectedDock());
+        Assert.True(window.ViewHost.SetDock(DockModes.Fill));
+        shell.SelectedId = late.Id;
+        Assert.True(window.ViewHost.SetDock(DockModes.Left));
+        Pump(window);
+        Assert.True(window.ViewHost.Views[late.Id].NoRoom);
+        var dockRow = shell.Inspector.Properties.Single(r => r.Key == PropertyKeys.Dock);
+        Assert.Equal(DockLayout.NoRoomMessage, dockRow.Note);
+
+        shell.Mode = CanvasMode.Interact;
+        Assert.Null(window.ViewHost.SelectedDock()); // the menu is for design mode
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void TheInspectorsDockPicker_SetsDock()
+    {
+        var shell = TestApp.CreateShell();
+        var label = shell.World.Create<LabelObject>();
+        var view = new InspectorView(shell.Inspector);
+        var window = new Window { Content = view, Width = 500, Height = 800 };
+        window.Show();
+        shell.SelectedId = label.Id;
+        window.UpdateLayout();
+        ToggleButton Button(string mode) => view.GetLogicalDescendants().OfType<ToggleButton>()
+            .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == $"Dock {mode}");
+
+        Assert.True(Button(DockModes.None).IsChecked);
+        Button(DockModes.Top).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Assert.Equal(DockModes.Top, label.GetProperty(PropertyKeys.Dock).AsString());
+        Assert.True(Button(DockModes.Top).IsChecked);
+        Assert.False(Button(DockModes.None).IsChecked);
+        window.Close();
     }
 }

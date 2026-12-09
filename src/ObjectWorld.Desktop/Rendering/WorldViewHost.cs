@@ -32,6 +32,7 @@ public sealed class WorldViewHost : IDisposable
         _resizedTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(RaiseResized), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         DesktopCanvas = new Canvas { Background = new SolidColorBrush(Color.FromRgb(0xE4, 0xE9, 0xEF)) };
         DesktopCanvas.PointerPressed += OnDesktopPressed;
+        DesktopCanvas.ContextMenu = BuildContextMenu();
         // Named for UI Automation, so checks can read the desktop's size on screen (Spec 8 §5).
         Avalonia.Automation.AutomationProperties.SetName(DesktopCanvas, "Desktop");
         Avalonia.Automation.AutomationProperties.SetAccessibilityView(DesktopCanvas, Avalonia.Automation.AccessibilityView.Control);
@@ -43,6 +44,37 @@ public sealed class WorldViewHost : IDisposable
     public Canvas DesktopCanvas { get; }
 
     public IReadOnlyDictionary<ObjectId, ObjectView> Views => _views;
+
+    /// <summary>The design-mode context menu on objects: Dock with its choices (Spec 9 §5).</summary>
+    private ContextMenu BuildContextMenu()
+    {
+        var items = DockModes.All.Select(mode =>
+        {
+            var item = new MenuItem { Header = char.ToUpperInvariant(mode[0]) + mode[1..], ToggleType = MenuItemToggleType.Radio, Tag = mode };
+            item.Click += (_, _) => SetDock(mode);
+            return item;
+        }).ToList();
+        var dock = new MenuItem { Header = "_Dock", ItemsSource = items };
+        var menu = new ContextMenu { ItemsSource = new[] { dock } };
+        menu.Opening += (_, e) =>
+        {
+            var current = SelectedDock();
+            e.Cancel = current is null;
+            foreach (var item in items)
+                item.IsChecked = (string)item.Tag! == current;
+        };
+        return menu;
+    }
+
+    /// <summary>The selected object's <c>dock</c> in design mode, or null when the menu has nothing to offer.</summary>
+    public string? SelectedDock() =>
+        _shell.Mode == CanvasMode.Design && _shell.SelectedSnapshot is { } selected &&
+        selected.Properties.TryGetValue(PropertyKeys.Dock, out var dock) ? dock.AsString() : null;
+
+    /// <summary>Context menu → Dock → <paramref name="mode"/> for the selected object.</summary>
+    public bool SetDock(string mode) =>
+        SelectedDock() is not null && _shell.SelectedId is { } id &&
+        _shell.Run(new Core.Commands.SetPropertyCommand(id, PropertyKeys.Dock, Core.Values.WorldValue.Of(mode))).Succeeded;
 
     private void OnDesktopPressed(object? sender, PointerPressedEventArgs e)
     {
