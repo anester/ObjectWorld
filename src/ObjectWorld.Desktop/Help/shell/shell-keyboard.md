@@ -10,7 +10,9 @@ order: 110
 |---|---|
 | F1 | Help: the selected object's type; in a code editor, the type of the symbol at the caret, or scripting help |
 | F5 | Run mode on and off |
-| Esc | Leave run mode |
+| F11 | Full screen on and off |
+| Esc | Leave full screen in run mode, then run mode |
+| Alt (full screen run mode) | Show the run bar and open ☰ |
 | Ctrl+N | New world |
 | Ctrl+O | Open world… |
 | Ctrl+S | Save now |

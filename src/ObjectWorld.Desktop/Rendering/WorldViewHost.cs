@@ -32,6 +32,9 @@ public sealed class WorldViewHost : IDisposable
         _resizedTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(RaiseResized), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         DesktopCanvas = new Canvas { Background = new SolidColorBrush(Color.FromRgb(0xE4, 0xE9, 0xEF)) };
         DesktopCanvas.PointerPressed += OnDesktopPressed;
+        // Named for UI Automation, so checks can read the desktop's size on screen (Spec 8 §5).
+        Avalonia.Automation.AutomationProperties.SetName(DesktopCanvas, "Desktop");
+        Avalonia.Automation.AutomationProperties.SetAccessibilityView(DesktopCanvas, Avalonia.Automation.AccessibilityView.Control);
         _shell.WorldChanged += OnWorldChanged;
         _shell.WorldReplaced += OnWorldReplaced;
         Rebuild();

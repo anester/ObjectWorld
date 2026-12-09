@@ -145,7 +145,7 @@ public sealed class MainWindow : Window
         AddHandler(PointerMovedEvent, (_, e) =>
         {
             var y = e.GetPosition(this).Y;
-            RunBarHiding.PointerMoved(atTopEdge: y <= 2, overBar: runBar.IsVisible && y <= runBar.Bounds.Height);
+            RunBarHiding.PointerMoved(atTopEdge: y <= 2, overBar: RunBarShown && y <= runBar.Bounds.Height);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         PointerExited += (_, _) => RunBarHiding.PointerExited();
         RunMode.MessageArrived += ShowToast;
@@ -153,6 +153,8 @@ public sealed class MainWindow : Window
         _runBar = runBar;
         if (runBar is Border bar)
             bar.Bind(Border.BackgroundProperty, this.GetObservable(BackgroundProperty));
+        _runBarSlide.Transitions = [new Avalonia.Animation.DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(150) }];
+        runBar.RenderTransform = _runBarSlide;
         RunMode.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RunModeViewModel.Mode))
@@ -400,6 +402,12 @@ public sealed class MainWindow : Window
     /// <summary>True while the run bar floats over the desktop and hides itself.</summary>
     public bool RunBarAutoHides => RunBarHiding.Enabled;
 
+    /// <summary>True while the run bar can be seen: in run mode, and not slid away in full screen.</summary>
+    public bool RunBarShown => RunMode.IsRunning && RunBarHiding.IsShown;
+
+    // A hidden bar slides above the top edge rather than collapsing, so it stays in the automation tree.
+    private readonly TranslateTransform _runBarSlide = new();
+
     private void ApplyRunBar()
     {
         if (RunBarHiding is null)
@@ -412,7 +420,10 @@ public sealed class MainWindow : Window
             (_runBar.Parent as Panel)?.Children.Remove(_runBar);
             slot.Children.Add(_runBar);
         }
-        _runBar.IsVisible = running && RunBarHiding.IsShown;
+        _runBar.IsVisible = running;
+        var shown = RunBarHiding.IsShown;
+        _runBarSlide.Y = shown ? 0 : -(_runBar.Bounds.Height > 0 ? _runBar.Bounds.Height : 28) - 2;
+        _runBar.IsHitTestVisible = shown;
     }
 
     /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>

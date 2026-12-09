@@ -364,3 +364,22 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   before run mode; locked run mode ignores Esc and F11 and hides ☰ → Full screen.
 - No user instance of the app was running. Full suite green.
 - Next: 8.3, `desktopSize = stretch`.
+
+## 2026-12-09: Spec 8.3 to 8.5; Spec 8 done
+
+- 8.3 (commit 040c764): `desktopSize` on the world, `minWidth`/`minHeight` and the `Resized` slot
+  on the desktop; `DesktopSizing`, `WorldViewHost.Viewport`, `WorldRuntime.DesktopActualSize`,
+  `DesktopObject.ActualWidth`/`ActualHeight` (`IWorldRuntime.Desktop` is now typed
+  `DesktopObject`). The inspector disables `runScale` with a hint. Samples regenerated (new default
+  properties only).
+  - Interpretation: `Resized` is raised in interact mode only (where behaviors run), so design-mode
+    pane resizing never runs scripts that could change the world.
+- 8.4 (commit 3e2f7c6): `--fullscreen`; `WindowSize.FullScreen` per world; `ShellLayout.FullScreen`
+  for the editor, restored at startup.
+- 8.5: help topics `shell/full-screen` and `types/desktop`, plus updates to world, keyboard,
+  run mode and command line topics. The hidden run bar now slides above the top edge (still in the
+  automation tree) instead of collapsing. `scripts/uia-check-full-screen.ps1`: 7 of 7 checks pass
+  on the first run (monitor 3440 × 1440). No user instance was running; the app was closed and
+  `%TEMP%\ow-uia-fullscreen` deleted.
+- Full suite green.
+- Next: Spec 9, task 9.1 (`DockLayout` as a pure, tested function).

@@ -545,6 +545,16 @@ list's items and collapses it:
 powershell.exe -NoProfile -File scripts\uia-check-intellisense.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Work %TEMP%\ow-uia-intellisense
 ```
 
+`scripts/uia-check-full-screen.ps1` checks full screen (Spec 8): it copies the counter sample with
+`desktopSize = stretch`, starts it with `--run <file> --fullscreen`, checks that the window covers
+its monitor and the desktop (named "Desktop" for UI Automation) has the monitor's size, then invokes
+☰ → Full screen on the hidden run bar and checks the window and desktop are restored. It always
+closes the app, which also leaves full screen:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-full-screen.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\counter.oworld.json -Work %TEMP%\ow-uia-fullscreen
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.

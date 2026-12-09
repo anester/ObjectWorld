@@ -19,5 +19,6 @@ Run mode) switches to it; **Esc** or **F5** goes back. It's the same world, undo
   remembered per world.
 - **File → Run world…** imports a world file, untrusted, and opens it in run mode.
 - **F1** in run mode opens help in its own window.
+- **F11** gives it the whole screen; see [Full screen](help:shell/full-screen).
 
-See [The command line](help:shell/command-line) for `--run`, `--trust` and `--locked`.
+See [The command line](help:shell/command-line) for `--run`, `--trust`, `--locked` and `--fullscreen`.

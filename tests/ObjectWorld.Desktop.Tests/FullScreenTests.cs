@@ -155,15 +155,18 @@ public sealed class FullScreenTests : IDisposable
 
         window.ToggleFullScreen();
         Assert.True(window.RunBarAutoHides);
-        Assert.False(window.RunBar.IsVisible);
+        Assert.False(window.RunBarShown);
+        Assert.False(window.RunBar.IsHitTestVisible);
         window.OpenRunMenu(); // Alt
-        Assert.True(window.RunBar.IsVisible);
+        Assert.True(window.RunBarShown);
+        Assert.True(window.RunBar.IsHitTestVisible);
 
         window.ToggleFullScreen();
         Assert.False(window.RunBarAutoHides);
-        Assert.True(window.RunBar.IsVisible);
+        Assert.True(window.RunBarShown);
         window.RunMode.Exit();
         Assert.False(window.RunBar.IsVisible);
+        Assert.False(window.RunBarShown);
         window.CloseAndFlush();
     }
 
