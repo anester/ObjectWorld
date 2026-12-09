@@ -603,6 +603,10 @@ Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
 - In the editor the menu, ribbons, panes and status bar stay; only the title bar and taskbar go. In
   run mode only the desktop and the thin run bar show. Full screen never changes the shell mode,
   canvas mode or selection.
+- **Full screen run mode:** the thin bar hides. Rest the pointer at the top edge of the screen (or
+  press Alt to open ☰) to bring it back; it hides again a second after the pointer leaves it.
+  **Esc** leaves full screen first, a second Esc leaves run mode. With `--locked`, Esc and F11 do
+  nothing; ☰ → Exit and closing the window still work.
 
 ## The world library
 

@@ -125,13 +125,28 @@ public sealed class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Bottom,
             MaxWidth = 380,
         };
+        // The run bar sits above the canvas, or over it while it auto-hides in full screen (Spec 8 §2).
+        DockPanel.SetDock(_runBarDocked, Dock.Top);
+        _runBarOverlay.VerticalAlignment = VerticalAlignment.Top;
+        _runBarDocked.Children.Add(runBar);
         Content = new DockPanel
         {
-            Children = { menu, toolbar, trustBanner, runBar, statusBar, new Grid { Children = { Frame, _toasts } } },
+            Children = { menu, toolbar, trustBanner, _runBarDocked, statusBar, new Grid { Children = { Frame, _toasts, _runBarOverlay } } },
         };
+        RunBarHiding = new RunBarAutoHide(post: a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
+        RunBarHiding.PropertyChanged += (_, _) => ApplyRunBar();
+        FullScreenChanged += ApplyRunBar;
+        AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            var y = e.GetPosition(this).Y;
+            RunBarHiding.PointerMoved(atTopEdge: y <= 2, overBar: runBar.IsVisible && y <= runBar.Bounds.Height);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        PointerExited += (_, _) => RunBarHiding.PointerExited();
         RunMode.MessageArrived += ShowToast;
         _editorChrome = [menu, toolbar, trustBanner, statusBar];
         _runBar = runBar;
+        if (runBar is Border bar)
+            bar.Bind(Border.BackgroundProperty, this.GetObservable(BackgroundProperty));
         RunMode.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RunModeViewModel.Mode))
@@ -175,6 +190,7 @@ public sealed class MainWindow : Window
             Document.Leave(); // save, or drop an empty untitled world
             Document.Dispose();
             Ribbon.Dispose();
+            RunBarHiding.Dispose();
             Panes.Dispose();
             Tools.Dispose();
             ViewHost.Dispose();
@@ -356,7 +372,7 @@ public sealed class MainWindow : Window
         var running = RunMode.IsRunning;
         foreach (var control in _editorChrome)
             control.IsVisible = !running;
-        _runBar.IsVisible = running;
+        ApplyRunBar();
         if (!running)
             _toasts.Children.Clear();
         Frame.CanvasOnly = running;
@@ -365,6 +381,30 @@ public sealed class MainWindow : Window
         else
             RememberRunWindowSize();
         ApplyRunScale();
+    }
+
+    private readonly Panel _runBarDocked = new();
+    private readonly Panel _runBarOverlay = new();
+
+    /// <summary>The run bar's auto-hide in full screen run mode (Spec 8 §2).</summary>
+    public RunBarAutoHide RunBarHiding { get; }
+
+    /// <summary>True while the run bar floats over the desktop and hides itself.</summary>
+    public bool RunBarAutoHides => RunBarHiding.Enabled;
+
+    private void ApplyRunBar()
+    {
+        if (RunBarHiding is null)
+            return; // during construction
+        var running = RunMode.IsRunning;
+        RunBarHiding.Enabled = running && IsFullScreen;
+        var slot = RunBarHiding.Enabled ? _runBarOverlay : _runBarDocked;
+        if (_runBar.Parent != slot)
+        {
+            (_runBar.Parent as Panel)?.Children.Remove(_runBar);
+            slot.Children.Add(_runBar);
+        }
+        _runBar.IsVisible = running && RunBarHiding.IsShown;
     }
 
     /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>
@@ -406,6 +446,16 @@ public sealed class MainWindow : Window
     /// Safe mode, Secrets…, Edit this world and Exit (Spec 3 §2). Open… and Edit this world are hidden
     /// when locked.
     /// </summary>
+    private Button? _runMenuButton;
+
+    /// <summary>Opens the run bar's ☰ menu (Alt in full screen run mode), showing the bar.</summary>
+    public void OpenRunMenu()
+    {
+        RunBarHiding.SetMenuOpen(true);
+        if (_runMenuButton is { Flyout: { } flyout } button)
+            flyout.ShowAt(button);
+    }
+
     private Control BuildRunBar()
     {
         var title = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -440,15 +490,18 @@ public sealed class MainWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
         reload.Click += (_, _) => Document.Reload();
         var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, fullScreen, helpItem, new Separator(), exit } };
+        menuFlyout.Opened += (_, _) => RunBarHiding.SetMenuOpen(true);
+        menuFlyout.Closed += (_, _) => RunBarHiding.SetMenuOpen(false);
         menuFlyout.Opening += (_, _) =>
         {
             FillMessages();
             safe.IsChecked = _scripting.SafeMode;
             fullScreen.IsChecked = IsFullScreen;
-            open.IsVisible = edit.IsVisible = !RunMode.IsLocked;
+            open.IsVisible = edit.IsVisible = fullScreen.IsVisible = !RunMode.IsLocked;
         };
         var menuButton = new Button { Content = "☰", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Flyout = menuFlyout };
         Avalonia.Automation.AutomationProperties.SetName(menuButton, "Menu");
+        _runMenuButton = menuButton;
 
         void Sync()
         {
@@ -1066,16 +1119,34 @@ public sealed class MainWindow : Window
             e.Handled = true;
             return;
         }
+        // Full screen (Spec 8 §2): F11 toggles it; in run mode Esc leaves full screen first, then run
+        // mode. Locked run mode ignores both, so a kiosk screen stays full screen.
         if (e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
         {
-            ToggleFullScreen();
+            if (!(RunMode.IsRunning && RunMode.IsLocked))
+                ToggleFullScreen();
             e.Handled = true;
             return;
         }
         if (RunMode.IsRunning)
         {
             if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
-                e.Handled = RunMode.Exit();
+            {
+                if (RunMode.IsLocked)
+                    e.Handled = true;
+                else if (IsFullScreen)
+                {
+                    SetFullScreen(false);
+                    e.Handled = true;
+                }
+                else
+                    e.Handled = RunMode.Exit();
+            }
+            else if (e.Key is Key.LeftAlt or Key.RightAlt && RunBarHiding.Enabled)
+            {
+                OpenRunMenu();
+                e.Handled = true;
+            }
             return;
         }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
