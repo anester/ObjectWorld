@@ -1,4 +1,4 @@
-# Specs 6, 7, 5 and 4: done
+# Specs 6, 7, 5 and 4: summary
 
 Finished 2026-12-06 by the scheduled autopilot runs. Each step is in `docs/autopilot-log.md`, with
 its commit. The build is clean (warnings are errors) and all 15 test assemblies pass. The only

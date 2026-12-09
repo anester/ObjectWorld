@@ -344,3 +344,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   - Esc and Tab in the headless editor.
 - Full suite green.
 - `docs/SPECS-DONE.md` written: all four specs are done. This ends the scheduled runs.
+
+## 2026-12-09: new batch, Specs 8 to 12 (set up by hand, not an autopilot run)
+
+- Agreed: `docs/spec-8-full-screen.md`, `docs/spec-9-docking.md`,
+  `docs/spec-10-window-container.md`, `docs/spec-11-browser.md`, `docs/spec-12-apps.md`.
+- The old `docs/SPECS-DONE.md` is now `docs/specs-4-7-summary.md`, so the scheduled runs start
+  again. `scripts/autopilot-prompt.md` lists the new specs and the browser's loopback-only and
+  profile rules.
+- This machine has the WebView2 Runtime (158.0.4370.61).
+- Next: Spec 8, task 8.1.
