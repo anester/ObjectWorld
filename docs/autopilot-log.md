@@ -421,3 +421,17 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   scrolling and docking), a Window icon and help topic.
 - Full suite green.
 - Next: 10.3, interact mode: move by the title bar, resize by edges, bring to front.
+
+## 2026-12-09: Spec 10.3 and 10.4
+
+- 10.3 (commit 936dcde): title-bar move and edge resize in interact mode, previewed in the view and
+  written as one `SetPropertiesCommand` on release via the new `IRenderContext.RunUserEdit` (so it is
+  undoable in the editor); bring to front on click; double-click maximizes/restores; `WindowDrag`
+  is the pure geometry (reachability, minimum size).
+- 10.4 (commit 026a355): desktop icon tiles (auto slots, drag stores `iconX`/`iconY`), maximize
+  above siblings following the container, `BehaviorEvent.Cancel` and
+  `BehaviorEngine.RaiseCancellableAsync` for `Closing` (10 s safety timeout in the view), hide or
+  delete, `Closed`. Save/reload test for state and icon place.
+- Full suite green.
+- Next: 10.5, keyboard (Ctrl+F4, Alt+Space menu, Ctrl+Tab) and UI Automation peers
+  (WindowPattern, TransformPattern, the icon as a button).
