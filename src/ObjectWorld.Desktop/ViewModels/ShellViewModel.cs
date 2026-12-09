@@ -97,6 +97,8 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
 
     void IRenderContext.ShowInfo(string message) => ShowStatus(message);
 
+    CommandResult IRenderContext.RunUserEdit(WorldCommand command) => Run(command);
+
     /// <summary>Shows a message in the status bar and logs it, as information or as an error.</summary>
     public void ShowStatus(string message, bool isError = false, string category = Category)
     {

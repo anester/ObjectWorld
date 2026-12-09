@@ -682,6 +682,12 @@ title bar.
 - Scripts: `WindowObject` with `Title`, `WindowState`, `Visible`, `Minimize()`, `Maximize()`,
   `Restore()` (a minimized window returns to the state it had), `Close()`, `Show()`,
   `BringToFront()` and `IsActive`.
+- **Interact and run mode:** drag the title bar to move a window (its title bar always stays at
+  least 40px reachable), drag an edge or corner to resize it down to its minimum size, and click
+  anywhere in it to bring it to the front. Double-click the title bar to maximize or restore it.
+  A move or resize changes the world once, on release (one undo step in the editor, kept in memory
+  only in run mode), and raises `Moved` or `Resized`. A docked window can't be moved or resized.
+  In design mode a window is selected, dragged and resized like any other container.
 
 ## The world library
 

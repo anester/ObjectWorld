@@ -34,6 +34,12 @@ public interface IRenderContext : INotifyPropertyChanged
 
     void ReportError(string message, ObjectId? objectId = null);
 
+    /// <summary>
+    /// Executes a user's edit made in interact mode that should be undoable in the editor, such as
+    /// moving a Window by its title bar (Spec 10 §3). By default the same as <see cref="Run"/>.
+    /// </summary>
+    CommandResult RunUserEdit(WorldCommand command) => Run(command);
+
     /// <summary>Shows information in the status bar, e.g. why a docked object can't be dragged.</summary>
     void ShowInfo(string message) { }
 

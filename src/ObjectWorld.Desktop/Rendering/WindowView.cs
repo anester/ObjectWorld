@@ -1,6 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Values;
 using Avalonia.Media;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
@@ -55,6 +60,9 @@ public sealed class WindowView : ObjectView
             Child = new DockPanel { Children = { _titleBar, _scroll.Viewer } },
         };
         SetContent(_frame);
+        AddHandler(PointerPressedEvent, OnInteractPressed, RoutingStrategies.Tunnel);
+        PointerMoved += OnInteractMoved;
+        PointerReleased += OnInteractReleased;
     }
 
     public Button MinimizeButton { get; }
@@ -111,6 +119,129 @@ public sealed class WindowView : ObjectView
             button.Foreground = _title.Foreground;
         _icon.Foreground = _title.Foreground;
         _scroll.Apply(snapshot);
+    }
+
+    // ---- Interact mode (Spec 10 §3): move by the title bar, resize by the edges, bring to front ----
+
+    private (WindowEdges Edges, DockRect Start, Point Pointer)? _drag;
+    private DockRect? _preview;
+
+    private ObjectSnapshot? Snapshot => Context.World.IsClosed ? null : Context.World.TryGetSnapshot(Id);
+
+    private static DockRect Stored(ObjectSnapshot s) => new(
+        s.GetProperty(PropertyKeys.X).AsDouble(), s.GetProperty(PropertyKeys.Y).AsDouble(),
+        s.GetProperty(PropertyKeys.Width).AsDouble(), s.GetProperty(PropertyKeys.Height).AsDouble());
+
+    private bool Docked(ObjectSnapshot s) => s.GetProperty(PropertyKeys.Dock).AsString() != DockModes.None;
+
+    private string State(ObjectSnapshot s) => s.GetProperty(PropertyKeys.WindowState).AsString();
+
+    /// <summary>Moves the window to the top of its container's z-order, as one user edit.</summary>
+    public void BringToFront()
+    {
+        if (Snapshot is not { ParentId: { } parent } || Context.World.TryGetSnapshot(parent) is not { } container)
+            return;
+        if (container.Children.Length > 0 && container.Children[^1] != Id)
+            Context.RunUserEdit(new ReparentCommand(Id, parent, container.Children.Length - 1));
+    }
+
+    /// <summary>Sets <c>windowState</c> as a user edit and raises StateChanged.</summary>
+    public void SetState(string state)
+    {
+        if (Snapshot is not { } s || State(s) == state)
+            return;
+        var values = new Dictionary<string, WorldValue> { [PropertyKeys.WindowState] = WorldValue.Of(state) };
+        if (state == WindowStates.Minimized)
+            values[PropertyKeys.RestoreState] = WorldValue.Of(State(s));
+        if (Context.RunUserEdit(new SetPropertiesCommand(Id, values)).Succeeded)
+            Context.RaiseObjectEvent(Id, SlotNames.StateChanged, WorldValue.Of(state));
+    }
+
+    /// <summary>The title bar's double-click: maximize, or restore.</summary>
+    public void ToggleMaximize()
+    {
+        if (Snapshot is not { } s || Docked(s) || !s.GetProperty(PropertyKeys.CanMaximize).AsBool())
+            return;
+        SetState(State(s) == WindowStates.Maximized ? WindowStates.Normal : WindowStates.Maximized);
+    }
+
+    private void OnInteractPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Context.Mode != CanvasMode.Interact || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || Snapshot is not { } s || Parent is not Visual container)
+            return;
+        BringToFront();
+        var pos = e.GetPosition(this);
+        var onButton = e.Source is Visual v && (v.FindAncestorOfType<Button>(includeSelf: true) is { } b) && (b == MinimizeButton || b == MaximizeButton || b == CloseButton);
+        var onTitle = pos.Y <= TitleBarHeight && !onButton;
+        var normal = State(s) == WindowStates.Normal;
+        var edges = s.GetProperty(PropertyKeys.CanResize).AsBool() && !Docked(s) && normal
+            ? WindowDrag.EdgesAt(pos.X, pos.Y, Bounds.Width, Bounds.Height) : WindowEdges.None;
+        if (onTitle && edges == WindowEdges.None && e.ClickCount == 2)
+        {
+            ToggleMaximize();
+            e.Handled = true;
+            return;
+        }
+        var start = Stored(s);
+        if (edges == WindowEdges.None)
+        {
+            if (!onTitle || !s.GetProperty(PropertyKeys.CanMove).AsBool() || Docked(s))
+                return;
+            if (State(s) == WindowStates.Maximized)
+            {
+                // Like Windows: dragging a maximized window's title bar restores it under the pointer.
+                SetState(WindowStates.Normal);
+                var at = e.GetPosition(container);
+                start = start with { X = Math.Round(at.X - start.Width / 2), Y = Math.Max(0, Math.Round(at.Y - TitleBarHeight / 2)) };
+            }
+        }
+        _drag = (edges, start, e.GetPosition(container));
+        _preview = null;
+        e.Pointer.Capture(this);
+        e.Handled = true;
+    }
+
+    private void OnInteractMoved(object? sender, PointerEventArgs e)
+    {
+        if (_drag is not { } drag || Parent is not Visual container || Snapshot is not { } s)
+            return;
+        var delta = e.GetPosition(container) - drag.Pointer;
+        var bounds = WindowDrag.Apply(drag.Edges, drag.Start, delta.X, delta.Y,
+            s.GetProperty(PropertyKeys.MinWidth).AsDouble(), s.GetProperty(PropertyKeys.MinHeight).AsDouble(),
+            container.Bounds.Width, container.Bounds.Height);
+        // Only the view moves while dragging; the world changes once, on release.
+        Canvas.SetLeft(this, bounds.X);
+        Canvas.SetTop(this, bounds.Y);
+        Width = bounds.Width;
+        Height = bounds.Height;
+        _preview = bounds;
+        e.Handled = true;
+    }
+
+    private void OnInteractReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_drag is not { } drag)
+            return;
+        _drag = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+        if (_preview is not { } b || Snapshot is not { } s)
+            return;
+        var was = Stored(s);
+        var values = new Dictionary<string, WorldValue>();
+        if (b.X != was.X) values[PropertyKeys.X] = WorldValue.Of(b.X);
+        if (b.Y != was.Y) values[PropertyKeys.Y] = WorldValue.Of(b.Y);
+        if (b.Width != was.Width) values[PropertyKeys.Width] = WorldValue.Of(b.Width);
+        if (b.Height != was.Height) values[PropertyKeys.Height] = WorldValue.Of(b.Height);
+        if (values.Count == 0 || !Context.RunUserEdit(new SetPropertiesCommand(Id, values)).Succeeded)
+        {
+            Apply(s); // put the view back where the world says
+            return;
+        }
+        if (values.ContainsKey(PropertyKeys.X) || values.ContainsKey(PropertyKeys.Y))
+            Context.RaiseObjectEvent(Id, SlotNames.Moved, WorldValue.Map([new("x", WorldValue.Of(b.X)), new("y", WorldValue.Of(b.Y))]));
+        if (values.ContainsKey(PropertyKeys.Width) || values.ContainsKey(PropertyKeys.Height))
+            Context.RaiseObjectEvent(Id, SlotNames.Resized, WorldValue.Map([new("width", WorldValue.Of(b.Width)), new("height", WorldValue.Of(b.Height))]));
     }
 
     /// <summary>The frontmost window of its container that is shown and not minimized.</summary>
