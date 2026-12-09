@@ -411,3 +411,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
     extension.
 - No user instance was running; scratch folders deleted. Full suite green.
 - Next: Spec 10, task 10.1.
+
+## 2026-12-09: Spec 10.1 and 10.2
+
+- Commit 8524b39: the `window` type (with an extra `restoreState` property, Advanced section, so
+  restoring a minimized window returns to normal or maximized even after a reload), the
+  `WindowObject` handle (a script's `Close()` applies closeAction directly, without `Closing`),
+  `WindowView` (title bar, buttons per `can…`, accent for the frontmost window, client area with
+  scrolling and docking), a Window icon and help topic.
+- Full suite green.
+- Next: 10.3, interact mode: move by the title bar, resize by edges, bring to front.
