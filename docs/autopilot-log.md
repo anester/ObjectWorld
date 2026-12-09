@@ -383,3 +383,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `%TEMP%\ow-uia-fullscreen` deleted.
 - Full suite green.
 - Next: Spec 9, task 9.1 (`DockLayout` as a pure, tested function).
+
+## 2026-12-09: Spec 9.1 and 9.2
+
+- 9.1 (commit f6349c7): `dock`/`margin` in `Geometry(…)`, `padding` on the desktop, Panel, Group
+  box and Tabs (`BuiltInTypes.PaddingProperty()` for extension containers); `DockLayout.Arrange`,
+  a pure function with unit tests. A `center` after a `fill` is centered in the fill's area.
+- 9.2 (commit ee4149f): `DockHost` per child canvas; `WorldRuntime.SetActualBounds`/
+  `TryGetActualBounds` (runtime-only); undocking keeps the shown bounds in one command and one
+  undo step. Headless view tests.
+- Full suite green.
+- Next: 9.3, design mode (dock picker, free-edge resize, no dragging).
