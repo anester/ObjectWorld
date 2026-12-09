@@ -354,3 +354,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   profile rules.
 - This machine has the WebView2 Runtime (158.0.4370.61).
 - Next: Spec 8, task 8.1.
+
+## 2026-12-09: Spec 8.1 and 8.2
+
+- 8.1 (commit f5ca5cc): View → Full screen (F11) and ☰ → Full screen; `MainWindow.SetFullScreen`
+  keeps the placement from before, and closing in full screen saves that placement.
+- 8.2 (commit f5648f5): `RunBarAutoHide` (300 ms show, 1 s hide, menu keeps it open, tested with
+  `FakeTimeProvider`); in full screen the run bar floats over the desktop. Esc leaves full screen
+  before run mode; locked run mode ignores Esc and F11 and hides ☰ → Full screen.
+- No user instance of the app was running. Full suite green.
+- Next: 8.3, `desktopSize = stretch`.
