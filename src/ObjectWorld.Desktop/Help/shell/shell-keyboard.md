@@ -24,5 +24,8 @@ order: 110
 | Ctrl+1 / Ctrl+2 / Ctrl+` | Explorer / inspector / developer tools |
 | Ctrl+Enter | Run the workspace; apply long text in the inspector |
 | → / ← / keypad * | Expand / collapse / expand all in the explorer |
+| Ctrl+F4 | Close the active Window object (interact and run mode) |
+| Alt+Space | Window menu of the active Window object: Restore, Minimize, Maximize, Close |
+| Ctrl+Tab / Ctrl+Shift+Tab | Bring the next / previous Window object of the same container to front |
 
 Text boxes keep their own undo and clipboard while you type in them.

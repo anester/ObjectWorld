@@ -61,7 +61,15 @@ public sealed class WindowView : ObjectView
         };
         SetContent(_frame);
         _tileTitle = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12, Foreground = Brushes.Black };
-        IconTile = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4), Children = { _tileIcon, _tileTitle }, IsVisible = false, Background = Brushes.Transparent };
+        IconTile = new DesktopIconTile(this) { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4), Children = { _tileIcon, _tileTitle }, IsVisible = false, Background = Brushes.Transparent, Focusable = true };
+        IconTile.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && Context.Mode == CanvasMode.Interact)
+            {
+                RestoreFromIcon();
+                e.Handled = true;
+            }
+        };
         SetContent(IconTile);
         MinimizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) SetState(WindowStates.Minimized); };
         MaximizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) ToggleMaximize(); };
@@ -82,7 +90,41 @@ public sealed class WindowView : ObjectView
     private readonly TextBlock _tileTitle;
 
     /// <summary>The desktop icon shown instead of the window while it is minimized (Spec 10 §4).</summary>
-    public StackPanel IconTile { get; }
+    public DesktopIconTile IconTile { get; }
+
+    /// <summary>The window's state for automation: its windowState, or "closed" while hidden.</summary>
+    public string CurrentState => Snapshot is not { } s ? "closed"
+        : !s.GetProperty(PropertyKeys.Visible).AsBool() ? "closed" : State(s);
+
+    protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new WindowViewAutomationPeer(this);
+
+    /// <summary>
+    /// Alt+Space (Spec 10 §5): the window menu with Restore, Minimize, Maximize and Close, as allowed.
+    /// </summary>
+    public ContextMenu WindowMenu()
+    {
+        MenuItem Item(string header, bool enabled, Action action)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        var s = Snapshot;
+        var state = s is null ? WindowStates.Normal : State(s);
+        bool Can(string key) => s is not null && s.GetProperty(key).AsBool();
+        var menu = new ContextMenu
+        {
+            ItemsSource = new object[]
+            {
+                Item("_Restore", state != WindowStates.Normal, () => { if (state == WindowStates.Minimized) RestoreFromIcon(); else SetState(WindowStates.Normal); }),
+                Item("Mi_nimize", Can(PropertyKeys.CanMinimize) && state != WindowStates.Minimized, () => SetState(WindowStates.Minimized)),
+                Item("Ma_ximize", Can(PropertyKeys.CanMaximize) && state != WindowStates.Maximized && s is not null && !Docked(s), () => SetState(WindowStates.Maximized)),
+                new Separator(),
+                Item("_Close", Can(PropertyKeys.CanClose), () => _ = CloseAsync()),
+            },
+        };
+        return menu;
+    }
 
     /// <summary>True while the view shows the desktop icon.</summary>
     public bool ShowsIcon => IconTile.IsVisible;
@@ -100,6 +142,9 @@ public sealed class WindowView : ObjectView
 
     /// <summary>True when this is the frontmost shown window of its container.</summary>
     public bool IsActive { get; private set; }
+
+    /// <summary>True while the canvas is in interact mode, where window commands work.</summary>
+    public bool IsInteractive => Context.Mode == CanvasMode.Interact;
 
     private static Button TitleButton(string glyph, string name)
     {

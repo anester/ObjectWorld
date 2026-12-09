@@ -259,4 +259,52 @@ public class WindowViewTests
         Assert.False(shell.World.Contains(temp.Id));
         main.CloseAndFlush();
     }
+
+    [AvaloniaFact]
+    public void Automation_ExposesTheWindowAndItsIcon()
+    {
+        var main = Open(out var shell);
+        var w = shell.World.Create<WindowObject>();
+        w.Title = "Notes";
+        Pump(main);
+        shell.Mode = CanvasMode.Interact;
+        Pump(main);
+        var view = View(main, w);
+        var peer = (WindowViewAutomationPeer)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(view);
+        Assert.Equal("Notes", peer.GetName());
+        Assert.Equal(Avalonia.Automation.Peers.AutomationControlType.Window, peer.GetAutomationControlType());
+        Assert.Equal(WindowStates.Normal, peer.Value);
+
+        peer.SetValue(WindowStates.Minimized);
+        Pump(main);
+        Assert.Equal(WindowStates.Minimized, w.WindowState);
+        var icon = (DesktopIconAutomationPeer)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(view.IconTile);
+        Assert.Equal("Notes", icon.GetName());
+        icon.Invoke();
+        Pump(main);
+        Assert.Equal(WindowStates.Normal, w.WindowState);
+        main.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Keyboard_CtrlTabCycles_AndCtrlF4Closes()
+    {
+        var main = Open(out var shell);
+        var a = shell.World.Create<WindowObject>();
+        var b = shell.World.Create<WindowObject>();
+        a.SetProperty(PropertyKeys.CloseAction, CloseActions.Hide);
+        b.SetProperty(PropertyKeys.CloseAction, CloseActions.Hide);
+        Pump(main);
+        shell.Mode = CanvasMode.Interact;
+        Pump(main);
+        Assert.True(View(main, b).IsActive);
+        Assert.True(WindowKeys.Handle(main, Key.Tab, KeyModifiers.Control));
+        Pump(main);
+        Assert.True(View(main, a).IsActive);
+        Assert.True(WindowKeys.Handle(main, Key.F4, KeyModifiers.Control));
+        for (var i = 0; i < 5; i++) Pump(main);
+        Assert.False(a.Visible);
+        Assert.False(WindowKeys.Handle(main, Key.F4, KeyModifiers.None));
+        main.CloseAndFlush();
+    }
 }

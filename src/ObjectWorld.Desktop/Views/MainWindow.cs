@@ -1171,6 +1171,12 @@ public sealed class MainWindow : Window
             e.Handled = true;
             return;
         }
+        // Window objects (Spec 10 §5): Ctrl+F4, Alt+Space and Ctrl+Tab act on the interactive canvas.
+        if (e.Key is Key.F4 or Key.Space or Key.Tab && Rendering.WindowKeys.Handle(this, e.Key, e.KeyModifiers))
+        {
+            e.Handled = true;
+            return;
+        }
         if (RunMode.IsRunning)
         {
             if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)

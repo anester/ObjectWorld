@@ -696,6 +696,11 @@ title bar.
   behavior can set `Event.Cancel = true`; then the window is hidden (`visible = false`; dimmed in
   design mode) or deleted, and `Closed` is raised.
 
+Keyboard in interact and run mode: Ctrl+F4 closes the active window, Alt+Space opens its window
+menu and Ctrl+Tab cycles windows of one container. For UI Automation a window is a `Window` element
+named after its title whose ValuePattern reads and sets its state (`normal`, `minimized`,
+`maximized`, `closed`); its title-bar buttons and its desktop icon are invokable buttons.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`
