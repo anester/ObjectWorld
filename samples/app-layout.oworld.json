@@ -1,0 +1,352 @@
+{
+  "format": "objectworld",
+  "formatVersion": 2,
+  "worldId": "0b1ec701-0000-4000-8000-000000000000",
+  "rootId": "0b1ec701-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec701-0000-4000-8000-000000000002",
+  "revision": 9,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b1ec701-0000-4000-8000-000000000002"
+      ],
+      "revision": 2,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "App layout"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b1ec701-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec701-0000-4000-8000-000000000010",
+        "0b1ec701-0000-4000-8000-000000000011",
+        "0b1ec701-0000-4000-8000-000000000012",
+        "0b1ec701-0000-4000-8000-000000000013"
+      ],
+      "revision": 7,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 400
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 640
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Resized": {
+          "source": "var size = (MapValue)Event.Data!;\nWorld.Find\u003CLabelObject\u003E(\u0022Status\u0022).Text = $\u0022Desktop: {size.Entries[\u0022width\u0022].AsDouble():0} x {size.Entries[\u0022height\u0022].AsDouble():0}\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000010",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Header",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "top"
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 24
+        },
+        "height": {
+          "kind": "double",
+          "value": 44
+        },
+        "margin": {
+          "kind": "double",
+          "value": 8
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "App layout"
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000011",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Status",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "bottom"
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 4
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Resize the window: docked objects follow it."
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000012",
+      "type": "radiogroup",
+      "typeVersion": 1,
+      "name": "Navigation",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "left"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "items": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "Overview"
+            },
+            {
+              "kind": "string",
+              "value": "Orders"
+            },
+            {
+              "kind": "string",
+              "value": "Customers"
+            },
+            {
+              "kind": "string",
+              "value": "Settings"
+            }
+          ]
+        },
+        "margin": {
+          "kind": "double",
+          "value": 8
+        },
+        "orientation": {
+          "kind": "string",
+          "value": "vertical"
+        },
+        "selected": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 200
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000013",
+      "type": "panel",
+      "typeVersion": 1,
+      "name": "Content",
+      "parentId": "0b1ec701-0000-4000-8000-000000000002",
+      "children": [
+        "0b1ec701-0000-4000-8000-000000000014"
+      ],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "height": {
+          "kind": "double",
+          "value": 200
+        },
+        "margin": {
+          "kind": "double",
+          "value": 8
+        },
+        "padding": {
+          "kind": "double",
+          "value": 12
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Content"
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec701-0000-4000-8000-000000000014",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "About docking",
+      "parentId": "0b1ec701-0000-4000-8000-000000000013",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "center"
+        },
+        "height": {
+          "kind": "double",
+          "value": 120
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Every object here is docked: select one and look at Dock in the inspector\u0027s Layout section. The desktop stretches to the window (World settings: Desktop size)."
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

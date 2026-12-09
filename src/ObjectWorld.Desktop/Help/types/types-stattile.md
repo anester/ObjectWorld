@@ -19,3 +19,7 @@ var tile = World.Find<StatTileObject>("Visitors");
 tile.Value = 12_345;
 tile.Format = "number";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

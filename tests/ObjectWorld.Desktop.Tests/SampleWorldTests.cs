@@ -139,4 +139,28 @@ public class SampleWorldTests
             Directory.Delete(repo, recursive: true);
         }
     }
+
+    private static byte[] GenerateAppLayout()
+    {
+        var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, world.Types);
+    }
+
+    [Fact]
+    public void AppLayoutSample_MatchesGenerator_AndItsBehaviorCompiles() // Spec 9 §8
+    {
+        var path = Path.Combine(RepoRoot(), "samples", SampleWorlds.AppLayoutFileName);
+        var generated = GenerateAppLayout();
+        Assert.Equal(generated, GenerateAppLayout());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+        Assert.Equal(DesktopSizes.Stretch, world.Get<WorldObject>(world.RootId).DesktopSize);
+        Assert.Equal(["top", "bottom", "left", "fill"], world.Desktop.Children.Select(id => world.GetSnapshot(id).GetProperty(PropertyKeys.Dock).AsString()));
+        var source = world.Desktop.Snapshot.Behaviors[SlotNames.Resized].Source;
+        Assert.True(TestApp.Compiler.Compile<BehaviorGlobals>(source).Succeeded, source);
+    }
 }

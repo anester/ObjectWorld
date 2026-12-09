@@ -13,3 +13,7 @@ adding or pasting controls to put them inside.
 ```csharp
 World.Find<GroupBoxObject>("Address").Title = "Delivery address";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)). As a container it has `padding` too, kept inside its edges for docked children.

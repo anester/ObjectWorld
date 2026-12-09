@@ -19,3 +19,7 @@ var qty = World.Find<NumberBoxObject>("Quantity");
 qty.SetRange(1, 99);
 qty.Value = 1;
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

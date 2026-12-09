@@ -15,3 +15,7 @@ the user toggles it, with the new state in `Event.Data`. A script setting `Check
 var on = Event.Data!.AsBool();
 World.Find<LabelObject>("Mode").Text = on ? "Advanced settings" : "Basic settings";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

@@ -394,3 +394,20 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   undo step. Headless view tests.
 - Full suite green.
 - Next: 9.3, design mode (dock picker, free-edge resize, no dragging).
+
+## 2026-12-09: Spec 9.3 to 9.5; Spec 9 done
+
+- 9.3 (commit 1ce6f8f): the inspector's dock picker, a design-mode canvas context menu with Dock
+  (right-click selects), no dragging of docked objects (status message), free-edge resize handle,
+  and the "No room left" note in the inspector.
+  - Deviation: `center` has one corner handle that resizes symmetrically, not four handles.
+- 9.4 (commit 99650c2): `Dock`, `Margin`, `ActualX/Y/Width/Height` on `VisualObject`;
+  `ContainerObject` (Panel, Group box, Tabs) and `DesktopObject` get `Padding`;
+  `CompletionValuesAttribute` offers fixed values in strings assigned to a property.
+- 9.5: the App layout sample (`samples/app-layout.oworld.json`), the `shell/docking` help topic and
+  a Layout section in each visual type's topic, `scripts/uia-check-docking.ps1` (9 of 9 pass; the
+  first run's layout checks were swallowed by a PowerShell function's return value, fixed).
+  - Deviation: the sample fills the rest with a Panel rather than a data grid, so it needs no
+    extension.
+- No user instance was running; scratch folders deleted. Full suite green.
+- Next: Spec 10, task 10.1.

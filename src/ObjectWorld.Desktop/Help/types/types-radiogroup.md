@@ -14,3 +14,7 @@ Like a dropdown, with every choice visible as a radio button. `orientation` is `
 // On Changed:
 Print($"Picked {Event.Data} (index {World.Get<RadioGroupObject>(Self.Id).SelectedIndex})");
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

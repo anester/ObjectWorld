@@ -13,3 +13,7 @@ slots.
 ```csharp
 World.Find<NoteObject>("Todo").Text += "\n- check the totals";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

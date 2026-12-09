@@ -16,3 +16,7 @@ map in `Event.Data`.
 if (Event.Data is MapValue row)
     World.Find<LabelObject>("Details").Text = string.Join(", ", row.Entries.Select(e => $"{e.Key}: {e.Value}"));
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

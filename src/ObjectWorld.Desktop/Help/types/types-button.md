@@ -15,3 +15,7 @@ var counter = World.Find<CounterObject>("Clicks");
 counter.Value++;
 World.Get<ButtonObject>(Self.Id).Text = $"Clicked {counter.Value} times";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

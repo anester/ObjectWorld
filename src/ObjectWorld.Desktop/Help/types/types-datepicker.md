@@ -17,3 +17,7 @@ shows as the same date in every time zone.
 var due = World.Find<DatePickerObject>("Due").Value;
 World.Find<LabelObject>("DueText").Text = due is { } d ? $"Due {d:yyyy-MM-dd}" : "No due date";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

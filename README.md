@@ -555,6 +555,14 @@ closes the app, which also leaves full screen:
 powershell.exe -NoProfile -File scripts\uia-check-full-screen.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\counter.oworld.json -Work %TEMP%\ow-uia-fullscreen
 ```
 
+`scripts/uia-check-docking.ps1` checks docking (Spec 9): it runs a copy of the App layout sample
+(untrusted), checks through the automation bounds that the status bar is docked at the bottom of the
+desktop across its width and the navigation at its left, maximizes the window and checks again:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-docking.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\app-layout.oworld.json -Work %TEMP%\ow-uia-docking
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.
@@ -654,6 +662,10 @@ container instead of fixed `x`/`y` positions:
   `ActualWidth` and `ActualHeight` (where it is shown, after docking). Panel, Group box and Tabs
   handles (`ContainerObject`) and `World.Desktop` have `Padding`. Inside `obj.Dock = "…"` the editor
   offers the dock values, as it does for `DesktopSize` and `RunScale`.
+- **Sample:** `samples/app-layout.oworld.json` ("App layout") has a stretching desktop with a header
+  docked top, a status bar docked bottom, a navigation radio group docked left and a content panel
+  filling the rest (built-in types only, so a panel stands in for a data grid). Once trusted, its
+  desktop's Resized behavior shows the size in the status bar.
 
 ## The world library
 

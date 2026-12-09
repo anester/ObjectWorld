@@ -14,3 +14,7 @@ beside it. **Changed** fires once when the user releases the slider, not on ever
 // On Changed:
 World.Find<ProgressBarObject>("Level").Value = Event.Data!.AsDouble();
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

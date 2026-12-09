@@ -97,4 +97,52 @@ public static class SampleWorlds
 
         return world;
     }
+
+    public const string AppLayoutFileName = "app-layout.oworld.json";
+
+    private static ObjectId LayoutId(int n) => new(Guid.Parse($"0b1ec701-0000-4000-8000-{n:D12}"));
+
+    public static readonly WorldIdentity AppLayoutIdentity = new(Guid.Parse("0b1ec701-0000-4000-8000-000000000000"), LayoutId(1), LayoutId(2));
+
+    /// <summary>
+    /// The "App layout" sample (Spec 9 §8): a stretching desktop (Spec 8) with a header docked top, a
+    /// navigation list docked left, a status bar docked bottom and a content panel filling the rest.
+    /// Built-in types only, so it opens on any install.
+    /// </summary>
+    public static WorldRuntime CreateAppLayoutWorld(WorldEnvironment environment)
+    {
+        var world = environment.CreateWorld(AppLayoutIdentity);
+        void Create(int id, string type, string name, ObjectId? parent = null, params (string Key, object Value)[] props) =>
+            world.ExecuteOrThrow(new CreateObjectCommand(type, name, parent, LayoutId(id),
+                props.ToDictionary(p => p.Key, p => WorldValue.FromObject(p.Value))));
+
+        world.ExecuteOrThrow(new SetPropertiesCommand(world.RootId, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.Title] = WorldValue.Of("App layout"),
+            [PropertyKeys.DesktopSize] = WorldValue.Of(DesktopSizes.Stretch),
+        }));
+        world.ExecuteOrThrow(new SetPropertiesCommand(world.DesktopId, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.MinWidth] = WorldValue.Of(640.0),
+            [PropertyKeys.MinHeight] = WorldValue.Of(400.0),
+        }));
+
+        // Child order is docking order: the header and status bar span the full width, the list sits between them.
+        Create(10, TypeKeys.Label, "Header", props: [(PropertyKeys.Dock, DockModes.Top), (PropertyKeys.Height, 44), (PropertyKeys.Margin, 8.0), (PropertyKeys.FontSize, 24.0), (PropertyKeys.Text, "App layout")]);
+        Create(11, TypeKeys.Label, "Status", props: [(PropertyKeys.Dock, DockModes.Bottom), (PropertyKeys.Height, 24), (PropertyKeys.Margin, 4.0), (PropertyKeys.Text, "Resize the window: docked objects follow it.")]);
+        Create(12, TypeKeys.RadioGroup, "Navigation", props:
+        [
+            (PropertyKeys.Dock, DockModes.Left), (PropertyKeys.Width, 200), (PropertyKeys.Margin, 8.0),
+            (PropertyKeys.Items, WorldValue.List(WorldValue.Of("Overview"), WorldValue.Of("Orders"), WorldValue.Of("Customers"), WorldValue.Of("Settings"))),
+        ]);
+        Create(13, TypeKeys.Panel, "Content", props: [(PropertyKeys.Dock, DockModes.Fill), (PropertyKeys.Margin, 8.0), (PropertyKeys.Title, "Content"), (PropertyKeys.Padding, 12.0)]);
+        Create(14, TypeKeys.Note, "About docking", LayoutId(13), [(PropertyKeys.Dock, DockModes.Center), (PropertyKeys.Width, 360), (PropertyKeys.Height, 120),
+            (PropertyKeys.Text, "Every object here is docked: select one and look at Dock in the inspector's Layout section. The desktop stretches to the window (World settings: Desktop size).")]);
+
+        world.ExecuteOrThrow(new BindBehaviorCommand(world.DesktopId, SlotNames.Resized, """
+            var size = (MapValue)Event.Data!;
+            World.Find<LabelObject>("Status").Text = $"Desktop: {size.Entries["width"].AsDouble():0} x {size.Entries["height"].AsDouble():0}";
+            """.ReplaceLineEndings("\n")));
+        return world;
+    }
 }

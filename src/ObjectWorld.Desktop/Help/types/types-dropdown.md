@@ -19,3 +19,7 @@ var status = World.Find<DropdownObject>("Status");
 status.Items = ["Open", "Closed"];
 status.Selected = "Open";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

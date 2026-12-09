@@ -14,3 +14,7 @@ var label = World.Find<LabelObject>("Status");
 label.Text = "Saved";
 label.FontSize = 16;
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).

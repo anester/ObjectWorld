@@ -18,3 +18,7 @@ In interact mode, clicking a page header raises **SelectionChanged** with the ne
 // On SelectionChanged: show which page is open.
 World.Find<LabelObject>("Page").Text = $"Page {Event.Data!.AsInt() + 1}";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)). As a container it has `padding` too, kept inside its edges for docked children.

@@ -22,3 +22,7 @@ The text is in `Event.Text` and `Event.Data`.
 // On Changed:
 World.Find<LabelObject>("Greeting").Text = $"Hello, {Event.Text}!";
 ```
+
+## Layout
+
+`x`, `y`, `width` and `height` place the object; `dock` and `margin` dock it in its container instead (see [Docking](help:shell/docking)).
