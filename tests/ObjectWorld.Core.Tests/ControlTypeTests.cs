@@ -320,4 +320,49 @@ public class ControlTypeTests
         panel.Dock = DockModes.None; // keeps the place it was shown at
         Assert.Equal((6.0, 6.0, 300.0, 988.0), (panel.X, panel.Y, panel.Width, panel.Height));
     }
+
+    [Fact]
+    public void Window_Defaults_Validation_AndHandle() // Spec 10 §1
+    {
+        var world = TestWorld.Create();
+        var type = world.Types.Get(TypeKeys.Window);
+        Assert.True(type.IsContainer && type.IsUserCreatable);
+        Assert.Equal(["StateChanged", "Closing", "Closed", "Moved", "Resized"], type.BehaviorSlots);
+
+        var window = world.Create<WindowObject>("Orders");
+        Assert.Equal((WindowStates.Normal, true, "Window"), (window.WindowState, window.Visible, window.GetProperty(PropertyKeys.Icon).AsString()));
+        Assert.True(new[] { PropertyKeys.CanMove, PropertyKeys.CanResize, PropertyKeys.CanMinimize, PropertyKeys.CanMaximize, PropertyKeys.CanClose }
+            .All(k => window.GetProperty(k).AsBool()));
+        Assert.Equal(CloseActions.Hide, window.GetProperty(PropertyKeys.CloseAction).AsString());
+        Assert.Equal((120.0, 80.0), (window.GetProperty(PropertyKeys.MinWidth).AsDouble(), window.GetProperty(PropertyKeys.MinHeight).AsDouble()));
+        Assert.True(window.GetProperty(PropertyKeys.IconX).IsNull);
+        Assert.ThrowsAny<WorldException>(() => window.WindowState = "tiny");
+        Assert.ThrowsAny<WorldException>(() => window.SetProperty(PropertyKeys.CloseAction, "explode"));
+
+        window.Maximize();
+        window.Minimize();
+        Assert.Equal(WindowStates.Minimized, window.WindowState);
+        window.Restore(); // back to the state it had before minimizing
+        Assert.Equal(WindowStates.Maximized, window.WindowState);
+        window.Restore();
+        Assert.Equal(WindowStates.Normal, window.WindowState);
+
+        var other = world.Create<WindowObject>();
+        Assert.True(other.IsActive);
+        Assert.False(window.IsActive);
+        window.BringToFront();
+        Assert.True(window.IsActive);
+        window.Minimize();
+        Assert.True(other.IsActive); // a minimized window isn't active
+
+        window.Close();
+        Assert.False(window.Visible);
+        window.Show();
+        Assert.True(window.Visible);
+        var child = world.Create<LabelObject>();
+        world.Execute(new Commands.ReparentCommand(child.Id, other.Id));
+        other.SetProperty(PropertyKeys.CloseAction, CloseActions.Delete);
+        other.Close();
+        Assert.False(world.Contains(other.Id) || world.Contains(child.Id));
+    }
 }

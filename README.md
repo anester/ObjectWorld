@@ -667,6 +667,22 @@ container instead of fixed `x`/`y` positions:
   filling the rest (built-in types only, so a panel stands in for a data grid). Once trusted, its
   desktop's Resized behavior shows the size in the status bar.
 
+## Windows
+
+The **Window** container ([docs/spec-10-window-container.md](docs/spec-10-window-container.md),
+ribbon Controls → Window) has a title bar with its icon, title and minimize, maximize and close
+buttons (each only when its `canMinimize`, `canMaximize`, `canClose` is true), above a client area
+for its children, which can be docked in it. The frontmost window shown is active and has an accent
+title bar.
+
+- Properties: `title`, `icon`/`iconPath`, `windowState` (`normal`, `minimized`, `maximized`; saved),
+  `canMove`, `canResize`, `closeAction` (`hide` or `delete`), `visible`, `minWidth`/`minHeight`,
+  `iconX`/`iconY` (the desktop icon's place), `padding` and `scroll`.
+- Slots: `StateChanged`, `Closing`, `Closed`, `Moved`, `Resized`.
+- Scripts: `WindowObject` with `Title`, `WindowState`, `Visible`, `Minimize()`, `Maximize()`,
+  `Restore()` (a minimized window returns to the state it had), `Close()`, `Show()`,
+  `BringToFront()` and `IsActive`.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`

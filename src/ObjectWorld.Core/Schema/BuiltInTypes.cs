@@ -27,6 +27,7 @@ public static class TypeKeys
     public const string StatTile = "stattile";
     public const string List = "list";
     public const string Tabs = "tabs";
+    public const string Window = "window";
 }
 
 public static class PropertyKeys
@@ -72,6 +73,19 @@ public static class PropertyKeys
     public const string Dock = "dock";
     public const string Margin = "margin";
     public const string Padding = "padding";
+    public const string Icon = "icon";
+    public const string IconPath = "iconPath";
+    public const string WindowState = "windowState";
+    public const string RestoreState = "restoreState";
+    public const string CanMove = "canMove";
+    public const string CanResize = "canResize";
+    public const string CanMinimize = "canMinimize";
+    public const string CanMaximize = "canMaximize";
+    public const string CanClose = "canClose";
+    public const string CloseAction = "closeAction";
+    public const string Visible = "visible";
+    public const string IconX = "iconX";
+    public const string IconY = "iconY";
     public const string MinWidth = "minWidth";
     public const string MinHeight = "minHeight";
     public const string Tab = "tab";
@@ -88,6 +102,27 @@ public static class SlotNames
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
     public const string Resized = "Resized";
+    public const string StateChanged = "StateChanged";
+    public const string Closing = "Closing";
+    public const string Closed = "Closed";
+    public const string Moved = "Moved";
+}
+
+/// <summary>A Window's <c>windowState</c> (Spec 10).</summary>
+public static class WindowStates
+{
+    public const string Normal = "normal";
+    public const string Minimized = "minimized";
+    public const string Maximized = "maximized";
+    public static readonly string[] All = [Normal, Minimized, Maximized];
+}
+
+/// <summary>What closing a Window does (Spec 10 §4).</summary>
+public static class CloseActions
+{
+    public const string Hide = "hide";
+    public const string Delete = "delete";
+    public static readonly string[] All = [Hide, Delete];
 }
 
 /// <summary>The <c>dock</c> values (Spec 9 §2): placed by x/y, or docked in the container.</summary>
@@ -270,6 +305,54 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.GroupBox, "Group box", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [.. Geometry(260, 180), Text(PropertyKeys.Title, "Group", 200), PaddingProperty()]) { Category = ControlsCategory, Icon = "GroupBox" };
+
+        yield return new(TypeKeys.Window, "Window", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
+            [
+                .. Geometry(420, 300),
+                Text(PropertyKeys.Title, "Window", 200, "The title shown in the title bar and under its desktop icon."),
+                Text(PropertyKeys.Icon, "Window", 100, "An icon name from the ribbon's icon set, shown in the title bar and as the desktop icon."),
+                new(PropertyKeys.IconPath, ValueKind.String, WorldValue.Of(""), validator: MaxLength(2000))
+                {
+                    Description = "Optional: a picture to use instead of icon. Relative paths start at the world file's folder.",
+                    PathHint = PathHint.File,
+                    FileFilter = ImageFileFilter,
+                },
+                new(PropertyKeys.WindowState, ValueKind.String, WorldValue.Of(WindowStates.Normal), validator: OneOf(WindowStates.All))
+                {
+                    Description = "normal (at x, y, width and height), minimized (shown as a desktop icon) or maximized (filling its container).",
+                    DisplayName = "Window state",
+                },
+                new(PropertyKeys.RestoreState, ValueKind.String, WorldValue.Of(WindowStates.Normal), validator: OneOf(WindowStates.Normal, WindowStates.Maximized))
+                {
+                    Description = "The state restoring a minimized window returns to: normal or maximized. Set when it is minimized.",
+                    Section = "Advanced",
+                },
+                Flag(PropertyKeys.CanMove, "The user can drag the title bar to move it."),
+                Flag(PropertyKeys.CanResize, "The user can drag its edges to resize it."),
+                Flag(PropertyKeys.CanMinimize, "The title bar has a minimize button."),
+                Flag(PropertyKeys.CanMaximize, "The title bar has a maximize button."),
+                Flag(PropertyKeys.CanClose, "The title bar has a close button."),
+                new(PropertyKeys.CloseAction, ValueKind.String, WorldValue.Of(CloseActions.Hide), validator: OneOf(CloseActions.All))
+                {
+                    Description = "hide sets visible to false (a script can Show() it again); delete deletes the window and its contents, for windows made by scripts or apps.",
+                },
+                Flag(PropertyKeys.Visible, "Shown. Closing a window with closeAction hide sets this to false."),
+                Size(PropertyKeys.MinWidth, 120, "The smallest width the user can drag it to."),
+                Size(PropertyKeys.MinHeight, 80, "The smallest height the user can drag it to."),
+                new(PropertyKeys.IconX, ValueKind.Double, WorldValue.Null, allowNull: true, validator: Range(-MaxCoordinate, MaxCoordinate))
+                {
+                    Description = "Where its desktop icon sits when minimized; empty places it in the next free slot along the container's left edge.",
+                    Section = "Layout",
+                },
+                new(PropertyKeys.IconY, ValueKind.Double, WorldValue.Null, allowNull: true, validator: Range(-MaxCoordinate, MaxCoordinate))
+                {
+                    Description = "Where its desktop icon sits when minimized; empty places it automatically.",
+                    Section = "Layout",
+                },
+                .. ScrollProperties(),
+                PaddingProperty(),
+            ],
+            [SlotNames.StateChanged, SlotNames.Closing, SlotNames.Closed, SlotNames.Moved, SlotNames.Resized]) { Category = ControlsCategory, Icon = "Window" };
 
         yield return new(TypeKeys.Tabs, "Tabs", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [
@@ -613,6 +696,9 @@ public static class BuiltInTypes
 
     /// <summary>The file dialog filter for image paths.</summary>
     public const string ImageFileFilter = "Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp";
+
+    private static PropertyDefinition Flag(string name, string description) =>
+        new(name, ValueKind.Bool, WorldValue.Of(true)) { Description = description };
 
     private static PropertyDefinition Text(string name, string value, int maxLength = MaxTextLength, string? description = null) =>
         new(name, ValueKind.String, WorldValue.Of(value), validator: MaxLength(maxLength))

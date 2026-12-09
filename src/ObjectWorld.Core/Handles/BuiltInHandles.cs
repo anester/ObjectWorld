@@ -683,3 +683,95 @@ public sealed class WorldObject : ObjectHandle
         set => Set(PropertyKeys.RunScale, WorldValue.Of(value));
     }
 }
+
+/// <summary>
+/// A window (Spec 10): a container with a title bar that the user can move, resize, minimize to a
+/// desktop icon, maximize and close in interact and run mode.
+/// </summary>
+public sealed class WindowObject : ContainerObject
+{
+    public WindowObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The title shown in the title bar and under its desktop icon.</summary>
+    public string Title
+    {
+        get => GetString(PropertyKeys.Title);
+        set => Set(PropertyKeys.Title, WorldValue.Of(value));
+    }
+
+    /// <summary>"normal", "minimized" or "maximized".</summary>
+    [CompletionValues(WindowStates.Normal, WindowStates.Minimized, WindowStates.Maximized)]
+    public string WindowState
+    {
+        get => GetString(PropertyKeys.WindowState);
+        set
+        {
+            if (value == WindowStates.Minimized)
+                Minimize();
+            else
+                Set(PropertyKeys.WindowState, WorldValue.Of(value));
+        }
+    }
+
+    /// <summary>Shown (not closed with closeAction "hide").</summary>
+    public bool Visible
+    {
+        get => GetBool(PropertyKeys.Visible);
+        set => Set(PropertyKeys.Visible, WorldValue.Of(value));
+    }
+
+    /// <summary>Hides the window and shows its desktop icon; restoring returns to the current state.</summary>
+    public void Minimize()
+    {
+        var state = WindowState;
+        if (state == WindowStates.Minimized)
+            return;
+        Set(new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.RestoreState] = WorldValue.Of(state),
+            [PropertyKeys.WindowState] = WorldValue.Of(WindowStates.Minimized),
+        });
+    }
+
+    /// <summary>Fills the container's client area; the stored bounds are kept for <see cref="Restore"/>.</summary>
+    public void Maximize() => Set(PropertyKeys.WindowState, WorldValue.Of(WindowStates.Maximized));
+
+    /// <summary>A minimized window returns to the state it had before; a maximized one to its stored bounds.</summary>
+    public void Restore() => Set(PropertyKeys.WindowState, WorldValue.Of(
+        WindowState == WindowStates.Minimized ? GetString(PropertyKeys.RestoreState) : WindowStates.Normal));
+
+    /// <summary>
+    /// Closes the window as its closeAction says: hides it, or deletes it with its contents. Unlike the
+    /// user's close button, a script's Close doesn't raise Closing.
+    /// </summary>
+    public void Close()
+    {
+        if (GetString(PropertyKeys.CloseAction) == CloseActions.Delete)
+            World.InvokeOrThrow(new Commands.DeleteCommand(Id, Subtree: true));
+        else
+            Visible = false;
+    }
+
+    /// <summary>Shows a closed (hidden) window again, and brings it to the front.</summary>
+    public void Show()
+    {
+        Visible = true;
+        BringToFront();
+    }
+
+    /// <summary>Moves the window to the top of its container's z-order.</summary>
+    public void BringToFront()
+    {
+        if (ParentId is not { } parent)
+            return;
+        var siblings = World.GetSnapshot(parent).Children;
+        if (siblings.Length > 0 && siblings[^1] != Id)
+            World.InvokeOrThrow(new Commands.ReparentCommand(Id, parent, siblings.Length - 1));
+    }
+
+    /// <summary>The active window of its container: the frontmost one that is shown and not minimized.</summary>
+    public bool IsActive => ParentId is { } parent && World.GetSnapshot(parent).Children.Reverse()
+        .Select(World.GetSnapshot)
+        .FirstOrDefault(o => o.TypeKey == TypeKeys.Window && o.GetProperty(PropertyKeys.Visible).AsBool() &&
+            o.GetProperty(PropertyKeys.WindowState).AsString() != WindowStates.Minimized)?.Id == Id;
+}
