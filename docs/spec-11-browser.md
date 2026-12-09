@@ -6,7 +6,7 @@ bar, so a world can surf the web, embed a dashboard, or show documentation next 
 
 | Task | State |
 |---|---|
-| 11.1 Spike: WebView2 inside the Avalonia canvas | Not started |
+| 11.1 Spike: WebView2 inside the Avalonia canvas | Done (findings in §1.1) |
 | 11.2 Extension project, manifest, the Browser type and its handle | Not started |
 | 11.3 The view: address bar, navigation, the design-mode stand-in | Not started |
 | 11.4 Trust, allowed schemes, downloads, pop-ups, profile | Not started |
@@ -34,6 +34,34 @@ bar, so a world can surf the web, embed a dashboard, or show documentation next 
 - **No WebView2 Runtime:** the control shows "Microsoft Edge WebView2 Runtime is not installed" with
   a link to Microsoft's download page (opened in the default browser, through `OpenUrl`). Nothing
   crashes.
+
+### 1.1 Spike findings (2026-12-09)
+
+A throw-away Avalonia 12.2.1 app (built in `%TEMP%`, deleted afterwards) hosted
+`Microsoft.Web.WebView2` 1.0.3179.45 against the installed Evergreen Runtime 158.0.4370.61, with a
+loopback `HttpListener` page and a user-data folder under `%TEMP%`. All checks passed:
+
+- **Hosting:** a `NativeControlHost` subclass creates its own child HWND (a registered window class
+  whose `WM_SIZE` sets `CoreWebView2Controller.Bounds` to the client rect) and creates the controller
+  in it. The page loads and runs script. The extension can target plain `net10.0`: the package's
+  `netcoreapp3.0` `Microsoft.Web.WebView2.Core.dll` is all it needs (the WPF/WinForms references
+  the package adds must be removed to keep the build warning-free).
+- **The app needs a manifest:** Avalonia refuses to create native control hosts ("Application
+  manifest with supported OS list might be required"), so `ObjectWorld.Desktop` gets an
+  `app.manifest` declaring Windows 10/11 support.
+- **Position and size** follow the control exactly, also inside a scrolled `ScrollViewer` and a
+  `LayoutTransformControl` (the HWND gets the scaled bounds). Setting `ZoomFactor` to the scale makes
+  the page content match, so **run-mode scaling is applied; no deviation needed**.
+- **Clipping is not done by Avalonia:** a browser scrolled partly or fully out of its viewport still
+  draws over the rest of the window. The view clips the HWND with `SetWindowRgn` to the visible part
+  (the intersection of its ancestors that clip), recomputed whenever the position changes; a fully
+  clipped browser is hidden.
+- **Hiding:** the HWND is hidden when the control or an ancestor is hidden.
+- **Tabs:** switching tabs detaches the control and Avalonia calls `DestroyNativeControlCore`. To keep
+  the page (and its history) the view **parks** the HWND under a hidden window instead of destroying
+  it, and re-parents it on the next attach. The controller is really closed only when the object is
+  deleted or the world closes.
+- WebView2 prints a harmless "Failed to unregister class Chrome_WidgetWin_0" line at process exit.
 
 ## 2. The extension (11.2)
 
