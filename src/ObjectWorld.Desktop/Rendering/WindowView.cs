@@ -60,10 +60,32 @@ public sealed class WindowView : ObjectView
             Child = new DockPanel { Children = { _titleBar, _scroll.Viewer } },
         };
         SetContent(_frame);
+        _tileTitle = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12, Foreground = Brushes.Black };
+        IconTile = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4), Children = { _tileIcon, _tileTitle }, IsVisible = false, Background = Brushes.Transparent };
+        SetContent(IconTile);
+        MinimizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) SetState(WindowStates.Minimized); };
+        MaximizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) ToggleMaximize(); };
+        CloseButton.Click += async (_, _) => { if (Context.Mode == CanvasMode.Interact) await CloseAsync(); };
+        Context.PropertyChanged += OnModeChanged;
+        AddHandler(PointerPressedEvent, OnIconPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnInteractPressed, RoutingStrategies.Tunnel);
+        PointerMoved += OnIconMoved;
+        PointerReleased += OnIconReleased;
         PointerMoved += OnInteractMoved;
         PointerReleased += OnInteractReleased;
     }
+
+    public const double TileWidth = 80;
+    public const double TileHeight = 90;
+
+    private readonly ContentControl _tileIcon = new() { Width = 48, Height = 48, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _tileTitle;
+
+    /// <summary>The desktop icon shown instead of the window while it is minimized (Spec 10 §4).</summary>
+    public StackPanel IconTile { get; }
+
+    /// <summary>True while the view shows the desktop icon.</summary>
+    public bool ShowsIcon => IconTile.IsVisible;
 
     public Button MinimizeButton { get; }
     public Button MaximizeButton { get; }
@@ -112,6 +134,19 @@ public sealed class WindowView : ObjectView
         MaximizeButton.Content = maximized ? "❐" : "□";
         Avalonia.Automation.AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
 
+        _tileIcon.Content = Icons.Create(Icons.Has(icon) ? icon : "Window", 48);
+        _tileTitle.Text = title;
+        var state = State(snapshot);
+        var minimized = state == WindowStates.Minimized;
+        IconTile.IsVisible = minimized;
+        _frame.IsVisible = !minimized;
+        Avalonia.Automation.AutomationProperties.SetName(IconTile, title);
+        var shown = snapshot.GetProperty(PropertyKeys.Visible).AsBool();
+        // A closed (hidden) window shows nowhere in interact mode; in design mode it is dimmed so it can be edited.
+        Opacity = shown ? 1 : Context.Mode == CanvasMode.Design ? 0.4 : 0;
+        IsHitTestVisible = shown || Context.Mode == CanvasMode.Design;
+        PlaceSelf(snapshot);
+
         IsActive = IsFrontmost(Context.World, snapshot);
         _titleBar.Background = IsActive ? ActiveBar : InactiveBar;
         _title.Foreground = IsActive ? ActiveText : InactiveText;
@@ -119,6 +154,183 @@ public sealed class WindowView : ObjectView
             button.Foreground = _title.Foreground;
         _icon.Foreground = _title.Foreground;
         _scroll.Apply(snapshot);
+    }
+
+    protected override bool TakesPartInDocking(ObjectSnapshot snapshot) => State(snapshot) == WindowStates.Normal;
+
+    private int? _baseZ;
+
+    /// <summary>A minimized window sits at its icon slot; a maximized one fills its container's client area, above its siblings.</summary>
+    private void PlaceSelf(ObjectSnapshot snapshot)
+    {
+        var state = State(snapshot);
+        if (state == WindowStates.Maximized && Parent is Canvas host)
+        {
+            var area = DockHost.For(host)?.Area ?? host.Bounds.Size;
+            var padding = snapshot.ParentId is { } p && Context.World.TryGetSnapshot(p) is { } container &&
+                container.Properties.TryGetValue(PropertyKeys.Padding, out var pad) ? pad.AsDouble() : 0;
+            Canvas.SetLeft(this, padding);
+            Canvas.SetTop(this, padding);
+            Width = Math.Max(0, area.Width - 2 * padding);
+            Height = Math.Max(0, area.Height - 2 * padding);
+        }
+        else if (state == WindowStates.Minimized)
+        {
+            var (x, y) = IconPosition(Context.World, snapshot, Parent is Canvas c ? (DockHost.For(c)?.Area.Height ?? c.Bounds.Height) : 0);
+            Canvas.SetLeft(this, x);
+            Canvas.SetTop(this, y);
+            Width = TileWidth;
+            Height = TileHeight;
+        }
+        if (state == WindowStates.Maximized)
+        {
+            _baseZ ??= ZIndex;
+            ZIndex = 100_000 + _baseZ.Value;
+        }
+        else if (_baseZ is { } z)
+        {
+            ZIndex = z;
+            _baseZ = null;
+        }
+    }
+
+    /// <summary>
+    /// Where a minimized window's icon goes: at iconX/iconY when set, else the next free 80 × 90 slot in a
+    /// grid along the container's left edge, top to bottom, then the next column.
+    /// </summary>
+    public static (double X, double Y) IconPosition(WorldRuntime world, ObjectSnapshot window, double containerHeight)
+    {
+        if (window.GetProperty(PropertyKeys.IconX) is { IsNull: false } ix && window.GetProperty(PropertyKeys.IconY) is { IsNull: false } iy)
+            return (ix.AsDouble(), iy.AsDouble());
+        var slot = 0;
+        if (window.ParentId is { } parent && world.TryGetSnapshot(parent) is { } container)
+        {
+            foreach (var id in container.Children)
+            {
+                if (id == window.Id)
+                    break;
+                if (world.TryGetSnapshot(id) is { TypeKey: TypeKeys.Window } other &&
+                    other.GetProperty(PropertyKeys.WindowState).AsString() == WindowStates.Minimized &&
+                    other.GetProperty(PropertyKeys.Visible).AsBool() && other.GetProperty(PropertyKeys.IconX).IsNull)
+                    slot++;
+            }
+        }
+        var rows = Math.Max(1, (int)((containerHeight - 8) / TileHeight));
+        return (8 + slot / rows * TileWidth, 8 + slot % rows * TileHeight);
+    }
+
+    /// <summary>
+    /// The close button (Spec 10 §4): Closing runs first and may cancel; then the window is hidden or
+    /// deleted as closeAction says, and Closed is raised. False when cancelled.
+    /// </summary>
+    public async Task<bool> CloseAsync()
+    {
+        if (Snapshot is not { } s || !s.GetProperty(PropertyKeys.CanClose).AsBool())
+            return false;
+        var answer = Context.RaiseCancellableAsync(Id, SlotNames.Closing);
+        var cancelled = await Task.WhenAny(answer, Task.Delay(TimeSpan.FromSeconds(10))) == answer && answer.Result;
+        if (cancelled || Snapshot is not { } now)
+            return false;
+        var deleting = now.GetProperty(PropertyKeys.CloseAction).AsString() == CloseActions.Delete;
+        Context.RaiseObjectEvent(Id, SlotNames.Closed);
+        var result = deleting
+            ? Context.RunUserEdit(new DeleteCommand(Id, Subtree: true))
+            : Context.RunUserEdit(new SetPropertyCommand(Id, PropertyKeys.Visible, WorldValue.Of(false)));
+        return result.Succeeded;
+    }
+
+    private Canvas? _host;
+
+    // Hidden windows are dimmed in design mode and invisible in interact mode.
+    private void OnModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IRenderContext.Mode) && !IsDisposed && Snapshot is { } s)
+            Apply(s);
+    }
+
+    public override void Dispose()
+    {
+        Context.PropertyChanged -= OnModeChanged;
+        base.Dispose();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _host = Parent as Canvas;
+        if (_host is not null)
+            _host.SizeChanged += OnHostSizeChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_host is not null)
+            _host.SizeChanged -= OnHostSizeChanged;
+        _host = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    // A maximized window follows its container's size, including a stretched desktop (Spec 8).
+    private void OnHostSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (Snapshot is { } s && State(s) != WindowStates.Normal)
+            PlaceSelf(s);
+    }
+
+    // ---- The desktop icon: double-click (interact) restores, dragging stores iconX/iconY ----
+
+    private (Point Pointer, double X, double Y)? _iconDrag;
+    private (double X, double Y)? _iconPreview;
+
+    /// <summary>Restores a minimized window to the state it had before (the icon's double-click or Enter).</summary>
+    public void RestoreFromIcon()
+    {
+        if (Snapshot is { } s && State(s) == WindowStates.Minimized)
+            SetState(s.GetProperty(PropertyKeys.RestoreState).AsString());
+    }
+
+    private void OnIconPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Snapshot is not { } s || State(s) != WindowStates.Minimized || Parent is not Visual container || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+        e.Handled = true; // the icon handles itself in both modes, so the window's own geometry isn't dragged
+        if (Context.Mode == CanvasMode.Design)
+            Context.SelectedId = Id;
+        else if (e.ClickCount == 2)
+        {
+            RestoreFromIcon();
+            return;
+        }
+        _iconDrag = (e.GetPosition(container), Canvas.GetLeft(this), Canvas.GetTop(this));
+        _iconPreview = null;
+        e.Pointer.Capture(this);
+    }
+
+    private void OnIconMoved(object? sender, PointerEventArgs e)
+    {
+        if (_iconDrag is not { } drag || Parent is not Visual container)
+            return;
+        var delta = e.GetPosition(container) - drag.Pointer;
+        var (x, y) = (Math.Round(Math.Max(0, drag.X + delta.X)), Math.Round(Math.Max(0, drag.Y + delta.Y)));
+        Canvas.SetLeft(this, x);
+        Canvas.SetTop(this, y);
+        _iconPreview = (x, y);
+        e.Handled = true;
+    }
+
+    private void OnIconReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_iconDrag is null)
+            return;
+        _iconDrag = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+        if (_iconPreview is { } p)
+            Context.RunUserEdit(new SetPropertiesCommand(Id, new Dictionary<string, WorldValue>
+            {
+                [PropertyKeys.IconX] = WorldValue.Of(p.X),
+                [PropertyKeys.IconY] = WorldValue.Of(p.Y),
+            }));
     }
 
     // ---- Interact mode (Spec 10 §3): move by the title bar, resize by the edges, bring to front ----

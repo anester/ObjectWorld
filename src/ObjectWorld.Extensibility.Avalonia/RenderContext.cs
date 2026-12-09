@@ -40,6 +40,12 @@ public interface IRenderContext : INotifyPropertyChanged
     /// </summary>
     CommandResult RunUserEdit(WorldCommand command) => Run(command);
 
+    /// <summary>
+    /// Raises a slot whose behavior may cancel, such as a Window's Closing, and completes with true when
+    /// it did. False when nothing is bound or behaviors are off.
+    /// </summary>
+    Task<bool> RaiseCancellableAsync(ObjectId target, string slot) => Task.FromResult(false);
+
     /// <summary>Shows information in the status bar, e.g. why a docked object can't be dragged.</summary>
     void ShowInfo(string message) { }
 

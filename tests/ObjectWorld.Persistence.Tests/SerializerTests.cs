@@ -308,6 +308,21 @@ public class SerializerTests
     }
 
     [Fact]
+    public void Windows_KeepTheirStateAndIconPlace() // Spec 10 §4
+    {
+        var world = NewWorld();
+        var window = world.Create<WindowObject>("Orders");
+        window.Maximize();
+        window.Minimize();
+        window.SetProperty(PropertyKeys.IconX, 200.0);
+        window.SetProperty(PropertyKeys.IconY, 120.0);
+        var loaded = RoundTrip(world.CaptureSnapshot()).Snapshot.Objects[window.Id];
+        Assert.Equal(WindowStates.Minimized, loaded.GetProperty(PropertyKeys.WindowState).AsString());
+        Assert.Equal(WindowStates.Maximized, loaded.GetProperty(PropertyKeys.RestoreState).AsString());
+        Assert.Equal((200.0, 120.0), (loaded.GetProperty(PropertyKeys.IconX).AsDouble(), loaded.GetProperty(PropertyKeys.IconY).AsDouble()));
+    }
+
+    [Fact]
     public void AnOldWorldFile_LoadsWithAFixedDesktop() // Spec 8 §3
     {
         var json = Mutate(CounterWorld(), doc =>

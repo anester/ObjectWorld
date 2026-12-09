@@ -10,7 +10,7 @@ Windows desktop. Spec 12 (apps) builds on it.
 | 10.1 The Window type, its properties and its handle | Done |
 | 10.2 The view: title bar, frame, client area | Done |
 | 10.3 Interact mode: move, resize, bring to front | Done |
-| 10.4 Minimize to an icon, maximize, restore, close | Not started |
+| 10.4 Minimize to an icon, maximize, restore, close | Done |
 | 10.5 Keyboard and accessibility | Not started |
 | 10.6 Sample, help, UI Automation check | Not started |
 

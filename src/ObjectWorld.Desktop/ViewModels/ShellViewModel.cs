@@ -99,6 +99,12 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
 
     CommandResult IRenderContext.RunUserEdit(WorldCommand command) => Run(command);
 
+    /// <summary>Raises a cancellable slot (e.g. Closing); set by scripting. Null answers "not cancelled".</summary>
+    public Func<ObjectId, string, Task<bool>>? CancellableEventRaiser { get; set; }
+
+    Task<bool> IRenderContext.RaiseCancellableAsync(ObjectId target, string slot) =>
+        CancellableEventRaiser?.Invoke(target, slot) ?? Task.FromResult(false);
+
     /// <summary>Shows a message in the status bar and logs it, as information or as an error.</summary>
     public void ShowStatus(string message, bool isError = false, string category = Category)
     {

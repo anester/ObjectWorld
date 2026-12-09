@@ -50,6 +50,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
         ApplyRefreshPolicy();
         shell.ObjectEventRaised += OnObjectEvent;
+        shell.CancellableEventRaiser = (target, slot) => Session.Behaviors.RaiseCancellableAsync(target, slot);
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
         shell.Inspector.LanguageProvider = () => Language;

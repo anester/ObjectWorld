@@ -154,6 +154,24 @@ public sealed class BehaviorTests : IDisposable
     }
 
     [Fact]
+    public async Task ClosingBehaviors_CanCancel() // Spec 10 §4
+    {
+        var window = _f.World.Create<WindowObject>();
+        Assert.False(await _f.Session.Behaviors.RaiseCancellableAsync(window.Id, SlotNames.Closing)); // nothing bound
+
+        window.SetBehavior(SlotNames.Closing, "Event.Cancel = World.Get<WindowObject>(Self.Id).Title == \"Keep\";");
+        window.Title = "Keep";
+        var answer = _f.Session.Behaviors.RaiseCancellableAsync(window.Id, SlotNames.Closing);
+        _f.PumpUntil(() => answer.IsCompleted);
+        Assert.True(await answer);
+
+        window.Title = "Go";
+        answer = _f.Session.Behaviors.RaiseCancellableAsync(window.Id, SlotNames.Closing);
+        _f.PumpUntil(() => answer.IsCompleted);
+        Assert.False(await answer);
+    }
+
+    [Fact]
     public void UntrustedSession_RunsNoAuthoredBehavior() // A14 (runtime side)
     {
         var button = _f.World.Create<ButtonObject>();

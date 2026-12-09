@@ -76,6 +76,29 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     public void Raise(ObjectId source, string slot, string? text = null) =>
         RaiseCore(source, slot, text, null, _world.CurrentOrigin);
 
+    /// <summary>
+    /// Raises a slot whose behavior may cancel what is about to happen (<see cref="BehaviorEvent.Cancel"/>),
+    /// and completes with that answer once the behavior has run: false when no enabled behavior is
+    /// bound or behaviors are off. Call on the world dispatcher.
+    /// </summary>
+    public Task<bool> RaiseCancellableAsync(ObjectId source, string slot, WorldValue? data = null)
+    {
+        if (!_enabled || _world.IsClosed || _world.TryGetSnapshot(source)?.Behaviors.TryGetValue(slot, out var behavior) != true || !behavior!.Enabled)
+            return Task.FromResult(false);
+        var evt = new BehaviorEvent(slot, source, _time.GetUtcNow(), null, 0, data);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Done(BehaviorEvent finished)
+        {
+            if (!ReferenceEquals(finished, evt))
+                return;
+            InvocationCompleted -= Done;
+            answer.TrySetResult(finished.Cancel);
+        }
+        InvocationCompleted += Done;
+        Enqueue(new Invocation(source, evt));
+        return answer.Task;
+    }
+
     /// <summary>The thread-safe sink extensions' runtime companions raise events through.</summary>
     public IObjectEventSink Events => this;
 

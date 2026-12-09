@@ -51,7 +51,14 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
 /// <param name="Text">For TextBox.Changed, the new text; otherwise null.</param>
 /// <param name="Depth">How many behavior-triggered hops led here; 0 for user input and clock ticks.</param>
 /// <param name="Data">Payload from the raiser, e.g. <c>{ rows: 42, elapsedMs: 120 }</c> from a query runtime; null when none.</param>
-public sealed record BehaviorEvent(string Slot, ObjectId SourceId, DateTimeOffset Timestamp, string? Text = null, int Depth = 0, WorldValue? Data = null);
+public sealed record BehaviorEvent(string Slot, ObjectId SourceId, DateTimeOffset Timestamp, string? Text = null, int Depth = 0, WorldValue? Data = null)
+{
+    /// <summary>
+    /// For slots that can be cancelled, such as a Window's Closing (Spec 10 §4): set to true to keep the
+    /// window open. Ignored elsewhere.
+    /// </summary>
+    public bool Cancel { get; set; }
+}
 
 
 internal static class ScriptGlobalDefaults

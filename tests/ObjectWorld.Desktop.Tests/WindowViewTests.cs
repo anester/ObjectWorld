@@ -169,4 +169,94 @@ public class WindowViewTests
         Assert.Equal(w.Id, shell.SelectedId);
         main.CloseAndFlush();
     }
+
+    [AvaloniaFact]
+    public void Minimize_ShowsAnIconInTheNextFreeSlot_AndRestoreReturnsToThePreviousState()
+    {
+        var main = Open(out var shell);
+        var a = shell.World.Create<WindowObject>("A");
+        var b = shell.World.Create<WindowObject>("B");
+        shell.Mode = CanvasMode.Interact;
+        Pump(main);
+        View(main, a).SetState(WindowStates.Maximized);
+        View(main, a).MinimizeButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        View(main, b).MinimizeButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Pump(main);
+
+        Assert.True(View(main, a).ShowsIcon && View(main, b).ShowsIcon);
+        Assert.Equal((8.0, 8.0), (Avalonia.Controls.Canvas.GetLeft(View(main, a)), Avalonia.Controls.Canvas.GetTop(View(main, a))));
+        Assert.Equal((8.0, 98.0), (Avalonia.Controls.Canvas.GetLeft(View(main, b)), Avalonia.Controls.Canvas.GetTop(View(main, b))));
+
+        // Dragging an icon stores its place.
+        var from = At(main, View(main, b), 40, 30);
+        main.MouseDown(from, MouseButton.Left);
+        main.MouseMove(from + new Point(100, 50));
+        main.MouseUp(from + new Point(100, 50), MouseButton.Left);
+        Pump(main);
+        Assert.Equal((108.0, 148.0), (b.GetProperty(PropertyKeys.IconX).AsDouble(), b.GetProperty(PropertyKeys.IconY).AsDouble()));
+
+        View(main, a).RestoreFromIcon();
+        Pump(main);
+        Assert.Equal(WindowStates.Maximized, a.WindowState);
+        Assert.False(View(main, a).ShowsIcon);
+        main.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Maximize_FillsTheContainer_AboveSiblings_AndRestoreKeepsTheStoredBounds()
+    {
+        var main = Open(out var shell);
+        var w = shell.World.Create<WindowObject>();
+        w.X = 50;
+        w.Y = 60;
+        var later = shell.World.Create<LabelObject>();
+        shell.World.Desktop.Padding = 10;
+        w.Maximize();
+        Pump(main);
+        var view = View(main, w);
+        Assert.Equal((10.0, 10.0, 1580.0, 980.0), (Avalonia.Controls.Canvas.GetLeft(view), Avalonia.Controls.Canvas.GetTop(view), view.Width, view.Height));
+        Assert.True(view.ZIndex > main.ViewHost.Views[later.Id].ZIndex);
+        Assert.Equal((50.0, 60.0, 420.0, 300.0), (w.X, w.Y, w.Width, w.Height));
+
+        shell.World.Desktop.Width = 1200; // follows the container's size
+        Pump(main);
+        Assert.Equal(1180, view.Width);
+
+        w.Restore();
+        Pump(main);
+        Assert.Equal((50.0, 60.0, 420.0, 300.0), (Avalonia.Controls.Canvas.GetLeft(view), Avalonia.Controls.Canvas.GetTop(view), view.Width, view.Height));
+        Assert.True(view.ZIndex < main.ViewHost.Views[later.Id].ZIndex);
+        main.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public async Task Close_CanBeCancelled_HidesOrDeletes()
+    {
+        var main = Open(out var shell);
+        var w = shell.World.Create<WindowObject>();
+        shell.Mode = CanvasMode.Interact;
+        Pump(main);
+        var view = View(main, w);
+
+        shell.CancellableEventRaiser = (_, _) => Task.FromResult(true);
+        Assert.False(await view.CloseAsync());
+        Assert.True(w.Visible);
+
+        shell.CancellableEventRaiser = (_, _) => Task.FromResult(false);
+        Assert.True(await view.CloseAsync());
+        Assert.False(w.Visible);
+        Pump(main);
+        Assert.Equal(0, view.Opacity); // shown nowhere in interact mode
+        shell.Mode = CanvasMode.Design;
+        Pump(main);
+        Assert.True(view.Opacity is > 0 and < 1); // dimmed in design mode
+
+        var temp = shell.World.Create<WindowObject>();
+        temp.SetProperty(PropertyKeys.CloseAction, CloseActions.Delete);
+        shell.Mode = CanvasMode.Interact;
+        Pump(main);
+        Assert.True(await View(main, temp).CloseAsync());
+        Assert.False(shell.World.Contains(temp.Id));
+        main.CloseAndFlush();
+    }
 }

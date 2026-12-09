@@ -86,7 +86,7 @@ public abstract class ObjectView : Border, IDisposable
     {
         // Placeholders for unknown types may lack geometry (or store it oddly); fall back to defaults.
         DockInfo = new DockChild(
-            snapshot.Properties.TryGetValue(PropertyKeys.Dock, out var dock) && dock is StringValue ? dock.AsString() : DockModes.None,
+            snapshot.Properties.TryGetValue(PropertyKeys.Dock, out var dock) && dock is StringValue && TakesPartInDocking(snapshot) ? dock.AsString() : DockModes.None,
             Geometry(snapshot, PropertyKeys.X, 0), Geometry(snapshot, PropertyKeys.Y, 0),
             Geometry(snapshot, PropertyKeys.Width, 120), Geometry(snapshot, PropertyKeys.Height, 40),
             Geometry(snapshot, PropertyKeys.Margin, 0));
@@ -120,6 +120,9 @@ public abstract class ObjectView : Border, IDisposable
             : fallback;
 
     protected abstract void Update(ObjectSnapshot snapshot);
+
+    /// <summary>False while the object places itself, e.g. a minimized or maximized Window; it is then not docked.</summary>
+    protected virtual bool TakesPartInDocking(ObjectSnapshot snapshot) => true;
 
     private void OnContextPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

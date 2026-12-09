@@ -688,6 +688,13 @@ title bar.
   A move or resize changes the world once, on release (one undo step in the editor, kept in memory
   only in run mode), and raises `Moved` or `Resized`. A docked window can't be moved or resized.
   In design mode a window is selected, dragged and resized like any other container.
+- **Minimize** shows the window as a desktop icon (its icon and title) at `iconX`/`iconY`, or in the
+  next free 80 × 90 slot along the container's left edge. Double-click the icon to restore the window
+  to the state it had; drag it to place it (stored in `iconX`/`iconY`, in design mode too).
+  **Maximize** fills the container's client area (minus its padding) above every sibling and
+  follows its size; restore returns to the stored bounds. **Close** first raises `Closing`, where a
+  behavior can set `Event.Cancel = true`; then the window is hidden (`visible = false`; dimmed in
+  design mode) or deleted, and `Closed` is raised.
 
 ## The world library
 
