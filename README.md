@@ -593,6 +593,17 @@ mode, for using it rather than editing it.
     feature: it only keeps a casual user in the world.
   - An unknown world starts the editor as usual, with the error in the status bar.
 
+## Full screen
+
+Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
+
+- **View → Full screen** (F11), or ☰ → Full screen in run mode, gives the monitor the window is on
+  to the app. F11 again returns to the normal or maximized window you had; the saved window size and
+  position are never the full screen bounds.
+- In the editor the menu, ribbons, panes and status bar stay; only the title bar and taskbar go. In
+  run mode only the desktop and the thin run bar show. Full screen never changes the shell mode,
+  canvas mode or selection.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`

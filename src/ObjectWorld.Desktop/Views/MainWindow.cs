@@ -160,7 +160,15 @@ public sealed class MainWindow : Window
                 RememberRunWindowSize();
             // Close the world first so scripts blocked on world writes are released, then stop scripting.
             // A maximized or minimized window keeps the normal size and position it had before.
-            if (WindowState == WindowState.Normal)
+            // Full screen saves the placement the window had before it (Spec 8 §1), never the screen bounds.
+            if (_beforeFullScreen is { } before && WindowState == WindowState.FullScreen)
+            {
+                if (before.State == WindowState.Normal)
+                    Panes.SaveWindow(before.Width, before.Height, before.Position.X, before.Position.Y, maximized: false);
+                else
+                    Panes.SaveWindow(Panes.Layout.WindowWidth ?? before.Width, Panes.Layout.WindowHeight ?? before.Height, Panes.Layout.WindowX ?? before.Position.X, Panes.Layout.WindowY ?? before.Position.Y, maximized: true);
+            }
+            else if (WindowState == WindowState.Normal)
                 Panes.SaveWindow(Width, Height, Position.X, Position.Y, maximized: false);
             else if (WindowState == WindowState.Maximized)
                 Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
@@ -423,17 +431,20 @@ public sealed class MainWindow : Window
         FillMessages();
         var exit = new MenuItem { Header = "Exit" };
         exit.Click += (_, _) => Close();
+        var fullScreen = new MenuItem { Header = "Full screen", ToggleType = MenuItemToggleType.CheckBox, InputGesture = new KeyGesture(Key.F11) };
+        fullScreen.Click += (_, _) => ToggleFullScreen();
         var helpItem = new MenuItem { Header = "Help" };
         helpItem.Click += (_, _) => ShowHelpWindow();
         var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
         reload.Click += (_, _) => Document.Reload();
-        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, helpItem, new Separator(), exit } };
+        var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, fullScreen, helpItem, new Separator(), exit } };
         menuFlyout.Opening += (_, _) =>
         {
             FillMessages();
             safe.IsChecked = _scripting.SafeMode;
+            fullScreen.IsChecked = IsFullScreen;
             open.IsVisible = edit.IsVisible = !RunMode.IsLocked;
         };
         var menuButton = new Button { Content = "☰", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Flyout = menuFlyout };
@@ -583,6 +594,48 @@ public sealed class MainWindow : Window
             badge.IsVisible = Panes.UnseenProblems > 0;
         };
         return badge;
+    }
+
+    private sealed record Placement(WindowState State, double Width, double Height, PixelPoint Position);
+
+    private Placement? _beforeFullScreen;
+
+    /// <summary>True while the window fills its monitor with no title bar (Spec 8 §1).</summary>
+    public bool IsFullScreen => WindowState == WindowState.FullScreen;
+
+    /// <summary>Raised after full screen is entered or left.</summary>
+    public event Action? FullScreenChanged;
+
+    /// <summary>
+    /// View → Full screen (F11): fills the monitor the window is on, or returns to the normal (same size
+    /// and position) or maximized state the window had before. Never changes the shell mode, canvas mode
+    /// or selection.
+    /// </summary>
+    public void ToggleFullScreen() => SetFullScreen(!IsFullScreen);
+
+    /// <inheritdoc cref="ToggleFullScreen"/>
+    public void SetFullScreen(bool fullScreen)
+    {
+        if (fullScreen == IsFullScreen)
+            return;
+        if (fullScreen)
+        {
+            var state = WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
+            _beforeFullScreen = new Placement(state, Width, Height, Position);
+            WindowState = WindowState.FullScreen;
+        }
+        else
+        {
+            var before = _beforeFullScreen ?? new Placement(WindowState.Normal, Width, Height, Position);
+            _beforeFullScreen = null;
+            WindowState = before.State;
+            if (before.State == WindowState.Normal)
+            {
+                (Width, Height) = (before.Width, before.Height);
+                Position = before.Position;
+            }
+        }
+        FullScreenChanged?.Invoke();
     }
 
     /// <summary>Puts the window where the user left it, if that is still on a screen.</summary>
@@ -783,9 +836,14 @@ public sealed class MainWindow : Window
         var runItem = new MenuItem { Header = "_Run mode", InputGesture = new KeyGesture(Key.F5) };
         ToolTip.SetTip(runItem, "Show only the world, in interact mode. Esc or F5 returns to the editor.");
         runItem.Click += (_, _) => RunMode.Enter();
+        var fullScreenItem = new MenuItem { Header = "_Full screen", ToggleType = MenuItemToggleType.CheckBox, InputGesture = new KeyGesture(Key.F11) };
+        ToolTip.SetTip(fullScreenItem, "Give the whole screen to ObjectWorld. F11 again returns.");
+        fullScreenItem.Click += (_, _) => ToggleFullScreen();
+        FullScreenChanged += () => fullScreenItem.IsChecked = IsFullScreen;
         var panelItems = new List<object>
         {
             runItem,
+            fullScreenItem,
             new Separator(),
             PaneToggle("_Explorer & panels", "Ctrl+D1", () => !Panes.LeftCollapsed, Panes.ToggleLeft),
             PaneToggle("_Inspector", "Ctrl+D2", () => !Panes.InspectorCollapsed, Panes.ToggleInspector),
@@ -1005,6 +1063,12 @@ public sealed class MainWindow : Window
                 ShowHelpWindow();
             else
                 ShowHelp(e.Source);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
+        {
+            ToggleFullScreen();
             e.Handled = true;
             return;
         }
