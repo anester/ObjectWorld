@@ -73,16 +73,45 @@ public abstract class ObjectView : Border, IDisposable
 
     protected void SetContent(Control content) => _layers.Children.Insert(0, content);
 
+    /// <summary>How the container lays this object out (Spec 9): its dock, stored geometry and margin.</summary>
+    public DockChild DockInfo { get; private set; } = new(DockModes.None, 0, 0, 120, 40);
+
+    /// <summary>The Tabs page the object is on (its <c>tab</c>), used to dock each page separately.</summary>
+    public long Page { get; private set; }
+
+    /// <summary>True while <see cref="DockInfo"/> docks the object; its container's <see cref="DockHost"/> places it.</summary>
+    public bool IsDocked => DockLayout.IsDocked(DockInfo.Dock);
+
     public void Apply(ObjectSnapshot snapshot)
     {
         // Placeholders for unknown types may lack geometry (or store it oddly); fall back to defaults.
-        Canvas.SetLeft(this, Geometry(snapshot, PropertyKeys.X, 0));
-        Canvas.SetTop(this, Geometry(snapshot, PropertyKeys.Y, 0));
-        Width = Geometry(snapshot, PropertyKeys.Width, 120);
-        Height = Geometry(snapshot, PropertyKeys.Height, 40);
+        DockInfo = new DockChild(
+            snapshot.Properties.TryGetValue(PropertyKeys.Dock, out var dock) && dock is StringValue ? dock.AsString() : DockModes.None,
+            Geometry(snapshot, PropertyKeys.X, 0), Geometry(snapshot, PropertyKeys.Y, 0),
+            Geometry(snapshot, PropertyKeys.Width, 120), Geometry(snapshot, PropertyKeys.Height, 40),
+            Geometry(snapshot, PropertyKeys.Margin, 0));
+        Page = snapshot.Properties.TryGetValue(PropertyKeys.Tab, out var tab) && tab is IntValue page ? page.Value : 0;
+        if (!IsDocked)
+            Place(new DockRect(DockInfo.X, DockInfo.Y, DockInfo.Width, DockInfo.Height));
         Update(snapshot);
         UpdateChrome();
     }
+
+    /// <summary>Puts the view at <paramref name="bounds"/> in its container; for docked objects this is the view's own state only.</summary>
+    internal void Place(DockRect bounds)
+    {
+        Canvas.SetLeft(this, bounds.X);
+        Canvas.SetTop(this, bounds.Y);
+        Width = Math.Max(0, bounds.Width);
+        Height = Math.Max(0, bounds.Height);
+        ActualBounds = bounds;
+    }
+
+    /// <summary>Where the object is shown in its container: the docked bounds, or the stored geometry.</summary>
+    public DockRect ActualBounds { get; private set; }
+
+    /// <summary>Docked after an object that fills the container, so it gets no space (Spec 9 §3).</summary>
+    public bool NoRoom { get; internal set; }
 
     private static double Geometry(ObjectSnapshot snapshot, string key, double fallback) =>
         snapshot.Properties.TryGetValue(key, out var value) && value.Kind is ValueKind.Double or ValueKind.Int

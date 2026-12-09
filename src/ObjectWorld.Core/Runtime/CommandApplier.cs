@@ -14,7 +14,7 @@ internal readonly record struct ApplyResult(CommandResult Result, WorldState Sta
 /// Validates and applies one command to an immutable world state. Pure: it never publishes
 /// events or runs user code, so a rejected command cannot leave partial changes behind.
 /// </summary>
-internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId)
+internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId, Func<ObjectId, Handles.ActualBounds?>? actualBounds = null)
 {
     public const int MaxNameLength = 200;
     public const int MaxReferenceNameLength = 100;
@@ -173,6 +173,22 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                     properties = properties.SetItem(key, coerced);
                     if (!changed.Contains(key))
                         changed.Add(key);
+                }
+            }
+        }
+
+        // Undocking (Spec 9 §4) keeps the object where it was shown, in the same command.
+        if (changed.Contains(PropertyKeys.Dock) && properties[PropertyKeys.Dock].AsString() == DockModes.None &&
+            obj.Properties[PropertyKeys.Dock].AsString() != DockModes.None &&
+            !values.Keys.Any(k => k is PropertyKeys.X or PropertyKeys.Y or PropertyKeys.Width or PropertyKeys.Height) &&
+            actualBounds?.Invoke(target) is { } shown)
+        {
+            foreach (var (key, value) in new[] { (PropertyKeys.X, shown.X), (PropertyKeys.Y, shown.Y), (PropertyKeys.Width, shown.Width), (PropertyKeys.Height, shown.Height) })
+            {
+                if (type.Properties.ContainsKey(key) && ValidateProperty(type, key, WorldValue.Of(Math.Round(value)), out var coerced) is null && !properties[key].Equals(coerced))
+                {
+                    properties = properties.SetItem(key, coerced);
+                    changed.Add(key);
                 }
             }
         }

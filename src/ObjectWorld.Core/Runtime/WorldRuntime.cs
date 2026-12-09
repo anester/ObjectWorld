@@ -49,7 +49,7 @@ public sealed class WorldRuntime : IWorldRuntime
         Handles = handles;
         _options = options;
         Diagnostics = diagnostics;
-        _applier = new CommandApplier(registry, rootId, desktopId);
+        _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds);
     }
 
     /// <summary>Creates an empty world containing only the fixed root and desktop objects.</summary>
@@ -177,6 +177,23 @@ public sealed class WorldRuntime : IWorldRuntime
 
     public ObjectHandle Root => Get(RootId);
     public DesktopObject Desktop => (DesktopObject)Get(DesktopId);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<ObjectId, ActualBounds> _actualBounds = new();
+
+    /// <summary>
+    /// Records where the host laid an object out (Spec 9 §4): runtime-only, never saved and never a
+    /// change to the world. Null forgets it, so the stored geometry applies again.
+    /// </summary>
+    public void SetActualBounds(ObjectId id, ActualBounds? bounds)
+    {
+        if (bounds is null)
+            _actualBounds.TryRemove(id, out _);
+        else
+            _actualBounds[id] = bounds;
+    }
+
+    /// <summary>The bounds the host last laid the object out at, or null when it hasn't (or it isn't docked).</summary>
+    public ActualBounds? TryGetActualBounds(ObjectId id) => _actualBounds.TryGetValue(id, out var b) ? b : null;
 
     private volatile DesktopActualSize? _desktopActualSize;
 

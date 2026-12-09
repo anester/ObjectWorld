@@ -257,6 +257,9 @@ public sealed class UndoManager : ObservableObject
         {
             if (!before.Objects.TryGetValue(target, out var was) || !after.Objects.TryGetValue(target, out var now2) || !types.TryGet(was.TypeKey, out var type))
                 return null;
+            // Undocking also writes the shown geometry (Spec 9 §4), so undo puts that back too.
+            if (keys.Contains(PropertyKeys.Dock))
+                keys = keys.Concat([PropertyKeys.X, PropertyKeys.Y, PropertyKeys.Width, PropertyKeys.Height]).Distinct();
             // Only saved properties the command actually changed; runtime-only status never goes on the stack.
             var changed = keys.Where(k => type.Properties.TryGetValue(k, out var p) && p.Persisted && !was.Properties[k].Equals(now2.Properties[k]))
                 .Order(StringComparer.Ordinal).ToList();

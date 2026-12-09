@@ -561,6 +561,9 @@ public sealed class CounterObject : ObjectHandle
     }
 }
 
+/// <summary>Where an object is on screen within its container, after docking (Spec 9 §4).</summary>
+public sealed record ActualBounds(double X, double Y, double Width, double Height);
+
 /// <summary>The desktop's laid-out size (Spec 8 §3).</summary>
 public sealed record DesktopActualSize(double Width, double Height);
 

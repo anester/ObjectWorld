@@ -60,9 +60,13 @@ public sealed class WorldViewHost : IDisposable
                 break;
             case WorldChangeKind.PropertiesChanged when change.ObjectId == _shell.World.DesktopId || change.ObjectId == _shell.World.RootId:
                 ApplyDesktop(_shell.World.GetSnapshot(_shell.World.DesktopId));
+                DockHost.For(DesktopCanvas)?.Arrange(); // padding
                 break;
             case WorldChangeKind.PropertiesChanged or WorldChangeKind.ReferencesChanged when _views.TryGetValue(change.ObjectId, out var view):
                 view.Apply(_shell.World.GetSnapshot(change.ObjectId));
+                // Docking (Spec 9): the object's own dock or size moves its siblings; padding moves its children.
+                DockHost.For(view.Parent as Avalonia.Controls.Canvas)?.Arrange();
+                DockHost.For(view.ChildHost)?.Arrange();
                 break;
         }
     }
@@ -121,6 +125,7 @@ public sealed class WorldViewHost : IDisposable
             if (view.ChildHost is { } childHost)
                 ReconcileChildren(snapshot, obj.Id, childHost, live);
         }
+        DockHost.Attach(host, () => _shell.World, parentId).Arrange();
     }
 
     /// <summary>

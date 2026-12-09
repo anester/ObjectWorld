@@ -104,6 +104,14 @@ state machine) shows and hides it. With the world's `desktopSize = stretch`, `Wo
 runtime-only state on `WorldRuntime.DesktopActualSize`, read by `DesktopObject.ActualWidth`/`ActualHeight`,
 and the desktop's `Resized` slot is raised 150 ms after the size settles, in interact mode only.
 
+**Docking (Spec 9).** `DockLayout.Arrange` (Extensibility.Avalonia) is the pure dock-panel rule
+set. `DockHost.Attach(canvas, world, containerId)` is attached by `WorldViewHost` to every child
+canvas (the desktop's and each container's `ChildHost`), and re-arranges when the canvas, its
+`ScrollViewer`'s viewport, a child or the container's `padding` changes. It only moves views
+(`ObjectView.Place`, which `Apply` skips for docked objects) and records `WorldRuntime.SetActualBounds`,
+never a command. `CommandApplier` copies the actual bounds into `x`/`y`/`width`/`height` in the same
+command that sets `dock` to `none`, and `UndoManager` includes those keys in the step.
+
 **Explorer tree (Spec 6).** `ExplorerViewModel` keeps a flattened list rather than a `TreeView`;
 `Rebuild` always walks the whole tree (so it knows every row's parent and every expandable key, even
 under collapsed rows) and skips the descendants of collapsed rows. Collapsed rows are kept as keys:

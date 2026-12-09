@@ -628,6 +628,23 @@ Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
   **Resized** slot fires (in interact mode) 150 ms after the size settles, with `Event.Data` =
   `{ width, height }`. Objects keep their `x`/`y`; dock them (Spec 9) to follow the edges.
 
+## Docking
+
+Docking ([docs/spec-9-docking.md](docs/spec-9-docking.md)) lets layouts follow the size of their
+container instead of fixed `x`/`y` positions:
+
+- Every visual object has `dock` (in the inspector's Layout section): `none` (placed by `x`/`y`, the
+  default), `left`, `right`, `top`, `bottom`, `fill` or `center`, and a `margin` kept around it
+  while docked. Containers (the desktop, Panel, Group box, Tabs) have `padding`.
+- Docked objects are laid out in child order (the explorer's order), like a dock panel: `left` and
+  `right` take their own width from that side of what's left, `top` and `bottom` their own height,
+  `fill` takes the rest, and `center` keeps its size in the middle. Each Tabs page docks on its own;
+  scrolling containers dock against the visible area. With the desktop's `desktopSize = stretch`
+  (Spec 8) docked objects follow the window.
+- Docking never writes `x`, `y`, `width` or `height`, so resizing never makes the world dirty.
+  Setting `dock` back to `none` copies where the object was shown into its geometry, in one undo
+  step.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`
