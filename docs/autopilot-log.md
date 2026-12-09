@@ -435,3 +435,18 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Full suite green.
 - Next: 10.5, keyboard (Ctrl+F4, Alt+Space menu, Ctrl+Tab) and UI Automation peers
   (WindowPattern, TransformPattern, the icon as a button).
+
+## 2026-12-09: Spec 10.5 and 10.6 (Spec 10 done)
+
+- 10.5 (commit d2988b9): `WindowKeys` handles Ctrl+F4 (close the active window), Alt+Space (window
+  menu: Restore, Minimize, Maximize, Close) and Ctrl+Tab / Ctrl+Shift+Tab (next window of the same
+  container) on the interactive canvas. Deviation: Avalonia 12.2.1 has no Window or Transform
+  automation providers, so `WindowViewAutomationPeer` is a UIA Window element named after the title
+  whose ValuePattern reads/sets `normal`, `minimized`, `maximized` or `closed`; desktop icons
+  (`DesktopIconTile`) are invokable buttons. No keyboard Move/Size in the window menu.
+- 10.6 (commit e81eb17): Desktop sample (`samples/desktop.oworld.json`: stretching desktop, Notes
+  text box, Orders note (not a data grid, to stay built-in only), Clock saved minimized), help topic
+  `shell/windows` ("Windows and desktop icons"), `scripts/uia-check-window.ps1`: 10/10 passed in the
+  real app (no user instance was running; scratch folder under %TEMP% deleted; app closed).
+- Full suite green (build 0 warnings).
+- Next: Spec 11.1, the WebView2 spike (loopback-only pages, profile under %TEMP%).
