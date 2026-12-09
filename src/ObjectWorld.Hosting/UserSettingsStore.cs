@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace ObjectWorld.Hosting;
 
 /// <summary>Pane sizes, collapsed panes and window placement, as last left by the user.</summary>
-public sealed record WindowSize(double Width, double Height);
+/// <param name="FullScreen">Whether run mode was last left in full screen (Spec 8 §4).</param>
+public sealed record WindowSize(double Width, double Height, bool FullScreen = false);
 
 public sealed record ShellLayout
 {
@@ -19,6 +20,9 @@ public sealed record ShellLayout
     public int? WindowY { get; init; }
     public bool Maximized { get; init; }
     public bool SnapToGrid { get; init; }
+
+    /// <summary>Whether the editor was last left in full screen (Spec 8 §4); run mode remembers its own per world.</summary>
+    public bool FullScreen { get; init; }
 
     /// <summary>The help pane (Spec 5 §5): hidden by default, to the right of the inspector.</summary>
     public double HelpWidth { get; init; } = 420;

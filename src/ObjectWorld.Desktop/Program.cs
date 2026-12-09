@@ -25,6 +25,7 @@ namespace ObjectWorld.Desktop;
 /// or a world file, which is imported into the library first.</item>
 /// <item><c>--trust</c>: trust the world given with <c>--run</c> (ignored without it).</item>
 /// <item><c>--locked</c>: with <c>--run</c>, hide Edit this world and Open…, and turn Esc/F5 off.</item>
+/// <item><c>--fullscreen</c>: with <c>--run</c>, start in full screen (Spec 8 §4).</item>
 /// </list>
 /// A world file given on the command line is imported into the library (untrusted) and opened.
 /// </summary>
@@ -48,7 +49,8 @@ public sealed record StartupOptions(
     string? SettingsPath = null,
     string? RunTarget = null,
     bool TrustRunWorld = false,
-    bool Locked = false)
+    bool Locked = false,
+    bool FullScreen = false)
 {
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -57,7 +59,7 @@ public sealed record StartupOptions(
         var folders = new List<string>();
         var trusted = new List<string>();
         string? library = null, settings = null, run = null;
-        bool trust = false, locked = false;
+        bool trust = false, locked = false, fullScreen = false;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -73,14 +75,16 @@ public sealed record StartupOptions(
                 case "--run": run = i + 1 < args.Count && !string.IsNullOrWhiteSpace(args[i + 1]) ? args[++i] : throw new ArgumentException($"{arg} needs a world: a library title or ID, or a file."); break;
                 case "--trust": trust = true; break;
                 case "--locked": locked = true; break;
+                case "--fullscreen": fullScreen = true; break;
                 default:
                     if (!arg.StartsWith("--", StringComparison.Ordinal))
                         world ??= arg;
                     break;
             }
         }
-        // --trust and --locked only mean something for the world given with --run.
-        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run, trust && run is not null, locked && run is not null);
+        // --trust, --locked and --fullscreen only mean something for the world given with --run.
+        return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run,
+            trust && run is not null, locked && run is not null, fullScreen && run is not null);
     }
 
     /// <summary>
@@ -181,7 +185,7 @@ public sealed class App : Application
 
         // Open the library world first, so the startup messages below are logged into it.
         _ = startup.RunTarget is { } run
-            ? window.StartRunAsync(run, startup.TrustRunWorld, startup.Locked)
+            ? window.StartRunAsync(run, startup.TrustRunWorld, startup.Locked, startup.FullScreen)
             : window.Document.StartAsync(startup.WorldPath is { } path ? Path.GetFullPath(path) : null);
         if (settings.LoadError is { } settingsError)
             shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);

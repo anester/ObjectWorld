@@ -591,6 +591,7 @@ mode, for using it rather than editing it.
   - `--trust` trusts it. Use it only for your own worlds; it is ignored without `--run`.
   - `--locked` hides *Edit this world* and *Open…* and turns Esc/F5 off. This is not a security
     feature: it only keeps a casual user in the world.
+  - `--fullscreen` starts in full screen (Spec 8); it is ignored without `--run`.
   - An unknown world starts the editor as usual, with the error in the status bar.
 
 ## Full screen
@@ -603,6 +604,8 @@ Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
 - In the editor the menu, ribbons, panes and status bar stay; only the title bar and taskbar go. In
   run mode only the desktop and the thin run bar show. Full screen never changes the shell mode,
   canvas mode or selection.
+- Run mode remembers per world whether it was last left in full screen, with its window size; the
+  editor remembers its own full screen state once.
 - **Full screen run mode:** the thin bar hides. Rest the pointer at the top edge of the screen (or
   press Alt to open ☰) to bring it back; it hides again a second after the pointer leaves it.
   **Esc** leaves full screen first, a second Esc leaves run mode. With `--locked`, Esc and F11 do

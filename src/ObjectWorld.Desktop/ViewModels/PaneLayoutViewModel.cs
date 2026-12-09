@@ -107,6 +107,9 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
 
     public void SetSnapToGrid(bool on) => Update(_layout with { SnapToGrid = on });
 
+    /// <summary>The editor's own full screen state (Spec 8 §4).</summary>
+    public void SetEditorFullScreen(bool on) => Update(_layout with { FullScreen = on });
+
     /// <summary>Records the window's placement; called when it closes.</summary>
     /// <summary>Most worlds whose run-mode window size is remembered.</summary>
     public const int MaxRunWindowSizes = 200;
@@ -115,14 +118,14 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public WindowSize? RunWindowSize(Guid world) =>
         _layout.RunWindowSizes?.GetValueOrDefault(world.ToString("D"));
 
-    public void SaveRunWindowSize(Guid world, double width, double height)
+    public void SaveRunWindowSize(Guid world, double width, double height, bool fullScreen = false)
     {
         if (!(width > 0 && height > 0 && double.IsFinite(width) && double.IsFinite(height)))
             return;
         var sizes = new Dictionary<string, WindowSize>(_layout.RunWindowSizes ?? new Dictionary<string, WindowSize>());
         if (sizes.Count >= MaxRunWindowSizes && !sizes.ContainsKey(world.ToString("D")))
             sizes.Remove(sizes.Keys.First());
-        sizes[world.ToString("D")] = new WindowSize(width, height);
+        sizes[world.ToString("D")] = new WindowSize(width, height, fullScreen);
         Update(_layout with { RunWindowSizes = sizes });
     }
 

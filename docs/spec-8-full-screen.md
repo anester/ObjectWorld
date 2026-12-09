@@ -10,7 +10,7 @@ item from Spec 3 §8.
 | 8.1 Full screen (F11) in the editor and in run mode | Done |
 | 8.2 The run bar in full screen: auto-hide, Esc order | Done |
 | 8.3 `desktopSize = stretch`: the desktop fills the canvas | Done |
-| 8.4 `--fullscreen` and remembering full screen per world in run mode | Not started |
+| 8.4 `--fullscreen` and remembering full screen per world in run mode | Done |
 | 8.5 Tests, help, UI Automation check | Not started |
 
 ## 1. Full screen (8.1)

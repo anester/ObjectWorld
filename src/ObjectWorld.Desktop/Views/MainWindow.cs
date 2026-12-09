@@ -323,7 +323,7 @@ public sealed class MainWindow : Window
     /// <c>--trust</c> and locking with <c>--locked</c>. When the world can't be found the editor starts
     /// as usual, with the error in the status bar.
     /// </summary>
-    public async Task<bool> StartRunAsync(string target, bool trust, bool locked)
+    public async Task<bool> StartRunAsync(string target, bool trust, bool locked, bool fullScreen = false)
     {
         if (!await Document.OpenRunTargetAsync(target))
         {
@@ -337,6 +337,8 @@ public sealed class MainWindow : Window
             _scripting.TrustWorld();
         RunMode.IsLocked = locked;
         RunMode.Enter();
+        if (fullScreen)
+            SetFullScreen(true);
         return true;
     }
 
@@ -432,18 +434,38 @@ public sealed class MainWindow : Window
         _canvasScroller.VerticalScrollBarVisibility = running && mode == RunScales.Fit ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
     }
 
-    /// <summary>Run mode reopens a world at the window size it last had there.</summary>
+    /// <summary>Run mode reopens a world at the window size, and in or out of full screen, as it last had there.</summary>
     private void RestoreRunWindowSize()
     {
         _runSizedWorld = Document.CurrentId;
-        if (_runSizedWorld is { } id && WindowState == WindowState.Normal && Panes.RunWindowSize(id) is { } size)
+        if (_runSizedWorld is not { } id || Panes.RunWindowSize(id) is not { } size)
+            return;
+        if (!size.FullScreen)
+            SetFullScreen(false);
+        if (WindowState == WindowState.Normal)
             (Width, Height) = (size.Width, size.Height);
+        if (size.FullScreen)
+            SetFullScreen(true);
     }
 
+    /// <summary>Leaving run mode: remembers its size and full screen state, then returns to the editor's full screen state.</summary>
     private void RememberRunWindowSize()
     {
-        if (_runSizedWorld is { } id && WindowState == WindowState.Normal)
-            Panes.SaveRunWindowSize(id, Width, Height);
+        if (_runSizedWorld is { } id)
+        {
+            var normal = _beforeFullScreen is { } before && IsFullScreen
+                ? before.State == WindowState.Normal ? (before.Width, before.Height) : ((double, double)?)null
+                : WindowState == WindowState.Normal ? (Width, Height) : null;
+            if (normal is { } n)
+                Panes.SaveRunWindowSize(id, n.Item1, n.Item2, IsFullScreen);
+            else if (IsFullScreen || Panes.RunWindowSize(id) is not null)
+            {
+                var kept = Panes.RunWindowSize(id);
+                Panes.SaveRunWindowSize(id, kept?.Width ?? Width, kept?.Height ?? Height, IsFullScreen);
+            }
+            if (RunMode?.IsRunning == false)
+                SetFullScreen(Panes.Layout.FullScreen);
+        }
         _runSizedWorld = null;
     }
 
@@ -694,6 +716,8 @@ public sealed class MainWindow : Window
                 Position = before.Position;
             }
         }
+        if (RunMode?.IsRunning == false)
+            Panes.SetEditorFullScreen(fullScreen);
         FullScreenChanged?.Invoke();
     }
 
@@ -717,6 +741,8 @@ public sealed class MainWindow : Window
         }
         if (saved.Maximized)
             WindowState = WindowState.Maximized;
+        if (saved.FullScreen)
+            SetFullScreen(true);
     }
 
     /// <summary>The explorer plus a tab for each open extension panel.</summary>

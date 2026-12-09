@@ -350,4 +350,57 @@ public sealed class FullScreenTests : IDisposable
         Assert.Null(runScale.DisabledHint);
         window.CloseAndFlush();
     }
+
+    [Fact]
+    public void StartupOptions_FullScreen_OnlyWithRun()
+    {
+        Assert.True(StartupOptions.Parse(["--run", "Orders dashboard", "--fullscreen"]).FullScreen);
+        Assert.False(StartupOptions.Parse(["--fullscreen"]).FullScreen);
+        Assert.False(StartupOptions.Parse(["--run", "Orders dashboard"]).FullScreen);
+    }
+
+    [AvaloniaFact]
+    public void RunMode_RemembersFullScreenPerWorld_AndTheEditorKeepsItsOwn()
+    {
+        var window = Open(out _, out var settings);
+        var id = window.Document.CurrentId!.Value;
+        window.RunMode.Enter();
+        Press(window, Key.F11);
+        Assert.True(window.IsFullScreen);
+        window.RunMode.Exit();
+        Assert.False(window.IsFullScreen); // the editor wasn't in full screen
+        Assert.False(settings.Layout.FullScreen);
+        Assert.Equal(new WindowSize(1200, 800, FullScreen: true), settings.Layout.RunWindowSizes![id.ToString("D")]);
+
+        window.RunMode.Enter();
+        Assert.True(window.IsFullScreen); // back as it was left
+        window.SetFullScreen(false);
+        window.RunMode.Exit();
+        Assert.False(settings.Layout.RunWindowSizes![id.ToString("D")].FullScreen);
+
+        Press(window, Key.F11); // the editor's own state
+        Assert.True(settings.Layout.FullScreen);
+        window.RunMode.Enter();
+        Assert.False(window.IsFullScreen); // this world was last left windowed
+        window.RunMode.Exit();
+        Assert.True(window.IsFullScreen);
+        window.SetFullScreen(false);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void TheEditorsFullScreen_IsRestoredAtStartup()
+    {
+        var first = Open(out _, out var settings);
+        first.ToggleFullScreen();
+        first.CloseAndFlush();
+        Assert.True(new UserSettingsStore(_settingsPath, []).Layout.FullScreen);
+        Assert.Equal(1200, settings.Layout.WindowWidth);
+
+        var second = Open(out _, out _);
+        Assert.True(second.IsFullScreen);
+        second.ToggleFullScreen();
+        Assert.Equal(WindowState.Normal, second.WindowState);
+        second.CloseAndFlush();
+    }
 }
