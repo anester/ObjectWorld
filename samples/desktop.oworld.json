@@ -1,0 +1,576 @@
+{
+  "format": "objectworld",
+  "formatVersion": 2,
+  "worldId": "0b1ec702-0000-4000-8000-000000000000",
+  "rootId": "0b1ec702-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec702-0000-4000-8000-000000000002",
+  "revision": 8,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b1ec702-0000-4000-8000-000000000002"
+      ],
+      "revision": 2,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "Desktop"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b1ec702-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec702-0000-4000-8000-000000000010",
+        "0b1ec702-0000-4000-8000-000000000020",
+        "0b1ec702-0000-4000-8000-000000000030"
+      ],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000010",
+      "type": "window",
+      "typeVersion": 1,
+      "name": "Notes",
+      "parentId": "0b1ec702-0000-4000-8000-000000000002",
+      "children": [
+        "0b1ec702-0000-4000-8000-000000000011"
+      ],
+      "revision": 2,
+      "properties": {
+        "canClose": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMaximize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMinimize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMove": {
+          "kind": "bool",
+          "value": true
+        },
+        "canResize": {
+          "kind": "bool",
+          "value": true
+        },
+        "closeAction": {
+          "kind": "string",
+          "value": "hide"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Note"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "iconX": {
+          "kind": "null"
+        },
+        "iconY": {
+          "kind": "null"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 80
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "restoreState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Notes"
+        },
+        "visible": {
+          "kind": "bool",
+          "value": true
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "windowState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "x": {
+          "kind": "double",
+          "value": 40
+        },
+        "y": {
+          "kind": "double",
+          "value": 40
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000011",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Notes text",
+      "parentId": "0b1ec702-0000-4000-8000-000000000010",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": true
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Drag a title bar to move a window, its edges to resize it.\nDouble-click a title bar to maximize; minimize puts a window on the desktop as an icon."
+        },
+        "width": {
+          "kind": "double",
+          "value": 200
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000020",
+      "type": "window",
+      "typeVersion": 1,
+      "name": "Orders",
+      "parentId": "0b1ec702-0000-4000-8000-000000000002",
+      "children": [
+        "0b1ec702-0000-4000-8000-000000000021"
+      ],
+      "revision": 2,
+      "properties": {
+        "canClose": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMaximize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMinimize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMove": {
+          "kind": "bool",
+          "value": true
+        },
+        "canResize": {
+          "kind": "bool",
+          "value": true
+        },
+        "closeAction": {
+          "kind": "string",
+          "value": "hide"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Window"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "iconX": {
+          "kind": "null"
+        },
+        "iconY": {
+          "kind": "null"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 80
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "restoreState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Orders"
+        },
+        "visible": {
+          "kind": "bool",
+          "value": true
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "windowState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "x": {
+          "kind": "double",
+          "value": 440
+        },
+        "y": {
+          "kind": "double",
+          "value": 80
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000021",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Order list",
+      "parentId": "0b1ec702-0000-4000-8000-000000000020",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "height": {
+          "kind": "double",
+          "value": 150
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1001  Ada Lovelace     3 items   42.50\n1002  Alan Turing      1 item    12.00\n1003  Grace Hopper     5 items   87.25"
+        },
+        "width": {
+          "kind": "double",
+          "value": 200
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000030",
+      "type": "window",
+      "typeVersion": 1,
+      "name": "Clock",
+      "parentId": "0b1ec702-0000-4000-8000-000000000002",
+      "children": [
+        "0b1ec702-0000-4000-8000-000000000031"
+      ],
+      "revision": 2,
+      "properties": {
+        "canClose": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMaximize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMinimize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMove": {
+          "kind": "bool",
+          "value": true
+        },
+        "canResize": {
+          "kind": "bool",
+          "value": true
+        },
+        "closeAction": {
+          "kind": "string",
+          "value": "hide"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 140
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Clock"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "iconX": {
+          "kind": "null"
+        },
+        "iconY": {
+          "kind": "null"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 80
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "restoreState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Clock"
+        },
+        "visible": {
+          "kind": "bool",
+          "value": true
+        },
+        "width": {
+          "kind": "double",
+          "value": 240
+        },
+        "windowState": {
+          "kind": "string",
+          "value": "minimized"
+        },
+        "x": {
+          "kind": "double",
+          "value": 200
+        },
+        "y": {
+          "kind": "double",
+          "value": 360
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec702-0000-4000-8000-000000000031",
+      "type": "clock",
+      "typeVersion": 1,
+      "name": "Time",
+      "parentId": "0b1ec702-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "center"
+        },
+        "format": {
+          "kind": "string",
+          "value": "HH:mm:ss"
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "intervalMs": {
+          "kind": "int",
+          "value": 1000
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "running": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 160
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

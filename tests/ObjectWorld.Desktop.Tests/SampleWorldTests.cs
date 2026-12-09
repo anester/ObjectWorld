@@ -140,6 +140,28 @@ public class SampleWorldTests
         }
     }
 
+    [Fact]
+    public void DesktopSample_MatchesGenerator() // Spec 10 §8
+    {
+        static byte[] Generate()
+        {
+            var w = SampleWorlds.CreateDesktopWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+            return WorldDocumentSerializer.Serialize(w.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, w.Types);
+        }
+        var path = Path.Combine(RepoRoot(), "samples", SampleWorlds.DesktopFileName);
+        var generated = Generate();
+        Assert.Equal(generated, Generate());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var world = SampleWorlds.CreateDesktopWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+        var windows = world.Desktop.Children.Select(world.GetSnapshot).ToList();
+        Assert.Equal(3, windows.Count(o => o.TypeKey == TypeKeys.Window));
+        Assert.Equal(WindowStates.Minimized, windows.Single(o => o.Name == "Clock").GetProperty(PropertyKeys.WindowState).AsString());
+    }
+
     private static byte[] GenerateAppLayout()
     {
         var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));

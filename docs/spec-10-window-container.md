@@ -12,7 +12,7 @@ Windows desktop. Spec 12 (apps) builds on it.
 | 10.3 Interact mode: move, resize, bring to front | Done |
 | 10.4 Minimize to an icon, maximize, restore, close | Done |
 | 10.5 Keyboard and accessibility | Done (deviation: Avalonia 12.2.1 has no Window or Transform automation providers, so a window is a UIA Window element whose ValuePattern reads and sets its state — normal, minimized, maximized, closed; title-bar buttons and desktop icons are invokable buttons. The Alt+Space menu has Restore, Minimize, Maximize and Close, no keyboard Move/Size) |
-| 10.6 Sample, help, UI Automation check | Not started |
+| 10.6 Sample, help, UI Automation check | Done (deviation: the orders window lists its orders in a note rather than a data grid, so the sample stays built-in only; `scripts/uia-check-window.ps1` passes 10/10) |
 
 ## 1. The type (10.1)
 

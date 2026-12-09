@@ -563,6 +563,14 @@ desktop across its width and the navigation at its left, maximizes the window an
 powershell.exe -NoProfile -File scripts\uia-check-docking.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\app-layout.oworld.json -Work %TEMP%\ow-uia-docking
 ```
 
+`scripts/uia-check-window.ps1` checks Window objects (Spec 10): it runs a copy of the Desktop sample,
+minimizes the Notes window with its title-bar button, restores it from its desktop icon, maximizes
+and restores it through its ValuePattern, and checks the Clock window starts as an icon:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-window.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\desktop.oworld.json -Work %TEMP%\ow-uia-window
+```
+
 Check these by hand on a real window:
 
 1. Create a Panel, select it, and create a Label: the label appears inside the panel.
@@ -700,6 +708,9 @@ Keyboard in interact and run mode: Ctrl+F4 closes the active window, Alt+Space o
 menu and Ctrl+Tab cycles windows of one container. For UI Automation a window is a `Window` element
 named after its title whose ValuePattern reads and sets its state (`normal`, `minimized`,
 `maximized`, `closed`); its title-bar buttons and its desktop icon are invokable buttons.
+
+- **Sample:** `samples/desktop.oworld.json` ("Desktop") has a stretching desktop with three windows:
+  notes, orders and a clock saved minimized as a desktop icon. Help: **Windows and desktop icons**.
 
 ## The world library
 

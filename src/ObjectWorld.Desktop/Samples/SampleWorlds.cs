@@ -145,4 +145,40 @@ public static class SampleWorlds
             """.ReplaceLineEndings("\n")));
         return world;
     }
+
+    public const string DesktopFileName = "desktop.oworld.json";
+
+    private static ObjectId DesktopSampleId(int n) => new(Guid.Parse($"0b1ec702-0000-4000-8000-{n:D12}"));
+
+    public static readonly WorldIdentity DesktopIdentity = new(Guid.Parse("0b1ec702-0000-4000-8000-000000000000"), DesktopSampleId(1), DesktopSampleId(2));
+
+    /// <summary>
+    /// The "Desktop" sample (Spec 10 §8): a stretching desktop with three windows — notes, orders and a
+    /// clock — the clock saved minimized as a desktop icon. Built-in types only (the orders window lists
+    /// its orders in a note, since the data grid is an extension).
+    /// </summary>
+    public static WorldRuntime CreateDesktopWorld(WorldEnvironment environment)
+    {
+        var world = environment.CreateWorld(DesktopIdentity);
+        void Create(int id, string type, string name, int? parent, params (string Key, object Value)[] props) =>
+            world.ExecuteOrThrow(new CreateObjectCommand(type, name, parent is { } p ? DesktopSampleId(p) : null, DesktopSampleId(id),
+                props.ToDictionary(x => x.Key, x => WorldValue.FromObject(x.Value))));
+
+        world.ExecuteOrThrow(new SetPropertiesCommand(world.RootId, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.Title] = WorldValue.Of("Desktop"),
+            [PropertyKeys.DesktopSize] = WorldValue.Of(DesktopSizes.Stretch),
+        }));
+
+        Create(10, TypeKeys.Window, "Notes", null, [(PropertyKeys.Title, "Notes"), (PropertyKeys.Icon, "Note"), (PropertyKeys.X, 40), (PropertyKeys.Y, 40), (PropertyKeys.Width, 360), (PropertyKeys.Height, 280)]);
+        Create(11, TypeKeys.TextBox, "Notes text", 10, [(PropertyKeys.Dock, DockModes.Fill), (PropertyKeys.Multiline, true),
+            (PropertyKeys.Text, "Drag a title bar to move a window, its edges to resize it.\nDouble-click a title bar to maximize; minimize puts a window on the desktop as an icon.")]);
+        Create(20, TypeKeys.Window, "Orders", null, [(PropertyKeys.Title, "Orders"), (PropertyKeys.X, 440), (PropertyKeys.Y, 80), (PropertyKeys.Width, 420), (PropertyKeys.Height, 260)]);
+        Create(21, TypeKeys.Note, "Order list", 20, [(PropertyKeys.Dock, DockModes.Fill),
+            (PropertyKeys.Text, "1001  Ada Lovelace     3 items   42.50\n1002  Alan Turing      1 item    12.00\n1003  Grace Hopper     5 items   87.25")]);
+        Create(30, TypeKeys.Window, "Clock", null, [(PropertyKeys.Title, "Clock"), (PropertyKeys.Icon, "Clock"), (PropertyKeys.X, 200), (PropertyKeys.Y, 360), (PropertyKeys.Width, 240), (PropertyKeys.Height, 140),
+            (PropertyKeys.WindowState, WindowStates.Minimized)]);
+        Create(31, TypeKeys.Clock, "Time", 30, [(PropertyKeys.Dock, DockModes.Center)]);
+        return world;
+    }
 }
