@@ -358,8 +358,8 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*
   changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
   does not fire it, so behaviors can't loop through each other.
-  - **World** settings (nothing selected): `title` and `runScale` (Spec 3 run mode: `none`, `fit`
-    or `fill-width`).
+  - **World** settings (nothing selected): `title`, `runScale` (Spec 3 run mode: `none`, `fit`
+    or `fill-width`) and `desktopSize` (Spec 8: `fixed` or `stretch`).
   - **Text box** (`TextBoxObject`): `text`, `placeholder` (grey hint while empty), `multiline` and
     `readOnly`. `changeOn` = `commit` (the default) fires Changed when you press Enter in a
     single-line box or leave the box, with the text in `Event.Text` and `Event.Data`; a script
@@ -607,6 +607,13 @@ Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
   press Alt to open ☰) to bring it back; it hides again a second after the pointer leaves it.
   **Esc** leaves full screen first, a second Esc leaves run mode. With `--locked`, Esc and F11 do
   nothing; ☰ → Exit and closing the window still work.
+- **A stretching desktop:** set the world's `desktopSize` to `stretch` and the desktop fills the
+  canvas, in the editor and in run mode, but never less than the desktop's `minWidth` × `minHeight`
+  (800 × 600; below that the canvas scrolls). The desktop's `width` and `height` become the
+  "Designed size", used again with `fixed`; resizing never changes the world. `runScale` doesn't
+  apply. Scripts read the size as `World.Desktop.ActualWidth` and `ActualHeight`, and the desktop's
+  **Resized** slot fires (in interact mode) 150 ms after the size settles, with `Event.Data` =
+  `{ width, height }`. Objects keep their `x`/`y`; dock them (Spec 9) to follow the edges.
 
 ## The world library
 

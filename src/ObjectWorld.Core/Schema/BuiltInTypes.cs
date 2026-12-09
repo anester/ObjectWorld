@@ -68,6 +68,9 @@ public static class PropertyKeys
     public const string NumberFormat = "format";
     public const string Scroll = "scroll";
     public const string RunScale = "runScale";
+    public const string DesktopSize = "desktopSize";
+    public const string MinWidth = "minWidth";
+    public const string MinHeight = "minHeight";
     public const string Tab = "tab";
     public const string TabTitles = "tabs";
     public const string SelectedIndex = "selectedIndex";
@@ -81,6 +84,15 @@ public static class SlotNames
     public const string Changed = "Changed";
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
+    public const string Resized = "Resized";
+}
+
+/// <summary>The world's <c>desktopSize</c> (Spec 8 §3): the designed size, or the canvas viewport's.</summary>
+public static class DesktopSizes
+{
+    public const string Fixed = "fixed";
+    public const string Stretch = "stretch";
+    public static readonly string[] All = [Fixed, Stretch];
 }
 
 /// <summary>How run mode (Spec 3) fits the desktop to the window.</summary>
@@ -220,10 +232,21 @@ public static class BuiltInTypes
                     Description = "How run mode fits the desktop to the window: none (actual size, scroll when smaller), fit (scaled to fit, at most 200%) or fill-width (scaled to the window's width, scrolls down).",
                     DisplayName = "Run mode scale",
                 },
+                new(PropertyKeys.DesktopSize, ValueKind.String, WorldValue.Of(DesktopSizes.Fixed), validator: OneOf(DesktopSizes.All))
+                {
+                    Description = "fixed: the desktop keeps its designed width and height. stretch: the desktop fills the space it is given, in the editor and in run mode, but never less than its minimum size.",
+                    DisplayName = "Desktop size",
+                },
             ]);
 
         yield return new(TypeKeys.Desktop, "Desktop", isVisual: true, isUserCreatable: false, ContainmentKind.Visual,
-            [Size(PropertyKeys.Width, 1600), Size(PropertyKeys.Height, 1000)]);
+            [
+                Size(PropertyKeys.Width, 1600, "Width in pixels. While the desktop stretches it is used only when desktopSize goes back to fixed.", "Designed width"),
+                Size(PropertyKeys.Height, 1000, "Height in pixels. While the desktop stretches it is used only when desktopSize goes back to fixed.", "Designed height"),
+                Size(PropertyKeys.MinWidth, 800, "While the desktop stretches: the smallest width it gets; below it the canvas scrolls."),
+                Size(PropertyKeys.MinHeight, 600, "While the desktop stretches: the smallest height it gets; below it the canvas scrolls."),
+            ],
+            [SlotNames.Resized]);
 
         yield return new(TypeKeys.Panel, "Panel", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [.. Geometry(300, 200), Text(PropertyKeys.Title, "Panel", 200), .. ScrollProperties()]) { Category = ControlsCategory, Icon = "Square" };
@@ -539,10 +562,11 @@ public static class BuiltInTypes
         },
     ];
 
-    private static PropertyDefinition Size(string name, double value) =>
+    private static PropertyDefinition Size(string name, double value, string? description = null, string? displayName = null) =>
         new(name, ValueKind.Double, WorldValue.Of(value), validator: Range(0, MaxSize))
         {
-            Description = name == PropertyKeys.Width ? "Width in pixels." : "Height in pixels.",
+            Description = description ?? (name == PropertyKeys.Width ? "Width in pixels." : "Height in pixels."),
+            DisplayName = displayName,
         };
 
     /// <summary>The file dialog filter for image paths.</summary>

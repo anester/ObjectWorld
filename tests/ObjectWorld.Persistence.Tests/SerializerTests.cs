@@ -307,6 +307,26 @@ public class SerializerTests
         Assert.Equal(14.0, label.GetProperty(PropertyKeys.FontSize).AsDouble());
     }
 
+    [Fact]
+    public void AnOldWorldFile_LoadsWithAFixedDesktop() // Spec 8 §3
+    {
+        var json = Mutate(CounterWorld(), doc =>
+        {
+            foreach (var o in doc["objects"]!.AsArray())
+            {
+                var properties = o!["properties"]!.AsObject();
+                properties.Remove("desktopSize");
+                properties.Remove("minWidth");
+                properties.Remove("minHeight");
+            }
+        });
+
+        var loaded = WorldDocumentSerializer.Deserialize(json).Snapshot;
+        Assert.Equal(DesktopSizes.Fixed, loaded.Objects[loaded.RootId].GetProperty(PropertyKeys.DesktopSize).AsString());
+        Assert.Equal(800.0, loaded.Objects[loaded.DesktopId].GetProperty(PropertyKeys.MinWidth).AsDouble());
+        Assert.Equal(600.0, loaded.Objects[loaded.DesktopId].GetProperty(PropertyKeys.MinHeight).AsDouble());
+    }
+
     private static byte[] Mutate(WorldRuntime world, Action<JsonObject> change)
     {
         var doc = JsonNode.Parse(WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch))!.AsObject();

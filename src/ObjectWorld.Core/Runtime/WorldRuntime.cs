@@ -176,7 +176,19 @@ public sealed class WorldRuntime : IWorldRuntime
     public static object? AmbientOrigin => s_ambientOrigin.Value;
 
     public ObjectHandle Root => Get(RootId);
-    public ObjectHandle Desktop => Get(DesktopId);
+    public DesktopObject Desktop => (DesktopObject)Get(DesktopId);
+
+    private volatile DesktopActualSize? _desktopActualSize;
+
+    /// <summary>
+    /// The desktop's actual size as last laid out by the host (Spec 8 §3): runtime-only, never saved and
+    /// never a change to the world. Null until the host has laid it out (or without a host).
+    /// </summary>
+    public DesktopActualSize? DesktopActualSize
+    {
+        get => _desktopActualSize;
+        set => _desktopActualSize = value;
+    }
 
     /// <summary>
     /// Raised on the dispatcher after each change, in application order. Observer exceptions are

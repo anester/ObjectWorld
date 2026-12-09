@@ -171,11 +171,28 @@ public sealed class InspectorView : ScrollViewer
         _root.Children.Add(expander);
     }
 
-    private Control Row(PropertyRow row) =>
-        row.IsSecret ? SecretEditor(row)
-        : row.Collection is { } collection ? CollectionEditorView(row, collection)
-        : row.IsMultiline ? MultilineEditor(row)
-        : Editor(row, _dialogs);
+    private Control Row(PropertyRow row)
+    {
+        var editor = row.IsSecret ? SecretEditor(row)
+            : row.Collection is { } collection ? CollectionEditorView(row, collection)
+            : row.IsMultiline ? MultilineEditor(row)
+            : Editor(row, _dialogs);
+        var hint = Help("");
+        hint.FontStyle = FontStyle.Italic;
+        void Sync()
+        {
+            editor.IsEnabled = row.DisabledHint is null;
+            hint.Text = row.DisabledHint ?? "";
+            hint.IsVisible = row.DisabledHint is not null;
+        }
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PropertyRow.DisabledHint))
+                Sync();
+        };
+        Sync();
+        return new StackPanel { Children = { editor, hint } };
+    }
 
     /// <summary>Puts the cursor in the name box, e.g. after the explorer's Rename.</summary>
     public void FocusName()

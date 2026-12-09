@@ -32,7 +32,7 @@ public sealed class MainWindow : Window
     /// <param name="library">The world library when <paramref name="document"/> is omitted; a scratch one in the temp folder otherwise.</param>
     public MainWindow(ShellViewModel shell, ScriptingViewModel scripting, RendererRegistry renderers,
         DocumentViewModel? document = null, WorldEnvironment? environment = null, ExtensionsViewModel? extensions = null,
-        UserSettingsStore? settings = null, WorldLibrary? library = null, IHelp? help = null)
+        UserSettingsStore? settings = null, WorldLibrary? library = null, IHelp? help = null, TimeProvider? time = null)
     {
         _shell = shell;
         _helpSource = help;
@@ -49,7 +49,7 @@ public sealed class MainWindow : Window
         Width = 1400;
         Height = 900;
 
-        ViewHost = new WorldViewHost(shell, renderers);
+        ViewHost = new WorldViewHost(shell, renderers, time);
 
         // World objects render in a fixed light variant so they look the same whatever the OS theme.
         // Run mode scales the desktop (runScale) through the layout transform; the editor shows it at 100%.
@@ -62,6 +62,12 @@ public sealed class MainWindow : Window
         };
         _canvasScroller = canvasScroller;
         canvasScroller.SizeChanged += (_, _) => ApplyRunScale();
+        // A stretching desktop (Spec 8 §3) takes the viewport's size, scroll bars excluded.
+        canvasScroller.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ScrollViewer.ViewportProperty)
+                ViewHost.Viewport = canvasScroller.Viewport;
+        };
         shell.WorldChanged += (_, change) =>
         {
             if (change.ObjectId == shell.World.RootId || change.ObjectId == shell.World.DesktopId)
@@ -133,7 +139,7 @@ public sealed class MainWindow : Window
         {
             Children = { menu, toolbar, trustBanner, _runBarDocked, statusBar, new Grid { Children = { Frame, _toasts, _runBarOverlay } } },
         };
-        RunBarHiding = new RunBarAutoHide(post: a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
+        RunBarHiding = new RunBarAutoHide(time, post: a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
         RunBarHiding.PropertyChanged += (_, _) => ApplyRunBar();
         FullScreenChanged += ApplyRunBar;
         AddHandler(PointerMovedEvent, (_, e) =>
@@ -412,7 +418,7 @@ public sealed class MainWindow : Window
     {
         if (_shell.World.IsClosed)
             return;
-        var mode = RunMode?.IsRunning == true
+        var mode = RunMode?.IsRunning == true && !ViewHost.Stretches
             ? _shell.World.GetSnapshot(_shell.World.RootId).GetProperty(PropertyKeys.RunScale).AsString().ToLowerInvariant()
             : RunScales.None;
         var desktop = ViewHost.DesktopCanvas;

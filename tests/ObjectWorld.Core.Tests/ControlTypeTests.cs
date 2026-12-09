@@ -280,4 +280,23 @@ public class ControlTypeTests
         Assert.Equal(RunScales.FillWidth, root.RunScale);
         Assert.ThrowsAny<WorldException>(() => root.RunScale = "stretch");
     }
+
+    [Fact]
+    public void World_DesktopSize_DefaultsToFixed_AndTheDesktopHasAMinimumSize() // Spec 8 §3
+    {
+        var world = TestWorld.Create();
+        var root = world.Get<WorldObject>(world.RootId);
+        Assert.Equal(DesktopSizes.Fixed, root.DesktopSize);
+        root.DesktopSize = DesktopSizes.Stretch;
+        Assert.ThrowsAny<WorldException>(() => root.DesktopSize = "fit");
+
+        var desktop = world.Desktop;
+        Assert.Equal((800.0, 600.0), (desktop.MinWidth, desktop.MinHeight));
+        Assert.Equal((1600.0, 1000.0), (desktop.ActualWidth, desktop.ActualHeight)); // not laid out: the designed size
+        var revision = world.Revision;
+        world.DesktopActualSize = new DesktopActualSize(1234, 567);
+        Assert.Equal((1234.0, 567.0), (desktop.ActualWidth, desktop.ActualHeight));
+        Assert.Equal(revision, world.Revision); // runtime-only, never a change
+        Assert.Contains(SlotNames.Resized, world.Types.Get(TypeKeys.Desktop).BehaviorSlots);
+    }
 }

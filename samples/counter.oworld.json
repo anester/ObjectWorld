@@ -23,6 +23,10 @@
       ],
       "revision": 4,
       "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
         "runScale": {
           "kind": "string",
           "value": "none"
@@ -55,6 +59,14 @@
         "height": {
           "kind": "double",
           "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
         },
         "width": {
           "kind": "double",

@@ -19,10 +19,17 @@ public sealed class WorldViewHost : IDisposable
     private readonly RendererRegistry _renderers;
     private readonly Dictionary<ObjectId, ObjectView> _views = [];
 
-    public WorldViewHost(ShellViewModel shell, RendererRegistry renderers)
+    private readonly ITimer _resizedTimer;
+    private Avalonia.Size _viewport;
+    private (double Width, double Height)? _pendingResized;
+    private (double Width, double Height)? _lastResized;
+
+    /// <param name="time">Drives the debounce of the desktop's <c>Resized</c> slot (tests pass a fake).</param>
+    public WorldViewHost(ShellViewModel shell, RendererRegistry renderers, TimeProvider? time = null)
     {
         _shell = shell;
         _renderers = renderers;
+        _resizedTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(RaiseResized), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         DesktopCanvas = new Canvas { Background = new SolidColorBrush(Color.FromRgb(0xE4, 0xE9, 0xEF)) };
         DesktopCanvas.PointerPressed += OnDesktopPressed;
         _shell.WorldChanged += OnWorldChanged;
@@ -48,8 +55,8 @@ public sealed class WorldViewHost : IDisposable
             case WorldChangeKind.Created or WorldChangeKind.Deleted or WorldChangeKind.Reparented or WorldChangeKind.ChildrenChanged:
                 Reconcile();
                 break;
-            case WorldChangeKind.PropertiesChanged when change.ObjectId == _shell.World.DesktopId:
-                ApplyDesktop(_shell.World.GetSnapshot(change.ObjectId));
+            case WorldChangeKind.PropertiesChanged when change.ObjectId == _shell.World.DesktopId || change.ObjectId == _shell.World.RootId:
+                ApplyDesktop(_shell.World.GetSnapshot(_shell.World.DesktopId));
                 break;
             case WorldChangeKind.PropertiesChanged or WorldChangeKind.ReferencesChanged when _views.TryGetValue(change.ObjectId, out var view):
                 view.Apply(_shell.World.GetSnapshot(change.ObjectId));
@@ -57,7 +64,11 @@ public sealed class WorldViewHost : IDisposable
         }
     }
 
-    private void OnWorldReplaced(object? sender, EventArgs e) => Rebuild();
+    private void OnWorldReplaced(object? sender, EventArgs e)
+    {
+        (_pendingResized, _lastResized) = (null, null);
+        Rebuild();
+    }
 
     private void Rebuild()
     {
@@ -109,14 +120,72 @@ public sealed class WorldViewHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// The canvas viewport the desktop is shown in. While the world's <c>desktopSize</c> is stretch the
+    /// desktop takes this size (never less than its minimum), without changing the world.
+    /// </summary>
+    public Avalonia.Size Viewport
+    {
+        get => _viewport;
+        set
+        {
+            if (_viewport == value)
+                return;
+            _viewport = value;
+            if (!_shell.World.IsClosed)
+                ApplyDesktop(_shell.World.GetSnapshot(_shell.World.DesktopId));
+        }
+    }
+
+    /// <summary>True while the world's desktop stretches to <see cref="Viewport"/>.</summary>
+    public bool Stretches => !_shell.World.IsClosed &&
+        DesktopSizing.Stretches(_shell.World.GetSnapshot(_shell.World.RootId).GetProperty(PropertyKeys.DesktopSize).AsString());
+
     private void ApplyDesktop(ObjectSnapshot desktop)
     {
-        DesktopCanvas.Width = desktop.GetProperty(PropertyKeys.Width).AsDouble();
-        DesktopCanvas.Height = desktop.GetProperty(PropertyKeys.Height).AsDouble();
+        var world = _shell.World;
+        var mode = world.GetSnapshot(world.RootId).GetProperty(PropertyKeys.DesktopSize).AsString();
+        var (width, height) = DesktopSizing.ActualSize(mode,
+            desktop.GetProperty(PropertyKeys.Width).AsDouble(), desktop.GetProperty(PropertyKeys.Height).AsDouble(),
+            desktop.GetProperty(PropertyKeys.MinWidth).AsDouble(), desktop.GetProperty(PropertyKeys.MinHeight).AsDouble(),
+            _viewport.Width, _viewport.Height);
+        DesktopCanvas.Width = width;
+        DesktopCanvas.Height = height;
+        var stretches = DesktopSizing.Stretches(mode);
+        world.DesktopActualSize = stretches ? new Core.Handles.DesktopActualSize(width, height) : null;
+        if (!stretches)
+            return;
+        if (_lastResized == (width, height))
+        {
+            _pendingResized = null; // back to the size last reported before it settled
+            _resizedTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+        else if (_pendingResized != (width, height))
+        {
+            _pendingResized = (width, height);
+            _resizedTimer.Change(DesktopSizing.ResizedDebounce, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>The desktop's <c>Resized</c> slot, once the size has settled; only in interact mode, where behaviors run.</summary>
+    private void RaiseResized()
+    {
+        if (_pendingResized is not { } size || _shell.World.IsClosed)
+            return;
+        _pendingResized = null;
+        _lastResized = size;
+        if (_shell.Mode != CanvasMode.Interact || !Stretches)
+            return;
+        _shell.RaiseObjectEvent(_shell.World.DesktopId, SlotNames.Resized, Core.Values.WorldValue.Map(
+        [
+            new("width", Core.Values.WorldValue.Of(size.Width)),
+            new("height", Core.Values.WorldValue.Of(size.Height)),
+        ]));
     }
 
     public void Dispose()
     {
+        _resizedTimer.Dispose();
         _shell.WorldChanged -= OnWorldChanged;
         _shell.WorldReplaced -= OnWorldReplaced;
         foreach (var view in _views.Values)

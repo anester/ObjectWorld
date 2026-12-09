@@ -7,7 +7,7 @@ public interface IWorldRuntime
 {
     Guid WorldId { get; }
     ObjectHandle Root { get; }
-    ObjectHandle Desktop { get; }
+    DesktopObject Desktop { get; }
 
     ObjectHandle Get(ObjectId id);
     T Get<T>(ObjectId id) where T : ObjectHandle;

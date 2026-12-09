@@ -150,6 +150,9 @@ public sealed class InspectorViewModel : ObservableObject
         {
             foreach (var row in Properties)
                 row.Refresh(obj.GetProperty(row.Key));
+            if (IsWorld && Properties.FirstOrDefault(r => r.Key == PropertyKeys.RunScale) is { } runScale)
+                runScale.DisabledHint = DesktopSizing.Stretches(obj.GetProperty(PropertyKeys.DesktopSize).AsString())
+                    ? RunScaleUnusedHint : null;
             NameRow?.Refresh(WorldValue.Of(obj.Name));
             Parent = obj.ParentId is { } parentId && !IsWorld ? Link("parent", parentId) : null;
             foreach (var row in ReferenceSlots)
@@ -168,6 +171,9 @@ public sealed class InspectorViewModel : ObservableObject
 
         OnPropertyChanged(null);
     }
+
+    /// <summary>Shown under <c>runScale</c> while the desktop stretches (Spec 8 §3).</summary>
+    public const string RunScaleUnusedHint = "Not used while the desktop stretches";
 
     private IReadOnlyList<PropertyRow> Rows(ObjectId id, ObjectTypeDefinition type) =>
         [.. type.Properties.Values.Where(p => p.Name != PropertyKeys.Tab || IsInTabs(id)).Select(p =>
@@ -320,6 +326,15 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     }
 
     public string? Description { get; init; }
+
+    private string? _disabledHint;
+
+    /// <summary>When set, the property has no effect right now: its editor is disabled and this says why.</summary>
+    public string? DisabledHint
+    {
+        get => _disabledHint;
+        internal set => SetField(ref _disabledHint, value);
+    }
 
     /// <summary>What the inspector shows instead of the key, e.g. "Connection string".</summary>
     public string Label { get; init; } = key;

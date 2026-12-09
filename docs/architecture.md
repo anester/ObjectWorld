@@ -95,6 +95,15 @@ which hides the panes without touching the saved pane layout. The canvas keeps t
 is recomputed when any of them changes. Run window sizes are stored per world ID in
 `ShellLayout.RunWindowSizes`, in the user's settings file.
 
+**Full screen and the stretching desktop (Spec 8).** `MainWindow.SetFullScreen` keeps the placement
+from before full screen and saves that, never the screen bounds. In full screen run mode the run bar
+moves from a docked slot to an overlay slot over the canvas and `RunBarAutoHide` (a `TimeProvider`
+state machine) shows and hides it. With the world's `desktopSize = stretch`, `WorldViewHost.Viewport`
+(the canvas `ScrollViewer`'s viewport) sets the desktop canvas size through `DesktopSizing.ActualSize`
+(at least `minWidth` × `minHeight`); the stored `width`/`height` are untouched. The actual size is
+runtime-only state on `WorldRuntime.DesktopActualSize`, read by `DesktopObject.ActualWidth`/`ActualHeight`,
+and the desktop's `Resized` slot is raised 150 ms after the size settles, in interact mode only.
+
 **Explorer tree (Spec 6).** `ExplorerViewModel` keeps a flattened list rather than a `TreeView`;
 `Rebuild` always walks the whole tree (so it knows every row's parent and every expandable key, even
 under collapsed rows) and skips the descendants of collapsed rows. Collapsed rows are kept as keys:

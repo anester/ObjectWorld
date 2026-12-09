@@ -561,9 +561,46 @@ public sealed class CounterObject : ObjectHandle
     }
 }
 
+/// <summary>The desktop's laid-out size (Spec 8 §3).</summary>
+public sealed record DesktopActualSize(double Width, double Height);
+
 public sealed class DesktopObject : ObjectHandle
 {
     public DesktopObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The designed width, used while the world's desktopSize is "fixed".</summary>
+    public double Width
+    {
+        get => GetDouble(PropertyKeys.Width);
+        set => Set(PropertyKeys.Width, WorldValue.Of(value));
+    }
+
+    /// <summary>The designed height, used while the world's desktopSize is "fixed".</summary>
+    public double Height
+    {
+        get => GetDouble(PropertyKeys.Height);
+        set => Set(PropertyKeys.Height, WorldValue.Of(value));
+    }
+
+    /// <summary>While the desktop stretches: the smallest width it gets.</summary>
+    public double MinWidth
+    {
+        get => GetDouble(PropertyKeys.MinWidth);
+        set => Set(PropertyKeys.MinWidth, WorldValue.Of(value));
+    }
+
+    /// <summary>While the desktop stretches: the smallest height it gets.</summary>
+    public double MinHeight
+    {
+        get => GetDouble(PropertyKeys.MinHeight);
+        set => Set(PropertyKeys.MinHeight, WorldValue.Of(value));
+    }
+
+    /// <summary>The width the desktop has on screen: the viewport's while it stretches, else the designed width.</summary>
+    public double ActualWidth => World.DesktopActualSize?.Width ?? Width;
+
+    /// <summary>The height the desktop has on screen: the viewport's while it stretches, else the designed height.</summary>
+    public double ActualHeight => World.DesktopActualSize?.Height ?? Height;
 }
 
 public sealed class WorldObject : ObjectHandle
@@ -575,6 +612,13 @@ public sealed class WorldObject : ObjectHandle
     {
         get => GetString(PropertyKeys.Title);
         set => Set(PropertyKeys.Title, WorldValue.Of(value));
+    }
+
+    /// <summary>"fixed" (the designed size) or "stretch" (the desktop fills the canvas).</summary>
+    public string DesktopSize
+    {
+        get => GetString(PropertyKeys.DesktopSize);
+        set => Set(PropertyKeys.DesktopSize, WorldValue.Of(value));
     }
 
     /// <summary>How run mode fits the desktop to the window: "none", "fit" or "fill-width".</summary>

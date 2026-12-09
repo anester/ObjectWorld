@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
 using Microsoft.Extensions.Time.Testing;
@@ -20,12 +22,14 @@ public sealed class FullScreenTests : IDisposable
         try { Directory.Delete(Path.GetDirectoryName(_settingsPath)!, recursive: true); } catch (DirectoryNotFoundException) { }
     }
 
+    private readonly FakeTimeProvider _time = new();
+
     private MainWindow Open(out ShellViewModel shell, out UserSettingsStore settings)
     {
         shell = TestApp.CreateShell();
         var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
         settings = new UserSettingsStore(_settingsPath, RibbonViewModel.DefaultFavorites);
-        var window = new MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), TestApp.CreateDocument(shell, scripting), settings: settings)
+        var window = new MainWindow(shell, scripting, Rendering.RendererRegistry.CreateBuiltIn(), TestApp.CreateDocument(shell, scripting), settings: settings, time: _time)
         {
             Width = 1200,
             Height = 800,
@@ -212,5 +216,138 @@ public sealed class FullScreenTests : IDisposable
 
         bar.Enabled = false;
         Assert.True(bar.IsShown);
+    }
+
+    private static Canvas Desktop(MainWindow window) => window.ViewHost.DesktopCanvas;
+
+    private static void Stretch(ShellViewModel shell, MainWindow window)
+    {
+        shell.World.Root.SetProperty(PropertyKeys.DesktopSize, DesktopSizes.Stretch);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void Stretch_TheDesktopTakesTheViewportSize_WithoutChangingTheWorld()
+    {
+        var window = Open(out var shell, out _);
+        Assert.Equal(1600, Desktop(window).Width); // fixed: the designed size
+        Assert.Null(shell.World.DesktopActualSize);
+        Assert.Equal(1600, shell.World.Desktop.ActualWidth);
+
+        shell.World.Desktop.MinWidth = 100;
+        shell.World.Desktop.MinHeight = 100;
+        Stretch(shell, window);
+        window.Document.SaveNow();
+        var saved = shell.World.PersistentRevision;
+        var viewport = window.ViewHost.Viewport;
+        Assert.True(viewport.Width > 100 && viewport.Height > 100);
+        Assert.Equal(Math.Floor(viewport.Width), Desktop(window).Width);
+        Assert.Equal(Math.Floor(viewport.Height), Desktop(window).Height);
+        Assert.Equal(Desktop(window).Width, shell.World.Desktop.ActualWidth);
+        Assert.Equal(Desktop(window).Height, shell.World.Desktop.ActualHeight);
+
+        window.Width = 1000; // resizing the window resizes the desktop, never the world
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.Equal(Math.Floor(window.ViewHost.Viewport.Width), Desktop(window).Width);
+        Assert.True(Desktop(window).Width < viewport.Width);
+        Assert.Equal(1600, shell.World.Desktop.Width);
+        Assert.Equal(saved, shell.World.PersistentRevision);
+        Assert.False(window.Document.IsDirty);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Stretch_NeverGoesBelowTheMinimumSize()
+    {
+        var window = Open(out var shell, out _);
+        shell.World.Desktop.MinWidth = 4000;
+        shell.World.Desktop.MinHeight = 3000;
+        Stretch(shell, window);
+        Assert.Equal((4000.0, 3000.0), (Desktop(window).Width, Desktop(window).Height));
+        Assert.Equal(4000, shell.World.Desktop.ActualWidth);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Stretch_RunScaleDoesNotApply()
+    {
+        var window = Open(out var shell, out _);
+        shell.World.Root.SetProperty(PropertyKeys.RunScale, RunScales.Fit);
+        window.RunMode.Enter();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.NotEqual(1, window.CanvasScale); // fixed 1600 x 1000 is scaled to fit
+
+        Stretch(shell, window);
+        Assert.Equal(1, window.CanvasScale);
+        window.RunMode.Exit();
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Stretch_ResizedIsDebounced_AndCarriesTheSize()
+    {
+        var window = Open(out var shell, out _);
+        var raised = new List<ObjectEvent>();
+        shell.ObjectEventRaised += (_, e) => raised.Add(e);
+        shell.World.Desktop.MinWidth = 100;
+        shell.World.Desktop.MinHeight = 100;
+        window.RunMode.Enter();
+        Stretch(shell, window);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        shell.Dispatcher().RunPending();
+        raised.Clear();
+
+        window.ViewHost.Viewport = new Size(900, 700);
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        window.ViewHost.Viewport = new Size(950, 720);
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        shell.Dispatcher().RunPending();
+        Assert.Empty(raised);
+        _time.Advance(TimeSpan.FromMilliseconds(50));
+        shell.Dispatcher().RunPending();
+
+        var e = Assert.Single(raised);
+        Assert.Equal(shell.World.DesktopId, e.Target);
+        Assert.Equal(SlotNames.Resized, e.Slot);
+        var data = Assert.IsType<MapValue>(e.Data);
+        Assert.Equal(950, data.Entries["width"].AsDouble());
+        Assert.Equal(720, data.Entries["height"].AsDouble());
+        window.RunMode.Exit();
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Fixed_NeverRaisesResized()
+    {
+        var window = Open(out var shell, out _);
+        var raised = new List<ObjectEvent>();
+        shell.ObjectEventRaised += (_, e) => raised.Add(e);
+        window.RunMode.Enter();
+        window.ViewHost.Viewport = new Size(900, 700);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        shell.Dispatcher().RunPending();
+        Assert.Empty(raised);
+        Assert.Equal(1600, Desktop(window).Width);
+        window.RunMode.Exit();
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Inspector_DisablesRunScale_WhileTheDesktopStretches()
+    {
+        var window = Open(out var shell, out _);
+        shell.SelectedId = null; // world settings
+        var runScale = shell.Inspector.Properties.Single(r => r.Key == PropertyKeys.RunScale);
+        Assert.Null(runScale.DisabledHint);
+        Assert.Equal("Designed width", shell.World.Types.Get(TypeKeys.Desktop).Properties[PropertyKeys.Width].Label);
+        Stretch(shell, window);
+        Assert.Equal(InspectorViewModel.RunScaleUnusedHint, runScale.DisabledHint);
+        shell.World.Root.SetProperty(PropertyKeys.DesktopSize, DesktopSizes.Fixed);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Null(runScale.DisabledHint);
+        window.CloseAndFlush();
     }
 }
