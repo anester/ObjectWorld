@@ -64,3 +64,22 @@ public sealed class AppObject : ObjectHandle
     /// <summary>How many objects the app's own world has, including its root and desktop.</summary>
     public int ObjectCount => World.GetSnapshot(Id).App?.World.Objects.Count ?? 0;
 }
+
+/// <summary>An icon on the desktop that launches an app (Spec 12 §5).</summary>
+public sealed class AppLauncherObject : VisualObject
+{
+    public AppLauncherObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The app a double-click launches, or null when none is set.</summary>
+    public AppObject? App
+    {
+        get => TryGetReference(BuiltInTypes.LaunchedAppSlot.Name) is { } id ? World.Get<AppObject>(id) : null;
+        set
+        {
+            if (value is null)
+                ClearReference(BuiltInTypes.LaunchedAppSlot.Name);
+            else
+                SetReference(BuiltInTypes.LaunchedAppSlot.Name, value);
+        }
+    }
+}

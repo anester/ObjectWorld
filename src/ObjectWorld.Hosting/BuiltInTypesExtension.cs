@@ -32,6 +32,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.GroupBox]).WithHandle((w, id) => new GroupBoxObject(w, id));
         builder.AddType(types[TypeKeys.Window]).WithHandle((w, id) => new WindowObject(w, id));
         builder.AddType(types[TypeKeys.App]).WithHandle((w, id) => new AppObject(w, id));
+        builder.AddType(types[TypeKeys.AppLauncher]).WithHandle((w, id) => new AppLauncherObject(w, id));
         builder.AddType(types[TypeKeys.DatePicker]).WithHandle((w, id) => new DatePickerObject(w, id));
         builder.AddType(types[TypeKeys.StatTile]).WithHandle((w, id) => new StatTileObject(w, id));
         builder.AddType(types[TypeKeys.List]).WithHandle((w, id) => new ListObject(w, id));

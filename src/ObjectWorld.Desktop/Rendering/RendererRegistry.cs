@@ -33,7 +33,8 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.StatTile, (c, id) => new StatTileView(c, id))
         .AddRenderer(TypeKeys.List, (c, id) => new DataListView(c, id))
         .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))
-        .AddRenderer(TypeKeys.Hyperlink, (c, id) => new HyperlinkView(c, id));
+        .AddRenderer(TypeKeys.Hyperlink, (c, id) => new HyperlinkView(c, id))
+        .AddRenderer(TypeKeys.AppLauncher, (c, id) => new AppLauncherView(c, id));
 }
 
 /// <summary>Maps a type's render key to the factory for its view. Built from all registered extensions.</summary>

@@ -42,6 +42,25 @@ public sealed partial class ShellViewModel
 
     private AppEdit? _app;
 
+    /// <summary>Launches an app of the open world; set by scripting, which runs the instances.</summary>
+    public Func<ObjectId, bool>? AppLauncher { get; set; }
+
+    /// <summary>Types that mean nothing inside an app: apps don't nest, so there is nothing to launch.</summary>
+    private static bool IsHostOnly(string typeKey) => typeKey is TypeKeys.App or TypeKeys.AppLauncher;
+
+    /// <summary>Insert → App: the app and a launcher for it, as one undo step (Spec 12 §5).</summary>
+    private CommandResult CreateAppWithLauncher()
+    {
+        using var group = History.BeginGroup("Create app");
+        var app = Run(new CreateObjectCommand(TypeKeys.App));
+        if (app.ObjectId is not { } appId)
+            return app;
+        if (CreateFromPalette(TypeKeys.AppLauncher).ObjectId is { } launcher)
+            Run(new SetReferenceCommand(launcher, BuiltInTypes.LaunchedAppSlot.Name, appId));
+        SelectedId = appId;
+        return app;
+    }
+
     /// <summary>Each app's undo history, kept while the host world is open.</summary>
     private readonly Dictionary<ObjectId, UndoHistory> _appHistories = [];
 

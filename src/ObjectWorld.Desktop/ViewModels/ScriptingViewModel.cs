@@ -59,7 +59,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.Inspector.CompletionContextProvider = CompletionContext;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
-        shell.Inspector.AppLauncher = LaunchApp;
+        shell.AppLauncher = LaunchApp;
         shell.Inspector.SecretNamesProvider = () => _secrets.Names;
     }
 

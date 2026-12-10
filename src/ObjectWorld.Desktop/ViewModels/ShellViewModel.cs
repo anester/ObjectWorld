@@ -59,7 +59,7 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     public event EventHandler<ObjectEvent>? ObjectEventRaised;
 
     public IReadOnlyList<ObjectTypeDefinition> PaletteTypes =>
-        [.. _world.Types.All.Where(t => t.IsUserCreatable && !(IsEditingApp && t.Key == TypeKeys.App)).OrderBy(t => t.IsVisual ? 0 : 1).ThenBy(t => t.DisplayName)];
+        [.. _world.Types.All.Where(t => t.IsUserCreatable && !(IsEditingApp && IsHostOnly(t.Key))).OrderBy(t => t.IsVisual ? 0 : 1).ThenBy(t => t.DisplayName)];
 
     public ObjectId? SelectedId
     {
@@ -193,8 +193,10 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     {
         if (!_world.Types.TryGet(typeKey, out var type))
             return CommandResult.Failure($"Unknown type '{typeKey}'.");
-        if (IsEditingApp && typeKey == TypeKeys.App)
+        if (IsEditingApp && IsHostOnly(typeKey))
             return CommandResult.Failure("An app can't contain another app.");
+        if (typeKey == TypeKeys.App)
+            return CreateAppWithLauncher();
 
         ObjectId? parent = null;
         Dictionary<string, WorldValue>? initial = null;

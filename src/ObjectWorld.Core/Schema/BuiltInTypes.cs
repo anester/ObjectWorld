@@ -29,6 +29,7 @@ public static class TypeKeys
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
+    public const string AppLauncher = "applauncher";
 }
 
 public static class PropertyKeys
@@ -290,6 +291,13 @@ public static class BuiltInTypes
         TargetTypes = [TypeKeys.Panel, TypeKeys.GroupBox, TypeKeys.Tabs, TypeKeys.Window],
     };
 
+    /// <summary>An App launcher's <c>app</c>.</summary>
+    public static ReferenceSlotDefinition LaunchedAppSlot { get; } = new("app")
+    {
+        Description = "The app a double-click launches.",
+        TargetTypes = [TypeKeys.App],
+    };
+
     public static IEnumerable<ObjectTypeDefinition> Definitions()
     {
         yield return new(TypeKeys.World, "World", isVisual: false, isUserCreatable: false, ContainmentKind.WorldRoot,
@@ -395,6 +403,10 @@ public static class BuiltInTypes
                 },
             ],
             [SlotNames.Launched, SlotNames.InstanceClosed]) { Category = AppsCategory, Icon = "Apps", ReferenceSlots = [LaunchTargetSlot] };
+
+        yield return new(TypeKeys.AppLauncher, "App launcher", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [.. Geometry(80, 90)],
+            []) { Category = AppsCategory, Icon = "Apps", ReferenceSlots = [LaunchedAppSlot] };
 
         yield return new(TypeKeys.Tabs, "Tabs", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [

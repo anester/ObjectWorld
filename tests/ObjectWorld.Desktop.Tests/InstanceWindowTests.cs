@@ -182,6 +182,50 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
+    public void CreatingAnApp_PlacesALauncher_AsOneUndoStep()
+    {
+        _window.Show();
+        _window.Document.New();
+
+        var app = _shell.CreateFromPalette(TypeKeys.App).ObjectId!.Value;
+
+        Assert.Equal(app, _shell.SelectedId);
+        var launcher = Launcher(app);
+        Assert.Equal("App", launcher.DisplayedTitle);
+        Set(app, PropertyKeys.Title, WorldValue.Of("Renamed"));
+        Assert.Equal("Renamed", launcher.DisplayedTitle);
+        Assert.False(_shell.Run(new DeleteCommand(app)).Succeeded); // the launcher still points at it
+
+        _shell.History.Undo(); // the title
+        _shell.History.Undo(); // the app and its launcher
+        Assert.False(_shell.World.Contains(app));
+        Assert.Empty(_window.ViewHost.Views.Values.OfType<AppLauncherView>());
+        _shell.History.Redo();
+        Assert.Equal("App", Launcher(app).DisplayedTitle);
+        _window.CloseAndFlush();
+    }
+
+    private AppLauncherView Launcher(ObjectId app) => _window.ViewHost.Views.Values.OfType<AppLauncherView>()
+        .Single(v => _shell.World.GetSnapshot(v.Id).References[BuiltInTypes.LaunchedAppSlot.Name] == app);
+
+    [AvaloniaFact]
+    public void TheLauncher_Launches_OnlyInInteractMode()
+    {
+        var app = CreateApp();
+        var launcher = Launcher(app);
+
+        Assert.False(launcher.Launch());
+        Assert.Empty(_window.Instances.All);
+
+        _shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        launcher.Tile.RaiseEvent(new Avalonia.Input.TappedEventArgs(Avalonia.Input.InputElement.DoubleTappedEvent, null!));
+        Assert.Single(_window.Instances.All);
+        Assert.True(launcher.Launch());
+        Assert.Equal(2, _window.Instances.All.Count);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void TheInspector_OffersEditAndLaunch()
     {
         var app = CreateApp();

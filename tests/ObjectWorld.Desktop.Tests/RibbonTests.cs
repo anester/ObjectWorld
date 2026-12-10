@@ -74,7 +74,7 @@ public class RibbonTests
         Assert.Equal(["+ Demo chart", "+ List", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
         Assert.Equal(["+ Demo query"], Labels(s.Ribbon, "Queries"));
-        Assert.Equal(["+ App"], Labels(s.Ribbon, "Apps"));
+        Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));
         Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));
         Assert.Equal(["Probe panel"], Labels(s.Ribbon, "Panels"));
