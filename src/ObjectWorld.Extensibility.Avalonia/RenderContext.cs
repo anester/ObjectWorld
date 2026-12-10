@@ -65,6 +65,12 @@ public interface IRenderContext : INotifyPropertyChanged
     /// </summary>
     bool OpenUrl(string url) => false;
 
+    /// <summary>
+    /// The folder a web browser control keeps its profile in (SDK 1.5, Spec 11 §4): the app's, or the
+    /// one <c>--browser-data</c> names. Null when the host has none, and then no browser starts.
+    /// </summary>
+    string? BrowserDataFolder => null;
+
     /// <summary>Host-originated object events such as clock ticks.</summary>
     event EventHandler<HostObjectEvent>? HostEventRaised;
 

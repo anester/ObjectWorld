@@ -10,6 +10,8 @@
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
     <!-- Code editor (Spec 4): MIT -->
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <!-- Browser extension (Spec 11): Microsoft Edge WebView2, BSD-3-Clause -->
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
     <!-- Hosting: DPAPI secret store (Windows) -->
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- SQL connector drivers (private to their extensions) and test-only SQLite -->

@@ -18,4 +18,10 @@
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Browser\ObjectWorld.Extensions.Browser.csproj" Private="true" />
   </ItemGroup>
+  <!-- WebView2 comes in through the extension; as there, only its Core assembly is used (see the extension's project). -->
+  <Target Name="RemoveWebView2UiAssemblies" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- LibraryImport (Win32 for the browser window) generates unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ObjectWorldExtensionId>objectworld.browser</ObjectWorldExtensionId>
   </PropertyGroup>
   <ItemGroup>
@@ -14,6 +16,16 @@
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Private to the extension: Core.dll (netcoreapp3.0) and the native WebView2Loader.dll. -->
+    <PackageReference Include="Microsoft.Web.WebView2" />
+  </ItemGroup>
+  <!-- The package also references its WPF and WinForms controls, which need those frameworks; only Core is used. -->
+  <Target Name="RemoveWebView2UiAssemblies" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

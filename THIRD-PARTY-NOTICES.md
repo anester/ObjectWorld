@@ -47,3 +47,43 @@ Contributors. License: MIT. They bring in these transitive packages, all MIT:
 `Microsoft.CodeAnalysis.Elfie` 1.0.0, `Microsoft.DiaSymReader` 2.2.10, `Humanizer.Core` 2.14.1,
 `System.Composition` 10.0.10 (and its parts), `System.Configuration.ConfigurationManager` 10.0.10 and
 `System.Data.DataSetExtensions` 4.5.0 (the .NET corefx MIT license).
+
+## Microsoft Edge WebView2 SDK
+
+NuGet package `Microsoft.Web.WebView2` 1.0.3179.45, used by the Browser extension (Spec 11):
+`Microsoft.Web.WebView2.Core.dll` and the native `WebView2Loader.dll`. The WebView2 Runtime itself is
+part of Windows and is not bundled. Source and license: https://www.nuget.org/packages/Microsoft.Web.WebView2.
+License: BSD-3-Clause, as follows (from the package's `LICENSE.txt`):
+
+```text
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * The name of Microsoft Corporation, or the names of its contributors 
+may not be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The package's `NOTICE.txt` points to https://3rdpartysource.microsoft.com for third-party material
+in the SDK.

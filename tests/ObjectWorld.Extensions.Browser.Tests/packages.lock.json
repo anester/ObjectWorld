@@ -204,10 +204,17 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
+          "Microsoft.Web.WebView2": "[1.0.3179.45, )",
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )",
           "ObjectWorld.Extensibility.Avalonia": "[1.0.0, )"
         }
+      },
+      "Microsoft.Web.WebView2": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.3179.45, )",
+        "resolved": "1.0.3179.45",
+        "contentHash": "3pokSH5CnN0G6rGhGFo1y87inxYhNxBQ2Vdf0wlvBj99KHxQJormjDACmqRnFeUsmuNFIhWwfAL1ztq7wD5qRA=="
       }
     }
   }

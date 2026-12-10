@@ -594,9 +594,22 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   (`AllowsNavigation`; "same site" = last two host labels, no public-suffix list).
 - **Status** (`currentUrl`, `pageTitle`, `isLoading`, `canGoBack`, `canGoForward`) is runtime-only
   (`persisted: false`), so reopening a world returns to `url`.
-- **View:** `BrowserView` currently draws the design-mode stand-in only; hosting (11.3) follows the
-  spike in Spec 11 §1.1 (`NativeControlHost`, `SetWindowRgn` clipping, parking the HWND across tab
-  switches).
+- **Behavior** (`BrowserController`) sits between the view and an `IWebViewHost` (WebView2 in the
+  app, `FakeWebView` in tests): it checks every navigation, also links the page follows, in
+  `NavigationStarting`; writes status only when it changes (`SetPropertiesCommand`, runtime-only, so
+  never on the undo stack); raises `Navigated` and `TitleChanged`.
+- **WebView2** (`WebView2Window`) is a child HWND of a registered window class (its `WM_SIZE` sizes
+  the controller), independent of Avalonia, so integration tests host it in a plain Win32 window
+  with a message pump. One `CoreWebView2Environment` per profile folder per process; `privateSession`
+  uses `IsInPrivateModeEnabled`. The extension references only `Microsoft.Web.WebView2.Core` (the
+  package's WPF and WinForms references are removed before reference resolution); the native
+  `WebView2Loader.dll` resolves through `ExtensionLoadContext`'s deps.json.
+- **Hosting** (`BrowserHost : NativeControlHost`, Spec 11 §1.1): Avalonia positions and hides the
+  HWND; on `LayoutUpdated` the host clips it with `SetWindowRgn` to the ancestors with `ClipToBounds`
+  and multiplies the zoom by the layout transform's scale (run mode). `DestroyNativeControlCore`
+  parks the HWND under a hidden window (Tabs page switches) instead of destroying it; the page is
+  closed only when the view is disposed.
+- **Profile:** `IRenderContext.BrowserDataFolder` (SDK 1.5). Null means no browser starts.
 
 ## Files & folders (`objectworld.files`, SDK 1.3)
 

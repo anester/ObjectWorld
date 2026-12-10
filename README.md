@@ -150,8 +150,16 @@ Shipped so far:
   `about:blank`; `allowNavigation` is `any`, `same-site` or `none`; `zoom` is 25 to 500 %;
   `privateSession` keeps no cookies. `currentUrl`, `pageTitle`, `isLoading`, `canGoBack` and
   `canGoForward` are runtime-only. The inspector's **Use current page as start page** copies the
-  current page. The live page (Microsoft Edge WebView2) comes in 11.3; until then the control shows
-  its design-mode stand-in, a globe and the start page.
+  current page.
+  - Interact and run mode show the live page (Microsoft Edge WebView2) under an address bar with
+    Back, Forward, Reload (Stop while loading) and Home, and a ⋯ menu: Open in default browser,
+    Copy address, Zoom. Address text without a scheme becomes `https://…` when it looks like a host;
+    nothing is searched for. Refused addresses (other schemes, other sites under `allowNavigation`)
+    are cancelled with a reason in the status bar.
+  - Design mode shows a stand-in instead: the last page's snapshot, or a globe and the start page.
+  - Without the WebView2 Runtime the control says so, with a link to Microsoft's download page.
+    The app doesn't give the browser a profile folder yet (11.4), so for now it says "The browser is
+    not available in this app".
 - **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never
   writes, deletes or moves anything. The ribbon shows it in a **Files** group; the explorer lists
   its objects under Other.
