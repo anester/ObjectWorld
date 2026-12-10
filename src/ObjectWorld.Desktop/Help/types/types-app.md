@@ -1,0 +1,30 @@
+---
+id: types/app
+types: app
+path: Built-in types
+keywords: app, apps, instance, launch, mini app
+order: 22
+---
+# App
+
+A small, self-contained world stored inside your world. An app has its own desktop, objects,
+behaviors and workspace, and nothing in it can reach the world around it. Add one from
+**Apps → + App** on the ribbon; it starts with an empty desktop.
+
+An app isn't drawn on the canvas. Select it in the explorer to change its settings.
+
+- `title`: the app's name.
+- `icon` (a name from the ribbon's icon set) and `iconPath` (a picture used instead).
+- `windowWidth`, `windowHeight`: the size the app is designed at and its window opens at.
+- `maxInstances`: how many copies may run at once, 1 to 16.
+- `singleInstance`: launching again brings the running copy to the front.
+- `launchTarget`: the container its windows open in; empty means the desktop.
+
+**Slots:** `Launched` and `InstanceClosed`.
+
+```csharp
+var notes = World.Find<AppObject>("App");
+notes.Title = "Notes";
+notes.WindowWidth = 480;
+Print($"{notes.Title} has {notes.ObjectCount} objects");
+```

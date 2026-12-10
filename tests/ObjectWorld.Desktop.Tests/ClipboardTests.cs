@@ -100,6 +100,30 @@ public class ClipboardTests
     }
 
     [Fact]
+    public async Task PastingAnApp_CopiesItsDocument_AndDisablesItsBehaviorsInAnotherWorld()
+    {
+        var app = _shell.World.Create<AppObject>("Notes app");
+        var document = _shell.World.GetSnapshot(app.Id).App!;
+        var inner = WorldRuntime.Restore(document.World, new Core.Threading.ManualDispatcher(), _shell.World.Types);
+        var button = inner.Create<ButtonObject>("Go");
+        button.SetBehavior(SlotNames.Click, "Print(1);");
+        _shell.World.ExecuteOrThrow(new SetAppDocumentCommand(app.Id, document with { World = inner.CaptureSnapshot() }));
+        _shell.SelectedId = app.Id;
+        await _edits.CopyAsync();
+        bool Enabled(ShellViewModel shell) => shell.World.GetSnapshot(shell.SelectedId!.Value)
+            .App!.World.Objects[button.Id].Behaviors[SlotNames.Click].Enabled;
+
+        Assert.True(await _edits.PasteAsync());
+        Assert.NotEqual(app.Id, _shell.SelectedId);
+        Assert.True(Enabled(_shell));
+
+        var other = TestApp.CreateShell();
+        Assert.True(await new EditOperations(other, () => _clipboard).PasteAsync());
+        Assert.False(Enabled(other));
+        Assert.Contains("disabled", other.StatusMessage);
+    }
+
+    [Fact]
     public async Task PasteDuplicateAndCut_AreOneUndoStepEach()
     {
         var label = _shell.World.Create<LabelObject>("Hint");

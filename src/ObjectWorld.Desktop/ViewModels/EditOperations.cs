@@ -166,6 +166,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
                 Behaviors = foreign
                     ? obj.Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = false }, StringComparer.Ordinal)
                     : obj.Behaviors,
+                App = foreign ? obj.App?.WithBehaviorsDisabled() : obj.App,
                 Revision = 0,
             });
         }
@@ -176,7 +177,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             return null;
         var pasted = newIds[fragment.Root];
         shell.SelectedId = pasted;
-        if (foreign && objects.Any(o => !o.Behaviors.IsEmpty))
+        if (foreign && objects.Any(o => !o.Behaviors.IsEmpty || o.App?.HasBehaviors == true))
             shell.ShowStatus("Pasted from another world: its behaviors are disabled until you enable them in the inspector.");
         return pasted;
     }

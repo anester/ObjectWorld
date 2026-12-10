@@ -1,3 +1,4 @@
+using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Values;
 
 namespace ObjectWorld.Core.Commands;
@@ -36,6 +37,9 @@ public sealed record SetReferenceCommand(ObjectId Target, string Name, ObjectId?
 public sealed record BindBehaviorCommand(ObjectId Target, string Slot, string Source, bool Enabled = true) : WorldCommand;
 
 public sealed record UnbindBehaviorCommand(ObjectId Target, string Slot) : WorldCommand;
+
+/// <summary>Replaces an App's app document (Spec 12), e.g. after editing it in the app editor.</summary>
+public sealed record SetAppDocumentCommand(ObjectId Target, AppDocument Document) : WorldCommand;
 
 public sealed record SetBehaviorEnabledCommand(ObjectId Target, string Slot, bool Enabled) : WorldCommand;
 

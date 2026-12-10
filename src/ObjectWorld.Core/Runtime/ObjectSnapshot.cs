@@ -28,6 +28,9 @@ public sealed record ObjectSnapshot(
     /// </summary>
     public int TypeVersion { get; init; } = 1;
 
+    /// <summary>The app document of an App object (Spec 12); null for every other object.</summary>
+    public AppDocument? App { get; init; }
+
     public WorldValue GetProperty(string key) =>
         Properties.TryGetValue(key, out var value)
             ? value

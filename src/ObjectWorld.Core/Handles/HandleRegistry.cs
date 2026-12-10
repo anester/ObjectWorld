@@ -58,6 +58,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.Tabs, (w, id) => new TabsObject(w, id));
         registry.Register(TypeKeys.GroupBox, (w, id) => new GroupBoxObject(w, id));
         registry.Register(TypeKeys.Window, (w, id) => new WindowObject(w, id));
+        registry.Register(TypeKeys.App, (w, id) => new AppObject(w, id));
         registry.Register(TypeKeys.DatePicker, (w, id) => new DatePickerObject(w, id));
         registry.Register(TypeKeys.StatTile, (w, id) => new StatTileObject(w, id));
         registry.Register(TypeKeys.List, (w, id) => new ListObject(w, id));

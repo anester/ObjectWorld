@@ -38,6 +38,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 BindBehaviorCommand c => BindBehavior(tx, c),
                 UnbindBehaviorCommand c => UnbindBehavior(tx, c),
                 SetBehaviorEnabledCommand c => SetBehaviorEnabled(tx, c),
+                SetAppDocumentCommand c => SetAppDocument(tx, c),
                 RestoreObjectsCommand c => Restore(tx, c),
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
@@ -88,7 +89,14 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             id, type.Key, name, parentId, [], properties,
             ImmutableSortedDictionary.Create<string, ObjectId>(StringComparer.Ordinal),
             ImmutableSortedDictionary.Create<string, BehaviorRecord>(StringComparer.Ordinal),
-            Revision: 1) { TypeVersion = type.SchemaVersion });
+            Revision: 1)
+        {
+            TypeVersion = type.SchemaVersion,
+            App = type.Key == TypeKeys.App
+                ? AppDocument.CreateEmpty(registry, properties[PropertyKeys.WindowWidth].AsDouble(), properties[PropertyKeys.WindowHeight].AsDouble(),
+                    properties[PropertyKeys.Title].AsString())
+                : null,
+        });
         tx.Emit(WorldChangeKind.Created, id);
         tx.Update(parentId, p => p with { Children = p.Children.Add(id) }, WorldChangeKind.ChildrenChanged);
         tx.ResultId = id;
@@ -348,6 +356,20 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             return $"{Describe(obj)} has no behavior bound to '{c.Slot}'.";
         if (existing.Enabled != c.Enabled)
             tx.Update(c.Target, o => o with { Behaviors = o.Behaviors.SetItem(c.Slot, existing with { Enabled = c.Enabled }) }, WorldChangeKind.BehaviorsChanged, [c.Slot]);
+        return null;
+    }
+
+    private string? SetAppDocument(Transaction tx, SetAppDocumentCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        if (obj.TypeKey != TypeKeys.App)
+            return $"{Describe(obj)} is not an app.";
+        if (c.Document is null)
+            return "The app document is missing.";
+        if (c.Document.Validate(registry) is { Count: > 0 } errors)
+            return $"The app document is not valid: {string.Join(" ", errors.Take(3))}";
+        tx.Update(c.Target, o => o with { App = c.Document }, WorldChangeKind.AppDocumentChanged);
         return null;
     }
 

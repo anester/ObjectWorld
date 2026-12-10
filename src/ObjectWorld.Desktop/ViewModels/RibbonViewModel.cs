@@ -120,6 +120,7 @@ public static class RibbonGroups
         Panels => "PanelLeft",
         Tools => "Wrench",
         Files => "FolderOpen",
+        BuiltInTypes.AppsCategory => "Apps",
         _ => "Cube",
     };
 

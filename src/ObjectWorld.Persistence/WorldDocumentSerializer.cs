@@ -28,6 +28,9 @@ namespace ObjectWorld.Persistence;
 /// Geometry is stored as the double properties x, y, width and height. Child order is z-order,
 /// back to front. Runtime-only properties (<c>Persisted = false</c>) are not written.
 /// Version 1 had no <c>requires</c> or <c>typeVersion</c>; it loads as version 2 with every type at version 1.
+/// Version 3 (Spec 12) adds an optional <c>"app"</c> member to an App's record: its app document,
+/// <c>{ "worldId", "rootId", "desktopId", "revision", "workspace", "objects": [...] }</c>, with objects
+/// written like the world's own. Version 2 files load unchanged.
 /// </remarks>
 public static class WorldDocumentSerializer
 {
@@ -40,6 +43,8 @@ public static class WorldDocumentSerializer
     {
         // v1 → v2: absent "typeVersion" already reads as 1 and absent "requires" as none.
         [1] = _ => { },
+        // v2 → v3: no App records existed before, so there is nothing to move.
+        [2] = _ => { },
     };
 
     // ---------------- Writing ----------------
@@ -69,6 +74,7 @@ public static class WorldDocumentSerializer
 
         // Which extensions provide the types in use, so a world opened without one can say what it needs.
         var requirements = snapshot.Objects.Values
+            .Concat(snapshot.Objects.Values.SelectMany(o => o.App?.World.Objects.Values ?? []))
             .Select(o => (o.TypeKey, Owner: registry?.OwnerOf(o.TypeKey)))
             .Where(t => t.Owner is not null)
             .GroupBy(t => t.Owner!)
@@ -153,6 +159,21 @@ public static class WorldDocumentSerializer
             w.WriteEndObject();
         }
         w.WriteEndObject();
+
+        if (obj.App is { } app)
+        {
+            w.WriteStartObject("app");
+            w.WriteString("worldId", app.World.WorldId);
+            w.WriteString("rootId", app.World.RootId.Value);
+            w.WriteString("desktopId", app.World.DesktopId.Value);
+            w.WriteNumber("revision", app.World.Revision);
+            w.WriteString("workspace", app.WorkspaceText);
+            w.WriteStartArray("objects");
+            foreach (var inner in PreOrder(app.World))
+                WriteObject(w, inner, registry);
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
 
         w.WriteEndObject();
     }
@@ -302,6 +323,15 @@ public static class WorldDocumentSerializer
                 var obj = ReadObject(node as JsonObject ?? throw Malformed("Each object must be a JSON object."));
                 if (!records.TryAdd(obj.Id, obj))
                     throw Malformed($"Object ID {obj.Id} appears more than once.");
+            }
+
+            // The world's records and each app document's (Spec 12) go through the same steps below.
+            var sets = new List<Dictionary<ObjectId, ObjectSnapshot>> { records };
+            var appSets = records.Values.Where(o => o.App is not null)
+                .ToDictionary(o => o.Id, o => o.App!.World.Objects.ToDictionary(kv => kv.Key, kv => kv.Value));
+            sets.AddRange(appSets.Values);
+            foreach (var obj in sets.SelectMany(s => s.Values))
+            {
                 if (!registry.TryGet(obj.TypeKey, out _))
                     unknownTypes[obj.TypeKey] = unknownTypes.GetValueOrDefault(obj.TypeKey) + 1;
             }
@@ -314,9 +344,9 @@ public static class WorldDocumentSerializer
             // owning extension (from "requires") is kept, so saving writes the requirement back unchanged.
             foreach (var (typeKey, count) in unknownTypes)
             {
-                var visual = records.Values.Any(o => o.TypeKey == typeKey && o.ParentId is { } p &&
-                    records.TryGetValue(p, out var parent) && registry.TryGet(parent.TypeKey, out var pt) &&
-                    pt.Containment == ContainmentKind.Visual);
+                var visual = sets.Any(set => set.Values.Any(o => o.TypeKey == typeKey && o.ParentId is { } p &&
+                    set.TryGetValue(p, out var parent) && registry.TryGet(parent.TypeKey, out var pt) &&
+                    pt.Containment == ContainmentKind.Visual));
                 var owner = ownerOf.GetValueOrDefault(typeKey);
                 registry.Register(ObjectTypeDefinition.Placeholder(typeKey, visual), owner);
                 _warnings.Add(owner is null
@@ -334,7 +364,7 @@ public static class WorldDocumentSerializer
 
             // Schema versions: migrate older records; a record newer than the installed type turns the
             // whole type into a read-only placeholder for this world rather than being down-converted.
-            foreach (var newer in records.Values
+            foreach (var newer in sets.SelectMany(s => s.Values)
                 .Where(o => registry.Get(o.TypeKey) is { IsPlaceholder: false } t && o.TypeVersion > t.SchemaVersion)
                 .GroupBy(o => o.TypeKey).ToList())
             {
@@ -342,7 +372,27 @@ public static class WorldDocumentSerializer
                 registry.ReplaceWithPlaceholder(newer.Key);
                 _warnings.Add($"{newer.Count()} object(s) of type '{newer.Key}' were saved by a newer version of its extension (schema {newer.Max(o => o.TypeVersion)}, installed {type.SchemaVersion}). They were preserved read-only.");
             }
-            foreach (var (id, obj) in records.ToList())
+            foreach (var set in sets)
+                Normalize(set, registry);
+            foreach (var (appId, set) in appSets)
+            {
+                var app = records[appId].App!;
+                records[appId] = records[appId] with { App = app with { World = app.World with { Objects = set.ToImmutableDictionary() } } };
+            }
+
+            // Pass 2: resolve and validate references, hierarchy and values against the whole graph.
+            var snapshot = new WorldSnapshot(worldId, rootId, desktopId, revision, records.ToImmutableDictionary());
+            var errors = WorldGraphValidator.Validate(snapshot, registry);
+            if (errors.Count > 0)
+                throw new WorldLoadException("The world document is inconsistent.", errors);
+
+            return new LoadedWorld(snapshot, registry, metadata, version, _warnings);
+        }
+
+        /// <summary>Migrates older records and fills in properties added to schemas since the file was written.</summary>
+        private void Normalize(Dictionary<ObjectId, ObjectSnapshot> set, TypeRegistry registry)
+        {
+            foreach (var (id, obj) in set.ToList())
             {
                 var type = registry.Get(obj.TypeKey);
                 if (type.IsPlaceholder || obj.TypeVersion >= type.SchemaVersion)
@@ -351,7 +401,7 @@ public static class WorldDocumentSerializer
                     throw new WorldLoadException($"Object {id} ({obj.TypeKey}) uses schema version {obj.TypeVersion}, but the installed type (version {type.SchemaVersion}) provides no migration.");
                 var properties = obj.Properties.ToDictionary(StringComparer.Ordinal);
                 type.MigrateProperties(obj.TypeVersion, properties);
-                records[id] = obj with
+                set[id] = obj with
                 {
                     Properties = properties.ToImmutableSortedDictionary(StringComparer.Ordinal),
                     TypeVersion = type.SchemaVersion,
@@ -360,7 +410,7 @@ public static class WorldDocumentSerializer
 
             // Fill in properties added to schemas since the file was written (and runtime-only ones,
             // which are never written); keep extras.
-            foreach (var (id, obj) in records.ToList())
+            foreach (var (id, obj) in set.ToList())
             {
                 var type = registry.Get(obj.TypeKey);
                 if (type.IsPlaceholder)
@@ -372,16 +422,8 @@ public static class WorldDocumentSerializer
                 if (extras.Count > 0)
                     _warnings.Add($"Object {id} ({obj.TypeKey}) has unrecognized properties {string.Join(", ", extras)}; they were preserved.");
                 if (properties != obj.Properties)
-                    records[id] = obj with { Properties = properties };
+                    set[id] = obj with { Properties = properties };
             }
-
-            // Pass 2: resolve and validate references, hierarchy and values against the whole graph.
-            var snapshot = new WorldSnapshot(worldId, rootId, desktopId, revision, records.ToImmutableDictionary());
-            var errors = WorldGraphValidator.Validate(snapshot, registry);
-            if (errors.Count > 0)
-                throw new WorldLoadException("The world document is inconsistent.", errors);
-
-            return new LoadedWorld(snapshot, registry, metadata, version, _warnings);
         }
 
         private sealed record Requirement(string Extension, string Version, IReadOnlyList<string> Types);
@@ -403,7 +445,7 @@ public static class WorldDocumentSerializer
                 ? va.CompareTo(vb)
                 : string.CompareOrdinal(a, b);
 
-        private ObjectSnapshot ReadObject(JsonObject node)
+        private ObjectSnapshot ReadObject(JsonObject node, bool insideApp = false)
         {
             var id = new ObjectId(Guid(node, "id"));
             var typeKey = Str(node, "type")!;
@@ -435,7 +477,32 @@ public static class WorldDocumentSerializer
                 node["revision"] is null ? 1 : Int(node, "revision"))
             {
                 TypeVersion = node["typeVersion"] is null ? 1 : checked((int)Int(node, "typeVersion")),
+                App = node["app"] switch
+                {
+                    null => null,
+                    JsonObject _ when insideApp => throw Malformed($"Object {id}: an app can't contain another app."),
+                    JsonObject app => ReadApp(app, id),
+                    _ => throw Malformed($"Object {id} 'app' must be an object."),
+                },
             };
+        }
+
+        /// <summary>An App's app document as written; migrations, defaults and validation follow with the world's.</summary>
+        private AppDocument ReadApp(JsonObject node, ObjectId owner)
+        {
+            var objectsNode = node["objects"] as JsonArray ?? throw Malformed($"Object {owner}: the app's 'objects' must be an array.");
+            if (objectsNode.Count > AppDocument.MaxObjects)
+                throw new WorldLoadException($"The app in object {owner} has more than {AppDocument.MaxObjects} objects.");
+            var objects = new Dictionary<ObjectId, ObjectSnapshot>();
+            foreach (var item in objectsNode)
+            {
+                var obj = ReadObject(item as JsonObject ?? throw Malformed("Each object must be a JSON object."), insideApp: true);
+                if (!objects.TryAdd(obj.Id, obj))
+                    throw Malformed($"Object ID {obj.Id} appears more than once in the app in object {owner}.");
+            }
+            var world = new WorldSnapshot(Guid(node, "worldId"), new ObjectId(Guid(node, "rootId")), new ObjectId(Guid(node, "desktopId")),
+                Int(node, "revision"), objects.ToImmutableDictionary());
+            return new AppDocument(world, Str(node, "workspace", required: false) ?? "");
         }
 
         private WorldValue ReadValue(JsonNode? node, string where, int depth)

@@ -12,6 +12,9 @@ public enum WorldChangeKind
     ChildrenChanged,
     ReferencesChanged,
     BehaviorsChanged,
+
+    /// <summary>An App's app document was replaced (Spec 12).</summary>
+    AppDocumentChanged,
 }
 
 /// <summary>Published after a command has been applied, in application order.</summary>

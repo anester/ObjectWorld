@@ -39,11 +39,11 @@ public class FormatV2Tests
     }
 
     [Fact]
-    public void WritesVersion2_WithTypeVersions()
+    public void WritesCurrentVersion_WithTypeVersions()
     {
         var json = JsonNode.Parse(SaveWidget(Widget(1), "x"))!;
 
-        Assert.Equal(2, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(WorldFormat.CurrentVersion, json["formatVersion"]!.GetValue<int>());
         Assert.All(json["objects"]!.AsArray(), o => Assert.Equal(1, o!["typeVersion"]!.GetValue<int>()));
     }
 

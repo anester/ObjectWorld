@@ -82,6 +82,17 @@ public static class WorldGraphValidator
                 if (type.Properties.TryGetValue(key, out var definition) && definition.Validate(value, out _) is { } invalid)
                     Error($"{label} property '{key}' is invalid: {invalid}");
             }
+            // Apps (Spec 12): each holds a valid app document of its own; nothing else holds one.
+            if (obj.App is { } app)
+            {
+                if (obj.TypeKey != TypeKeys.App)
+                    Error($"{label} has an app document but is not an app.");
+                foreach (var problem in app.Validate(registry).Take(5))
+                    Error($"{label} app document: {problem}");
+            }
+            else if (obj.TypeKey == TypeKeys.App)
+                Error($"{label} has no app document.");
+
             if (!type.IsPlaceholder)
             {
                 foreach (var key in type.Properties.Keys.Where(k => !obj.Properties.ContainsKey(k)))

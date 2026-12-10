@@ -155,17 +155,23 @@ stop, the queue is cancelled, and the worker gets a bounded wait.
 
 ## Persistence (M3)
 
-**Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 1). It contains the world
+**Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 3). It contains the world
 ID, root and desktop IDs, the world revision, and one record per object. Each record has ID, stable
 type key (never a CLR name), optional name, parent ID, ordered child IDs (z-order), revision, tagged
 properties (`{"kind","value"}`), named references and behavior source with its enabled flag.
 Workspace text goes in `metadata`. Objects are written in pre-order so diffs stay stable.
 
+**App documents (Spec 12).** An `app` object's record has an extra `app` member: a complete world of
+its own (IDs, revision, workspace text and objects, written like the outer ones). In Core it is
+`ObjectSnapshot.App`, an `AppDocument`, replaced as a whole by `SetAppDocumentCommand`. Load runs the
+same migrations, defaults and graph validation on it, as a separate world: nothing in it can
+reference the host, and apps can't nest.
+
 **Load pipeline** (nothing is executed at any stage):
 
 1. Parse with size and depth limits.
-2. Check the format name and version. Newer versions are rejected; older ones would pass through
-   the `Migrations` table, which is empty because v1 is the first format.
+2. Check the format name and version. Newer versions are rejected; older ones pass through the
+   `Migrations` table.
 3. Pass 1: read every record, keeping references as IDs.
 4. Register inert placeholder types for unknown type keys. Fill in built-in properties missing from
    older files and keep unrecognized ones.

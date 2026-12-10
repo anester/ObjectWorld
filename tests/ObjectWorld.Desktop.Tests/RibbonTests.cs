@@ -67,13 +67,14 @@ public class RibbonTests
         var s = Create();
 
         Assert.Equal(
-            ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Files", "Other", "Arrange", "Panels", "Tools"],
+            ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Files", "Other", "Arrange", "Panels", "Tools"],
             s.Ribbon.Groups.Select(g => g.Name));
         Assert.Equal(["+ Button", "+ Check box", "+ Date picker", "+ Dropdown", "+ Group box", "+ Hyperlink", "+ Image", "+ Label", "+ Note", "+ Number box", "+ Panel", "+ Progress bar", "+ Radio group", "+ Slider", "+ Tabs", "+ Text box", "+ Window"], Labels(s.Ribbon, "Controls"));
         Assert.Equal(["+ Clock", "+ Counter"], Labels(s.Ribbon, "Time & logic"));
         Assert.Equal(["+ Demo chart", "+ List", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
         Assert.Equal(["+ Demo query"], Labels(s.Ribbon, "Queries"));
+        Assert.Equal(["+ App"], Labels(s.Ribbon, "Apps"));
         Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));
         Assert.Equal(["Probe panel"], Labels(s.Ribbon, "Panels"));

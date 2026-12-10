@@ -755,6 +755,12 @@ named after its title whose ValuePattern reads and sets its state (`normal`, `mi
 - **Sample:** `samples/desktop.oworld.json` ("Desktop") has a stretching desktop with three windows:
   notes, orders and a clock saved minimized as a desktop icon. Help: **Windows and desktop icons**.
 
+## Apps
+
+Spec 12, in progress. An **app** is a small, self-contained world stored inside a world, added with
+**Apps → + App**. So far the object and its document exist, are saved with the world (file format 3)
+and are copied by copy and paste; editing and launching apps come next.
+
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`

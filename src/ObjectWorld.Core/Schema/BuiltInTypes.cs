@@ -28,10 +28,15 @@ public static class TypeKeys
     public const string List = "list";
     public const string Tabs = "tabs";
     public const string Window = "window";
+    public const string App = "app";
 }
 
 public static class PropertyKeys
 {
+    public const string WindowWidth = "windowWidth";
+    public const string WindowHeight = "windowHeight";
+    public const string MaxInstances = "maxInstances";
+    public const string SingleInstance = "singleInstance";
     public const string X = "x";
     public const string Y = "y";
     public const string Width = "width";
@@ -106,6 +111,8 @@ public static class SlotNames
     public const string Closing = "Closing";
     public const string Closed = "Closed";
     public const string Moved = "Moved";
+    public const string Launched = "Launched";
+    public const string InstanceClosed = "InstanceClosed";
 }
 
 /// <summary>A Window's <c>windowState</c> (Spec 10).</summary>
@@ -273,6 +280,16 @@ public static class BuiltInTypes
     /// <summary>Category of the built-in clock and counter.</summary>
     public const string LogicCategory = "Logic";
 
+    /// <summary>Category of the App type (Spec 12).</summary>
+    public const string AppsCategory = "Apps";
+
+    /// <summary>An App's <c>launchTarget</c>: the container its instance windows open in; empty means the desktop.</summary>
+    public static ReferenceSlotDefinition LaunchTargetSlot { get; } = new("launchTarget")
+    {
+        Description = "Where instance windows open: a panel, group box, tab page or window. Empty opens them on the desktop.",
+        TargetTypes = [TypeKeys.Panel, TypeKeys.GroupBox, TypeKeys.Tabs, TypeKeys.Window],
+    };
+
     public static IEnumerable<ObjectTypeDefinition> Definitions()
     {
         yield return new(TypeKeys.World, "World", isVisual: false, isUserCreatable: false, ContainmentKind.WorldRoot,
@@ -353,6 +370,29 @@ public static class BuiltInTypes
                 PaddingProperty(),
             ],
             [SlotNames.StateChanged, SlotNames.Closing, SlotNames.Closed, SlotNames.Moved, SlotNames.Resized]) { Category = ControlsCategory, Icon = "Window" };
+
+        yield return new(TypeKeys.App, "App", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [
+                Text(PropertyKeys.Title, "App", 200, "The app's name: the launcher's label and the instance window's title."),
+                Text(PropertyKeys.Icon, "Apps", 100, "An icon name from the ribbon's icon set, for the launcher and the instance window."),
+                new(PropertyKeys.IconPath, ValueKind.String, WorldValue.Of(""), validator: MaxLength(2000))
+                {
+                    Description = "Optional: a picture to use instead of icon. Relative paths start at the world file's folder.",
+                    PathHint = PathHint.File,
+                    FileFilter = ImageFileFilter,
+                },
+                Size(PropertyKeys.WindowWidth, 640, "The instance window's width when it opens; the app is designed at this size."),
+                Size(PropertyKeys.WindowHeight, 480, "The instance window's height when it opens."),
+                new(PropertyKeys.MaxInstances, ValueKind.Int, WorldValue.Of(8L), validator: Range(1, 16))
+                {
+                    Description = "How many copies may run at once, 1 to 16.",
+                },
+                new(PropertyKeys.SingleInstance, ValueKind.Bool, WorldValue.Of(false))
+                {
+                    Description = "Launching again brings the running copy to the front instead of opening another.",
+                },
+            ],
+            [SlotNames.Launched, SlotNames.InstanceClosed]) { Category = AppsCategory, Icon = "Apps", ReferenceSlots = [LaunchTargetSlot] };
 
         yield return new(TypeKeys.Tabs, "Tabs", isVisual: true, isUserCreatable: true, ContainmentKind.Visual,
             [
