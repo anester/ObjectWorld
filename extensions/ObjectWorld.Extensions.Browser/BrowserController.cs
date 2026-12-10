@@ -89,11 +89,13 @@ public sealed class BrowserController : IDisposable
     public void Stop() => _host.Stop();
 
     /// <summary>Why <paramref name="url"/> may not be loaded, or null when it may.</summary>
-    public string? Refusal(string url)
+    public string? Refusal(string url) => Refusal(_settings(), url);
+
+    /// <summary>Why <paramref name="url"/> may not be loaded under <paramref name="settings"/>, or null when it may.</summary>
+    public static string? Refusal(BrowserSettings settings, string url)
     {
         if (!BrowserUrls.IsLoadable(url))
             return BrowserUrls.RefusedScheme(Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Scheme : url);
-        var settings = _settings();
         if (!BrowserUrls.AllowsNavigation(settings.AllowNavigation, settings.StartUrl, url))
             return settings.AllowNavigation == "none"
                 ? "This browser stays on its start page."

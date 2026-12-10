@@ -169,6 +169,10 @@ Shipped so far:
     Downloads are blocked ("use Open in default browser"), pop-ups open in the same control under
     `allowNavigation`, other programs' schemes (`mailto:` …) are refused, permission requests
     (camera, location, notifications …) are denied, and pages get no bridge to the world.
+  - Scripts: `World.Find<BrowserObject>("Docs").Navigate("docs.example.com")`, plus `Back()`,
+    `Forward()`, `Reload()`, `Stop()`, `Home()` and the status properties. They need a page on show
+    and throw otherwise, or for addresses the browser won't open. **Navigated** gets
+    `{ url, title, ok, status }`, **TitleChanged** `{ title }`. Scripts can't read the page.
   - One profile is shared by all worlds, so sign-ins persist; `privateSession` uses an InPrivate
     profile instead. **Clear browsing data…** in the ⋯ menu clears the shared profile after asking.
 - **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never

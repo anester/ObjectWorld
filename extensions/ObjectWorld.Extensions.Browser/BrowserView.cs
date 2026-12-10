@@ -405,6 +405,7 @@ public sealed class BrowserView : ObjectView
         {
             var window = new WebView2Window(parent, folder, _private);
             _controller = new BrowserController(window, () => _settings, WriteStatus, (slot, data) => Context.RaiseObjectEvent(Id, slot, data), Context.ShowInfo);
+            LiveBrowsers.Register(Context.World, Id, _controller);
             window.Ready.ContinueWith(t =>
             {
                 if (t.IsFaulted)
@@ -451,7 +452,11 @@ public sealed class BrowserView : ObjectView
         if (IsDisposed)
             return;
         Context.PropertyChanged -= OnContextChanged;
-        _controller?.Dispose();
+        if (_controller is not null)
+        {
+            LiveBrowsers.Unregister(Context.World, Id, _controller);
+            _controller.Dispose();
+        }
         _host?.Window?.Dispose();
         base.Dispose();
     }

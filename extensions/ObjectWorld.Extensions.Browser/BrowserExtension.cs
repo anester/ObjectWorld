@@ -144,6 +144,46 @@ public sealed class BrowserObject(WorldRuntime world, ObjectId id) : VisualObjec
     /// <summary>Whether Forward has somewhere to go.</summary>
     public bool CanGoForward => GetBool(BrowserExtension.Keys.CanGoForward);
 
+    /// <summary>What the methods throw while no page is shown.</summary>
+    public const string NotLive = "The browser shows no page now: pages show in interact and run mode, once the world is trusted.";
+
+    /// <summary>
+    /// Goes to <paramref name="url"/>, by the address bar's rules: text without a scheme becomes
+    /// https when it looks like a host name. Throws for other schemes and for sites
+    /// <see cref="AllowNavigation"/> keeps out. The page loads after the script carries on; handle
+    /// the <c>Navigated</c> slot to act on it.
+    /// </summary>
+    public void Navigate(string url)
+    {
+        if (!BrowserUrls.TryNormalize(url, out var target, out var error))
+            throw new ArgumentException(error, nameof(url));
+        if (BrowserController.Refusal(new BrowserSettings(Url, AllowNavigation, Zoom), target) is { } refused)
+            throw new InvalidOperationException(refused);
+        Send(c => c.Go(target));
+    }
+
+    /// <summary>Goes back a page, if there is one.</summary>
+    public void Back() => Send(c => c.Back());
+
+    /// <summary>Goes forward a page, if there is one.</summary>
+    public void Forward() => Send(c => c.Forward());
+
+    /// <summary>Loads the page again.</summary>
+    public void Reload() => Send(c => c.Reload());
+
+    /// <summary>Stops loading the page.</summary>
+    public void Stop() => Send(c => c.Stop());
+
+    /// <summary>Goes to the start page (<see cref="Url"/>).</summary>
+    public void Home() => Send(c => c.Home());
+
+    private void Send(Action<BrowserController> action)
+    {
+        if (!LiveBrowsers.IsLive(World, Id))
+            throw new InvalidOperationException(NotLive);
+        LiveBrowsers.Post(World, Id, action);
+    }
+
     /// <summary>Copies <see cref="CurrentUrl"/> to <see cref="Url"/>; returns what happened, in words.</summary>
     public string UseCurrentPageAsStart()
     {

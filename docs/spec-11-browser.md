@@ -10,7 +10,7 @@ bar, so a world can surf the web, embed a dashboard, or show documentation next 
 | 11.2 Extension project, manifest, the Browser type and its handle | Done |
 | 11.3 The view: address bar, navigation, the design-mode stand-in | Done (Clear browsing data moves to 11.4 with the profile) |
 | 11.4 Trust, allowed schemes, downloads, pop-ups, profile | Done |
-| 11.5 Scripts and events | Not started |
+| 11.5 Scripts and events | Done |
 | 11.6 Sample, help, UI Automation check | Not started |
 
 ## 1. Which browser (11.1)

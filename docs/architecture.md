@@ -616,6 +616,10 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Trust** reaches views through `IRenderContext.IsTrusted` / `IsSafeMode` (SDK 1.5): the shell
   reads them from the scripting session (`SetTrustSource`) and raises PropertyChanged from
   `ScriptingViewModel.ApplyRefreshPolicy`, which runs on every trust or safe-mode change.
+- **Scripts:** `BrowserObject` runs on the script thread; `LiveBrowsers` (per world, a
+  `ConditionalWeakTable` of `ObjectId` → controller, registered by the view) lets it check that a
+  page is on show and `Post` the call to the world's dispatcher. `Navigate` checks the address and
+  `allowNavigation` on the script thread first, so refusals throw in the script.
 - **Safety in WebView2:** `LaunchingExternalUriScheme` is cancelled and reported as a refused
   navigation; `PermissionRequested` is denied; host objects and web messages are off;
   `NewWindowRequested` and `DownloadStarting` go through the controller (same control / blocked).
