@@ -31,18 +31,19 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
 /// One running copy of an app: its own world restored from the app document, with its own scripting
 /// session, runtime companions, clocks and data refresh. Nothing in it can reach the host world.
 /// </summary>
-public sealed class AppInstance
+public sealed class AppInstance : IScriptAppWindow
 {
     private readonly ExtensionServices _services;
     private readonly AppHostServices _shared;
-    private bool _shutDown;
+    private volatile bool _shutDown;
+    private volatile string _title;
 
     internal AppInstance(ObjectId appId, AppDocument document, WorldRuntime world, string title, AppHostServices shared)
     {
         AppId = appId;
         Document = document;
         World = world;
-        Title = title;
+        _title = title;
         _shared = shared;
         if (shared.Redact is { } redact)
             world.Diagnostics.Redactor = redact;
@@ -51,6 +52,7 @@ public sealed class AppInstance
             SafeMode = shared.SafeMode(),
             Help = shared.Help,
         };
+        Session.App = new ScriptApp(this);
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)
         {
@@ -73,20 +75,45 @@ public sealed class AppInstance
     public ObjectRuntimeManager? Runtimes { get; }
     public DataRefreshScheduler? Refresh { get; }
 
-    /// <summary>The instance window's title. Set on the dispatcher.</summary>
-    public string Title { get; private set; }
+    /// <summary>The instance window's title: the app's, unless its script sets <c>App.Title</c>.</summary>
+    public string Title => _title;
 
     public bool IsClosed => _shutDown;
 
+    /// <summary>Raised on the dispatcher.</summary>
     public event EventHandler? TitleChanged;
 
-    public void SetTitle(string title)
+    /// <summary>The app's script asked to minimize or maximize its window; the value is a window state. On the dispatcher.</summary>
+    public event EventHandler<string>? WindowStateRequested;
+
+    /// <summary>Set by the AppHost: asks the instance to close.</summary>
+    internal Action? CloseRequested { get; set; }
+
+    Guid IScriptAppWindow.InstanceId => Id;
+
+    string IScriptAppWindow.Title
     {
-        if (Title == title)
-            return;
-        Title = title;
-        TitleChanged?.Invoke(this, EventArgs.Empty);
+        get => _title;
+        set
+        {
+            if (_title == value)
+                return;
+            _title = value;
+            World.Dispatcher.Post(() => TitleChanged?.Invoke(this, EventArgs.Empty));
+        }
     }
+
+    void IScriptAppWindow.Close() => CloseRequested?.Invoke();
+
+    void IScriptAppWindow.Minimize() => RequestState(WindowStates.Minimized);
+
+    void IScriptAppWindow.Maximize() => RequestState(WindowStates.Maximized);
+
+    private void RequestState(string state) => World.Dispatcher.Post(() =>
+    {
+        if (!_shutDown)
+            WindowStateRequested?.Invoke(this, state);
+    });
 
     internal void ApplyPolicy()
     {
@@ -178,6 +205,7 @@ public sealed class AppHost : IAppLauncher, IDisposable
         // A new world ID per instance; the object IDs are the document's, scoped to it.
         var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
         var instance = new AppInstance(appId, document, world, title, _services);
+        instance.CloseRequested = () => RequestClose(instance);
         _instances.Add(instance);
         Publish();
         Launched?.Invoke(this, instance);

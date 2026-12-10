@@ -764,7 +764,9 @@ Spec 12, in progress. An **app** is a small, self-contained world stored inside 
 run mode to launch. **Launch** (the inspector action, or `World.Find<AppObject>("Notes").Launch()` from a script) opens
 a new **instance** in a window of its own, on the desktop or in the app's `launchTarget`. Every
 instance is a separate world: its own objects, scripts and data, unable to reach the world around it
-or other instances. Instance windows aren't saved, and closing the world closes them. After editing
+or other instances. In its scripts the `App` global is the instance and its window (`App.Title`,
+`App.Close()`, `App.Minimize()`, `App.Maximize()`), secrets are read from the world's secret store,
+and its problems are listed under the window's ⋯ menu. Instance windows aren't saved, and closing the world closes them. After editing
 an app, the editor offers to restart instances still running the older version.
 
 **Edit app…** in the inspector, or a double-click on the app in the explorer, opens the **app

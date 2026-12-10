@@ -219,6 +219,19 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private HostSession? _host;
 
+    /// <summary>The <c>App</c> global in the app editor, where there is no instance window: the title is kept, the rest is only logged.</summary>
+    private sealed class EditorAppWindow(WorldRuntime world, string title) : IScriptAppWindow
+    {
+        public Guid InstanceId => world.WorldId;
+        public string Title { get; set; } = title;
+        public void Close() => Log("close");
+        public void Minimize() => Log("minimize");
+        public void Maximize() => Log("maximize");
+
+        private void Log(string what) => world.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Info, "apps",
+            $"The app asked to {what} its window; the app editor has none.", world.WorldId);
+    }
+
     public string Output => _output.ToString();
 
     public string Status
@@ -287,6 +300,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         var host = new HostSession(Session, Runtimes, Refresh, _services, _workspaceText);
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"));
         _workspaceText = _shell.AppWorkspaceText ?? "";
         _host = host;
         OnSessionSwitched();

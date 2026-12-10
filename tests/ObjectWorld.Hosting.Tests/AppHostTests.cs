@@ -169,6 +169,42 @@ public sealed class AppHostTests : IDisposable
         Assert.False(_world.IsClosed);
     }
 
+    [Fact]
+    public void TheAppGlobal_IsTheInstancesOwn_AndOnlyThereInsideApps()
+    {
+        var first = _apps.LaunchInstance(_app);
+        var second = _apps.LaunchInstance(_app);
+        var titled = 0;
+        first.TitleChanged += (_, _) => titled++;
+        string? requested = null;
+        first.WindowStateRequested += (_, state) => requested = state;
+
+        Assert.Equal(first.Id.ToString(), Run(first.Session, "App.InstanceId").ReturnValue?.ToString());
+        Run(first.Session, "App.Title = \"Mine\"; App.Maximize();");
+
+        Pump(() => titled == 1 && requested == WindowStates.Maximized);
+        Assert.Equal("Mine", first.Title);
+        Assert.Equal("Counter", second.Title);
+
+        Run(second.Session, "App.Close();");
+        Pump(() => second.IsClosed);
+        Assert.False(first.IsClosed);
+
+        Assert.Equal("False", Run(_session, "App.IsAvailable").ReturnValue?.ToString());
+        Assert.Equal(WorkspaceOutcome.Threw, Run(_session, "App.Close();").Outcome);
+    }
+
+    [Fact]
+    public void Instances_ReadTheHostsSecrets()
+    {
+        var secrets = new InMemorySecretStore();
+        secrets.Set("db", "hunter2");
+        using var apps = new AppHost(_world, new AppHostServices(Compiler) { Secrets = secrets }, _session.Behaviors.Events);
+        var instance = apps.LaunchInstance(_app);
+
+        Assert.Equal("True", Run(instance.Session, "Secrets.Get(\"db\") == \"hunter2\"").ReturnValue?.ToString());
+    }
+
     // ---- Host side (§2) ----
 
     [Fact]

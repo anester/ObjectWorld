@@ -533,3 +533,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `launchTarget`, the Launch inspector action, the app editor's restart notice. 12.2 and 12.3 done.
 - Full suite green, 0 warnings.
 - Next: 12.4, the `applauncher` type (Insert → App also places one).
+
+## 2026-12-09: Spec 12.4 and 12.5
+
+- 12.4 (commit 2f7d651): the `applauncher` type and view; Apps → + App places one.
+- 12.5: the `App` global (`ScriptApp`; in the app editor a stand-in that only keeps the title),
+  the ⋯ Diagnostics menu on instance windows, isolation tests in `AppHostTests`.
+- Full suite green, 0 warnings.
+- Next: 12.6 (trust hash must cover app behaviors, untrusted banner, safe mode, run mode), then
+  12.7 (sample, help, `scripts/uia-check-apps.ps1`).

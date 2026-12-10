@@ -56,6 +56,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     /// <summary>The <c>Secrets</c> global for behaviors.</summary>
     public ScriptSecrets? Secrets { get; set; }
 
+    /// <summary>The <c>App</c> global for behaviors, when the world is an app.</summary>
+    public ScriptApp? App { get; set; }
+
     /// <summary>The <c>Help</c> global for behaviors.</summary>
     public ScriptHelp? Help { get; set; }
 
@@ -198,7 +201,7 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
             var globals = new BehaviorGlobals(
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
-                budget.Token, Secrets, Help);
+                budget.Token, Secrets, Help, App);
 
             try
             {

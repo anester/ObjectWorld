@@ -47,6 +47,13 @@ public sealed class ScriptingSession : IDisposable
         set => Workspace.Help = Behaviors.Help = value;
     }
 
+    /// <summary>Set when the world is an app: the <c>App</c> global of its scripts.</summary>
+    public ScriptApp? App
+    {
+        get => Behaviors.App;
+        set => Workspace.App = Behaviors.App = value;
+    }
+
     public WorldRuntime World { get; }
     public ScriptCompiler Compiler { get; }
     public ScriptScheduler Scheduler { get; }

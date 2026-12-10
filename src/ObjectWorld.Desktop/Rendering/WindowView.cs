@@ -42,7 +42,7 @@ public sealed class WindowView : ObjectView
         MinimizeButton = TitleButton("─", "Minimize");
         MaximizeButton = TitleButton("□", "Maximize");
         CloseButton = TitleButton("✕", "Close");
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { MinimizeButton, MaximizeButton, CloseButton } };
+        var buttons = _buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { MinimizeButton, MaximizeButton, CloseButton } };
         DockPanel.SetDock(buttons, Dock.Right);
         DockPanel.SetDock(_icon, Dock.Left);
         _titleBar = new Border
@@ -130,6 +130,19 @@ public sealed class WindowView : ObjectView
     public bool ShowsIcon => IconTile.IsVisible;
 
     public Button MinimizeButton { get; }
+
+    private readonly StackPanel _buttons;
+    private readonly List<Button> _extraButtons = [];
+
+    /// <summary>Adds a button before the window's own, e.g. an app instance's menu.</summary>
+    public Button AddTitleButton(string glyph, string name)
+    {
+        var button = TitleButton(glyph, name);
+        button.Foreground = _title.Foreground;
+        _buttons.Children.Insert(_extraButtons.Count, button);
+        _extraButtons.Add(button);
+        return button;
+    }
     public Button MaximizeButton { get; }
     public Button CloseButton { get; }
 
@@ -195,7 +208,7 @@ public sealed class WindowView : ObjectView
         IsActive = IsFrontmost(Context.World, snapshot);
         _titleBar.Background = IsActive ? ActiveBar : InactiveBar;
         _title.Foreground = IsActive ? ActiveText : InactiveText;
-        foreach (var button in new[] { MinimizeButton, MaximizeButton, CloseButton })
+        foreach (var button in _extraButtons.Concat([MinimizeButton, MaximizeButton, CloseButton]))
             button.Foreground = _title.Foreground;
         _icon.Foreground = _title.Foreground;
         _scroll.Apply(snapshot);
@@ -428,7 +441,7 @@ public sealed class WindowView : ObjectView
             return;
         BringToFront();
         var pos = e.GetPosition(this);
-        var onButton = e.Source is Visual v && (v.FindAncestorOfType<Button>(includeSelf: true) is { } b) && (b == MinimizeButton || b == MaximizeButton || b == CloseButton);
+        var onButton = e.Source is Visual v && (v.FindAncestorOfType<Button>(includeSelf: true) is { } b) && (b == MinimizeButton || b == MaximizeButton || b == CloseButton || _extraButtons.Contains(b));
         var onTitle = pos.Y <= TitleBarHeight && !onButton;
         var normal = State(s) == WindowStates.Normal;
         var edges = s.GetProperty(PropertyKeys.CanResize).AsBool() && !Docked(s) && normal

@@ -226,6 +226,22 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
+    public void AnInstancesScript_ControlsItsOwnWindow_AndItsProblemsStayWithIt()
+    {
+        var app = CreateApp();
+        var instance = Launch(app);
+        Assert.Empty(instance.Problems());
+
+        var run = instance.Instance.Session.Workspace.RunAsync("App.Title = \"Busy\"; App.Minimize();", null, _ => { }, default);
+        Pump(() => run.IsCompleted && instance.View.ShowsIcon && instance.View.DisplayedTitle == "Busy");
+
+        instance.Instance.World.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Warning, "test", "went wrong");
+        Assert.Contains("went wrong", Assert.Single(instance.Problems()));
+        Assert.DoesNotContain(_shell.World.Diagnostics.Entries, e => e.Message == "went wrong");
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void TheInspector_OffersEditAndLaunch()
     {
         var app = CreateApp();

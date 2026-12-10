@@ -253,7 +253,38 @@ public sealed class InstanceWindow : IDisposable
         // Presses inside stay inside: the host's canvas and containers don't select or drag under them.
         view.AddHandler(InputElement.PointerPressedEvent, Swallow, RoutingStrategies.Bubble);
         instance.TitleChanged += OnTitleChanged;
+        instance.WindowStateRequested += OnStateRequested;
+        MenuButton = view.AddTitleButton("⋯", "App menu");
+        MenuButton.Flyout = new MenuFlyout { Items = { DiagnosticsMenu() } };
     }
+
+    /// <summary>The ⋯ button in the title bar.</summary>
+    public Button MenuButton { get; }
+
+    /// <summary>The instance's warnings and errors, which the host's panes don't show (Spec 12 §6).</summary>
+    public IReadOnlyList<string> Problems() =>
+    [
+        .. Instance.World.Diagnostics.Entries
+            .Where(e => e.Severity >= Core.Diagnostics.DiagnosticSeverity.Warning)
+            .Reverse()
+            .Take(MaxProblems)
+            .Select(e => $"{e.Timestamp.ToLocalTime():t}  {e.Message}{(e.ExceptionSummary is { } x ? $" ({x})" : "")}"),
+    ];
+
+    private const int MaxProblems = 20;
+
+    private MenuItem DiagnosticsMenu()
+    {
+        var menu = new MenuItem { Header = "_Diagnostics" };
+        void Fill() => menu.ItemsSource = Problems() is { Count: > 0 } problems
+            ? problems.Select(p => new MenuItem { Header = p }).ToArray()
+            : [new MenuItem { Header = "No problems", IsEnabled = false }];
+        Fill();
+        menu.SubmenuOpened += (_, _) => Fill();
+        return menu;
+    }
+
+    private void OnStateRequested(object? sender, string state) => View.SetState(state);
 
     public AppInstance Instance { get; }
 
@@ -281,6 +312,7 @@ public sealed class InstanceWindow : IDisposable
     public void Dispose()
     {
         Instance.TitleChanged -= OnTitleChanged;
+        Instance.WindowStateRequested -= OnStateRequested;
         if (_viewer is not null)
             _viewer.SizeChanged -= OnClientSizeChanged;
         Content.Dispose();
