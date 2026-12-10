@@ -35,6 +35,9 @@ public sealed partial class ShellViewModel
         public long WrittenRevision { get; set; }
         public bool WorkspaceDirty { get; set; }
         public bool FlushQueued { get; set; }
+
+        /// <summary>Running the app (F5): nothing it changes is written back.</summary>
+        public bool Running { get; set; }
     }
 
     private AppEdit? _app;
@@ -140,6 +143,36 @@ public sealed partial class ShellViewModel
         WorldReplaced?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Run (F5) in the app editor: from here until <see cref="EndAppRun"/>, the app runs as one
+    /// instance whose changes are thrown away.
+    /// </summary>
+    public void BeginAppRun()
+    {
+        if (_app is not { } edit)
+            return;
+        FlushAppEdits();
+        edit.Running = true;
+    }
+
+    /// <summary>Back to editing: the app is shown again as it was before it ran.</summary>
+    public void EndAppRun()
+    {
+        if (_app is not { Running: true } edit)
+            return;
+        CloseAppEditor();
+        EditApp(edit.App);
+    }
+
+    /// <summary>Run mode's Reload for an app: starts it again from its document.</summary>
+    public void RestartAppRun()
+    {
+        if (_app is not { Running: true })
+            return;
+        EndAppRun();
+        BeginAppRun();
+    }
+
     /// <summary>Records the edited app's workspace text, to be saved with the app.</summary>
     public void SetAppWorkspace(string text)
     {
@@ -159,6 +192,8 @@ public sealed partial class ShellViewModel
         if (_app is not { } edit || _world.IsClosed || edit.Host.IsClosed)
             return;
         edit.FlushQueued = false;
+        if (edit.Running)
+            return;
         var snapshot = _world.CaptureSnapshot();
         if (snapshot.PersistentRevision == edit.WrittenRevision && !edit.WorkspaceDirty)
             return;

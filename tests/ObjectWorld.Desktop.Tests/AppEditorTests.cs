@@ -150,6 +150,72 @@ public class AppEditorTests
     }
 
     [AvaloniaFact]
+    public void F5InTheEditor_RunsTheApp_AndDiscardsWhatTheRunChanged()
+    {
+        var window = TestApp.CreateWindow(_shell);
+        window.Show();
+        window.Document.New();
+        var app = CreateApp();
+        _shell.EditApp(app);
+        var label = _shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value;
+        _shell.Run(new SetPropertyCommand(label, PropertyKeys.Text, WorldValue.Of("designed")));
+        string Saved() => _shell.DocumentWorld.GetSnapshot(app).App!.World.Objects[label].GetProperty(PropertyKeys.Text).AsString();
+        string Shown() => _shell.World.GetSnapshot(label).GetProperty(PropertyKeys.Text).AsString();
+
+        window.RunMode.Enter();
+        Assert.True(window.RunMode.IsRunning);
+        Assert.True(_shell.IsEditingApp);
+        Assert.False(window.AppEditor.Breadcrumb.IsVisible);
+        Assert.Equal("designed", Saved());
+        _shell.World.Execute(new SetPropertyCommand(label, PropertyKeys.Text, WorldValue.Of("while running")));
+        _shell.Dispatcher().RunPending();
+        Assert.Equal("designed", Saved());
+
+        window.Reload();
+        Assert.Equal("designed", Shown());
+        Assert.True(window.RunMode.IsRunning);
+        _shell.World.Execute(new SetPropertyCommand(label, PropertyKeys.Text, WorldValue.Of("again")));
+
+        Assert.True(window.RunMode.Exit());
+        Assert.True(_shell.IsEditingApp);
+        Assert.True(window.AppEditor.Breadcrumb.IsVisible);
+        Assert.Equal("designed", Shown());
+        Assert.Equal("designed", Saved());
+        Assert.True(_shell.History.CanUndo); // the editing history survives the run
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public async Task BehaviorsEditedInTheApp_RunInItsOwnSession()
+    {
+        var scripting = new ScriptingViewModel(_shell, TestApp.Compiler);
+        var window = TestApp.CreateWindow(_shell, scripting);
+        window.Show();
+        window.Document.New();
+        var app = CreateApp();
+        var hostSession = scripting.Session;
+        _shell.EditApp(app);
+        Assert.NotSame(hostSession, scripting.Session);
+        Assert.True(scripting.IsTrusted);
+        var button = _shell.CreateFromPalette(TypeKeys.Button).ObjectId!.Value;
+
+        var apply = scripting.ApplyBehaviorAsync(button, SlotNames.Click, "((ButtonObject)Self).Text = \"clicked\";");
+        // Compiling continues on Avalonia's dispatcher, then the bind goes to the world's.
+        Assert.True(_shell.Dispatcher().RunUntil(() =>
+        {
+            Dispatcher.UIThread.RunJobs();
+            return apply.IsCompleted;
+        }, TimeSpan.FromSeconds(30)));
+        Assert.Null(await apply);
+
+        _shell.CloseAppEditor();
+        Assert.Same(hostSession, scripting.Session);
+        var behaviors = _shell.World.GetSnapshot(app).App!.World.Objects[button].Behaviors;
+        Assert.Contains("clicked", behaviors[SlotNames.Click].Source);
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void ClosingTheWindowInTheEditor_SavesTheApp()
     {
         var window = TestApp.CreateWindow(_shell);

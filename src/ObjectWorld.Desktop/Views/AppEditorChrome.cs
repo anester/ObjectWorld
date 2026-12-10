@@ -48,9 +48,10 @@ public sealed class AppEditorChrome
 
     public string Path => _path.Text ?? "";
 
-    public void Update()
+    /// <param name="running">Run mode shows the app's desktop alone, like a world's.</param>
+    public void Update(bool running = false)
     {
-        var crumb = _shell.AppBreadcrumb;
+        var crumb = running ? null : _shell.AppBreadcrumb;
         Breadcrumb.IsVisible = crumb is not null;
         _titleBar.IsVisible = crumb is not null;
         Frame.BorderThickness = new Thickness(crumb is null ? 0 : 1);

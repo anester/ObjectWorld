@@ -512,3 +512,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Full suite green, 0 warnings. No user instance was running.
 - For 12.6: the behavior hash that trust is recorded against must include app documents' behaviors.
 - Next: 12.2 step 1, the app editor (canvas, explorer, inspector).
+
+## 2026-12-09: Spec 12.2
+
+- Step 1 (commit b3fdec1): the app editor as a two-level document stack
+  (`ShellViewModel.Apps.cs`): canvas, explorer, inspector, ribbon, breadcrumb, window frame, own
+  undo history, saved with the host.
+- Step 2: workspace text and behaviors in the app's own session; F5 runs the app and discards the
+  run's changes.
+- Still open in 12.2: the "N instances running an older version: Restart them" notice, which needs
+  12.3's instances.
+- Next: 12.3, `AppHost` and instances.

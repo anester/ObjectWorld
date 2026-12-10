@@ -79,7 +79,7 @@ public sealed class MainWindow : Window
         };
         shell.WorldReplaced += (_, _) =>
         {
-            AppEditor.Update();
+            AppEditor.Update(RunMode?.IsRunning == true);
             ApplyViewport();
             ApplyRunScale();
         };
@@ -168,8 +168,11 @@ public sealed class MainWindow : Window
         runBar.RenderTransform = _runBarSlide;
         RunMode.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RunModeViewModel.Mode))
-                ApplyShellMode();
+            if (e.PropertyName != nameof(RunModeViewModel.Mode))
+                return;
+            ApplyShellMode();
+            AppEditor.Update(RunMode.IsRunning);
+            ApplyViewport();
         };
         ApplyShellMode();
         RestorePlacement();
@@ -439,11 +442,20 @@ public sealed class MainWindow : Window
     }
 
     /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>
+    /// <summary>Run mode's Reload: the world from its file, or the running app from its document.</summary>
+    public void Reload()
+    {
+        if (_shell.IsEditingApp)
+            _shell.RestartAppRun();
+        else
+            Document.Reload();
+    }
+
     /// <summary>The app editor's frame and breadcrumb.</summary>
     public AppEditorChrome AppEditor { get; }
 
     /// <summary>A stretching desktop fills the canvas; in the app editor, the app's window.</summary>
-    private void ApplyViewport() => ViewHost.Viewport = _shell.AppWindowSize is { } size
+    private void ApplyViewport() => ViewHost.Viewport = RunMode?.IsRunning != true && _shell.AppWindowSize is { } size
         ? new Size(size.Width, size.Height)
         : _canvasScroller.Viewport;
 
@@ -547,7 +559,7 @@ public sealed class MainWindow : Window
         var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
-        reload.Click += (_, _) => Document.Reload();
+        reload.Click += (_, _) => Reload();
         var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, fullScreen, helpItem, new Separator(), exit } };
         menuFlyout.Opened += (_, _) => RunBarHiding.SetMenuOpen(true);
         menuFlyout.Closed += (_, _) => RunBarHiding.SetMenuOpen(false);

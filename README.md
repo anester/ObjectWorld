@@ -765,7 +765,8 @@ launching apps comes next.
 editor** in place of the world. A breadcrumb (**World › App**) and **Back to world** sit above the
 canvas, and the app's desktop is drawn in a window frame at the instance window's size. The canvas,
 explorer, inspector, ribbon, workspace and behaviors all work on the app, which has its own undo
-history. Saving the world saves its apps.
+history. Saving the world saves its apps. **F5** runs just the app; leaving run mode discards
+whatever the run changed.
 
 ## The world library
 

@@ -172,7 +172,8 @@ The **app editor** is a two-level document stack in `ShellViewModel` (`ShellView
 against it (`WorldReplaced`, with `LastSwitch` saying why); `DocumentWorld` stays the host world,
 which is the one `DocumentViewModel` saves. The app's changes are written back with a posted
 `SetAppDocumentCommand` (and synchronously before any save). `ScriptingViewModel` sets the host's
-session aside, still running, and gives the app one of its own.
+session aside, still running, and gives the app one of its own. Run mode in the editor stops the
+write-back (`BeginAppRun`) and restores the app from its document on the way out.
 
 **Load pipeline** (nothing is executed at any stage):
 

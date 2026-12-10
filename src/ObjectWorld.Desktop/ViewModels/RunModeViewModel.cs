@@ -14,7 +14,8 @@ public enum ShellMode
 /// <summary>
 /// Switches the main window between the editor and run mode. Run mode is a view change: the same
 /// world, views, undo history and trust. It forces interact mode, hides the selection (restored on
-/// return) and suspends saving, so the world file is never written while running.
+/// return) and suspends saving, so the world file is never written while running. Started from the
+/// app editor it runs the app instead, and returning discards what the run changed.
 /// </summary>
 public sealed class RunModeViewModel : ObservableObject
 {
@@ -112,8 +113,12 @@ public sealed class RunModeViewModel : ObservableObject
     {
         if (Mode == ShellMode.Run)
             return;
-        // For now F5 in the app editor goes back to the world and runs that.
-        _shell.CloseAppEditor();
+        // In the app editor, what runs is the app, as one instance (Spec 12 §3).
+        if (_shell.IsEditingApp)
+        {
+            _shell.BeginAppRun();
+            _document.SaveNow();
+        }
         _editorCanvasMode = _shell.Mode;
         _editorSelection = _shell.SelectedId;
         _messages.Clear();
@@ -132,6 +137,7 @@ public sealed class RunModeViewModel : ObservableObject
         if (IsLocked)
             return false;
         Mode = ShellMode.Edit;
+        _shell.EndAppRun();
         _shell.Mode = _editorCanvasMode;
         if (_editorSelection is { } selected && _shell.World.Contains(selected))
             _shell.SelectedId = selected;
