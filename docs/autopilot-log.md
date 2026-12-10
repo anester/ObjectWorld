@@ -502,3 +502,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `%LOCALAPPDATA%\ObjectWorld\Browser`.
 - Full suite green, 0 warnings.
 - Next: Spec 12, task 12.1.
+
+## 2026-12-09: Spec 12.1
+
+- Leftovers: an interrupted run had left 12.1 uncommitted. Finished it (it lacked a help topic and
+  the ribbon test didn't know the Apps group; pasting an app from another world now disables the
+  behaviors inside it too).
+- 12.1 (commit 564a874): the `app` type, `AppDocument`, `SetAppDocumentCommand`, file format 3.
+- Full suite green, 0 warnings. No user instance was running.
+- For 12.6: the behavior hash that trust is recorded against must include app documents' behaviors.
+- Next: 12.2 step 1, the app editor (canvas, explorer, inspector).
