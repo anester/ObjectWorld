@@ -585,6 +585,19 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   Rendering was checked by capturing Skia frames of column, bar (with negatives), multi-series line
   (with a gap) and dense charts.
 
+## Browser (`objectworld.browser`, SDK 1.4, Spec 11)
+
+- **Why an extension:** native (WebView2 in a child HWND), network-facing and Windows-only.
+- **URL rules** live in `BrowserUrls`, pure and unit-tested: address-bar normalization
+  (`TryNormalize`: host-like text gets `https://`, nothing is searched for, other schemes are
+  refused with a reason), start-page validation (`IsLoadable`) and `allowNavigation`
+  (`AllowsNavigation`; "same site" = last two host labels, no public-suffix list).
+- **Status** (`currentUrl`, `pageTitle`, `isLoading`, `canGoBack`, `canGoForward`) is runtime-only
+  (`persisted: false`), so reopening a world returns to `url`.
+- **View:** `BrowserView` currently draws the design-mode stand-in only; hosting (11.3) follows the
+  spike in Spec 11 §1.1 (`NativeControlHost`, `SetWindowRgn` clipping, parking the HWND across tab
+  switches).
+
 ## Files & folders (`objectworld.files`, SDK 1.3)
 
 - **Read-only.** The extension has no API that writes, deletes or moves anything.

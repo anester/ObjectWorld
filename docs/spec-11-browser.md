@@ -7,7 +7,7 @@ bar, so a world can surf the web, embed a dashboard, or show documentation next 
 | Task | State |
 |---|---|
 | 11.1 Spike: WebView2 inside the Avalonia canvas | Done (findings in §1.1) |
-| 11.2 Extension project, manifest, the Browser type and its handle | Not started |
+| 11.2 Extension project, manifest, the Browser type and its handle | Done |
 | 11.3 The view: address bar, navigation, the design-mode stand-in | Not started |
 | 11.4 Trust, allowed schemes, downloads, pop-ups, profile | Not started |
 | 11.5 Scripts and events | Not started |

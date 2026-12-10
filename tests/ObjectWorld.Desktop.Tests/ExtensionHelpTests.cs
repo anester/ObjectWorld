@@ -15,6 +15,7 @@ public sealed class ExtensionHelpTests
 {
     private static readonly (string Project, string Id)[] Shipped =
     [
+        ("ObjectWorld.Extensions.Browser", "objectworld.browser"),
         ("ObjectWorld.Extensions.Charts", "objectworld.charts"),
         ("ObjectWorld.Extensions.DataGrid", "objectworld.datagrid"),
         ("ObjectWorld.Extensions.Files", "objectworld.files"),

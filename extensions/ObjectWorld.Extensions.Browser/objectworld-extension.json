@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.browser",
+  "name": "Browser",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.4",
+  "assembly": "ObjectWorld.Extensions.Browser.dll",
+  "description": "A web browser control (Microsoft Edge WebView2) with an optional address bar. Loads only http and https pages, never downloads, and shows nothing until the world is trusted.",
+  "types": ["browser.browser"],
+  "uses": ["network"]
+}

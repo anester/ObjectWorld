@@ -145,6 +145,13 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
+- **Browser** (`objectworld.browser`, uses the network; Spec 11, in progress): a **Browser** control
+  in a **Web** ribbon group. Its start page (`url`) is an `http` or `https` address or
+  `about:blank`; `allowNavigation` is `any`, `same-site` or `none`; `zoom` is 25 to 500 %;
+  `privateSession` keeps no cookies. `currentUrl`, `pageTitle`, `isLoading`, `canGoBack` and
+  `canGoForward` are runtime-only. The inspector's **Use current page as start page** copies the
+  current page. The live page (Microsoft Edge WebView2) comes in 11.3; until then the control shows
+  its design-mode stand-in, a globe and the start page.
 - **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never
   writes, deletes or moves anything. The ribbon shows it in a **Files** group; the explorer lists
   its objects under Other.
