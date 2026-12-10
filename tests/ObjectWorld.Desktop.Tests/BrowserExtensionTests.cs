@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.Rendering;
@@ -282,5 +283,39 @@ public class BrowserExtensionTests
             StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json")]).BrowserDataFolder(defaultSettings, local));
         Assert.Equal(Path.Combine(scratch, "profile"),
             StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json"), "--browser-data", Path.Combine(scratch, "profile")]).BrowserDataFolder(defaultSettings, local));
+    }
+
+    private static WorldEnvironment SampleEnvironment() => new(new ManualDispatcher(), ExtensionCatalog.Build(
+        [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, Browser.Value]));
+
+    [Fact]
+    public void DocsBrowserSample_IsCheckedIn_AndItsScriptsCompile()
+    {
+        static byte[] Generate()
+        {
+            var w = Samples.DocsBrowserSample.Create(SampleEnvironment());
+            return Persistence.WorldDocumentSerializer.Serialize(w.CaptureSnapshot(), Persistence.WorldMetadata.Empty, DateTimeOffset.UnixEpoch, w.Types);
+        }
+        var path = Path.Combine(SampleWorldTests.RepoRoot(), "samples", Samples.DocsBrowserSample.FileName);
+        var generated = Generate();
+        Assert.Equal(generated, Generate());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var environment = SampleEnvironment();
+        var world = Samples.DocsBrowserSample.Create(environment);
+        var docs = world.Find("Docs");
+        Assert.Equal("browser.browser", docs.TypeKey);
+        Assert.Equal(Samples.DocsBrowserSample.Bookmarks[0], docs.GetProperty("url").AsString());
+        Assert.Equal(DockModes.Fill, docs.GetProperty(PropertyKeys.Dock).AsString());
+        var compiler = environment.CreateCompiler();
+        Assert.True(compiler.Compile<Scripting.WorkspaceGlobals>(Samples.DocsBrowserSample.Workspace).Succeeded);
+        foreach (var behavior in world.CaptureSnapshot().Objects.Values.SelectMany(o => o.Behaviors.Values))
+        {
+            var result = compiler.Compile<Scripting.BehaviorGlobals>(behavior.Source);
+            Assert.True(result.Succeeded, result.FormatErrors());
+        }
     }
 }

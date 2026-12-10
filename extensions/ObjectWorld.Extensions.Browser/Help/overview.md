@@ -13,3 +13,6 @@ WebView2, which ships with Windows 10 and 11.
 - Nothing is downloaded, and pages can't reach the world's objects or scripts.
 
 **Permissions:** `uses: network`. No page loads until the world is trusted.
+
+Try **File → Open sample world → Docs browser sample**, and read
+[What the browser won't do](help:objectworld.browser/limits).

@@ -169,6 +169,9 @@ Shipped so far:
     Downloads are blocked ("use Open in default browser"), pop-ups open in the same control under
     `allowNavigation`, other programs' schemes (`mailto:` …) are refused, permission requests
     (camera, location, notifications …) are denied, and pages get no bridge to the world.
+  - Try **File → Open sample world → Docs browser sample** (`samples/docs-browser.oworld.json`):
+    bookmarks docked left, the browser filling the rest, the page title in a status line.
+  - Through UI Automation, setting the address bar's value navigates, as Enter does.
   - Scripts: `World.Find<BrowserObject>("Docs").Navigate("docs.example.com")`, plus `Back()`,
     `Forward()`, `Reload()`, `Stop()`, `Home()` and the status properties. They need a page on show
     and throw otherwise, or for addresses the browser won't open. **Navigated** gets
@@ -599,6 +602,16 @@ and restores it through its ValuePattern, and checks the Clock window starts as 
 
 ```
 powershell.exe -NoProfile -File scripts\uia-check-window.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\desktop.oworld.json -Work %TEMP%\ow-uia-window
+```
+
+`scripts/uia-check-browser.ps1` checks the Browser (Spec 11): it serves three pages from an
+`HttpListener` on `127.0.0.1`, runs a copy of the Docs browser sample whose bookmarks point at them
+(trusted, with `--browser-data` under the work folder), checks the start page and the status line,
+navigates by setting the address bar's ValuePattern, goes Back and picks a bookmark. Only loopback
+pages are visited:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-browser.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Extension extensions\ObjectWorld.Extensions.Browser\bin\Debug\net10.0 -Sample samples\docs-browser.oworld.json -Work %TEMP%\ow-uia-browser
 ```
 
 Check these by hand on a real window:

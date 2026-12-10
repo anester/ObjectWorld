@@ -39,7 +39,7 @@ public sealed class BrowserView : ObjectView
     private readonly Grid _bar = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Height = 32, Background = Surface };
     private readonly StackPanel _navigation = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _back, _forward, _reload, _home, _more;
-    private readonly TextBox _address = new()
+    private readonly AddressBox _address = new()
     {
         VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(4, 0),
@@ -84,6 +84,7 @@ public sealed class BrowserView : ObjectView
         Grid.SetColumn(_more, 2);
         _bar.Children.AddRange([_navigation, _address, _more]);
         _address.KeyDown += OnAddressKeyDown;
+        _address.Submit = Submit;
         _noticeAction.Click += (_, _) => OnNoticeAction();
         AutomationProperties.SetName(_noticeAction, "Load this page");
         AutomationProperties.SetName(_address, "Address");
@@ -103,6 +104,7 @@ public sealed class BrowserView : ObjectView
         _standIn = new Border { Background = Surface, Child = new Panel { Children = { _snapshot, _globe } } };
         _page.Children.Add(_standIn);
 
+        AutomationProperties.SetName(_page, "Web page");
         DockPanel.SetDock(_bar, Dock.Top);
         _root.Children.AddRange([_bar, _page]);
         SetContent(new Border { BorderBrush = Frame, BorderThickness = new Thickness(1), Child = _root });
@@ -126,6 +128,9 @@ public sealed class BrowserView : ObjectView
     public bool ShowsLivePage => _host is { IsVisible: true };
 
     public TextBox AddressBox => _address;
+
+    /// <summary>The page area: the live page, or the stand-in and notices. Named "Web page" for UI Automation.</summary>
+    public Control PageArea => _page;
     public Control AddressBar => _bar;
     public Control NavigationButtons => _navigation;
 

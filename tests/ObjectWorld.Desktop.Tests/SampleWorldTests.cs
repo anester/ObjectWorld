@@ -9,7 +9,7 @@ namespace ObjectWorld.Desktop.Tests;
 
 public class SampleWorldTests
 {
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

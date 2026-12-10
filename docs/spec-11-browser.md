@@ -11,7 +11,11 @@ bar, so a world can surf the web, embed a dashboard, or show documentation next 
 | 11.3 The view: address bar, navigation, the design-mode stand-in | Done (Clear browsing data moves to 11.4 with the profile) |
 | 11.4 Trust, allowed schemes, downloads, pop-ups, profile | Done |
 | 11.5 Scripts and events | Done |
-| 11.6 Sample, help, UI Automation check | Not started |
+| 11.6 Sample, help, UI Automation check | Done |
+
+Deviations: the sample's bookmarks are a Radio group (a List needs a data source); "Clear browsing
+data" lives in 11.4 with the profile; the airspace swap applies to Windows painted above the
+browser's own window, as §3 describes, not to every overlapping object.
 
 ## 1. Which browser (11.1)
 

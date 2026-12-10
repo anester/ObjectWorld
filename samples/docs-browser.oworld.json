@@ -1,0 +1,276 @@
+{
+  "format": "objectworld",
+  "formatVersion": 2,
+  "worldId": "0b1ec704-0000-4000-8000-000000000000",
+  "rootId": "0b1ec704-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec704-0000-4000-8000-000000000002",
+  "revision": 7,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.browser",
+      "version": "1.0.0",
+      "types": [
+        "browser.browser"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b1ec704-0000-4000-8000-000000000002"
+      ],
+      "revision": 2,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "Docs browser sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b1ec704-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec704-0000-4000-8000-000000000010",
+        "0b1ec704-0000-4000-8000-000000000020",
+        "0b1ec704-0000-4000-8000-000000000030"
+      ],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000010",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Status",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "bottom"
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 4
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Trust this world to load pages. Pick a bookmark in interact or run mode."
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000020",
+      "type": "radiogroup",
+      "typeVersion": 1,
+      "name": "Bookmarks",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "left"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "items": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "https://learn.microsoft.com/microsoft-edge/webview2/"
+            },
+            {
+              "kind": "string",
+              "value": "https://docs.avaloniaui.net/"
+            },
+            {
+              "kind": "string",
+              "value": "https://learn.microsoft.com/dotnet/csharp/"
+            }
+          ]
+        },
+        "margin": {
+          "kind": "double",
+          "value": 8
+        },
+        "orientation": {
+          "kind": "string",
+          "value": "vertical"
+        },
+        "selected": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Changed": {
+          "source": "var bookmarks = World.Get\u003CRadioGroupObject\u003E(Self.Id);\nif (bookmarks.Selected.Length \u003E 0)\n    World.Find\u003CBrowserObject\u003E(\u0022Docs\u0022).Navigate(bookmarks.Selected);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000030",
+      "type": "browser.browser",
+      "typeVersion": 1,
+      "name": "Docs",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "allowNavigation": {
+          "kind": "string",
+          "value": "any"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "height": {
+          "kind": "double",
+          "value": 480
+        },
+        "margin": {
+          "kind": "double",
+          "value": 8
+        },
+        "privateSession": {
+          "kind": "bool",
+          "value": false
+        },
+        "showAddressBar": {
+          "kind": "bool",
+          "value": true
+        },
+        "showNavigation": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "url": {
+          "kind": "string",
+          "value": "https://learn.microsoft.com/microsoft-edge/webview2/"
+        },
+        "width": {
+          "kind": "double",
+          "value": 640
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        },
+        "zoom": {
+          "kind": "double",
+          "value": 100
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Navigated": {
+          "source": "var page = (MapValue)Event.Data!;\nWorld.Find\u003CLabelObject\u003E(\u0022Status\u0022).Text = page.Entries[\u0022ok\u0022].AsBool()\n    ? $\u0022{page.Entries[\u0022title\u0022].AsString()} ({page.Entries[\u0022url\u0022].AsString()})\u0022\n    : $\u0022Could not load {page.Entries[\u0022url\u0022].AsString()} (status {page.Entries[\u0022status\u0022].AsInt()})\u0022;",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}
