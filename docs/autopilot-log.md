@@ -542,3 +542,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Full suite green, 0 warnings.
 - Next: 12.6 (trust hash must cover app behaviors, untrusted banner, safe mode, run mode), then
   12.7 (sample, help, `scripts/uia-check-apps.ps1`).
+
+## 2026-12-09: Spec 12.6 and 12.7; all specs done
+
+- 12.6 (commit 98234fa): the behavior hash covers app documents, untrusted/safe-mode banner on
+  instance windows.
+- 12.7: Mini apps sample, `shell/apps` help, `scripts/uia-check-apps.ps1`. New instance windows
+  start at x = 200 so they don't cover launchers.
+- Real-app check: no user instance was running; app started with `--library`, `--settings` and
+  `--browser-data` under `%TEMP%\ow-uia-apps`; 7/7 passed; app exited, scratch folder deleted.
+- Full suite green, 0 warnings.
+- `docs/SPECS-DONE.md` written; this ends the scheduled runs.

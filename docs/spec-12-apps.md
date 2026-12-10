@@ -16,7 +16,11 @@ Until then they share nothing.
 | 12.4 Instance windows and the App launcher icon | Done |
 | 12.5 Isolation: what an instance can and can't reach, and the tests that prove it | Done |
 | 12.6 Lifetime, limits, trust and safe mode | Done |
-| 12.7 Sample, help, UI Automation check | Not started |
+| 12.7 Sample, help, UI Automation check | Done |
+
+Deviations: the UI Automation check closes an instance through its window's ValuePattern, since
+Avalonia has no WindowPattern for controls (as in Spec 10). In the app editor `App` is a stand-in:
+its title is kept, and closing or resizing is only logged.
 
 ## 1. The model
 

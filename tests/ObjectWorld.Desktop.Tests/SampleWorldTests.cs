@@ -162,6 +162,31 @@ public class SampleWorldTests
         Assert.Equal(WindowStates.Minimized, windows.Single(o => o.Name == "Clock").GetProperty(PropertyKeys.WindowState).AsString());
     }
 
+    [Fact]
+    public void MiniAppsSample_MatchesGenerator_AndItsAppsWork() // Spec 12 §9
+    {
+        static byte[] Generate()
+        {
+            var w = MiniAppsSample.Create(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+            return WorldDocumentSerializer.Serialize(w.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, w.Types);
+        }
+        var path = Path.Combine(RepoRoot(), "samples", MiniAppsSample.FileName);
+        var generated = Generate();
+        Assert.Equal(generated, Generate());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var loaded = WorldDocumentSerializer.Deserialize(generated);
+        var apps = loaded.Snapshot.Objects.Values.Where(o => o.TypeKey == TypeKeys.App).ToList();
+        Assert.Equal(["Counter", "Stopwatch"], apps.Select(a => a.Name).Order());
+        Assert.Equal(2, loaded.Snapshot.Objects.Values.Count(o => o.TypeKey == TypeKeys.AppLauncher));
+        var behaviors = apps.SelectMany(a => a.App!.World.Objects.Values).SelectMany(o => o.Behaviors.Values).ToList();
+        Assert.Equal(3, behaviors.Count);
+        Assert.All(behaviors, b => Assert.True(TestApp.Compiler.Compile<Scripting.BehaviorGlobals>(b.Source).Succeeded, b.Source));
+    }
+
     private static byte[] GenerateAppLayout()
     {
         var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));

@@ -148,7 +148,7 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
-- **Browser** (`objectworld.browser`, uses the network; Spec 11, in progress): a **Browser** control
+- **Browser** (`objectworld.browser`, uses the network): a **Browser** control
   in a **Web** ribbon group. Its start page (`url`) is an `http` or `https` address or
   `about:blank`; `allowNavigation` is `any`, `same-site` or `none`; `zoom` is 25 to 500 %;
   `privateSession` keeps no cookies. `currentUrl`, `pageTitle`, `isLoading`, `canGoBack` and
@@ -757,27 +757,37 @@ named after its title whose ValuePattern reads and sets its state (`normal`, `mi
 
 ## Apps
 
-Spec 12, in progress. An **app** is a small, self-contained world stored inside a world, added with
-**Apps → + App**. It is saved with the world (file format 3) and copied by copy and paste.
+An **app** is a small, self-contained world stored inside a world. You design it once; every launch
+opens a new **instance** in a window of its own, and the same app can run several times at once.
 
-**Apps → + App** also puts an **App launcher** icon on the desktop; double-click it in interact or
-run mode to launch. **Launch** (the inspector action, or `World.Find<AppObject>("Notes").Launch()` from a script) opens
-a new **instance** in a window of its own, on the desktop or in the app's `launchTarget`. Every
-instance is a separate world: its own objects, scripts and data, unable to reach the world around it
-or other instances. In its scripts the `App` global is the instance and its window (`App.Title`,
-`App.Close()`, `App.Minimize()`, `App.Maximize()`), secrets are read from the world's secret store,
-and its problems are listed under the window's ⋯ menu. Instance windows aren't saved, and closing the world closes them. At
-most `maxInstances` copies of an app (default 8) and 32 instances in all can run. Trusting a world
-trusts its apps; in an untrusted world or in safe mode an app still opens, with its behaviors off
-and a banner saying so. After editing
-an app, the editor offers to restart instances still running the older version.
+- **Make one:** **Apps → + App** adds the app and an **App launcher** icon for it on the desktop.
+- **Edit it:** **Edit app…** in the inspector, or a double-click on the app in the explorer, opens
+  the **app editor** in place of the world, with a breadcrumb (**World › App**), **Back to world**
+  and a window frame at the instance window's size. The canvas, explorer, inspector, ribbon,
+  workspace and behaviors all work on the app, which has its own undo history. **F5** runs just the
+  app and discards what the run changed. Saving the world saves its apps.
+- **Launch it:** double-click the launcher in interact or run mode, use the inspector's **Launch**,
+  or call `World.Find<AppObject>("Notes").Launch()` from a script. The window opens on the desktop
+  or in the app's `launchTarget`.
+- **Islands:** every instance is a separate world, with its own objects, scripts and data. It can't
+  reach the world around it or other instances, and the world can only launch, count and close it.
+  In its scripts the `App` global is the instance and its window (`App.Title`, `App.Close()`,
+  `App.Minimize()`, `App.Maximize()`). It reads the same secrets. Its problems are listed under the
+  window's ⋯ menu.
+- **Lifetime and limits:** instances aren't saved, and closing the world closes them. At most
+  `maxInstances` copies of an app (default 8) and 32 instances in all can run. After you edit an
+  app, the editor offers to restart instances still running the older version.
+- **Trust:** trusting a world trusts its apps. In an untrusted world or in safe mode an app still
+  opens, with its behaviors off and a banner saying so.
+- **Sample:** **File → Open sample world → Mini apps** (`samples/mini-apps.oworld.json`) has a
+  Counter and a Stopwatch app. Help: **Apps**.
 
-**Edit app…** in the inspector, or a double-click on the app in the explorer, opens the **app
-editor** in place of the world. A breadcrumb (**World › App**) and **Back to world** sit above the
-canvas, and the app's desktop is drawn in a window frame at the instance window's size. The canvas,
-explorer, inspector, ribbon, workspace and behaviors all work on the app, which has its own undo
-history. Saving the world saves its apps. **F5** runs just the app; leaving run mode discards
-whatever the run changed.
+`scripts/uia-check-apps.ps1` checks apps in the real app: two Counter instances count on their own,
+and closing one leaves the other running:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-apps.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\mini-apps.oworld.json -Work %TEMP%\ow-uia-apps
+```
 
 ## The world library
 

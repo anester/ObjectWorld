@@ -1,0 +1,710 @@
+{
+  "format": "objectworld",
+  "formatVersion": 3,
+  "worldId": "0b1ec704-0000-4000-8000-000000000000",
+  "rootId": "0b1ec704-0000-4000-8000-000000000001",
+  "desktopId": "0b1ec704-0000-4000-8000-000000000002",
+  "revision": 11,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b1ec704-0000-4000-8000-000000000002",
+        "0b1ec704-0000-4000-8000-000000000020",
+        "0b1ec704-0000-4000-8000-000000000030"
+      ],
+      "revision": 4,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "Mini apps"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b1ec704-0000-4000-8000-000000000001",
+      "children": [
+        "0b1ec704-0000-4000-8000-000000000010",
+        "0b1ec704-0000-4000-8000-000000000040",
+        "0b1ec704-0000-4000-8000-000000000041"
+      ],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 120
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and double-click an icon. Open Counter twice: each one counts on its own.\n3. In design mode, double-click an app in the explorer to edit it."
+        },
+        "width": {
+          "kind": "double",
+          "value": 340
+        },
+        "x": {
+          "kind": "double",
+          "value": 200
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000040",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Counter launcher",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 104
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {
+        "app": "0b1ec704-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000041",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Stopwatch launcher",
+      "parentId": "0b1ec704-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 104
+        },
+        "y": {
+          "kind": "double",
+          "value": 124
+        }
+      },
+      "references": {
+        "app": "0b1ec704-0000-4000-8000-000000000030"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000020",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Counter",
+      "parentId": "0b1ec704-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "icon": {
+          "kind": "string",
+          "value": "NumberSymbol"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Counter"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 190
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 260
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "0b1ec704-0000-4000-8000-000000002000",
+        "rootId": "0b1ec704-0000-4000-8000-000000000001",
+        "desktopId": "0b1ec704-0000-4000-8000-000000000002",
+        "revision": 8,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "0b1ec704-0000-4000-8000-000000000002"
+            ],
+            "revision": 2,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "stretch"
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "title": {
+                "kind": "string",
+                "value": "Counter"
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "0b1ec704-0000-4000-8000-000000000001",
+            "children": [
+              "0b1ec704-0000-4000-8000-000000000003",
+              "0b1ec704-0000-4000-8000-000000000004",
+              "0b1ec704-0000-4000-8000-000000000005"
+            ],
+            "revision": 5,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 190
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 150
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 200
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 260
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000003",
+            "type": "label",
+            "typeVersion": 1,
+            "name": "Count",
+            "parentId": "0b1ec704-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "fontSize": {
+                "kind": "double",
+                "value": 32
+              },
+              "height": {
+                "kind": "double",
+                "value": 48
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "0"
+              },
+              "width": {
+                "kind": "double",
+                "value": 200
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 20
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000004",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Plus",
+            "parentId": "0b1ec704-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "\u002B"
+              },
+              "width": {
+                "kind": "double",
+                "value": 80
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 84
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "var count = World.Find\u003CLabelObject\u003E(\u0022Count\u0022);\ncount.Text = (int.Parse(count.Text) \u002B 1).ToString();",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000005",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Minus",
+            "parentId": "0b1ec704-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "\u2212"
+              },
+              "width": {
+                "kind": "double",
+                "value": 80
+              },
+              "x": {
+                "kind": "double",
+                "value": 120
+              },
+              "y": {
+                "kind": "double",
+                "value": 84
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "var count = World.Find\u003CLabelObject\u003E(\u0022Count\u0022);\ncount.Text = (int.Parse(count.Text) - 1).ToString();",
+                "enabled": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "0b1ec704-0000-4000-8000-000000000030",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Stopwatch",
+      "parentId": "0b1ec704-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "icon": {
+          "kind": "string",
+          "value": "Clock"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Stopwatch"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 190
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 260
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "0b1ec704-0000-4000-8000-000000003000",
+        "rootId": "0b1ec704-0000-4000-8000-000000000001",
+        "desktopId": "0b1ec704-0000-4000-8000-000000000002",
+        "revision": 7,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "0b1ec704-0000-4000-8000-000000000002",
+              "0b1ec704-0000-4000-8000-000000000005"
+            ],
+            "revision": 3,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "stretch"
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "title": {
+                "kind": "string",
+                "value": "Stopwatch"
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "0b1ec704-0000-4000-8000-000000000001",
+            "children": [
+              "0b1ec704-0000-4000-8000-000000000003",
+              "0b1ec704-0000-4000-8000-000000000004"
+            ],
+            "revision": 4,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 190
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 150
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 200
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 260
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000003",
+            "type": "clock",
+            "typeVersion": 1,
+            "name": "Time",
+            "parentId": "0b1ec704-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "format": {
+                "kind": "string",
+                "value": "HH:mm:ss"
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "intervalMs": {
+                "kind": "int",
+                "value": 1000
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "running": {
+                "kind": "bool",
+                "value": true
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 200
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 20
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Tick": {
+                "source": "var seconds = World.Find\u003CCounterObject\u003E(\u0022Seconds\u0022);\nseconds.Value\u002B\u002B;\nWorld.Find\u003CLabelObject\u003E(\u0022Elapsed\u0022).Text = $\u0022{seconds.Value} s\u0022;",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000004",
+            "type": "label",
+            "typeVersion": 1,
+            "name": "Elapsed",
+            "parentId": "0b1ec704-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "fontSize": {
+                "kind": "double",
+                "value": 28
+              },
+              "height": {
+                "kind": "double",
+                "value": 48
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "0 s"
+              },
+              "width": {
+                "kind": "double",
+                "value": 200
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 70
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "0b1ec704-0000-4000-8000-000000000005",
+            "type": "counter",
+            "typeVersion": 1,
+            "name": "Seconds",
+            "parentId": "0b1ec704-0000-4000-8000-000000000001",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "value": {
+                "kind": "int",
+                "value": 0
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          }
+        ]
+      }
+    }
+  ]
+}

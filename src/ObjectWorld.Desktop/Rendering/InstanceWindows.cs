@@ -26,7 +26,9 @@ public sealed class InstanceWindows : IDisposable
     /// <summary>How far each new window is shifted from the previous one.</summary>
     public const double Cascade = 24;
 
-    private const double CascadeStart = 40;
+    // Clear of the left edge, where launchers and minimized windows' icons sit.
+    private const double CascadeLeft = 200;
+    private const double CascadeTop = 40;
     private const int CascadeSlots = 10;
 
     /// <summary>Above anything the host's own containers hold.</summary>
@@ -70,13 +72,13 @@ public sealed class InstanceWindows : IDisposable
     {
         if (_host.DocumentWorld.TryGetSnapshot(instance.AppId) is not { } app)
             return;
-        var offset = CascadeStart + Cascade * (_cascadeIndex++ % CascadeSlots);
+        var offset = Cascade * (_cascadeIndex++ % CascadeSlots);
         var created = _chrome.Execute(new CreateObjectCommand(TypeKeys.Window, InitialProperties: new Dictionary<string, WorldValue>
         {
             [PropertyKeys.Title] = WorldValue.Of(instance.Title),
             [PropertyKeys.Icon] = app.GetProperty(PropertyKeys.Icon),
-            [PropertyKeys.X] = WorldValue.Of(offset),
-            [PropertyKeys.Y] = WorldValue.Of(offset),
+            [PropertyKeys.X] = WorldValue.Of(CascadeLeft + offset),
+            [PropertyKeys.Y] = WorldValue.Of(CascadeTop + offset),
             [PropertyKeys.Width] = app.GetProperty(PropertyKeys.WindowWidth),
             [PropertyKeys.Height] = app.GetProperty(PropertyKeys.WindowHeight),
             [PropertyKeys.CloseAction] = WorldValue.Of(CloseActions.Delete),

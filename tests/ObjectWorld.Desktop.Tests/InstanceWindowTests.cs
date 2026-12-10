@@ -301,6 +301,31 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
+    public void TheMiniAppsSample_CountsInEachInstanceOnItsOwn()
+    {
+        _window.Show();
+        Assert.True(_window.Document.OpenSample(Samples.MiniAppsSample.Key));
+        _shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        Dispatcher.UIThread.RunJobs();
+        var counter = _window.ViewHost.Views.Values.OfType<AppLauncherView>().Single(v => v.DisplayedTitle == "Counter");
+        Assert.True(counter.Launch());
+        Assert.True(counter.Launch());
+        // New windows leave the launchers uncovered.
+        var launchers = _window.ViewHost.Views.Values.OfType<AppLauncherView>().ToList();
+        Assert.All(_window.Instances.All, w => Assert.All(launchers, l => Assert.True(Canvas.GetLeft(w.View) >= Canvas.GetLeft(l) + l.Width)));
+        var (first, second) = (_window.Instances.All[0], _window.Instances.All[1]);
+        var plus = first.Instance.World.Find("Plus").Id;
+        string Count(InstanceWindow w) => w.Instance.World.Find<LabelObject>("Count").Text;
+
+        for (var i = 0; i < 3; i++)
+            first.Shell.RaiseObjectEvent(plus, SlotNames.Click);
+
+        Pump(() => Count(first) == "3");
+        Assert.Equal("0", Count(second));
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void TheInspector_OffersEditAndLaunch()
     {
         var app = CreateApp();
