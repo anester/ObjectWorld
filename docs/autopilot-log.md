@@ -491,3 +491,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Full suite green, 0 warnings. No user instance running.
 - Next: 11.6, the Docs browser sample and `scripts/uia-check-browser.ps1` (real app, with
   `--library`, `--settings` and `--browser-data` under %TEMP%, a loopback page).
+
+## 2026-12-09: Spec 11.6 (Spec 11 done)
+
+- 11.6 (commit f77a63f): Docs browser sample (`samples/docs-browser.oworld.json`),
+  `AddressBox` (UIA SetValue navigates), help overview link, `scripts/uia-check-browser.ps1`.
+- Real-app check: no user instance was running; app started with `--library`, `--settings` and
+  `--browser-data` under `%TEMP%\ow-uia-browser`, pages from a loopback listener only; 10/10
+  passed; app exited, listener stopped, scratch folder deleted; nothing created under
+  `%LOCALAPPDATA%\ObjectWorld\Browser`.
+- Full suite green, 0 warnings.
+- Next: Spec 12, task 12.1.
