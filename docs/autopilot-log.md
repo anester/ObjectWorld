@@ -476,3 +476,18 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `HttpListener` with profiles under %TEMP% (deleted afterwards). No real-app check yet.
 - Full suite green, 0 warnings.
 - Next: rest of 11.3, airspace (inspector overlap warning, snapshot while a Window overlaps).
+
+## 2026-12-09: Spec 11.3 (airspace), 11.4 and 11.5
+
+- 11.3 part 3 (commit d489ed0): `ObjectView.IsNativeSurface`; inspector warning "Shown behind the
+  browser in interact mode"; a browser covered by a Window above its own shows its snapshot.
+- 11.4 (commit 98ea2ec): trust gate (Load this page), safe mode, downloads blocked, pop-ups in the
+  same control, external schemes refused, permissions denied, no host objects or web messages;
+  `--browser-data` and the profile-folder rule; Clear browsing data with a confirmation.
+  SDK 1.5 adds `IRenderContext.IsTrusted`/`IsSafeMode`. Integration tests (real WebView2,
+  loopback pages, %TEMP% profiles) cover the blocked download and the pop-up.
+- 11.5 (commit 4491028): `BrowserObject` methods through `LiveBrowsers`; help for scripts and
+  events and a "What the browser won't do" topic.
+- Full suite green, 0 warnings. No user instance running.
+- Next: 11.6, the Docs browser sample and `scripts/uia-check-browser.ps1` (real app, with
+  `--library`, `--settings` and `--browser-data` under %TEMP%, a loopback page).
