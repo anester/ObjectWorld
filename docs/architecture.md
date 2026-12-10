@@ -175,6 +175,14 @@ which is the one `DocumentViewModel` saves. The app's changes are written back w
 session aside, still running, and gives the app one of its own. Run mode in the editor stops the
 write-back (`BeginAppRun`) and restores the app from its document on the way out.
 
+**Instances.** `AppHost` (Hosting, which now references Scripting) owns a host world's running apps
+and is the world's `AppLauncher` (behind `AppObject.Launch()`). Each `AppInstance` is a
+`WorldRuntime` restored from the app document under a new world ID, with its own `ScriptingSession`,
+`ObjectRuntimeManager` and `DataRefreshScheduler`. Isolation is structural: an instance's handles and
+commands resolve only in its own state, and its world has no `AppLauncher`. Closing raises
+`Closing` on the instance's root (cancellable), closes the world, shuts the session down and raises
+`InstanceClosed` on the host; disposing the `AppHost` closes everything without asking.
+
 **Load pipeline** (nothing is executed at any stage):
 
 1. Parse with size and depth limits.

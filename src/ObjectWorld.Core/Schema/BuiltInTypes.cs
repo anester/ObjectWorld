@@ -305,7 +305,9 @@ public static class BuiltInTypes
                     Description = "fixed: the desktop keeps its designed width and height. stretch: the desktop fills the space it is given, in the editor and in run mode, but never less than its minimum size.",
                     DisplayName = "Desktop size",
                 },
-            ]);
+            ],
+            // Raised on an app's own world when an instance of it is about to close (Spec 12 §7).
+            [SlotNames.Closing]);
 
         yield return new(TypeKeys.Desktop, "Desktop", isVisual: true, isUserCreatable: false, ContainmentKind.Visual,
             [

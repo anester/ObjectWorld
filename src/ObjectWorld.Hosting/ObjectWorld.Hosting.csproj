@@ -6,5 +6,6 @@
   <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
     <ProjectReference Include="..\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" />
+    <ProjectReference Include="..\ObjectWorld.Scripting\ObjectWorld.Scripting.csproj" />
   </ItemGroup>
 </Project>

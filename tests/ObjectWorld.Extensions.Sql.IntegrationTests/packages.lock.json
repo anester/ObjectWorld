@@ -449,6 +449,7 @@
         "dependencies": {
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )",
+          "ObjectWorld.Scripting": "[1.0.0, )",
           "System.Security.Cryptography.ProtectedData": "[10.0.15, )"
         }
       },

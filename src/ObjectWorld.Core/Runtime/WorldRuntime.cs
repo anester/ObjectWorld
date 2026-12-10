@@ -156,6 +156,9 @@ public sealed class WorldRuntime : IWorldRuntime
     /// <summary>The last revision that changed saved state (ignores runtime-only properties). Drives dirty tracking.</summary>
     public long PersistentRevision => _state.PersistentRevision;
 
+    /// <summary>Launches this world's apps (Spec 12); installed by the host. Null in app instances.</summary>
+    public IAppLauncher? AppLauncher { get; set; }
+
     /// <summary>Creates and owns runtime companions; installed by the host for each world session.</summary>
     public IObjectRuntimeProvider? RuntimeProvider { get; set; }
 

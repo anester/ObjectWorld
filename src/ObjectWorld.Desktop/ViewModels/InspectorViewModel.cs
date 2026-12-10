@@ -132,7 +132,10 @@ public sealed class InspectorViewModel : ObservableObject
             NameRow = null;
             Properties = _snapshot is null ? [] : Rows(_snapshot.Id, _shell.World.Types.Get(_snapshot.TypeKey));
             ReferenceSlots = [];
-            Behaviors = [];
+            // The world's one slot, Closing, only means something in an app.
+            Behaviors = _snapshot is { } root && _shell.IsEditingApp
+                ? [.. _shell.World.Types.Get(root.TypeKey).BehaviorSlots.Select(slot => new BehaviorSlotRow(this, root.Id, slot))]
+                : [];
             Actions = [];
         }
         else if (_snapshot is null)

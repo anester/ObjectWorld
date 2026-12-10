@@ -47,6 +47,20 @@ public sealed class AppObject : ObjectHandle
         set => Set(PropertyKeys.SingleInstance, WorldValue.Of(value));
     }
 
+    /// <summary>
+    /// Opens a new instance of the app in its own window (or brings the running one of a
+    /// single-instance app to the front). Throws when too many are open.
+    /// </summary>
+    public AppInstanceInfo Launch() => Launcher.Launch(Id);
+
+    /// <summary>The app's running instances, oldest first.</summary>
+    public IReadOnlyList<AppInstanceInfo> Instances => World.AppLauncher?.Instances(Id) ?? [];
+
+    /// <summary>Asks every instance to close.</summary>
+    public void CloseAll() => Launcher.CloseAll(Id);
+
+    private IAppLauncher Launcher => World.AppLauncher ?? throw new WorldException("Apps can't be launched here.");
+
     /// <summary>How many objects the app's own world has, including its root and desktop.</summary>
     public int ObjectCount => World.GetSnapshot(Id).App?.World.Objects.Count ?? 0;
 }

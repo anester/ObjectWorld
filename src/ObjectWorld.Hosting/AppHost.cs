@@ -1,0 +1,315 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Scripting;
+
+namespace ObjectWorld.Hosting;
+
+/// <summary>What instances share with the host world: the compiler, extensions, secrets and policy.</summary>
+public sealed record AppHostServices(ScriptCompiler Compiler)
+{
+    public ExtensionCatalog? Catalog { get; init; }
+    public ISecretStore Secrets { get; init; } = new InMemorySecretStore();
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Whether the host world is trusted; instances follow it (Spec 12 §7).</summary>
+    public Func<bool> Trusted { get; init; } = () => true;
+
+    public Func<bool> SafeMode { get; init; } = () => false;
+
+    /// <summary>Masks secret values in instances' diagnostics.</summary>
+    public Func<string, string>? Redact { get; init; }
+
+    /// <summary>The <c>Help</c> global of instances' scripts.</summary>
+    public ScriptHelp? Help { get; init; }
+}
+
+/// <summary>
+/// One running copy of an app: its own world restored from the app document, with its own scripting
+/// session, runtime companions, clocks and data refresh. Nothing in it can reach the host world.
+/// </summary>
+public sealed class AppInstance
+{
+    private readonly ExtensionServices _services;
+    private readonly AppHostServices _shared;
+    private bool _shutDown;
+
+    internal AppInstance(ObjectId appId, AppDocument document, WorldRuntime world, string title, AppHostServices shared)
+    {
+        AppId = appId;
+        Document = document;
+        World = world;
+        Title = title;
+        _shared = shared;
+        if (shared.Redact is { } redact)
+            world.Diagnostics.Redactor = redact;
+        Session = new ScriptingSession(world, shared.Compiler, shared.Trusted(), shared.Time, secrets: shared.Secrets)
+        {
+            SafeMode = shared.SafeMode(),
+            Help = shared.Help,
+        };
+        _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
+        if (shared.Catalog is { } catalog)
+        {
+            Runtimes = new ObjectRuntimeManager(world, catalog, Session.Behaviors.Events, _services);
+            Refresh = new DataRefreshScheduler(world, shared.Time) { Enabled = shared.Trusted() && !shared.SafeMode() };
+        }
+    }
+
+    /// <summary>The instance's ID, which is also its world's.</summary>
+    public Guid Id => World.WorldId;
+
+    /// <summary>The App object in the host world it was launched from.</summary>
+    public ObjectId AppId { get; }
+
+    /// <summary>The app document it was launched from; later edits don't change a running instance.</summary>
+    public AppDocument Document { get; }
+
+    public WorldRuntime World { get; }
+    public ScriptingSession Session { get; }
+    public ObjectRuntimeManager? Runtimes { get; }
+    public DataRefreshScheduler? Refresh { get; }
+
+    /// <summary>The instance window's title. Set on the dispatcher.</summary>
+    public string Title { get; private set; }
+
+    public bool IsClosed => _shutDown;
+
+    public event EventHandler? TitleChanged;
+
+    public void SetTitle(string title)
+    {
+        if (Title == title)
+            return;
+        Title = title;
+        TitleChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void ApplyPolicy()
+    {
+        Session.Trusted = _shared.Trusted();
+        Session.SafeMode = _shared.SafeMode();
+        if (Refresh is { } refresh)
+            refresh.Enabled = Session.Trusted && !Session.SafeMode;
+        _services.RaiseTrustChanged();
+    }
+
+    /// <summary>Closes the world first, so blocked scripts are released, then stops everything it runs.</summary>
+    internal bool Shutdown(TimeSpan timeout)
+    {
+        if (_shutDown)
+            return true;
+        _shutDown = true;
+        World.Close();
+        Refresh?.Dispose();
+        var stopped = Session.Shutdown(timeout);
+        var disposed = Runtimes?.ShutdownAsync().GetAwaiter().GetResult() ?? true;
+        return stopped && disposed;
+    }
+}
+
+/// <summary>
+/// Owns a host world's app instances (Spec 12 §8): launching, closing, limits, and closing them all
+/// when the host world closes. Installs itself as the host's <see cref="WorldRuntime.AppLauncher"/>.
+/// Its members are for the dispatcher thread, except the <see cref="IAppLauncher"/> ones.
+/// </summary>
+public sealed class AppHost : IAppLauncher, IDisposable
+{
+    /// <summary>At most this many instances per host world, whatever the apps allow.</summary>
+    public const int MaxTotalInstances = 32;
+
+    private const string Category = "apps";
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(2);
+
+    private readonly WorldRuntime _host;
+    private readonly AppHostServices _services;
+    private readonly IObjectEventSink _hostEvents;
+    private readonly List<AppInstance> _instances = [];
+    private readonly HashSet<AppInstance> _closing = [];
+    private volatile IReadOnlyList<AppInstance> _snapshot = [];
+    private bool _disposed;
+
+    /// <param name="hostEvents">Where the host's Launched and InstanceClosed slots are raised.</param>
+    public AppHost(WorldRuntime host, AppHostServices services, IObjectEventSink hostEvents)
+    {
+        _host = host;
+        _services = services;
+        _hostEvents = hostEvents;
+        _host.AppLauncher = this;
+        _host.Changed += OnHostChanged;
+    }
+
+    /// <summary>The running instances, oldest first.</summary>
+    public IReadOnlyList<AppInstance> All => _snapshot;
+
+    /// <summary>A new instance is running; the UI opens its window.</summary>
+    public event EventHandler<AppInstance>? Launched;
+
+    /// <summary>An instance has been closed and shut down.</summary>
+    public event EventHandler<AppInstance>? Closed;
+
+    /// <summary>A single-instance app was launched again: bring its window to the front.</summary>
+    public event EventHandler<AppInstance>? ActivationRequested;
+
+    /// <summary>Opens a new instance of the app, or activates the running one of a single-instance app.</summary>
+    /// <exception cref="WorldException">A limit is reached, or the app can't be launched.</exception>
+    public AppInstance LaunchInstance(ObjectId appId)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var app = _host.GetSnapshot(appId);
+        if (app.App is not { } document)
+            throw new WorldException($"{app.Name ?? app.TypeKey} is not an app.");
+        var title = app.GetProperty(PropertyKeys.Title).AsString();
+        var running = _instances.Where(i => i.AppId == appId).ToList();
+        if (app.GetProperty(PropertyKeys.SingleInstance).AsBool() && running.Count > 0)
+        {
+            ActivationRequested?.Invoke(this, running[^1]);
+            return running[^1];
+        }
+        var max = app.GetProperty(PropertyKeys.MaxInstances).AsInt();
+        if (running.Count >= max)
+            throw new WorldException($"{title} is already open {running.Count} {(running.Count == 1 ? "time" : "times")}.");
+        if (_instances.Count >= MaxTotalInstances)
+            throw new WorldException($"{MaxTotalInstances} apps are already open; close one first.");
+
+        // A new world ID per instance; the object IDs are the document's, scoped to it.
+        var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
+        var instance = new AppInstance(appId, document, world, title, _services);
+        _instances.Add(instance);
+        Publish();
+        Launched?.Invoke(this, instance);
+        Raise(appId, SlotNames.Launched, instance);
+        return instance;
+    }
+
+    /// <summary>
+    /// Closes an instance unless its app's Closing behavior (on the app's world) cancels.
+    /// </summary>
+    /// <returns>True when it closed.</returns>
+    public async Task<bool> CloseAsync(AppInstance instance)
+    {
+        // A second request while the behavior is still deciding changes nothing.
+        if (instance.IsClosed || !_closing.Add(instance))
+            return false;
+        try
+        {
+            var cancelled = await instance.Session.Behaviors.RaiseCancellableAsync(instance.World.RootId, SlotNames.Closing).ConfigureAwait(false);
+            if (cancelled)
+                return false;
+        }
+        finally
+        {
+            await OnDispatcher(() => _closing.Remove(instance)).ConfigureAwait(false);
+        }
+        await OnDispatcher(() => Close(instance)).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Closes an instance without asking it.</summary>
+    public void Close(AppInstance instance)
+    {
+        if (!_instances.Remove(instance))
+            return;
+        Publish();
+        if (!instance.Shutdown(ShutdownTimeout))
+            _host.Diagnostics.Log(DiagnosticSeverity.Error, Category,
+                $"A script in {instance.Title} did not stop and may still be running. Restart ObjectWorld to be sure.", _host.WorldId, instance.AppId);
+        Closed?.Invoke(this, instance);
+        Raise(instance.AppId, SlotNames.InstanceClosed, instance);
+    }
+
+    /// <summary>Closes and launches again every instance running an older version of the app.</summary>
+    public void RestartOutdated(ObjectId appId)
+    {
+        var outdated = Outdated(appId);
+        foreach (var instance in outdated)
+            Close(instance);
+        foreach (var _ in outdated)
+            LaunchInstance(appId);
+    }
+
+    /// <summary>The instances launched from an earlier version of the app's document.</summary>
+    public IReadOnlyList<AppInstance> Outdated(ObjectId appId) =>
+        _host.TryGetSnapshot(appId)?.App is { } current ? [.. _instances.Where(i => i.AppId == appId && !ReferenceEquals(i.Document, current))] : [];
+
+    /// <summary>Passes the host's current trust and safe mode on to every instance.</summary>
+    public void ApplyPolicy()
+    {
+        foreach (var instance in _instances)
+            instance.ApplyPolicy();
+    }
+
+    // ---- IAppLauncher: called by host scripts on the script worker ----
+
+    AppInstanceInfo IAppLauncher.Launch(ObjectId app) =>
+        _host.Dispatcher.CheckAccess() ? Info(LaunchInstance(app)) : OnDispatcher(() => Info(LaunchInstance(app))).GetAwaiter().GetResult();
+
+    IReadOnlyList<AppInstanceInfo> IAppLauncher.Instances(ObjectId app) => [.. _snapshot.Where(i => i.AppId == app).Select(Info)];
+
+    void IAppLauncher.CloseAll(ObjectId app)
+    {
+        foreach (var instance in _snapshot.Where(i => i.AppId == app))
+            RequestClose(instance);
+    }
+
+    private AppInstanceInfo Info(AppInstance instance) => new(instance.Id, () => instance.Title, () => RequestClose(instance));
+
+    private void RequestClose(AppInstance instance) => _host.Dispatcher.Post(() => _ = CloseAsync(instance));
+
+    private Task<T> OnDispatcher<T>(Func<T> action)
+    {
+        if (_host.Dispatcher.CheckAccess())
+            return Task.FromResult(action());
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _host.Dispatcher.Post(() =>
+        {
+            try { completion.SetResult(action()); }
+            catch (Exception ex) { completion.SetException(ex); }
+        });
+        return completion.Task;
+    }
+
+    private Task OnDispatcher(Action action) => OnDispatcher(() =>
+    {
+        action();
+        return true;
+    });
+
+    private void Raise(ObjectId appId, string slot, AppInstance instance)
+    {
+        if (_disposed || _host.IsClosed || !_host.Contains(appId))
+            return;
+        _hostEvents.Raise(appId, slot, WorldValue.Map(
+        [
+            new("instanceId", WorldValue.Of(instance.Id.ToString("D"))),
+            new("count", WorldValue.Of((long)_instances.Count(i => i.AppId == appId))),
+        ]));
+    }
+
+    private void OnHostChanged(object? sender, WorldChange change)
+    {
+        if (change.Kind != WorldChangeKind.Deleted)
+            return;
+        var orphans = _instances.Where(i => i.AppId == change.ObjectId).ToList();
+        if (orphans.Count > 0)
+            _host.Dispatcher.Post(() => orphans.ForEach(Close));
+    }
+
+    private void Publish() => _snapshot = [.. _instances];
+
+    /// <summary>The host world is closing: every instance closes, without asking.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _host.Changed -= OnHostChanged;
+        if (ReferenceEquals(_host.AppLauncher, this))
+            _host.AppLauncher = null;
+        foreach (var instance in _instances.ToList())
+            Close(instance);
+    }
+}
