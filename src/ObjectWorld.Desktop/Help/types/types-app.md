@@ -11,7 +11,9 @@ A small, self-contained world stored inside your world. An app has its own deskt
 behaviors and workspace, and nothing in it can reach the world around it. Add one from
 **Apps → + App** on the ribbon; it starts with an empty desktop.
 
-An app isn't drawn on the canvas. Select it in the explorer to change its settings.
+An app isn't drawn on the canvas. Select it in the explorer to change its settings, and use
+**Edit app…** (or double-click it there) to design what's inside. **Back to world** above the canvas
+returns. Saving the world saves its apps.
 
 - `title`: the app's name.
 - `icon` (a name from the ribbon's icon set) and `iconPath` (a picture used instead).

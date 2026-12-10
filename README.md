@@ -758,8 +758,14 @@ named after its title whose ValuePattern reads and sets its state (`normal`, `mi
 ## Apps
 
 Spec 12, in progress. An **app** is a small, self-contained world stored inside a world, added with
-**Apps → + App**. So far the object and its document exist, are saved with the world (file format 3)
-and are copied by copy and paste; editing and launching apps come next.
+**Apps → + App**. It is saved with the world (file format 3) and copied by copy and paste;
+launching apps comes next.
+
+**Edit app…** in the inspector, or a double-click on the app in the explorer, opens the **app
+editor** in place of the world. A breadcrumb (**World › App**) and **Back to world** sit above the
+canvas, and the app's desktop is drawn in a window frame at the instance window's size. The canvas,
+explorer, inspector, ribbon, workspace and behaviors all work on the app, which has its own undo
+history. Saving the world saves its apps.
 
 ## The world library
 

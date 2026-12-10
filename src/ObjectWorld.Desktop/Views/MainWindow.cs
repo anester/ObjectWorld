@@ -56,7 +56,8 @@ public sealed class MainWindow : Window
 
         // World objects render in a fixed light variant so they look the same whatever the OS theme.
         // Run mode scales the desktop (runScale) through the layout transform; the editor shows it at 100%.
-        _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = ViewHost.DesktopCanvas } };
+        AppEditor = new AppEditorChrome(shell, ViewHost.DesktopCanvas);
+        _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = AppEditor.Frame } };
         var canvasScroller = new ScrollViewer
         {
             Content = _canvasScale,
@@ -69,14 +70,19 @@ public sealed class MainWindow : Window
         canvasScroller.PropertyChanged += (_, e) =>
         {
             if (e.Property == ScrollViewer.ViewportProperty)
-                ViewHost.Viewport = canvasScroller.Viewport;
+                ApplyViewport();
         };
         shell.WorldChanged += (_, change) =>
         {
             if (change.ObjectId == shell.World.RootId || change.ObjectId == shell.World.DesktopId)
                 ApplyRunScale();
         };
-        shell.WorldReplaced += (_, _) => ApplyRunScale();
+        shell.WorldReplaced += (_, _) =>
+        {
+            AppEditor.Update();
+            ApplyViewport();
+            ApplyRunScale();
+        };
 
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         Panes = new PaneLayoutViewModel(shell, settings);
@@ -92,7 +98,9 @@ public sealed class MainWindow : Window
         };
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits));
         var inspector = new InspectorView(shell.Inspector, Dialogs);
-        Frame = new PaneFrame(Panes, explorer, canvasScroller, inspector, BuildDeveloperPane(), _helpHost);
+        DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
+        var canvasArea = new DockPanel { Children = { AppEditor.Breadcrumb, canvasScroller } };
+        Frame = new PaneFrame(Panes, explorer, canvasArea, inspector, BuildDeveloperPane(), _helpHost);
         Panes.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PaneLayoutViewModel.HelpCollapsed) && !Panes.HelpCollapsed)
@@ -198,6 +206,7 @@ public sealed class MainWindow : Window
                 Panes.SaveWindow(Width, Height, Position.X, Position.Y, maximized: false);
             else if (WindowState == WindowState.Maximized)
                 Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
+            _shell.CloseAppEditor();
             Document.Leave(); // save, or drop an empty untitled world
             Document.Dispose();
             Ribbon.Dispose();
@@ -430,6 +439,14 @@ public sealed class MainWindow : Window
     }
 
     /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>
+    /// <summary>The app editor's frame and breadcrumb.</summary>
+    public AppEditorChrome AppEditor { get; }
+
+    /// <summary>A stretching desktop fills the canvas; in the app editor, the app's window.</summary>
+    private void ApplyViewport() => ViewHost.Viewport = _shell.AppWindowSize is { } size
+        ? new Size(size.Width, size.Height)
+        : _canvasScroller.Viewport;
+
     private void ApplyRunScale()
     {
         if (_shell.World.IsClosed)

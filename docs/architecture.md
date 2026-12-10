@@ -167,6 +167,13 @@ its own (IDs, revision, workspace text and objects, written like the outer ones)
 same migrations, defaults and graph validation on it, as a separate world: nothing in it can
 reference the host, and apps can't nest.
 
+The **app editor** is a two-level document stack in `ShellViewModel` (`ShellViewModel.Apps.cs`).
+`EditApp` restores a runtime from the app document and makes it `World`, so every view rebuilds
+against it (`WorldReplaced`, with `LastSwitch` saying why); `DocumentWorld` stays the host world,
+which is the one `DocumentViewModel` saves. The app's changes are written back with a posted
+`SetAppDocumentCommand` (and synchronously before any save). `ScriptingViewModel` sets the host's
+session aside, still running, and gives the app one of its own.
+
 **Load pipeline** (nothing is executed at any stage):
 
 1. Parse with size and depth limits.

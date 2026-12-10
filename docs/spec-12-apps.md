@@ -11,7 +11,7 @@ Until then they share nothing.
 | Task | State |
 |---|---|
 | 12.1 The App type and the app document stored inside the world | Done |
-| 12.2 Editing an app: the app editor | Not started |
+| 12.2 Editing an app: the app editor | In progress |
 | 12.3 Launching: instances, each with its own runtime | Not started |
 | 12.4 Instance windows and the App launcher icon | Not started |
 | 12.5 Isolation: what an instance can and can't reach, and the tests that prove it | Not started |

@@ -117,6 +117,12 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             return null;
         }
 
+        if (shell.IsEditingApp && source.Objects.Values.Any(o => o.TypeKey == TypeKeys.App))
+        {
+            shell.ShowStatus("Cannot paste: an app can't contain another app.", isError: true);
+            return null;
+        }
+
         var newIds = new Dictionary<ObjectId, ObjectId>();
         void Map(ObjectId id)
         {

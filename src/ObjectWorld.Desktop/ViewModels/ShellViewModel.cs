@@ -14,7 +14,7 @@ public sealed record ObjectEvent(ObjectId Target, string Slot, WorldValue? Data 
 /// held here; everything is read from and written to the runtime. Renderers see it as their
 /// <see cref="IRenderContext"/>.
 /// </summary>
-public sealed class ShellViewModel : ObservableObject, IRenderContext
+public sealed partial class ShellViewModel : ObservableObject, IRenderContext
 {
     private const string Category = "shell";
     private const double CascadeStart = 40;
@@ -59,7 +59,7 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     public event EventHandler<ObjectEvent>? ObjectEventRaised;
 
     public IReadOnlyList<ObjectTypeDefinition> PaletteTypes =>
-        [.. _world.Types.All.Where(t => t.IsUserCreatable).OrderBy(t => t.IsVisual ? 0 : 1).ThenBy(t => t.DisplayName)];
+        [.. _world.Types.All.Where(t => t.IsUserCreatable && !(IsEditingApp && t.Key == TypeKeys.App)).OrderBy(t => t.IsVisual ? 0 : 1).ThenBy(t => t.DisplayName)];
 
     public ObjectId? SelectedId
     {
@@ -193,6 +193,8 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     {
         if (!_world.Types.TryGet(typeKey, out var type))
             return CommandResult.Failure($"Unknown type '{typeKey}'.");
+        if (IsEditingApp && typeKey == TypeKeys.App)
+            return CommandResult.Failure("An app can't contain another app.");
 
         ObjectId? parent = null;
         Dictionary<string, WorldValue>? initial = null;
@@ -345,6 +347,8 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
     /// </summary>
     public void ReplaceWorld(WorldRuntime world, bool trusted)
     {
+        CloseAppEditor();
+        _appHistories.Clear();
         _world.Changed -= OnWorldChanged;
         _world.Close();
         _world = world;
@@ -354,6 +358,7 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
         History.Clear();
         SelectedId = null;
         StatusMessage = null;
+        LastSwitch = WorldSwitch.Replaced;
         OnPropertyChanged(nameof(World));
         OnPropertyChanged(nameof(PaletteTypes));
         WorldReplaced?.Invoke(this, EventArgs.Empty);
@@ -369,5 +374,9 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
                 OnPropertyChanged(nameof(SelectedSnapshot));
         }
         WorldChanged?.Invoke(this, change);
+        if (_app is { } edit)
+            QueueFlush(edit);
+        else
+            DocumentChanged?.Invoke(this, change);
     }
 }

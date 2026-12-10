@@ -137,8 +137,23 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     public string WorkspaceText
     {
         get => _workspaceText;
-        set => SetField(ref _workspaceText, value ?? "");
+        set
+        {
+            // The shell first, so listeners to the change see the app's text recorded.
+            if (_host is not null)
+                _shell.SetAppWorkspace(value ?? "");
+            SetField(ref _workspaceText, value ?? "");
+        }
     }
+
+    /// <summary>The saved world's workspace text, which is not <see cref="WorkspaceText"/> while an app is being edited.</summary>
+    public string DocumentWorkspaceText => _host?.WorkspaceText ?? _workspaceText;
+
+    /// <summary>The host world's session, set aside while the app editor shows an app's world.</summary>
+    private sealed record HostSession(
+        ScriptingSession Session, ObjectRuntimeManager? Runtimes, DataRefreshScheduler? Refresh, ExtensionServices? Services, string WorkspaceText);
+
+    private HostSession? _host;
 
     public string Output => _output.ToString();
 
@@ -194,19 +209,65 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private void OnWorldReplaced(object? sender, EventArgs e)
     {
+        if (_shell.LastSwitch == WorldSwitch.EnteredApp)
+            EnterApp();
+        else if (_shell.LastSwitch == WorldSwitch.LeftApp)
+            LeaveApp();
+        else
+            RestartSession();
+    }
+
+    /// <summary>The app being edited gets a session of its own; the host's keeps running.</summary>
+    private void EnterApp()
+    {
+        _runCancellation?.Cancel();
+        var host = new HostSession(Session, Runtimes, Refresh, _services, _workspaceText);
+        (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        _workspaceText = _shell.AppWorkspaceText ?? "";
+        _host = host;
+        OnSessionSwitched();
+        OnPropertyChanged(nameof(WorkspaceText));
+    }
+
+    private void LeaveApp()
+    {
+        if (_host is not { } host)
+            return;
+        _runCancellation?.Cancel();
+        var trustedInApp = Session.Trusted;
+        var stopped = StopSession();
+        (Session, Runtimes, Refresh, _services) = (host.Session, host.Runtimes, host.Refresh, host.Services);
+        _workspaceText = host.WorkspaceText;
+        _host = null;
+        // Trusting the world from inside the app editor counts for the world.
+        Session.Trusted |= trustedInApp;
+        Session.SafeMode = _safeMode;
+        if (!stopped)
+            _shell.ReportError("A script or extension runtime of the app did not stop cleanly and may still be running. Restart ObjectWorld to be sure.");
+        OnSessionSwitched();
+        OnPropertyChanged(nameof(WorkspaceText));
+    }
+
+    private void OnSessionSwitched()
+    {
+        ApplyRefreshPolicy();
+        UpdateStatus();
+        OnPropertyChanged(nameof(Session));
+        OnPropertyChanged(nameof(IsTrusted));
+    }
+
+    private void RestartSession()
+    {
         // The shell has already closed the old world, which releases scripts blocked on world writes.
         _runCancellation?.Cancel();
         var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
-        ApplyRefreshPolicy();
         if (WarmUpLanguage)
             StartWarmUp();
         if (!stopped)
             _shell.ReportError("A script or extension runtime from the previous world did not stop cleanly and may still be running. Restart ObjectWorld to be sure.");
-        UpdateStatus();
-        OnPropertyChanged(nameof(Session));
-        OnPropertyChanged(nameof(IsTrusted));
+        OnSessionSwitched();
     }
 
     /// <summary>Whether authored behaviors may run in this world (subject to safe mode).</summary>
@@ -400,6 +461,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         _actionJob?.Cancel();
         StopSession();
+        if (_host is { } host)
+        {
+            (Session, Runtimes, Refresh, _host) = (host.Session, host.Runtimes, host.Refresh, null);
+            StopSession();
+        }
         _warmUp.Cancel();
         if (_language.IsValueCreated)
             _language.Value.Dispose();

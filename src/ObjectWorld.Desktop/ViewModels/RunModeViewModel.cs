@@ -112,6 +112,8 @@ public sealed class RunModeViewModel : ObservableObject
     {
         if (Mode == ShellMode.Run)
             return;
+        // For now F5 in the app editor goes back to the world and runs that.
+        _shell.CloseAppEditor();
         _editorCanvasMode = _shell.Mode;
         _editorSelection = _shell.SelectedId;
         _messages.Clear();

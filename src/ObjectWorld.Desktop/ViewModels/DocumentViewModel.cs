@@ -88,7 +88,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
         MarkSaved();
         shell.WorldFolderProvider = () => CurrentId is { } id ? Path.GetDirectoryName(Library.PathOf(id)) : null;
-        shell.WorldChanged += (_, change) => OnContentChanged(change);
+        shell.DocumentChanged += (_, change) => OnContentChanged(change);
         shell.WorldReplaced += (_, _) => RaiseTitle();
         scripting.PropertyChanged += (_, e) =>
         {
@@ -102,14 +102,14 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public WorldLibrary Library { get; }
 
     /// <summary>The open world's library ID, or null before a library world is open.</summary>
-    public Guid? CurrentId => _openedId is { } id && id == _shell.World.WorldId && Library.Find(id) is { InTrash: false } ? id : null;
+    public Guid? CurrentId => _openedId is { } id && id == _shell.DocumentWorld.WorldId && Library.Find(id) is { InTrash: false } ? id : null;
 
-    public string Title => _shell.World.IsClosed ? "" : WorldLibrary.TitleOf(_shell.World.CaptureSnapshot());
+    public string Title => _shell.DocumentWorld.IsClosed ? "" : WorldLibrary.TitleOf(_shell.DocumentWorld.CaptureSnapshot());
 
     public string WindowTitle => $"{Title} — ObjectWorld";
 
     /// <summary>True while changes are not yet written to the library.</summary>
-    public bool IsDirty => _shell.World.PersistentRevision != _savedRevision || _scripting.WorkspaceText != _savedWorkspace;
+    public bool IsDirty => _shell.DocumentWorld.PersistentRevision != _savedRevision || _scripting.DocumentWorkspaceText != _savedWorkspace;
 
     public SaveState State
     {
@@ -320,8 +320,10 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// <summary>Changes the open world's title (one undo step).</summary>
     public void Rename(string title)
     {
-        if (!string.IsNullOrWhiteSpace(title))
-            _shell.Run(new SetPropertyCommand(_shell.World.RootId, PropertyKeys.Title, WorldValue.Of(title.Trim())));
+        if (string.IsNullOrWhiteSpace(title))
+            return;
+        _shell.CloseAppEditor();
+        _shell.Run(new SetPropertyCommand(_shell.World.RootId, PropertyKeys.Title, WorldValue.Of(title.Trim())));
     }
 
     public async Task<bool> RenameAsync()
@@ -402,13 +404,14 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public bool SaveNow()
     {
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        if (CurrentId is null || _shell.World.IsClosed || _savingSuspended)
+        if (CurrentId is null || _shell.DocumentWorld.IsClosed || _savingSuspended)
             return true;
+        _shell.FlushAppEdits();
         if (!IsDirty && _state == SaveState.Saved)
             return true;
-        var world = _shell.World;
+        var world = _shell.DocumentWorld;
         var snapshot = world.CaptureSnapshot();
-        var workspace = _scripting.WorkspaceText;
+        var workspace = _scripting.DocumentWorkspaceText;
         try
         {
             Library.Save(snapshot, new WorldMetadata(workspace), world.Types);
@@ -434,11 +437,12 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Leave()
     {
-        if (CurrentId is not { } id || _shell.World.IsClosed || _savingSuspended)
+        if (CurrentId is not { } id || _shell.DocumentWorld.IsClosed || _savingSuspended)
             return;
+        _shell.FlushAppEdits();
         var entry = Library.Find(id)!;
-        var snapshot = _shell.World.CaptureSnapshot();
-        if (entry.Origin == "created" && snapshot.Objects.Count <= 2 && _scripting.WorkspaceText.Length == 0
+        var snapshot = _shell.DocumentWorld.CaptureSnapshot();
+        if (entry.Origin == "created" && snapshot.Objects.Count <= 2 && _scripting.DocumentWorkspaceText.Length == 0
             && WorldLibrary.TitleOf(snapshot).StartsWith(WorldLibrary.UntitledTitle, StringComparison.Ordinal))
         {
             _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -450,7 +454,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void OnContentChanged(WorldChange? change)
     {
-        if (change is { ObjectId: var id } && id == _shell.World.RootId)
+        if (change is { ObjectId: var id } && id == _shell.DocumentWorld.RootId)
             RaiseTitle(); // the title may have changed
         if (!IsDirty || CurrentId is null || _savingSuspended)
             return;
@@ -460,7 +464,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void RememberTrust()
     {
-        if (CurrentId is { } id && _shell.World.CaptureSnapshot() is var snapshot && !Library.IsTrusted(id, snapshot))
+        _shell.FlushAppEdits();
+        if (CurrentId is { } id && _shell.DocumentWorld.CaptureSnapshot() is var snapshot && !Library.IsTrusted(id, snapshot))
             Library.Trust(id, snapshot);
     }
 
@@ -474,8 +479,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void MarkSaved()
     {
-        _savedRevision = _shell.World.PersistentRevision;
-        _savedWorkspace = _scripting.WorkspaceText;
+        _savedRevision = _shell.DocumentWorld.PersistentRevision;
+        _savedWorkspace = _scripting.DocumentWorkspaceText;
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         State = SaveState.Saved;
         RaiseTitle();

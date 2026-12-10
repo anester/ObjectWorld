@@ -18,6 +18,9 @@ public sealed record UndoStep(
     string? MergeKey,
     DateTimeOffset At);
 
+/// <summary>The undo and redo stacks of one document, set aside while another is being edited.</summary>
+public sealed record UndoHistory(IReadOnlyList<UndoStep> Undo, IReadOnlyList<UndoStep> Redo);
+
 /// <summary>
 /// Undo and redo of the user's own edits (spec 1 §7). Only commands passed to <see cref="Execute"/>
 /// are recorded: the shell sends user edits here, so clock ticks, scripts, query results, interact-
@@ -88,6 +91,7 @@ public sealed class UndoManager : ObservableObject
         var step = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
         var world = _world();
+        step = KeepAppDocuments(step, world);
         foreach (var (id, key, value) in step.Expected)
         {
             if (world.TryGetSnapshot(id) is { } current && current.Properties.TryGetValue(key, out var now) && !now.Equals(value))
@@ -118,6 +122,35 @@ public sealed class UndoManager : ObservableObject
         _redo.Clear();
         Changed();
     }
+
+    /// <summary>Switches to another document's history (null: an empty one) and returns the current one.</summary>
+    public UndoHistory Swap(UndoHistory? next)
+    {
+        var current = new UndoHistory([.. _undo], [.. _redo]);
+        _undo.Clear();
+        _redo.Clear();
+        if (next is not null)
+        {
+            _undo.AddRange(next.Undo);
+            _redo.AddRange(next.Redo);
+        }
+        Changed();
+        return current;
+    }
+
+    /// <summary>
+    /// App documents change outside this history (the app editor has its own), so a step about to
+    /// delete an App remembers its current document for redo.
+    /// </summary>
+    private static UndoStep KeepAppDocuments(UndoStep step, WorldRuntime world) => step with
+    {
+        Redo = [.. step.Redo.Select(c => c is RestoreObjectsCommand restore
+            ? restore with
+            {
+                Objects = [.. restore.Objects.Select(o => o.App is not null && world.TryGetSnapshot(o.Id) is { App: { } now } ? o with { App = now } : o)],
+            }
+            : c)],
+    };
 
     /// <summary>Runs a step's commands; on failure stops, logs, and drops the step (the world moved on too far).</summary>
     private bool Apply(IReadOnlyList<WorldCommand> commands, string description, string verb)

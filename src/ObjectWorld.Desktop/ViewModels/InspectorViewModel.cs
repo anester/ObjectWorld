@@ -153,11 +153,25 @@ public sealed class InspectorViewModel : ObservableObject
             ReferenceSlots = [.. type.ReferenceSlots.Select(slot => new ReferenceSlotRow(this, id, slot))];
             Behaviors = [.. type.BehaviorSlots.Select(slot => new BehaviorSlotRow(this, id, slot))];
             Actions = type.IsPlaceholder ? []
-                : [.. (ActionsProvider?.Invoke(type.Key) ?? []).Select(a => new ActionRow(a, () => ActionRunner?.Invoke(id, a) ?? Task.FromResult(false)))];
+                : [.. HostActions(type.Key, id), .. (ActionsProvider?.Invoke(type.Key) ?? []).Select(a => new ActionRow(a, () => ActionRunner?.Invoke(id, a) ?? Task.FromResult(false)))];
         }
 
         Refresh();
         RowsReplaced?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Actions the shell itself performs, on the UI thread rather than the script worker.</summary>
+    private IEnumerable<ActionRow> HostActions(string typeKey, ObjectId id)
+    {
+        if (typeKey != TypeKeys.App)
+            yield break;
+        var edit = new Extensibility.ObjectActionDefinition("app.edit", "Edit app…", (_, _) => Task.FromResult<object?>(null));
+        // Posted: opening the editor replaces the rows, including the button being clicked.
+        yield return new ActionRow(edit, () =>
+        {
+            _shell.World.Dispatcher.Post(() => _shell.EditApp(id));
+            return Task.FromResult(true);
+        });
     }
 
     private void Refresh()

@@ -61,6 +61,11 @@ public sealed class ExplorerView : DockPanel
         _list.ContextMenu = BuildContextMenu();
         _list.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         _list.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _list.DoubleTapped += (sender, e) =>
+        {
+            if (NodeAt(_list, e.GetPosition(_list), out var _) is { TypeKey: Core.Schema.TypeKeys.App } && _shell.SelectedId is { } id)
+                _shell.EditApp(id);
+        };
         _list.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         _list.AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         _list.PointerCaptureLost += (_, _) => EndDrag();
