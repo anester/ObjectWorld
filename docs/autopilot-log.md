@@ -450,3 +450,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   real app (no user instance was running; scratch folder under %TEMP% deleted; app closed).
 - Full suite green (build 0 warnings).
 - Next: Spec 11.1, the WebView2 spike (loopback-only pages, profile under %TEMP%).
+
+## 2026-12-09: Spec 11.1 and 11.2
+
+- 11.1 (commit dbc9056): the WebView2 spike passed (findings in Spec 11 §1.1); `ObjectWorld.Desktop`
+  got an `app.manifest`. The run that did it ended without a log entry.
+- Leftovers: that run had also left the 11.2 extension project uncommitted. Finished it (a test used
+  a non-existent `Slots` property; added the overview help topic and the extension to
+  `ExtensionHelpTests`), build and tests green.
+- 11.2 (commit 735d5df): `objectworld.browser`, the Browser type and `BrowserObject` handle,
+  `BrowserUrls` (pure URL rules) with tests, a design-mode stand-in view.
+- No user instance was running.
+- Next: 11.3, the live view (WebView2 in a `NativeControlHost` behind an `IWebViewHost`
+  abstraction), address bar and navigation.
