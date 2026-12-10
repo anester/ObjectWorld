@@ -157,6 +157,9 @@ Shipped so far:
     nothing is searched for. Refused addresses (other schemes, other sites under `allowNavigation`)
     are cancelled with a reason in the status bar.
   - Design mode shows a stand-in instead: the last page's snapshot, or a globe and the start page.
+  - A native page always draws above the canvas, so objects placed over a browser are hidden in
+    interact mode; the inspector warns "Shown behind the browser in interact mode". While a Window
+    above the browser's own window overlaps it, the browser shows its snapshot instead.
   - Without the WebView2 Runtime the control says so, with a link to Microsoft's download page.
     The app doesn't give the browser a profile folder yet (11.4), so for now it says "The browser is
     not available in this app".

@@ -81,6 +81,25 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Runs an action on the script worker; installed by the scripting layer.</summary>
     public Func<ObjectId, ObjectActionDefinition, Task<bool>>? ActionRunner { get; set; }
 
+    /// <summary>Whether an object overlaps a native surface such as a browser; set by the canvas host.</summary>
+    public Func<ObjectId, bool>? BehindNativeSurface { get; set; }
+
+    /// <summary>Shown when the selected object overlaps a browser (Spec 11 §3).</summary>
+    public const string BehindBrowserWarning = "Shown behind the browser in interact mode";
+
+    /// <summary><see cref="BehindBrowserWarning"/> when it applies to the selection, else null.</summary>
+    public string? AirspaceWarning { get; private set; }
+
+    /// <summary>Re-checks <see cref="AirspaceWarning"/>, e.g. after the canvas moved views.</summary>
+    public void RefreshAirspace()
+    {
+        var warning = _snapshot is { } obj && !IsWorld && !_shell.World.IsClosed && BehindNativeSurface?.Invoke(obj.Id) == true ? BehindBrowserWarning : null;
+        if (warning == AirspaceWarning)
+            return;
+        AirspaceWarning = warning;
+        OnPropertyChanged(nameof(AirspaceWarning));
+    }
+
     /// <summary>Buttons for the selected object's type, e.g. "Test connection".</summary>
     public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
 
@@ -156,6 +175,7 @@ public sealed class InspectorViewModel : ObservableObject
                 runScale.DisabledHint = DesktopSizing.Stretches(obj.GetProperty(PropertyKeys.DesktopSize).AsString())
                     ? RunScaleUnusedHint : null;
             NameRow?.Refresh(WorldValue.Of(obj.Name));
+            AirspaceWarning = !IsWorld && BehindNativeSurface?.Invoke(obj.Id) == true ? BehindBrowserWarning : null;
             Parent = obj.ParentId is { } parentId && !IsWorld ? Link("parent", parentId) : null;
             foreach (var row in ReferenceSlots)
                 row.Refresh(obj.References.TryGetValue(row.Name, out var target) ? target : null);
@@ -169,6 +189,7 @@ public sealed class InspectorViewModel : ObservableObject
         {
             Parent = null;
             References = [];
+            AirspaceWarning = null;
         }
 
         OnPropertyChanged(null);

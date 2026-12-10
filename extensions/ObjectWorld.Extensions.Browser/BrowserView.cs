@@ -68,6 +68,7 @@ public sealed class BrowserView : ObjectView
     private BrowserHost? _host;
     private BrowserController? _controller;
     private string? _unavailable;
+    private bool _hiddenForCover;
 
     public BrowserView(IRenderContext context, ObjectId id) : base(context, id)
     {
@@ -106,6 +107,11 @@ public sealed class BrowserView : ObjectView
     }
 
     protected override Control? InteractiveContent => _root;
+
+    public override bool IsNativeSurface => true;
+
+    /// <summary>True while a Window above this browser's own window overlaps it, so the page is swapped for its snapshot.</summary>
+    public bool IsCovered { get; private set; }
 
     /// <summary>The address the stand-in shows.</summary>
     public string StandInText => _standInUrl.Text ?? "";
@@ -224,7 +230,68 @@ public sealed class BrowserView : ObjectView
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        LayoutUpdated += OnLayoutUpdated;
         UpdateLive();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        LayoutUpdated -= OnLayoutUpdated;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        var covered = IsCoveredByWindow();
+        if (covered == IsCovered)
+            return;
+        IsCovered = covered;
+        if (covered && _host is { IsVisible: true })
+            _ = HideForCoverAsync();
+        else
+        {
+            _hiddenForCover = false;
+            UpdateLive();
+        }
+    }
+
+    /// <summary>Snapshots the page, then hides it, unless the overlap ended meanwhile.</summary>
+    private async Task HideForCoverAsync()
+    {
+        await CaptureSnapshotAsync();
+        if (!IsCovered || IsDisposed)
+            return;
+        _hiddenForCover = true;
+        UpdateLive();
+    }
+
+    /// <summary>
+    /// Airspace (Spec 11 §3): a native page draws over everything, so when a Window that's above the
+    /// browser's own window (or above the browser) overlaps it, the page must make way.
+    /// </summary>
+    public bool IsCoveredByWindow()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top || this.TransformToVisual(top) is not { } transform)
+            return false;
+        var mine = new Rect(Bounds.Size).TransformToAABB(transform);
+        Visual child = this;
+        for (var parent = this.GetVisualParent(); parent is not null && parent != top; child = parent, parent = parent.GetVisualParent())
+        {
+            if (child is not ObjectView || parent is not Panel panel)
+                continue;
+            var index = panel.Children.IndexOf((Control)child);
+            foreach (var other in panel.Children)
+            {
+                if (other == child || other is not ObjectView { IsVisible: true } view)
+                    continue;
+                var above = view.ZIndex > child.ZIndex || (view.ZIndex == child.ZIndex && panel.Children.IndexOf(other) > index);
+                if (!above || Context.World.TryGetSnapshot(view.Id)?.TypeKey != Core.Schema.TypeKeys.Window)
+                    continue;
+                if (view.TransformToVisual(top) is { } at && new Rect(view.Bounds.Size).TransformToAABB(at).Intersect(mine) is { Width: > 0, Height: > 0 })
+                    return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Shows the live page in interact and run mode, the stand-in in design mode.</summary>
@@ -232,17 +299,18 @@ public sealed class BrowserView : ObjectView
     {
         if (IsDisposed)
             return;
-        var live = Context.Mode == CanvasMode.Interact;
-        if (live && _host is null && _unavailable is null && TopLevel.GetTopLevel(this) is not null)
+        var interact = Context.Mode == CanvasMode.Interact;
+        var live = interact && !_hiddenForCover;
+        if (interact && _host is null && _unavailable is null && TopLevel.GetTopLevel(this) is not null)
             StartLive();
-        if (!live && _host is { IsVisible: true })
+        if (!interact && _host is { IsVisible: true })
             _ = CaptureSnapshotAsync();
         if (_host is not null)
             _host.IsVisible = live;
         _standIn.IsVisible = !live || _host is null;
-        _notice.IsVisible = live && _unavailable is not null;
+        _notice.IsVisible = interact && _unavailable is not null;
         _notice.Text = _unavailable;
-        _noticeAction.IsVisible = live && _unavailable == NoRuntimeText;
+        _noticeAction.IsVisible = interact && _unavailable == NoRuntimeText;
     }
 
     private void StartLive()

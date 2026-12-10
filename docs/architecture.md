@@ -610,6 +610,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   parks the HWND under a hidden window (Tabs page switches) instead of destroying it; the page is
   closed only when the view is disposed.
 - **Profile:** `IRenderContext.BrowserDataFolder` (SDK 1.5). Null means no browser starts.
+- **Airspace:** `ObjectView.IsNativeSurface` marks such views. `WorldViewHost.IsBehindNativeSurface`
+  compares desktop-canvas bounds (from the container's position and `ActualBounds`, so it is right
+  straight after a move, before layout) and feeds the inspector's `AirspaceWarning`, re-checked after
+  every world change. `BrowserView.IsCoveredByWindow` walks up its ancestors and looks for a sibling
+  `window` view painted above (ZIndex, then child order) that overlaps it; while one does, the page
+  is captured and hidden behind its snapshot.
 
 ## Files & folders (`objectworld.files`, SDK 1.3)
 

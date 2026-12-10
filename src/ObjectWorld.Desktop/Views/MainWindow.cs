@@ -50,6 +50,9 @@ public sealed class MainWindow : Window
         Height = 900;
 
         ViewHost = new WorldViewHost(shell, renderers, time);
+        // After the views have applied a change (handlers run in order), so overlaps use the new bounds.
+        shell.Inspector.BehindNativeSurface = ViewHost.IsBehindNativeSurface;
+        shell.WorldChanged += (_, _) => shell.Inspector.RefreshAirspace();
 
         // World objects render in a fixed light variant so they look the same whatever the OS theme.
         // Run mode scales the desktop (runScale) through the layout transform; the editor shows it at 100%.

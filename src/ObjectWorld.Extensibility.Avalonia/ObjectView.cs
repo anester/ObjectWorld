@@ -71,6 +71,12 @@ public abstract class ObjectView : Border, IDisposable
 
     public bool IsDisposed { get; private set; }
 
+    /// <summary>
+    /// True for views that show a native window, such as a web browser: in interact mode it draws
+    /// above everything on the canvas, so the inspector warns about objects that overlap it.
+    /// </summary>
+    public virtual bool IsNativeSurface => false;
+
     protected void SetContent(Control content) => _layers.Children.Insert(0, content);
 
     /// <summary>How the container lays this object out (Spec 9): its dock, stored geometry and margin.</summary>

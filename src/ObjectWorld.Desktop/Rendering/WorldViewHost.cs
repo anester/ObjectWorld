@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
@@ -44,6 +45,33 @@ public sealed class WorldViewHost : IDisposable
     public Canvas DesktopCanvas { get; }
 
     public IReadOnlyDictionary<ObjectId, ObjectView> Views => _views;
+
+    /// <summary>
+    /// Whether the object overlaps a shown native surface such as a browser (Spec 11 §3), so it is
+    /// hidden behind it in interact mode. Containers holding the surface don't count.
+    /// </summary>
+    public bool IsBehindNativeSurface(ObjectId id)
+    {
+        if (!_views.TryGetValue(id, out var view) || view.IsNativeSurface || !view.IsEffectivelyVisible || DesktopBounds(view) is not { } mine)
+            return false;
+        foreach (var surface in _views.Values)
+        {
+            if (!surface.IsNativeSurface || !surface.IsEffectivelyVisible || surface.GetVisualAncestors().Contains(view))
+                continue;
+            if (DesktopBounds(surface) is { } other && mine.Intersect(other) is { Width: > 0, Height: > 0 })
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where a view is on the desktop canvas, from its container's position and its own bounds there.</summary>
+    private Avalonia.Rect? DesktopBounds(ObjectView view)
+    {
+        var bounds = view.ActualBounds;
+        if (view.GetVisualParent() is not Avalonia.Visual parent || Avalonia.VisualExtensions.TranslatePoint(parent, new Avalonia.Point(bounds.X, bounds.Y), DesktopCanvas) is not { } origin)
+            return null;
+        return new Avalonia.Rect(origin, new Avalonia.Size(bounds.Width, bounds.Height));
+    }
 
     /// <summary>The design-mode context menu on objects: Dock with its choices (Spec 9 §5).</summary>
     private ContextMenu BuildContextMenu()

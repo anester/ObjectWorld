@@ -43,6 +43,17 @@ public sealed class InspectorView : ScrollViewer
 
     private readonly IDialogService? _dialogs;
     private readonly TextBlock _typeName = new() { Foreground = Brushes.Gray, FontSize = 12 };
+    private readonly TextBlock _airspace = new()
+    {
+        Foreground = new SolidColorBrush(Color.FromRgb(0xB2, 0x5E, 0x09)),
+        FontSize = 12,
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(4, 2, 0, 0),
+        IsVisible = false,
+    };
+
+    /// <summary>The "shown behind the browser" warning; for tests.</summary>
+    public TextBlock AirspaceWarning => _airspace;
     private TextBox? _nameBox;
 
     /// <summary>The section expanders currently shown, by name; for tests.</summary>
@@ -130,6 +141,8 @@ public sealed class InspectorView : ScrollViewer
         _typeName.Margin = new Thickness(4, 2, 0, 0);
         (_typeName.Parent as Panel)?.Children.Remove(_typeName); // still in the previous header
         panel.Children.Add(_typeName);
+        (_airspace.Parent as Panel)?.Children.Remove(_airspace);
+        panel.Children.Add(_airspace);
         return panel;
     }
 
@@ -211,6 +224,8 @@ public sealed class InspectorView : ScrollViewer
             return;
 
         _typeName.Text = _inspector.IsWorld ? "World settings" : _inspector.TypeName;
+        _airspace.Text = _inspector.AirspaceWarning;
+        _airspace.IsVisible = _inspector.AirspaceWarning is not null;
         if (_inspector.IsWorld)
             return;
         _identity.Text = $"ID: {_inspector.Id}\nType key: {_inspector.TypeKey}\nRevision: {_inspector.Revision}";

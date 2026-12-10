@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Core.Values;
@@ -119,5 +120,96 @@ public class BrowserExtensionTests
         {
             window.Close();
         }
+    }
+
+    private static (Window Window, IDisposable Close) Show(Setup s)
+    {
+        var window = new Window { Content = s.Host.DesktopCanvas, Width = 1400, Height = 1000 };
+        window.Show();
+        return (window, new Closer(window));
+    }
+
+    private sealed class Closer(Window window) : IDisposable
+    {
+        public void Dispose() => window.Close();
+    }
+
+    private static ObjectId Create(Setup s, string type, double x, double y, double width, double height, ObjectId? parent = null)
+    {
+        var result = s.Shell.World.Execute(new CreateObjectCommand(type, ParentId: parent, InitialProperties: new Dictionary<string, WorldValue>
+        {
+            ["x"] = WorldValue.Of(x), ["y"] = WorldValue.Of(y), ["width"] = WorldValue.Of(width), ["height"] = WorldValue.Of(height),
+        }));
+        Assert.True(result.Succeeded, result.Error);
+        return result.ObjectId!.Value;
+    }
+
+    private static void Move(Setup s, ObjectId id, double x, double y) =>
+        s.Shell.World.Execute(new SetPropertiesCommand(id, new Dictionary<string, WorldValue> { ["x"] = WorldValue.Of(x), ["y"] = WorldValue.Of(y) }));
+
+    [AvaloniaFact]
+    public void Inspector_WarnsWhenAnObjectOverlapsABrowser()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        s.Shell.Inspector.BehindNativeSurface = s.Host.IsBehindNativeSurface;
+        var browser = Create(s, "browser.browser", 100, 100, 400, 300);
+        var button = Create(s, "button", 200, 150, 100, 30);
+        Flush(s.Shell);
+
+        s.Shell.SelectedId = button;
+        Flush(s.Shell);
+        s.Shell.Inspector.RefreshAirspace();
+        Assert.Equal(InspectorViewModel.BehindBrowserWarning, s.Shell.Inspector.AirspaceWarning);
+
+        s.Shell.SelectedId = browser;
+        Flush(s.Shell);
+        s.Shell.Inspector.RefreshAirspace();
+        Assert.Null(s.Shell.Inspector.AirspaceWarning);
+
+        Move(s, button, 700, 150);
+        s.Shell.SelectedId = button;
+        Flush(s.Shell);
+        s.Shell.Inspector.RefreshAirspace();
+        Assert.Null(s.Shell.Inspector.AirspaceWarning);
+    }
+
+    [AvaloniaFact]
+    public void Inspector_DoesNotWarnAboutTheContainerHoldingTheBrowser()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        var panel = Create(s, "panel", 50, 50, 600, 500);
+        Create(s, "browser.browser", 10, 10, 300, 200, panel);
+        Flush(s.Shell);
+        Assert.False(s.Host.IsBehindNativeSurface(panel));
+    }
+
+    [AvaloniaFact]
+    public void Browser_IsCoveredOnlyByAWindowAboveItsOwn()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        var lower = Create(s, "window", 50, 50, 600, 500);
+        var browserId = Create(s, "browser.browser", 0, 0, 400, 300, lower);
+        var upper = Create(s, "window", 300, 200, 300, 200);
+        Flush(s.Shell);
+        var browser = s.Host.Views[browserId];
+        bool Covered() => (bool)browser.GetType().GetMethod("IsCoveredByWindow")!.Invoke(browser, null)!;
+
+        Assert.True(Covered());
+
+        Move(s, upper, 800, 200);
+        Flush(s.Shell);
+        Assert.False(Covered());
+
+        // A window below the browser's own window may overlap it: the browser's window hides it anyway.
+        Move(s, upper, 300, 200);
+        s.Shell.World.Execute(new ReparentCommand(upper, s.Shell.World.DesktopId, Index: 0));
+        Flush(s.Shell);
+        Assert.False(Covered());
     }
 }
