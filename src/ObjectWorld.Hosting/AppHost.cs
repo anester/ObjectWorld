@@ -122,7 +122,11 @@ public sealed class AppInstance : IScriptAppWindow
         if (Refresh is { } refresh)
             refresh.Enabled = Session.Trusted && !Session.SafeMode;
         _services.RaiseTrustChanged();
+        PolicyChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Trust or safe mode may have changed. On the dispatcher.</summary>
+    public event EventHandler? PolicyChanged;
 
     /// <summary>Closes the world first, so blocked scripts are released, then stops everything it runs.</summary>
     internal bool Shutdown(TimeSpan timeout)

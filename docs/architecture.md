@@ -182,7 +182,9 @@ and is the world's `AppLauncher` (behind `AppObject.Launch()`). Each `AppInstanc
 commands resolve only in its own state, and its world has no `AppLauncher`. Closing raises
 `Closing` on the instance's root (cancellable), closes the world, shuts the session down and raises
 `InstanceClosed` on the host; disposing the `AppHost` closes everything without asking.
-`ScriptingViewModel` creates it next to the host session and disposes it first.
+`ScriptingViewModel` creates it next to the host session and disposes it first. Trust and safe mode
+follow the host (`AppHost.ApplyPolicy`), and `WorldLibrary.BehaviorHash` covers the behaviors inside
+app documents, so code changed outside the app drops the world's trust.
 
 **Instance windows.** `InstanceWindows` (Desktop) keeps a private "chrome" world with one `Window`
 object per instance, so `WindowView` provides move, resize, minimize, maximize and close without any

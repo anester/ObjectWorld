@@ -15,7 +15,7 @@ Until then they share nothing.
 | 12.3 Launching: instances, each with its own runtime | Done |
 | 12.4 Instance windows and the App launcher icon | Done |
 | 12.5 Isolation: what an instance can and can't reach, and the tests that prove it | Done |
-| 12.6 Lifetime, limits, trust and safe mode | Not started |
+| 12.6 Lifetime, limits, trust and safe mode | Done |
 | 12.7 Sample, help, UI Automation check | Not started |
 
 ## 1. The model

@@ -766,7 +766,10 @@ a new **instance** in a window of its own, on the desktop or in the app's `launc
 instance is a separate world: its own objects, scripts and data, unable to reach the world around it
 or other instances. In its scripts the `App` global is the instance and its window (`App.Title`,
 `App.Close()`, `App.Minimize()`, `App.Maximize()`), secrets are read from the world's secret store,
-and its problems are listed under the window's ⋯ menu. Instance windows aren't saved, and closing the world closes them. After editing
+and its problems are listed under the window's ⋯ menu. Instance windows aren't saved, and closing the world closes them. At
+most `maxInstances` copies of an app (default 8) and 32 instances in all can run. Trusting a world
+trusts its apps; in an untrusted world or in safe mode an app still opens, with its behaviors off
+and a banner saying so. After editing
 an app, the editor offers to restart instances still running the older version.
 
 **Edit app…** in the inspector, or a double-click on the app in the explorer, opens the **app

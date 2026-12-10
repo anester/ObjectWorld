@@ -165,6 +165,23 @@ public class AppDocumentTests
     }
 
     [Fact]
+    public void The_trust_hash_covers_the_behaviors_inside_apps()
+    {
+        var (world, app) = WorldWithApp();
+        var empty = WorldLibrary.BehaviorHash(world.CaptureSnapshot());
+        world.ExecuteOrThrow(new SetAppDocumentCommand(app, WithLabel(world, app, "Hello")));
+        var bound = world.CaptureSnapshot();
+        Assert.NotEqual(empty, WorldLibrary.BehaviorHash(bound));
+
+        // The same app with other code, as if the file had been edited outside ObjectWorld.
+        var document = bound.Objects[app].App!;
+        var button = document.World.Objects.Values.Single(o => o.TypeKey == TypeKeys.Button);
+        var changed = button with { Behaviors = button.Behaviors.SetItem(SlotNames.Click, button.Behaviors[SlotNames.Click] with { Source = "Print(\"other\");" }) };
+        world.ExecuteOrThrow(new SetAppDocumentCommand(app, document with { World = document.World with { Objects = document.World.Objects.SetItem(button.Id, changed) } }));
+        Assert.NotEqual(WorldLibrary.BehaviorHash(bound), WorldLibrary.BehaviorHash(world.CaptureSnapshot()));
+    }
+
+    [Fact]
     public void Version_2_files_load_unchanged()
     {
         var world = WorldRuntime.CreateNew(new InlineDispatcher());

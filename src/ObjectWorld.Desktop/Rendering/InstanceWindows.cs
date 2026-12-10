@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Runtime;
@@ -254,6 +255,17 @@ public sealed class InstanceWindow : IDisposable
         view.AddHandler(InputElement.PointerPressedEvent, Swallow, RoutingStrategies.Bubble);
         instance.TitleChanged += OnTitleChanged;
         instance.WindowStateRequested += OnStateRequested;
+        _banner = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xE8, 0xA3)),
+            Padding = new Thickness(8, 4),
+            ZIndex = 1,
+            Child = new TextBlock { Foreground = Brushes.Black, TextWrapping = TextWrapping.Wrap, FontSize = 12 },
+            Width = Content.Viewport.Width,
+        };
+        view.ChildHost.Children.Add(_banner);
+        instance.PolicyChanged += OnPolicyChanged;
+        ShowPolicy();
         MenuButton = view.AddTitleButton("⋯", "App menu");
         MenuButton.Flyout = new MenuFlyout { Items = { DiagnosticsMenu() } };
     }
@@ -286,6 +298,26 @@ public sealed class InstanceWindow : IDisposable
 
     private void OnStateRequested(object? sender, string state) => View.SetState(state);
 
+    private readonly Border _banner;
+
+    /// <summary>The strip over the app's desktop while its behaviors are off; null while they run.</summary>
+    public string? Banner => _banner.IsVisible ? ((TextBlock)_banner.Child!).Text : null;
+
+    private void ShowPolicy()
+    {
+        var session = Instance.Session;
+        _banner.IsVisible = !session.Trusted || session.SafeMode;
+        ((TextBlock)_banner.Child!).Text = session.SafeMode
+            ? "Safe mode: this app's behaviors are off."
+            : "Untrusted: this app's behaviors are off until you trust the world.";
+    }
+
+    private void OnPolicyChanged(object? sender, EventArgs e)
+    {
+        ShowPolicy();
+        Shell.RaiseTrustChanged();
+    }
+
     public AppInstance Instance { get; }
 
     /// <summary>The window's object in the chrome world.</summary>
@@ -303,8 +335,10 @@ public sealed class InstanceWindow : IDisposable
 
     private void OnClientSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        if (!Instance.IsClosed && e.NewSize is { Width: > 0, Height: > 0 })
-            Content.Viewport = e.NewSize;
+        if (Instance.IsClosed || e.NewSize is not { Width: > 0, Height: > 0 })
+            return;
+        Content.Viewport = e.NewSize;
+        _banner.Width = e.NewSize.Width;
     }
 
     private void OnTitleChanged(object? sender, EventArgs e) => _owner.SetTitle(Id, Instance.Title);
@@ -313,6 +347,7 @@ public sealed class InstanceWindow : IDisposable
     {
         Instance.TitleChanged -= OnTitleChanged;
         Instance.WindowStateRequested -= OnStateRequested;
+        Instance.PolicyChanged -= OnPolicyChanged;
         if (_viewer is not null)
             _viewer.SizeChanged -= OnClientSizeChanged;
         Content.Dispose();

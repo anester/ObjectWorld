@@ -306,16 +306,27 @@ public sealed class WorldLibrary
 
     private static int ObjectCount(WorldSnapshot snapshot) => Math.Max(0, snapshot.Objects.Count - 2);
 
-    /// <summary>SHA-256 over every behavior's object, slot and source, in a stable order.</summary>
+    /// <summary>
+    /// SHA-256 over every behavior's object, slot and source, in a stable order, including the
+    /// behaviors inside apps (Spec 12 §7): trusting a world trusts its apps.
+    /// </summary>
     public static string BehaviorHash(WorldSnapshot snapshot)
     {
         var text = new StringBuilder();
+        AppendBehaviors(text, snapshot, "");
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+    }
+
+    private static void AppendBehaviors(StringBuilder text, WorldSnapshot snapshot, string scope)
+    {
         foreach (var obj in snapshot.Objects.Values.OrderBy(o => o.Id.ToString(), StringComparer.Ordinal))
         {
             foreach (var (slot, record) in obj.Behaviors)
-                text.Append(obj.Id).Append('\u0001').Append(slot).Append('\u0001').Append(record.Source).Append('\u0002');
+                text.Append(scope).Append(obj.Id).Append('\u0001').Append(slot).Append('\u0001').Append(record.Source).Append('\u0002');
+            // Object IDs repeat between apps, so the app's own ID is part of each of its entries.
+            if (obj.App is { } app)
+                AppendBehaviors(text, app.World, $"{scope}{obj.Id}\u0003");
         }
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 
     // ---- Files and index ----

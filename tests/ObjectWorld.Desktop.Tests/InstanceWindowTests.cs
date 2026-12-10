@@ -242,6 +242,65 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
+    public void Instances_FollowSafeMode_AndSaySo()
+    {
+        var app = CreateApp();
+        var instance = Launch(app);
+        Assert.Null(instance.Banner);
+        Assert.True(instance.Instance.Session.BehaviorsActive);
+
+        _scripting.SafeMode = true;
+        Assert.False(instance.Instance.Session.BehaviorsActive);
+        Assert.StartsWith("Safe mode", instance.Banner);
+        Assert.StartsWith("Safe mode", Launch(app).Banner);
+
+        _scripting.SafeMode = false;
+        Assert.Null(instance.Banner);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void InAnUntrustedWorld_AppsOpenWithBehaviorsOff_UntilItIsTrusted()
+    {
+        var app = CreateApp();
+        _shell.EditApp(app);
+        Assert.True(_shell.Run(new BindBehaviorCommand(_label, SlotNames.Changed, "Print(1);")).Succeeded ||
+            _shell.Run(new BindBehaviorCommand(_shell.World.RootId, SlotNames.Closing, "Print(1);")).Succeeded);
+        _shell.CloseAppEditor();
+        Assert.Equal(1, _scripting.BehaviorCount);
+        // Reopened as a world from elsewhere: untrusted.
+        var world = _shell.World.CaptureSnapshot();
+        _shell.ReplaceWorld(WorldRuntime.Restore(world, _shell.Dispatcher, _shell.World.Types, _shell.World.Handles), trusted: false);
+        Dispatcher.UIThread.RunJobs();
+
+        var instance = Launch(app);
+        Assert.False(instance.Instance.Session.BehaviorsActive);
+        Assert.StartsWith("Untrusted", instance.Banner);
+
+        _scripting.TrustWorld();
+        Assert.True(instance.Instance.Session.BehaviorsActive);
+        Assert.Null(instance.Banner);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void RunMode_LaunchesApps_AndLeavingTheWorldClosesThem()
+    {
+        var app = CreateApp();
+        var launcher = Launcher(app);
+        _window.RunMode.Enter();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(launcher.Launch());
+        var instance = Assert.Single(_window.Instances.All);
+
+        Assert.True(_window.Document.Reload());
+        Assert.True(instance.Instance.IsClosed);
+        Assert.Empty(_window.Instances.All);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void TheInspector_OffersEditAndLaunch()
     {
         var app = CreateApp();
