@@ -463,3 +463,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - No user instance was running.
 - Next: 11.3, the live view (WebView2 in a `NativeControlHost` behind an `IWebViewHost`
   abstraction), address bar and navigation.
+
+## 2026-12-09: Spec 11.3, the browser's behavior and live view
+
+- Part 1 (commit 370aa20): `BrowserController` behind `IWebViewHost`, tested with a fake web view.
+- Part 2 (commit a60b07c): `WebView2Window` (child HWND + controller), `BrowserHost`
+  (NativeControlHost: clipping, run-mode zoom, parking), the address bar and ⋯ menu, design-mode
+  stand-in with snapshot, missing-runtime notice. `Microsoft.Web.WebView2` 1.0.3179.45 pinned
+  (BSD-3-Clause, in THIRD-PARTY-NOTICES). SDK 1.5: `IRenderContext.BrowserDataFolder`; the app
+  returns null for now, so no browser starts in the real app until 11.4 adds `--browser-data`.
+- Integration tests ran the real WebView2 (Runtime 158 installed) against a loopback
+  `HttpListener` with profiles under %TEMP% (deleted afterwards). No real-app check yet.
+- Full suite green, 0 warnings.
+- Next: rest of 11.3, airspace (inspector overlap warning, snapshot while a Window overlaps).
