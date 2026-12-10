@@ -69,6 +69,7 @@ public sealed class BrowserView : ObjectView
     private BrowserController? _controller;
     private string? _unavailable;
     private bool _hiddenForCover;
+    private bool _loadOnce;
 
     public BrowserView(IRenderContext context, ObjectId id) : base(context, id)
     {
@@ -83,6 +84,8 @@ public sealed class BrowserView : ObjectView
         Grid.SetColumn(_more, 2);
         _bar.Children.AddRange([_navigation, _address, _more]);
         _address.KeyDown += OnAddressKeyDown;
+        _noticeAction.Click += (_, _) => OnNoticeAction();
+        AutomationProperties.SetName(_noticeAction, "Load this page");
         AutomationProperties.SetName(_address, "Address");
 
         _globe.Children.AddRange([
@@ -168,7 +171,50 @@ public sealed class BrowserView : ObjectView
             if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
                 await clipboard.SetTextAsync(PageAddress);
         };
-        return new MenuFlyout { Items = { open, copy, zoom } };
+        var clear = new MenuItem { Header = "Clear browsing data…" };
+        clear.Click += (_, _) => ConfirmClear();
+        return new MenuFlyout { Items = { open, copy, zoom, new Separator(), clear } };
+    }
+
+    public const string ClearQuestion = "Clear cookies, sign-ins, cache and history for every browser in ObjectWorld? Private sessions are not affected.";
+
+    /// <summary>Asks first (Spec 11 §4): the profile is shared by all worlds.</summary>
+    private void ConfirmClear()
+    {
+        var yes = new Button { Content = "Clear browsing data" };
+        var no = new Button { Content = "Cancel", Margin = new Thickness(8, 0, 0, 0) };
+        var flyout = new Flyout
+        {
+            Content = new StackPanel
+            {
+                MaxWidth = 320,
+                Spacing = 8,
+                Children =
+                {
+                    new TextBlock { Text = ClearQuestion, TextWrapping = TextWrapping.Wrap },
+                    new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } },
+                },
+            },
+        };
+        yes.Click += async (_, _) =>
+        {
+            flyout.Hide();
+            await ClearBrowsingDataAsync();
+        };
+        no.Click += (_, _) => flyout.Hide();
+        flyout.ShowAt(_more);
+    }
+
+    /// <summary>Clears the shared profile; says so in the status bar.</summary>
+    public async Task ClearBrowsingDataAsync()
+    {
+        if (_host?.Window is not { IsDisposed: false } window || _private)
+        {
+            Context.ShowInfo(_private ? "A private session keeps no browsing data." : "Open a page first: the browser hasn't started.");
+            return;
+        }
+        await window.ClearBrowsingDataAsync();
+        Context.ShowInfo("Browsing data cleared.");
     }
 
     /// <summary>The page shown now, or the start page before one is shown.</summary>
@@ -223,7 +269,7 @@ public sealed class BrowserView : ObjectView
 
     private void OnContextChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IRenderContext.Mode))
+        if (e.PropertyName is nameof(IRenderContext.Mode) or nameof(IRenderContext.IsTrusted) or nameof(IRenderContext.IsSafeMode))
             UpdateLive();
     }
 
@@ -300,17 +346,47 @@ public sealed class BrowserView : ObjectView
         if (IsDisposed)
             return;
         var interact = Context.Mode == CanvasMode.Interact;
-        var live = interact && !_hiddenForCover;
-        if (interact && _host is null && _unavailable is null && TopLevel.GetTopLevel(this) is not null)
+        var gate = Gate();
+        if (interact && gate is null && _host is null && TopLevel.GetTopLevel(this) is not null)
+        {
             StartLive();
+            gate = Gate();
+        }
+        var live = interact && gate is null && !_hiddenForCover;
         if (!interact && _host is { IsVisible: true })
             _ = CaptureSnapshotAsync();
         if (_host is not null)
             _host.IsVisible = live;
         _standIn.IsVisible = !live || _host is null;
-        _notice.IsVisible = interact && _unavailable is not null;
-        _notice.Text = _unavailable;
-        _noticeAction.IsVisible = interact && _unavailable == NoRuntimeText;
+        _notice.IsVisible = interact && gate is not null;
+        _notice.Text = gate;
+        _noticeAction.Content = gate == NoRuntimeText ? "Get it from Microsoft" : "Load this page";
+        _noticeAction.IsVisible = interact && (gate == NoRuntimeText || gate == UntrustedText);
+        ToolTip.SetTip(_noticeAction, gate == UntrustedText ? _settings.StartUrl : null);
+    }
+
+    public const string UntrustedText = "Web pages are off until you trust this world";
+    public const string SafeModeText = "Web pages are off in safe mode";
+
+    /// <summary>Why the live page can't be shown (Spec 11 §4), or null when it can.</summary>
+    private string? Gate() =>
+        _unavailable
+        ?? (Context.IsSafeMode ? SafeModeText
+        : !Context.IsTrusted && !_loadOnce && _host is null ? UntrustedText : null);
+
+    /// <summary>The user clicked Load this page in an untrusted world: load it for this session.</summary>
+    public void LoadOnce()
+    {
+        _loadOnce = true;
+        UpdateLive();
+    }
+
+    private void OnNoticeAction()
+    {
+        if (_unavailable == NoRuntimeText)
+            Context.OpenUrl(RuntimeDownloadUrl);
+        else
+            LoadOnce();
     }
 
     private void StartLive()
@@ -323,8 +399,6 @@ public sealed class BrowserView : ObjectView
         if (RuntimeVersion() is null)
         {
             _unavailable = NoRuntimeText;
-            _noticeAction.Content = "Get it from Microsoft";
-            _noticeAction.Click += (_, _) => Context.OpenUrl(RuntimeDownloadUrl);
             return;
         }
         _host = new BrowserHost(parent =>

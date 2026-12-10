@@ -240,6 +240,31 @@ public sealed class ShellViewModel : ObservableObject, IRenderContext
             $"{slot} fired, but scripting is not attached.", _world.WorldId, target, slot);
     }
 
+    /// <summary>The browser profile folder (Spec 11 §4); set at startup. Null (as in tests) starts no browser.</summary>
+    public string? BrowserDataFolder { get; set; }
+
+    private Func<bool> _trusted = () => true;
+    private Func<bool> _safeMode = () => false;
+
+    public bool IsTrusted => _trusted();
+
+    public bool IsSafeMode => _safeMode();
+
+    /// <summary>Where <see cref="IsTrusted"/> and <see cref="IsSafeMode"/> come from: the scripting session.</summary>
+    public void SetTrustSource(Func<bool> trusted, Func<bool> safeMode)
+    {
+        _trusted = trusted;
+        _safeMode = safeMode;
+        RaiseTrustChanged();
+    }
+
+    /// <summary>Tells views that trust or safe mode may have changed.</summary>
+    public void RaiseTrustChanged()
+    {
+        OnPropertyChanged(nameof(IsTrusted));
+        OnPropertyChanged(nameof(IsSafeMode));
+    }
+
     /// <summary>Supplies <see cref="WorldFolder"/>; set by the document, which knows where the world is stored.</summary>
     public Func<string?>? WorldFolderProvider { get; set; }
 

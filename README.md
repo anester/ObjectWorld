@@ -66,6 +66,9 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 - A world file given on the command line is imported into the library (untrusted) and opened.
 - `--library <dir>` uses another world library instead of `Documents\ObjectWorld`, e.g. for experiments.
 - `--settings <file>` keeps favorites and window layout in that file instead of your own settings.
+- `--browser-data <folder>` keeps the Browser's profile (cookies, sign-ins, cache) in that folder.
+  Without it the profile is `%LOCALAPPDATA%\ObjectWorld\Browser`, or, with a `--settings` file other
+  than the default, `<settings name>.browser` next to that file.
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a
   world whose behaviors misbehave: open it, fix or disable the behavior, and save.
@@ -161,8 +164,13 @@ Shipped so far:
     interact mode; the inspector warns "Shown behind the browser in interact mode". While a Window
     above the browser's own window overlaps it, the browser shows its snapshot instead.
   - Without the WebView2 Runtime the control says so, with a link to Microsoft's download page.
-    The app doesn't give the browser a profile folder yet (11.4), so for now it says "The browser is
-    not available in this app".
+  - Safety: in an untrusted world the browser says "Web pages are off until you trust this world"
+    under the start page, with **Load this page** (for this session); safe mode never loads pages.
+    Downloads are blocked ("use Open in default browser"), pop-ups open in the same control under
+    `allowNavigation`, other programs' schemes (`mailto:` …) are refused, permission requests
+    (camera, location, notifications …) are denied, and pages get no bridge to the world.
+  - One profile is shared by all worlds, so sign-ins persist; `privateSession` uses an InPrivate
+    profile instead. **Clear browsing data…** in the ⋯ menu clears the shared profile after asking.
 - **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never
   writes, deletes or moves anything. The ribbon shows it in a **Files** group; the explorer lists
   its objects under Other.

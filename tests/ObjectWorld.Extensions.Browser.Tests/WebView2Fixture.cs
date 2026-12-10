@@ -135,6 +135,8 @@ internal sealed class LoopbackSite : IDisposable
             {
                 var bytes = Encoding.UTF8.GetBytes(page.Body);
                 context.Response.ContentType = page.Type;
+                if (page.Type == "application/octet-stream")
+                    context.Response.AddHeader("Content-Disposition", "attachment; filename=\"data.bin\"");
                 context.Response.ContentLength64 = bytes.Length;
                 await context.Response.OutputStream.WriteAsync(bytes);
             }

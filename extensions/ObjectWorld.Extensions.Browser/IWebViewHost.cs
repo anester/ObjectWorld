@@ -31,6 +31,24 @@ public interface IWebViewHost
 
     /// <summary>Back/Forward availability may have changed.</summary>
     event EventHandler? HistoryChanged;
+
+    /// <summary>The page asks for a new window (<c>window.open</c>, <c>target=_blank</c>); set Handled to keep it here.</summary>
+    event EventHandler<WebNewWindow>? NewWindowRequested;
+
+    /// <summary>A download is about to start; set Cancel to block it.</summary>
+    event EventHandler<WebDownload>? DownloadStarting;
+}
+
+public sealed class WebNewWindow(string uri) : EventArgs
+{
+    public string Uri { get; } = uri;
+    public bool Handled { get; set; }
+}
+
+public sealed class WebDownload(string uri) : EventArgs
+{
+    public string Uri { get; } = uri;
+    public bool Cancel { get; set; }
 }
 
 public sealed class WebNavigationStarting(string uri) : EventArgs

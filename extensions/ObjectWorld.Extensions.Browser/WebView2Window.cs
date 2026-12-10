@@ -84,11 +84,35 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
             NavigationCompleted?.Invoke(this, new WebNavigationCompleted(e.IsSuccess, e.HttpStatusCode));
         core.DocumentTitleChanged += (_, _) => DocumentTitleChanged?.Invoke(this, EventArgs.Empty);
         core.HistoryChanged += (_, _) => HistoryChanged?.Invoke(this, EventArgs.Empty);
-        Configure?.Invoke(core);
+        core.NewWindowRequested += (_, e) =>
+        {
+            var args = new WebNewWindow(e.Uri);
+            NewWindowRequested?.Invoke(this, args);
+            e.Handled = args.Handled;
+        };
+        core.DownloadStarting += (_, e) =>
+        {
+            var args = new WebDownload(e.DownloadOperation.Uri);
+            DownloadStarting?.Invoke(this, args);
+            e.Cancel = args.Cancel;
+            e.Handled = true; // no download dialog
+        };
+        // mailto:, ms-settings: and the like never launch another program; the controller says why.
+        core.LaunchingExternalUriScheme += (_, e) =>
+        {
+            e.Cancel = true;
+            NavigationStarting?.Invoke(this, new WebNavigationStarting(e.Uri));
+        };
+        // Spec 11 §4: camera, microphone, location, notifications, clipboard read: denied without asking.
+        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        // No bridge between pages and the world.
+        core.Settings.AreHostObjectsAllowed = false;
+        core.Settings.IsWebMessageEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
     }
 
-    /// <summary>Runs once WebView2 is ready, before the first navigation: the view's safety settings (11.4).</summary>
-    public Action<CoreWebView2>? Configure { get; set; }
+    /// <summary>Clears cookies, cache and history of every browser using this profile.</summary>
+    public Task ClearBrowsingDataAsync() => Core?.Profile.ClearBrowsingDataAsync() ?? Task.CompletedTask;
 
     public string Source => Core?.Source ?? "";
     public string DocumentTitle => Core?.DocumentTitle ?? "";
@@ -187,6 +211,8 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
     public event EventHandler<WebNavigationCompleted>? NavigationCompleted;
     public event EventHandler? DocumentTitleChanged;
     public event EventHandler? HistoryChanged;
+    public event EventHandler<WebNewWindow>? NewWindowRequested;
+    public event EventHandler<WebDownload>? DownloadStarting;
 
     public void Dispose()
     {

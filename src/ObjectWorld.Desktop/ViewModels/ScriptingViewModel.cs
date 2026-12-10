@@ -48,6 +48,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _catalog = catalog;
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
+        shell.SetTrustSource(() => Session.Trusted, () => _safeMode);
         ApplyRefreshPolicy();
         shell.ObjectEventRaised += OnObjectEvent;
         shell.CancellableEventRaiser = (target, slot) => Session.Behaviors.RaiseCancellableAsync(target, slot);
@@ -127,6 +128,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         if (Refresh is { } refresh)
             refresh.Enabled = Session.Trusted && !_safeMode;
         _services?.RaiseTrustChanged();
+        _shell.RaiseTrustChanged();
     }
 
     // The current world's services; runtimes read IsTrusted from them.

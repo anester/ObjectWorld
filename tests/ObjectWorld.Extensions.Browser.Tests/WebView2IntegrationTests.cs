@@ -14,6 +14,8 @@ public sealed class WebView2IntegrationTests : IDisposable
     {
         ["/"] = ("text/html", LoopbackSite.Html("Home", "<a id='next' href='/two'>two</a>")),
         ["/two"] = ("text/html", LoopbackSite.Html("Page two")),
+        ["/opener"] = ("text/html", LoopbackSite.Html("Opener", "<script>window.open('/two', '_blank');</script>")),
+        ["/file.bin"] = ("application/octet-stream", "not for saving"),
     });
 
     private static void SkipWithoutRuntime() =>
@@ -99,6 +101,50 @@ public sealed class WebView2IntegrationTests : IDisposable
 
         Assert.Equal(_site.Root, source);
         Assert.Contains(BrowserUrls.RefusedScheme("file"), info);
+    }
+
+    [Fact]
+    public void A_download_is_blocked()
+    {
+        SkipWithoutRuntime();
+        var (source, info) = Win32Thread.Run(async parent =>
+        {
+            using var window = new WebView2Window(parent, _profile, inPrivate: true);
+            await window.Ready.WaitAsync(Timeout);
+            var (controller, recorder) = Attach(window, _site.Root);
+            using var _ = controller;
+            controller.Start();
+            await Next(recorder);
+            controller.Go(_site.Root + "file.bin");
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+            while (!recorder.Info.Contains(BrowserController.DownloadsOff) && DateTime.UtcNow < deadline)
+                await Task.Delay(100);
+            return (window.Source, recorder.Info);
+        }, Timeout * 2);
+
+        Assert.Contains(BrowserController.DownloadsOff, info);
+        Assert.Equal(_site.Root, source);
+    }
+
+    [Fact]
+    public void A_popup_opens_in_the_same_control()
+    {
+        SkipWithoutRuntime();
+        var source = Win32Thread.Run(async parent =>
+        {
+            using var window = new WebView2Window(parent, _profile, inPrivate: true);
+            await window.Ready.WaitAsync(Timeout);
+            var (controller, recorder) = Attach(window, _site.Root + "opener");
+            using var _ = controller;
+            controller.Start();
+            await Next(recorder);
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+            while (window.Source != _site.Root + "two" && DateTime.UtcNow < deadline)
+                await Task.Delay(100);
+            return window.Source;
+        }, Timeout * 2);
+
+        Assert.Equal(_site.Root + "two", source);
     }
 
     public void Dispose()

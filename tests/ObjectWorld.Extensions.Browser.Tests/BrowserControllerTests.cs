@@ -71,6 +71,24 @@ internal sealed class FakeWebView : IWebViewHost
     public event EventHandler<WebNavigationCompleted>? NavigationCompleted;
     public event EventHandler? DocumentTitleChanged;
     public event EventHandler? HistoryChanged;
+    public event EventHandler<WebNewWindow>? NewWindowRequested;
+    public event EventHandler<WebDownload>? DownloadStarting;
+
+    /// <summary>The page calls window.open; returns whether a new window would have opened.</summary>
+    public bool PageOpensWindow(string url)
+    {
+        var args = new WebNewWindow(url);
+        NewWindowRequested?.Invoke(this, args);
+        return !args.Handled;
+    }
+
+    /// <summary>The page starts a download; returns whether it would have gone ahead.</summary>
+    public bool PageDownloads(string url)
+    {
+        var args = new WebDownload(url);
+        DownloadStarting?.Invoke(this, args);
+        return !args.Cancel;
+    }
 }
 
 public class BrowserControllerTests
@@ -227,5 +245,31 @@ public class BrowserControllerTests
         _view.Navigate("http://127.0.0.1:5000/x");
         Assert.Empty(_status);
         Assert.Empty(_events);
+    }
+
+    [Fact]
+    public void Popups_open_in_the_same_browser()
+    {
+        Create().Start();
+        Assert.False(_view.PageOpensWindow("http://127.0.0.1:5000/popup"));
+        Assert.Equal("http://127.0.0.1:5000/popup", _view.Source);
+    }
+
+    [Fact]
+    public void Popups_follow_allowNavigation()
+    {
+        _settings = _settings with { AllowNavigation = "same-site" };
+        Create().Start();
+        Assert.False(_view.PageOpensWindow("http://127.0.0.2/ad"));
+        Assert.Equal("http://127.0.0.1:5000/home", _view.Source);
+        Assert.Equal(["This browser stays on 127.0.0.1."], _info);
+    }
+
+    [Fact]
+    public void Downloads_are_blocked_with_a_message()
+    {
+        Create().Start();
+        Assert.False(_view.PageDownloads("http://127.0.0.1:5000/file.zip"));
+        Assert.Equal([BrowserController.DownloadsOff], _info);
     }
 }

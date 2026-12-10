@@ -71,6 +71,15 @@ public interface IRenderContext : INotifyPropertyChanged
     /// </summary>
     string? BrowserDataFolder => null;
 
+    /// <summary>
+    /// Whether the world is trusted (SDK 1.5). Things that reach outside the app on their own, such
+    /// as loading web pages, wait until it is. Raises PropertyChanged. Hosts without trust leave it true.
+    /// </summary>
+    bool IsTrusted => true;
+
+    /// <summary>Safe mode (SDK 1.5): nothing outside the app is reached at all. Raises PropertyChanged.</summary>
+    bool IsSafeMode => false;
+
     /// <summary>Host-originated object events such as clock ticks.</summary>
     event EventHandler<HostObjectEvent>? HostEventRaised;
 

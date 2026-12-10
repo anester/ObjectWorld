@@ -34,7 +34,11 @@ public sealed class BrowserController : IDisposable
         _host.NavigationCompleted += OnNavigationCompleted;
         _host.DocumentTitleChanged += OnTitleChanged;
         _host.HistoryChanged += OnHistoryChanged;
+        _host.NewWindowRequested += OnNewWindow;
+        _host.DownloadStarting += OnDownload;
     }
+
+    public const string DownloadsOff = "Downloads are off in ObjectWorld's browser: use Open in default browser";
 
     public bool IsLoading { get; private set; }
 
@@ -130,6 +134,22 @@ public sealed class BrowserController : IDisposable
 
     private void OnHistoryChanged(object? sender, EventArgs e) => WriteStatus();
 
+    /// <summary>Pop-ups open in this browser, under the same rules as any navigation (Spec 11 §4).</summary>
+    private void OnNewWindow(object? sender, WebNewWindow e)
+    {
+        e.Handled = true;
+        if (Refusal(e.Uri) is { } refused)
+            _info(refused);
+        else
+            _host.Navigate(e.Uri);
+    }
+
+    private void OnDownload(object? sender, WebDownload e)
+    {
+        e.Cancel = true;
+        _info(DownloadsOff);
+    }
+
     /// <summary>Writes the status when it differs from what was last written.</summary>
     private void WriteStatus()
     {
@@ -153,5 +173,7 @@ public sealed class BrowserController : IDisposable
         _host.NavigationCompleted -= OnNavigationCompleted;
         _host.DocumentTitleChanged -= OnTitleChanged;
         _host.HistoryChanged -= OnHistoryChanged;
+        _host.NewWindowRequested -= OnNewWindow;
+        _host.DownloadStarting -= OnDownload;
     }
 }

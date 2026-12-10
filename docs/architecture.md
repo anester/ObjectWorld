@@ -609,7 +609,16 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   and multiplies the zoom by the layout transform's scale (run mode). `DestroyNativeControlCore`
   parks the HWND under a hidden window (Tabs page switches) instead of destroying it; the page is
   closed only when the view is disposed.
-- **Profile:** `IRenderContext.BrowserDataFolder` (SDK 1.5). Null means no browser starts.
+- **Profile:** `IRenderContext.BrowserDataFolder` (SDK 1.5). Null means no browser starts (tests).
+  The app sets it from `StartupOptions.BrowserDataFolder`: `--browser-data`, else
+  `<settings name>.browser` beside a non-default `--settings` file, else
+  `%LOCALAPPDATA%\ObjectWorld\Browser`.
+- **Trust** reaches views through `IRenderContext.IsTrusted` / `IsSafeMode` (SDK 1.5): the shell
+  reads them from the scripting session (`SetTrustSource`) and raises PropertyChanged from
+  `ScriptingViewModel.ApplyRefreshPolicy`, which runs on every trust or safe-mode change.
+- **Safety in WebView2:** `LaunchingExternalUriScheme` is cancelled and reported as a refused
+  navigation; `PermissionRequested` is denied; host objects and web messages are off;
+  `NewWindowRequested` and `DownloadStarting` go through the controller (same control / blocked).
 - **Airspace:** `ObjectView.IsNativeSurface` marks such views. `WorldViewHost.IsBehindNativeSurface`
   compares desktop-canvas bounds (from the container's position and `ActualBounds`, so it is right
   straight after a move, before layout) and feeds the inspector's `AirspaceWarning`, re-checked after

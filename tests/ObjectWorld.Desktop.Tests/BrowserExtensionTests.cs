@@ -212,4 +212,75 @@ public class BrowserExtensionTests
         Flush(s.Shell);
         Assert.False(Covered());
     }
+
+    private static string? Notice(ObjectView view) => (string?)view.GetType().GetProperty("Notice")!.GetValue(view);
+
+    [AvaloniaFact]
+    public void UntrustedWorld_ShowsLoadThisPage_AndLoadingOnceGoesOn()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        var trusted = false;
+        s.Shell.SetTrustSource(() => trusted, () => false);
+        var id = Create(s, "browser.browser", 0, 0, 400, 300);
+        Flush(s.Shell);
+        s.Shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        Flush(s.Shell);
+        var view = s.Host.Views[id];
+        Assert.Equal("Web pages are off until you trust this world", Notice(view));
+
+        // One click loads it for this session; here the test app has no profile folder, which then shows.
+        view.GetType().GetMethod("LoadOnce")!.Invoke(view, null);
+        Assert.Equal("The browser is not available in this app", Notice(view));
+    }
+
+    [AvaloniaFact]
+    public void TrustingTheWorld_LiftsTheGate()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        var trusted = false;
+        s.Shell.SetTrustSource(() => trusted, () => false);
+        var id = Create(s, "browser.browser", 0, 0, 400, 300);
+        s.Shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        Flush(s.Shell);
+        var view = s.Host.Views[id];
+        Assert.Equal("Web pages are off until you trust this world", Notice(view));
+
+        trusted = true;
+        s.Shell.RaiseTrustChanged();
+        Assert.Equal("The browser is not available in this app", Notice(view));
+    }
+
+    [AvaloniaFact]
+    public void SafeMode_NeverLoadsPages()
+    {
+        using var s = Create();
+        var (_, close) = Show(s);
+        using var _ = close;
+        s.Shell.SetTrustSource(() => true, () => true);
+        var id = Create(s, "browser.browser", 0, 0, 400, 300);
+        s.Shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        Flush(s.Shell);
+        Assert.Equal("Web pages are off in safe mode", Notice(s.Host.Views[id]));
+    }
+
+    [Fact]
+    public void BrowserData_FollowsTheOptions()
+    {
+        var local = Path.Combine(Path.GetTempPath(), "local");
+        var defaultSettings = Path.Combine(local, "ObjectWorld", "settings.json");
+        var scratch = Path.Combine(Path.GetTempPath(), "ow-check");
+
+        Assert.Equal(Path.Combine(local, "ObjectWorld", "Browser"),
+            StartupOptions.Parse([]).BrowserDataFolder(defaultSettings, local));
+        Assert.Equal(Path.Combine(local, "ObjectWorld", "Browser"),
+            StartupOptions.Parse(["--settings", defaultSettings]).BrowserDataFolder(defaultSettings, local));
+        Assert.Equal(Path.Combine(scratch, "check.browser"),
+            StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json")]).BrowserDataFolder(defaultSettings, local));
+        Assert.Equal(Path.Combine(scratch, "profile"),
+            StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json"), "--browser-data", Path.Combine(scratch, "profile")]).BrowserDataFolder(defaultSettings, local));
+    }
 }
