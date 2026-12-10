@@ -163,6 +163,9 @@ public sealed class InspectorViewModel : ObservableObject
         RowsReplaced?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The App's Launch action; set by scripting, which runs the instances.</summary>
+    public Func<ObjectId, bool>? AppLauncher { get; set; }
+
     /// <summary>Actions the shell itself performs, on the UI thread rather than the script worker.</summary>
     private IEnumerable<ActionRow> HostActions(string typeKey, ObjectId id)
     {
@@ -175,6 +178,10 @@ public sealed class InspectorViewModel : ObservableObject
             _shell.World.Dispatcher.Post(() => _shell.EditApp(id));
             return Task.FromResult(true);
         });
+        if (_shell.IsEditingApp || AppLauncher is not { } launcher)
+            yield break;
+        var launch = new Extensibility.ObjectActionDefinition("app.launch", "Launch", (_, _) => Task.FromResult<object?>(null));
+        yield return new ActionRow(launch, () => Task.FromResult(launcher(id)));
     }
 
     private void Refresh()

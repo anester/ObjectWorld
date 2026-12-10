@@ -18,6 +18,8 @@ public sealed class AppEditorChrome
     private readonly TextBlock _path = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
     private readonly Border _titleBar;
+    private readonly TextBlock _outdatedText = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 8, 0) };
+    private readonly StackPanel _outdated;
 
     public AppEditorChrome(ShellViewModel shell, Control desktop)
     {
@@ -26,12 +28,28 @@ public sealed class AppEditorChrome
         AutomationProperties.SetName(back, "Back to world");
         back.Click += (_, _) => shell.CloseAppEditor();
         AutomationProperties.SetName(_path, "App editor path");
+        RestartButton = new Button { Content = "Restart them" };
+        AutomationProperties.SetName(RestartButton, "Restart them");
+        RestartButton.Click += (_, _) =>
+        {
+            if (shell.EditingAppId is not { } app)
+                return;
+            shell.FlushAppEdits();
+            Restart?.Invoke(app);
+            Update();
+        };
+        _outdated = new StackPanel { Orientation = Orientation.Horizontal, Children = { _outdatedText, RestartButton } };
+        shell.DocumentChanged += (_, _) =>
+        {
+            if (shell.IsEditingApp)
+                Update();
+        };
         Breadcrumb = new Border
         {
             Padding = new Thickness(8, 4),
             BorderBrush = Brushes.Gray,
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { back, _path } },
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { back, _path, _outdated } },
         };
 
         _title.Foreground = Brushes.Black;
@@ -42,6 +60,17 @@ public sealed class AppEditorChrome
     }
 
     public Border Breadcrumb { get; }
+
+    /// <summary>How many running instances of an app were launched from an older version of it.</summary>
+    public Func<ObjectWorld.Core.ObjectId, int>? OutdatedCount { get; set; }
+
+    /// <summary>Closes those instances and launches as many again.</summary>
+    public Action<ObjectWorld.Core.ObjectId>? Restart { get; set; }
+
+    public Button RestartButton { get; }
+
+    /// <summary>The notice about older instances; null while there are none.</summary>
+    public string? OutdatedNotice => _outdated.IsVisible ? _outdatedText.Text : null;
 
     /// <summary>The desktop canvas, with a window frame while an app is being edited.</summary>
     public Border Frame { get; }
@@ -58,5 +87,8 @@ public sealed class AppEditorChrome
         Frame.Margin = new Thickness(crumb is null ? 0 : 16);
         _path.Text = crumb is { } c ? $"{c.World} › {c.App}" : "";
         _title.Text = crumb?.App ?? "";
+        var older = _shell.EditingAppId is { } app ? OutdatedCount?.Invoke(app) ?? 0 : 0;
+        _outdated.IsVisible = older > 0;
+        _outdatedText.Text = older == 1 ? "1 instance is running an older version." : $"{older} instances are running an older version.";
     }
 }

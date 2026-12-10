@@ -1,0 +1,192 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Desktop.Rendering;
+using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Hosting;
+
+namespace ObjectWorld.Desktop.Tests;
+
+/// <summary>Spec 12.3 and 12.4: instance windows on the host canvas.</summary>
+public class InstanceWindowTests
+{
+    private readonly ShellViewModel _shell = TestApp.CreateShell();
+    private readonly ScriptingViewModel _scripting;
+    private readonly Views.MainWindow _window;
+    private ObjectId _label;
+
+    public InstanceWindowTests()
+    {
+        _scripting = new ScriptingViewModel(_shell, TestApp.Compiler);
+        _window = TestApp.CreateWindow(_shell, _scripting);
+    }
+
+    private ObjectId CreateApp()
+    {
+        _window.Show();
+        _window.Document.New();
+        var app = _shell.CreateFromPalette(TypeKeys.App).ObjectId!.Value;
+        Set(app, PropertyKeys.Title, WorldValue.Of("Notes"));
+        Set(app, PropertyKeys.WindowWidth, WorldValue.Of(320.0));
+        Set(app, PropertyKeys.WindowHeight, WorldValue.Of(240.0));
+        _shell.EditApp(app);
+        _label = _shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value;
+        _shell.CloseAppEditor();
+        Dispatcher.UIThread.RunJobs();
+        return app;
+    }
+
+    private void Set(ObjectId id, string key, WorldValue value) => Assert.True(_shell.Run(new SetPropertyCommand(id, key, value)).Succeeded);
+
+    private InstanceWindow Launch(ObjectId app)
+    {
+        Assert.True(_scripting.LaunchApp(app));
+        Dispatcher.UIThread.RunJobs();
+        return _window.Instances.All[^1];
+    }
+
+    private void Pump(Func<bool> until) => Assert.True(_shell.Dispatcher().RunUntil(() =>
+    {
+        Dispatcher.UIThread.RunJobs();
+        return until();
+    }, TimeSpan.FromSeconds(30)), "Timed out.");
+
+    [AvaloniaFact]
+    public void EachInstance_GetsACascadedWindowShowingItsOwnDesktop_NotAHostObject()
+    {
+        var app = CreateApp();
+        var hostObjects = _shell.World.CaptureSnapshot().Objects.Count;
+
+        var first = Launch(app);
+        var second = Launch(app);
+
+        Assert.Contains(first.View, _window.ViewHost.DesktopCanvas.Children);
+        Assert.Equal("Notes", first.View.DisplayedTitle);
+        Assert.Equal(320, first.View.Width);
+        Assert.Equal(240, first.View.Height);
+        Assert.Equal(Canvas.GetLeft(first.View) + InstanceWindows.Cascade, Canvas.GetLeft(second.View));
+        Assert.True(second.View.ZIndex > first.View.ZIndex);
+        Assert.True(first.Content.Views.ContainsKey(_label));
+        Assert.NotSame(first.Content.Views[_label], second.Content.Views[_label]);
+        Assert.Equal(hostObjects, _shell.World.CaptureSnapshot().Objects.Count);
+        Assert.DoesNotContain(_window.ViewHost.Views.Values, v => v == first.View);
+
+        first.Instance.World.Execute(new SetPropertyCommand(_label, PropertyKeys.Text, WorldValue.Of("one")));
+        Assert.NotEqual("one", second.Instance.World.GetSnapshot(_label).GetProperty(PropertyKeys.Text).AsString());
+        _window.CloseAndFlush();
+        Assert.True(first.Instance.IsClosed);
+        Assert.True(second.Instance.IsClosed);
+    }
+
+    [AvaloniaFact]
+    public void TheWindow_MinimizesToAnIcon_AndClosingItClosesTheInstance()
+    {
+        var app = CreateApp();
+        var first = Launch(app);
+        var second = Launch(app);
+
+        first.View.SetState(WindowStates.Minimized);
+        Assert.True(first.View.ShowsIcon);
+        first.View.RestoreFromIcon();
+        Assert.False(first.View.ShowsIcon);
+
+        var closing = first.View.CloseAsync();
+        Pump(() => closing.IsCompleted);
+
+        Assert.True(first.Instance.IsClosed);
+        Assert.Equal([second], _window.Instances.All);
+        Assert.DoesNotContain(first.View, _window.ViewHost.DesktopCanvas.Children);
+        Assert.False(second.Instance.IsClosed);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void ClosingFromAScript_RemovesTheWindow()
+    {
+        var app = CreateApp();
+        var instance = Launch(app);
+
+        _scripting.Apps!.Close(instance.Instance);
+
+        Assert.Empty(_window.Instances.All);
+        Assert.DoesNotContain(instance.View, _window.ViewHost.DesktopCanvas.Children);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void Instances_SurviveTheAppEditor_AndCloseWithTheWorld()
+    {
+        var app = CreateApp();
+        var instance = Launch(app);
+
+        _shell.EditApp(app);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(instance.Instance.IsClosed);
+        Assert.DoesNotContain(instance.View, _window.ViewHost.DesktopCanvas.Children);
+        Assert.False(_scripting.LaunchApp(app));
+        _shell.CloseAppEditor();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(instance.View, _window.ViewHost.DesktopCanvas.Children);
+
+        _window.Document.New();
+        Assert.True(instance.Instance.IsClosed);
+        Assert.Empty(_window.Instances.All);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void LaunchTarget_HoldsTheWindow_AndALimitShowsAMessage()
+    {
+        var app = CreateApp();
+        var panel = _shell.World.Create<PanelObject>("Dock here");
+        Assert.True(_shell.Run(new SetReferenceCommand(app, BuiltInTypes.LaunchTargetSlot.Name, panel.Id)).Succeeded);
+        Set(app, PropertyKeys.MaxInstances, WorldValue.Of(1L));
+
+        var instance = Launch(app);
+
+        Assert.Contains(instance.View, _window.ViewHost.Views[panel.Id].ChildHost!.Children);
+        Assert.False(_scripting.LaunchApp(app));
+        Assert.Equal("Notes is already open 1 time.", _shell.StatusMessage);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void TheAppEditor_OffersToRestartOlderInstances()
+    {
+        var app = CreateApp();
+        var old = Launch(app);
+
+        _shell.EditApp(app);
+        Assert.Null(_window.AppEditor.OutdatedNotice);
+        var added = _shell.CreateFromPalette(TypeKeys.Button).ObjectId!.Value;
+        _shell.Dispatcher().RunPending(); // the write-back
+        Assert.Equal("1 instance is running an older version.", _window.AppEditor.OutdatedNotice);
+        Assert.False(old.Instance.World.Contains(added));
+
+        _window.AppEditor.RestartButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+        Assert.Null(_window.AppEditor.OutdatedNotice);
+        Assert.True(old.Instance.IsClosed);
+        _shell.CloseAppEditor();
+        Dispatcher.UIThread.RunJobs();
+        var restarted = Assert.Single(_window.Instances.All);
+        Assert.True(restarted.Content.Views.ContainsKey(added));
+        Assert.Contains(restarted.View, _window.ViewHost.DesktopCanvas.Children);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void TheInspector_OffersEditAndLaunch()
+    {
+        var app = CreateApp();
+        _shell.SelectedId = app;
+        Assert.Equal(["Edit app…", "Launch"], _shell.Inspector.Actions.Select(a => a.Label));
+        _window.CloseAndFlush();
+    }
+}

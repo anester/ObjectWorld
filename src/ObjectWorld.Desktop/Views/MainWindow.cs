@@ -50,13 +50,18 @@ public sealed class MainWindow : Window
         Height = 900;
 
         ViewHost = new WorldViewHost(shell, renderers, time);
+        Instances = new InstanceWindows(shell, scripting, renderers, ViewHost, time);
         // After the views have applied a change (handlers run in order), so overlaps use the new bounds.
         shell.Inspector.BehindNativeSurface = ViewHost.IsBehindNativeSurface;
         shell.WorldChanged += (_, _) => shell.Inspector.RefreshAirspace();
 
         // World objects render in a fixed light variant so they look the same whatever the OS theme.
         // Run mode scales the desktop (runScale) through the layout transform; the editor shows it at 100%.
-        AppEditor = new AppEditorChrome(shell, ViewHost.DesktopCanvas);
+        AppEditor = new AppEditorChrome(shell, ViewHost.DesktopCanvas)
+        {
+            OutdatedCount = app => scripting.Apps?.Outdated(app).Count ?? 0,
+            Restart = app => scripting.RestartApp(app),
+        };
         _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = AppEditor.Frame } };
         var canvasScroller = new ScrollViewer
         {
@@ -216,6 +221,7 @@ public sealed class MainWindow : Window
             RunBarHiding.Dispose();
             Panes.Dispose();
             Tools.Dispose();
+            Instances.Dispose();
             ViewHost.Dispose();
             _shell.World.Close();
             _scripting.Dispose();
@@ -314,6 +320,9 @@ public sealed class MainWindow : Window
     }
 
     public WorldViewHost ViewHost { get; }
+
+    /// <summary>The windows of running app instances.</summary>
+    public InstanceWindows Instances { get; }
     public DocumentViewModel Document { get; }
 
     /// <summary>The editor or run mode (Spec 3).</summary>

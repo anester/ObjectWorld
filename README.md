@@ -758,8 +758,13 @@ named after its title whose ValuePattern reads and sets its state (`normal`, `mi
 ## Apps
 
 Spec 12, in progress. An **app** is a small, self-contained world stored inside a world, added with
-**Apps → + App**. It is saved with the world (file format 3) and copied by copy and paste;
-launching apps comes next.
+**Apps → + App**. It is saved with the world (file format 3) and copied by copy and paste.
+
+**Launch** (the inspector action, or `World.Find<AppObject>("Notes").Launch()` from a script) opens
+a new **instance** in a window of its own, on the desktop or in the app's `launchTarget`. Every
+instance is a separate world: its own objects, scripts and data, unable to reach the world around it
+or other instances. Instance windows aren't saved, and closing the world closes them. After editing
+an app, the editor offers to restart instances still running the older version.
 
 **Edit app…** in the inspector, or a double-click on the app in the explorer, opens the **app
 editor** in place of the world. A breadcrumb (**World › App**) and **Back to world** sit above the

@@ -48,6 +48,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _catalog = catalog;
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
+        Apps = StartApps(shell.World, Session);
         shell.SetTrustSource(() => Session.Trusted, () => _safeMode);
         ApplyRefreshPolicy();
         shell.ObjectEventRaised += OnObjectEvent;
@@ -58,6 +59,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.Inspector.CompletionContextProvider = CompletionContext;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
+        shell.Inspector.AppLauncher = LaunchApp;
         shell.Inspector.SecretNamesProvider = () => _secrets.Names;
     }
 
@@ -123,10 +125,72 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     /// <summary>Auto-refresh of data sources; on only while the world is trusted and not in safe mode.</summary>
     public DataRefreshScheduler? Refresh { get; private set; }
 
+    /// <summary>
+    /// The saved world's running app instances; stays the host's while an app is being edited.
+    /// </summary>
+    public AppHost? Apps { get; private set; }
+
+    /// <summary>A new instance is running and needs a window.</summary>
+    public event Action<AppInstance>? AppLaunched;
+
+    public event Action<AppInstance>? AppClosed;
+
+    /// <summary>A single-instance app was launched again.</summary>
+    public event Action<AppInstance>? AppActivated;
+
+    private AppHost StartApps(WorldRuntime world, ScriptingSession session)
+    {
+        var apps = new AppHost(world, new AppHostServices(_compiler)
+        {
+            Catalog = _catalog,
+            Secrets = _secrets,
+            Time = _time ?? TimeProvider.System,
+            Trusted = () => session.Trusted,
+            SafeMode = () => _safeMode,
+            Redact = _redact,
+            Help = _help,
+        }, session.Behaviors.Events);
+        apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
+        apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
+        apps.ActivationRequested += (_, instance) => AppActivated?.Invoke(instance);
+        return apps;
+    }
+
+    /// <summary>Launches an app of the open world, reporting a refusal (such as a limit) in the status bar.</summary>
+    public bool LaunchApp(ObjectId appId)
+    {
+        if (Apps is not { } apps || _shell.IsEditingApp)
+            return false;
+        try
+        {
+            apps.LaunchInstance(appId);
+            return true;
+        }
+        catch (Exception ex) when (ex is WorldException or ObjectNotFoundException or InvalidWorldException)
+        {
+            _shell.ReportError(ex.Message, appId);
+            return false;
+        }
+    }
+
+    /// <summary>Restarts the instances running an older version of the app.</summary>
+    public void RestartApp(ObjectId appId)
+    {
+        try
+        {
+            Apps?.RestartOutdated(appId);
+        }
+        catch (Exception ex) when (ex is WorldException or ObjectNotFoundException or InvalidWorldException)
+        {
+            _shell.ReportError(ex.Message, appId);
+        }
+    }
+
     private void ApplyRefreshPolicy()
     {
         if (Refresh is { } refresh)
             refresh.Enabled = Session.Trusted && !_safeMode;
+        Apps?.ApplyPolicy();
         _services?.RaiseTrustChanged();
         _shell.RaiseTrustChanged();
     }
@@ -260,9 +324,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     {
         // The shell has already closed the old world, which releases scripts blocked on world writes.
         _runCancellation?.Cancel();
+        Apps?.Dispose(); // instances don't outlive their world
         var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        Apps = StartApps(_shell.World, Session);
         if (WarmUpLanguage)
             StartWarmUp();
         if (!stopped)
@@ -460,6 +526,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _shell.WorldReplaced -= OnWorldReplaced;
         _runCancellation?.Cancel();
         _actionJob?.Cancel();
+        Apps?.Dispose();
         StopSession();
         if (_host is { } host)
         {

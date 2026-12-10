@@ -182,6 +182,12 @@ and is the world's `AppLauncher` (behind `AppObject.Launch()`). Each `AppInstanc
 commands resolve only in its own state, and its world has no `AppLauncher`. Closing raises
 `Closing` on the instance's root (cancellable), closes the world, shuts the session down and raises
 `InstanceClosed` on the host; disposing the `AppHost` closes everything without asking.
+`ScriptingViewModel` creates it next to the host session and disposes it first.
+
+**Instance windows.** `InstanceWindows` (Desktop) keeps a private "chrome" world with one `Window`
+object per instance, so `WindowView` provides move, resize, minimize, maximize and close without any
+of it being in the host world. Each window's client area holds a `WorldViewHost` over a
+`ShellViewModel` of the instance's world. Deleting the chrome window closes the instance.
 
 **Load pipeline** (nothing is executed at any stage):
 

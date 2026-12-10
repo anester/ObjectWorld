@@ -523,3 +523,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Still open in 12.2: the "N instances running an older version: Restart them" notice, which needs
   12.3's instances.
 - Next: 12.3, `AppHost` and instances.
+
+## 2026-12-09: Spec 12.3
+
+- Part 1 (commit c561378): `AppHost`/`AppInstance` (Hosting, which now references Scripting),
+  launch limits, closing with a cancellable `Closing` slot on the app's world, restart of outdated
+  instances, `AppObject.Launch/Instances/CloseAll`, and the §6 isolation tests.
+- Part 2: instance windows (`InstanceWindows`: real Window objects in a private chrome world),
+  `launchTarget`, the Launch inspector action, the app editor's restart notice. 12.2 and 12.3 done.
+- Full suite green, 0 warnings.
+- Next: 12.4, the `applauncher` type (Insert → App also places one).
