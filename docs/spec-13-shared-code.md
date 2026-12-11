@@ -6,7 +6,7 @@ world. Keep world-level values in Variable objects.
 
 | Task | State |
 |---|---|
-| 13.1 Spike: compile a library with Roslyn, use it from scripts, replace it after an edit | Not started |
+| 13.1 Spike: compile a library with Roslyn, use it from scripts, replace it after an edit | Done |
 | 13.2 Code files in the world file | Not started |
 | 13.3 Compiling, errors, re-checking behaviors | Not started |
 | 13.4 The code editor: Shared code in the explorer, IntelliSense | Not started |
@@ -59,8 +59,10 @@ primitives, strings and immutable collections are allowed.
 Why: host and instances share one compiler, so a static would be one value seen by every app
 instance, which breaks the island rule (Spec 12 §6). World-level values go in Variables (§4).
 
-13.1 also checks whether a class with a static field declared inside a *behavior* already leaks
-this way today, since compiled behaviors are cached and reused.
+13.1 found that a static field in a class declared inside a *behavior* did leak this way, since
+compiled behaviors are cached and reused, so behaviors and the workspace follow the same rule
+(error `OW0001`). Besides the types above, `DateTime`, `TimeSpan`, `Guid` and the like, enums, and
+tuples of allowed types count as immutable.
 
 ## 4. Variables
 

@@ -10,11 +10,12 @@ using ObjectWorld.Core.Runtime;
 
 namespace ObjectWorld.Scripting;
 
-public sealed record ScriptDiagnostic(DiagnosticSeverity Severity, string Id, int Line, int Column, string Message)
+/// <param name="File">For shared code, the name of the code file; otherwise null.</param>
+public sealed record ScriptDiagnostic(DiagnosticSeverity Severity, string Id, int Line, int Column, string Message, string? File = null)
 {
     public bool IsError => Severity == DiagnosticSeverity.Error;
 
-    public override string ToString() => $"({Line},{Column}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
+    public override string ToString() => $"{File}({Line},{Column}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
 }
 
 public sealed record CompileResult(ScriptRunner<object>? Runner, ImmutableArray<ScriptDiagnostic> Diagnostics)
@@ -26,8 +27,8 @@ public sealed record CompileResult(ScriptRunner<object>? Runner, ImmutableArray<
 
 /// <summary>
 /// Compiles C# script source against a globals type. Successful runners are cached by
-/// (globals type, source), never by invocation state, so live edits pick up new source while
-/// repeated invocations reuse compiled code.
+/// (globals type, source, shared library), never by invocation state, so live edits pick up new
+/// source while repeated invocations reuse compiled code.
 /// </summary>
 /// <remarks>
 /// Imports and references are a convenience surface, not a security boundary: scripts run with the
@@ -52,7 +53,8 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     private readonly ScriptOptions _options;
     private readonly InteractiveAssemblyLoader _assemblyLoader = new();
-    private readonly ConcurrentDictionary<(Type Globals, string Source), Lazy<CompileResult>> _cache = new();
+    private readonly ConcurrentDictionary<(Type Globals, string Source, string Library), Lazy<CompileResult>> _cache = new();
+    private readonly ConcurrentDictionary<string, Lazy<LibraryResult>> _libraries = new();
 
     /// <param name="extensionAssemblies">
     /// Extension assemblies scripts may use. They are referenced at compile time, and at run time the
@@ -79,25 +81,64 @@ public sealed class ScriptCompiler : IBehaviorValidator
     /// references, usings and parse options are what <see cref="Language.ScriptLanguageService"/> uses,
     /// so completion can't disagree with the compiler.
     /// </summary>
-    public Compilation CreateCompilation(Type globalsType, string source = "") =>
-        CSharpScript.Create<object>(source, _options, globalsType, _assemblyLoader).GetCompilation();
+    public Compilation CreateCompilation(Type globalsType, string source = "", SharedLibrary? library = null) =>
+        CSharpScript.Create<object>(source, OptionsFor(library), globalsType, _assemblyLoader).GetCompilation();
 
-    public CompileResult Compile<TGlobals>(string source, CancellationToken cancellationToken = default)
+    /// <summary>Compiles a world's code files into a library (Spec 13 §6). The same files give the same library.</summary>
+    public LibraryResult CompileLibrary(IReadOnlyList<CodeFile> files, CancellationToken cancellationToken = default)
     {
-        if (_cache.Count >= MaxCacheEntries)
-            _cache.Clear();
-        var lazy = _cache.GetOrAdd((typeof(TGlobals), source),
-            key => new Lazy<CompileResult>(() => CompileUncached(key.Source, typeof(TGlobals), cancellationToken)));
+        if (files.Count == 0)
+            return LibraryResult.Empty;
+        var hash = SharedLibraryBuilder.HashOf(files);
+        var lazy = _libraries.GetOrAdd(hash, _ => new Lazy<LibraryResult>(() => CompileLibraryUncached(files, hash, cancellationToken)));
         var result = lazy.Value;
-        // Do not keep failures: the next attempt after a fix uses different source anyway.
         if (!result.Succeeded)
-            _cache.TryRemove(new((typeof(TGlobals), source), lazy));
+            _libraries.TryRemove(new(hash, lazy));
         return result;
     }
 
-    private CompileResult CompileUncached(string source, Type globalsType, CancellationToken cancellationToken)
+    private LibraryResult CompileLibraryUncached(IReadOnlyList<CodeFile> files, string hash, CancellationToken cancellationToken)
     {
-        var script = CSharpScript.Create<object>(source, _options, globalsType, _assemblyLoader);
+        var compilation = SharedLibraryBuilder.CreateCompilation(files, "ObjectWorld.Shared." + hash,
+            CreateCompilation(typeof(BehaviorGlobals)).References, _options.Imports, cancellationToken);
+        using var image = new MemoryStream();
+        var emitted = compilation.Emit(image, cancellationToken: cancellationToken);
+        var diagnostics = emitted.Diagnostics
+            .Concat(StaticStateCheck.Check(compilation, cancellationToken))
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning)
+            .Select(ToDiagnostic)
+            .ToImmutableArray();
+        if (!emitted.Success || diagnostics.Any(d => d.IsError))
+            return new LibraryResult(null, diagnostics);
+
+        var bytes = image.ToArray();
+        var assembly = Assembly.Load(bytes);
+        _assemblyLoader.RegisterDependency(assembly);
+        var library = new SharedLibrary(hash, assembly, MetadataReference.CreateFromImage(bytes), SharedLibraryBuilder.GlobalUsings(compilation));
+        return new LibraryResult(library, diagnostics);
+    }
+
+    private ScriptOptions OptionsFor(SharedLibrary? library) =>
+        library is null ? _options : _options.AddReferences(library.Reference).AddImports(library.Imports);
+
+    /// <param name="library">The shared code the script may use, if any.</param>
+    public CompileResult Compile<TGlobals>(string source, CancellationToken cancellationToken = default, SharedLibrary? library = null)
+    {
+        if (_cache.Count >= MaxCacheEntries)
+            _cache.Clear();
+        var key = (typeof(TGlobals), source, library?.Hash ?? "");
+        var lazy = _cache.GetOrAdd(key,
+            _ => new Lazy<CompileResult>(() => CompileUncached(source, typeof(TGlobals), library, cancellationToken)));
+        var result = lazy.Value;
+        // Do not keep failures: the next attempt after a fix uses different source anyway.
+        if (!result.Succeeded)
+            _cache.TryRemove(new(key, lazy));
+        return result;
+    }
+
+    private CompileResult CompileUncached(string source, Type globalsType, SharedLibrary? library, CancellationToken cancellationToken)
+    {
+        var script = CSharpScript.Create<object>(source, OptionsFor(library), globalsType, _assemblyLoader);
         var compilerDiagnostics = script.Compile(cancellationToken);
         var diagnostics = compilerDiagnostics
             .Concat(StaticStateCheck.Check(script.GetCompilation(), cancellationToken))
@@ -111,8 +152,10 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     internal static ScriptDiagnostic ToDiagnostic(Diagnostic diagnostic)
     {
-        var position = diagnostic.Location.GetLineSpan().StartLinePosition;
-        return new ScriptDiagnostic(diagnostic.Severity, diagnostic.Id, position.Line + 1, position.Character + 1, diagnostic.GetMessage());
+        var span = diagnostic.Location.GetLineSpan();
+        var position = span.StartLinePosition;
+        return new ScriptDiagnostic(diagnostic.Severity, diagnostic.Id, position.Line + 1, position.Character + 1, diagnostic.GetMessage(),
+            string.IsNullOrEmpty(span.Path) ? null : span.Path);
     }
 
     /// <summary>Behavior gate for <see cref="Core.Runtime.WorldRuntime.BindBehavior"/>.</summary>
