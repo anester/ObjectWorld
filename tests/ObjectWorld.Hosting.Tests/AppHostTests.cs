@@ -97,6 +97,24 @@ public sealed class AppHostTests : IDisposable
         Assert.Equal(2, Run(instance.Session, "Counting.Version").ReturnValue);
     }
 
+    /// <summary>Spec 13 §4: variables don't cross the island boundary.</summary>
+    [Fact]
+    public void EachInstance_HasItsOwnVariables_AndCantSeeTheWorlds()
+    {
+        _world.Create<VariableObject>("Mine").Value = "world";
+        _world.Create<VariableObject>("HostOnly").Value = "secret";
+        EditApp(inner => inner.Create<VariableObject>("Mine").Value = "app");
+        var first = _apps.LaunchInstance(_app);
+        var second = _apps.LaunchInstance(_app);
+
+        Assert.Equal(WorkspaceOutcome.Completed, Run(first.Session, "Vars[\"Mine\"].Value = \"first\";").Outcome);
+
+        Assert.Equal("first", Run(first.Session, "Vars[\"Mine\"].Text").ReturnValue);
+        Assert.Equal("app", Run(second.Session, "Vars[\"Mine\"].Text").ReturnValue);
+        Assert.Equal("world", Run(_session, "Vars[\"Mine\"].Text").ReturnValue);
+        Assert.Equal(WorkspaceOutcome.Threw, Run(first.Session, "Vars[\"HostOnly\"].Text").Outcome);
+    }
+
     [Fact]
     public void AnAppWithItsOwnCode_UsesThatInsteadOfTheWorlds()
     {

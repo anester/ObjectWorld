@@ -21,7 +21,7 @@ public sealed class WorkspaceView : DockPanel
     public WorkspaceView(ScriptingViewModel scripting)
     {
         var editor = new Code.CodeEditor("C#", "Workspace code") { Text = scripting.WorkspaceText ?? "" };
-        ToolTip.SetTip(editor, "C# statements or an expression. Globals: World, Selected, Help, Print, CancellationToken. Ctrl+Enter runs.");
+        ToolTip.SetTip(editor, "C# statements or an expression. Globals: World, Selected, Vars, Help, Print, CancellationToken. Ctrl+Enter runs.");
         editor.TextChanged += (_, _) => scripting.WorkspaceText = editor.Text ?? "";
         Editor = editor;
         Completion = new Code.CodeCompletion(editor, scripting.Language, typeof(ObjectWorld.Scripting.WorkspaceGlobals))

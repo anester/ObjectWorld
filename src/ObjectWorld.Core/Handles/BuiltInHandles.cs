@@ -591,6 +591,57 @@ public sealed class ClockObject : VisualObject
     }
 }
 
+/// <summary>
+/// A world-level value (Spec 13 §4): <c>Vars["CurrentUser"].Value = "Ann";</c>. Its Changed behavior
+/// runs when the value changes.
+/// </summary>
+public sealed class VariableObject : ObjectHandle
+{
+    public VariableObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>What the value is: "text", "number", "truefalse" or "json".</summary>
+    [CompletionValues("text", "number", "truefalse", "json")]
+    public string Kind
+    {
+        get => GetString(PropertyKeys.Kind);
+        set => Set(PropertyKeys.Kind, WorldValue.Of(value));
+    }
+
+    /// <summary>
+    /// The value: a string, a double or a bool, depending on <see cref="Kind"/>; for JSON, dictionaries
+    /// and lists. Assigning an object to a JSON variable stores it as JSON.
+    /// </summary>
+    public object? Value
+    {
+        get => VariableValues.Read(Kind, Text);
+        set => Text = VariableValues.Write(Kind, value);
+    }
+
+    /// <summary>The value as it is stored and shown in the inspector; for JSON, the JSON itself.</summary>
+    public string Text
+    {
+        get => GetString(PropertyKeys.Value);
+        set => Set(PropertyKeys.Value, WorldValue.Of(value));
+    }
+
+    /// <summary>The value of a number variable, e.g. <c>Vars["Total"].Number += 5;</c>.</summary>
+    public double Number
+    {
+        get => Value is double number ? number : throw new WorldException($"This variable holds {Kind}, not a number.");
+        set => Value = value;
+    }
+
+    /// <summary>The value of a true/false variable.</summary>
+    public bool IsTrue
+    {
+        get => Value is bool flag ? flag : throw new WorldException($"This variable holds {Kind}, not true or false.");
+        set => Value = value;
+    }
+
+    /// <summary>The JSON value read as a type of your own, e.g. <c>Vars["Names"].As&lt;List&lt;string&gt;&gt;()</c>.</summary>
+    public T? As<T>() => System.Text.Json.JsonSerializer.Deserialize<T>(Kind == VariableKinds.Json ? Text : System.Text.Json.JsonSerializer.Serialize(Value));
+}
+
 /// <summary>Nonvisual integer counter.</summary>
 public sealed class CounterObject : ObjectHandle
 {

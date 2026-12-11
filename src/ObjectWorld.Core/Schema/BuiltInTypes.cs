@@ -30,6 +30,7 @@ public static class TypeKeys
     public const string Window = "window";
     public const string App = "app";
     public const string AppLauncher = "applauncher";
+    public const string Variable = "variable";
 }
 
 public static class PropertyKeys
@@ -48,6 +49,7 @@ public static class PropertyKeys
     public const string Title = "title";
     public const string FontSize = "fontSize";
     public const string Value = "value";
+    public const string Kind = "kind";
     public const string IntervalMs = "intervalMs";
     public const string Format = "format";
     public const string Running = "running";
@@ -607,6 +609,35 @@ public static class BuiltInTypes
 
         yield return new(TypeKeys.Counter, "Counter", isVisual: false, isUserCreatable: true, ContainmentKind.None,
             [new(PropertyKeys.Value, ValueKind.Int, WorldValue.Of(0L)) { Description = "The whole number the counter holds." }]) { Category = LogicCategory, Icon = "NumberSymbol" };
+
+        yield return new(TypeKeys.Variable, "Variable", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [
+                new(PropertyKeys.Kind, ValueKind.String, WorldValue.Of(VariableKinds.Text), validator: OneOf(VariableKinds.All))
+                {
+                    Description = "What the value is: text, a number, true/false, or JSON for lists and records. Changing it resets a value that doesn't fit.",
+                },
+                new(PropertyKeys.Value, ValueKind.String, WorldValue.Of(""))
+                {
+                    Description = "The value, written as text: Ann, 12.5, true, or JSON such as [\"a\",\"b\"].",
+                    Multiline = true,
+                },
+            ],
+            [SlotNames.Changed]) { Category = LogicCategory, Icon = "Code", NormalizeProperties = ValueMustFitKind };
+    }
+
+    /// <summary>
+    /// A Variable's <c>value</c> must fit its <c>kind</c>. Setting one that doesn't is rejected; changing
+    /// the kind so that the old value doesn't fit resets it.
+    /// </summary>
+    private static string? ValueMustFitKind(IDictionary<string, WorldValue> properties, IReadOnlySet<string> setting)
+    {
+        var kind = properties[PropertyKeys.Kind].AsString();
+        if (VariableValues.Check(kind, properties[PropertyKeys.Value].AsString()) is not { } problem)
+            return null;
+        if (setting.Contains(PropertyKeys.Value))
+            return problem;
+        properties[PropertyKeys.Value] = WorldValue.Of(VariableValues.DefaultFor(kind));
+        return null;
     }
 
     /// <summary>The text items of a dropdown or radio group, as a list of strings.</summary>

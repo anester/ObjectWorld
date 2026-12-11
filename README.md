@@ -524,6 +524,12 @@ Print(Money.Format(12.5m));   // in any behavior, no import needed
   `static readonly` numbers, text and immutable collections, are fine.
 - It runs only in trusted worlds.
 
+### Variables
+
+A **Variable** object holds one world-level value: text, a number, true/false or JSON. Edit it in the
+inspector, or from a script: `Vars["CurrentUser"].Value = "Ann";`. Its **Changed** behavior runs when
+the value changes. Each running app has its own copy of the app's variables.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

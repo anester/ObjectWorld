@@ -19,6 +19,9 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 
     public IWorldRuntime World { get; } = world;
 
+    /// <summary>The world's Variables by name: <c>Vars["CurrentUser"].Value</c>.</summary>
+    public ScriptVariables Vars => new(World);
+
     /// <summary>The object selected in the shell when Run was pressed, or null.</summary>
     public ObjectHandle? Selected { get; } = selected;
 
@@ -40,6 +43,9 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
     public ScriptHelp Help { get; } = help ?? ScriptHelp.None;
 
     public IWorldRuntime World { get; } = world;
+
+    /// <summary>The world's Variables by name: <c>Vars["CurrentUser"].Value</c>.</summary>
+    public ScriptVariables Vars => new(World);
 
     /// <summary>The object whose slot fired. Use <c>World.Get&lt;T&gt;(Self.Id)</c> for a typed handle.</summary>
     public ObjectHandle Self { get; } = self;

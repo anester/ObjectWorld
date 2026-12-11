@@ -10,7 +10,7 @@ world. Keep world-level values in Variable objects.
 | 13.2 Code files in the world file | Done |
 | 13.3 Compiling, errors, re-checking behaviors | Done |
 | 13.4 The code editor: Shared code in the explorer, IntelliSense | Done |
-| 13.5 The Variable object | Not started |
+| 13.5 The Variable object | Done |
 | 13.6 Trust, apps, sample and help | Not started |
 | 13.7 Code library extensions | Not started |
 
@@ -80,6 +80,8 @@ Print(Vars["CurrentUser"].Value);
 ```
 
 - Its `Changed` behavior runs when the value changes.
+- The value is stored as text in every kind. `Value` reads as a string, double, bool or (for JSON)
+  dictionaries and lists; `Number`, `IsTrue`, `Text` and `As<T>()` are typed ways in.
 - Each app instance has its own copy of the app's Variables. It can't see the host world's;
   sharing across that line is the message bus (Spec 14).
 

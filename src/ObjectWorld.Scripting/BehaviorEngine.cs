@@ -135,6 +135,14 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     private void OnWorldChanged(object? sender, WorldChange change)
     {
         if (change.Kind == WorldChangeKind.PropertiesChanged &&
+            change.ChangedKeys.Contains(PropertyKeys.Value) &&
+            _world.TryGetSnapshot(change.ObjectId) is { TypeKey: TypeKeys.Variable } variable)
+        {
+            // A Variable's value (Spec 13 §4) fires Changed however it was changed.
+            var data = VariableValues.ToEventData(variable.GetProperty(PropertyKeys.Kind).AsString(), variable.GetProperty(PropertyKeys.Value).AsString());
+            RaiseCore(change.ObjectId, SlotNames.Changed, null, data, _world.CurrentOrigin);
+        }
+        else if (change.Kind == WorldChangeKind.PropertiesChanged &&
             change.ChangedKeys.Contains(PropertyKeys.Text) &&
             _world.TryGetSnapshot(change.ObjectId) is { TypeKey: TypeKeys.TextBox } textBox &&
             string.Equals(textBox.GetProperty(PropertyKeys.ChangeOn).AsString(), TextChangeModes.Keystroke, StringComparison.OrdinalIgnoreCase))

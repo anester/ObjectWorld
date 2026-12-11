@@ -1,7 +1,7 @@
 ---
 id: scripting/globals
 path: Scripting
-keywords: globals, world, self, event, secrets, print, cancellationtoken, selected, app
+keywords: globals, world, self, event, vars, variables, secrets, print, cancellationtoken, selected, app
 order: 10
 ---
 # Globals
@@ -13,13 +13,14 @@ These names are available in every behavior:
 | `World` | The open world: find, get, create and delete objects. |
 | `Self` | The object whose behavior is running, as an `ObjectHandle`. |
 | `Event` | What happened: `Slot`, `SourceId`, `Timestamp` (UTC), `Text`, `Data` and `Depth`. |
+| `Vars` | The world's [variables](help:types/variable) by name: `Vars["CurrentUser"].Value`. |
 | `App` | Inside an [app](help:types/app): this instance and its window. |
 | `Secrets` | Your secrets by name: `Get`, `Has` and `Names`. Only in trusted worlds. |
 | `Help` | Read-only help: `Help.Search(query, max)` and `Help.Get(id)`. |
 | `Print(value)` | Writes a line to Diagnostics. |
 | `CancellationToken` | Signalled when the behavior should stop; see [Async](help:scripting/async). |
 
-The workspace has `World`, `App`, `Secrets`, `Help`, `Print` and `CancellationToken` too, plus `Selected`: the
+The workspace has `World`, `Vars`, `App`, `Secrets`, `Help`, `Print` and `CancellationToken` too, plus `Selected`: the
 object selected in the shell, or null. It has no `Self` or `Event`.
 
 ```csharp

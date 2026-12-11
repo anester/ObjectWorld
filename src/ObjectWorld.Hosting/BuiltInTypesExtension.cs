@@ -39,5 +39,6 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.Image]).WithHandle((w, id) => new ImageObject(w, id));
         builder.AddType(types[TypeKeys.Hyperlink]).WithHandle((w, id) => new HyperlinkObject(w, id));
         builder.AddType(types[TypeKeys.Counter]).WithHandle((w, id) => new CounterObject(w, id));
+        builder.AddType(types[TypeKeys.Variable]).WithHandle((w, id) => new VariableObject(w, id));
     }
 }
