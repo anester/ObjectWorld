@@ -935,3 +935,17 @@ scrolls. The bar takes its height from the desktop, so docked objects stay above
 
 The **Mini apps** sample has the taskbar on, and the help topic is *The taskbar* (`shell/taskbar`). Check it in the real
 app with `powershell.exe -NoProfile -File scripts\uia-check-taskbar.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\mini-apps.oworld.json -Work %TEMP%\ow-uia-taskbar`.
+
+## Sharing apps
+
+Select an app and choose **Save to library** in the inspector to write it to the `Apps` folder of your world
+library (`Notes.oapp.json`-style files, one per app, the latest version). Saving again raises the version.
+**World → App library…** lists the apps: **Insert into this world** adds a copy with a launcher (one undo step),
+**Import…** and **Export…** move app files in and out. A world always holds its own copy. When the library has a
+newer version, the app's inspector shows **Update to version N**; updating replaces the app's contents, keeps the
+launchers and window settings, asks first if the copy was edited, and can be undone.
+
+The world's shared code files are copied into the saved app (unless it has its own), so it works elsewhere with its
+own copy. An app from your own library keeps its behaviors on (they run if the world is trusted); an app imported
+from a file arrives with them off. Only secret names travel; inserting lists the ones the world lacks, creates the
+queues the app's code names, and names any extension that is missing. Help topic: *Sharing apps* (`shell/app-library`).

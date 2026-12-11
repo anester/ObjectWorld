@@ -41,3 +41,5 @@ world, or in safe mode, an app opens with its behaviors off. Apps can read your
 [secrets](help:shell/secrets), as the world's own scripts can.
 
 The **Mini apps** sample world has two small apps to try.
+
+To use an app in another world, see [Sharing apps](help:shell/app-library).

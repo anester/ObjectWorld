@@ -23,6 +23,9 @@ public interface IDialogService
     /// <summary>Picks where to save a Markdown file, e.g. for Help → Export help….</summary>
     Task<string?> PickMarkdownSavePathAsync(string title, string suggestedFileName);
 
+    /// <summary>Picks where to save an app file (<c>.oapp.json</c>), e.g. for the app library's Export….</summary>
+    Task<string?> PickAppSavePathAsync(string suggestedFileName);
+
     /// <summary>Picks an existing folder.</summary>
     Task<string?> PickFolderPathAsync(string title, string? startDirectory);
 }

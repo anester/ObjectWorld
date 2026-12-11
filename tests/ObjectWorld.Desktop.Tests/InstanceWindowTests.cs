@@ -422,7 +422,7 @@ public class InstanceWindowTests
     {
         var app = CreateApp();
         _shell.SelectedId = app;
-        Assert.Equal(["Edit app…", "Launch"], _shell.Inspector.Actions.Select(a => a.Label));
+        Assert.Equal(["Edit app…", "Save to library", "Launch"], _shell.Inspector.Actions.Select(a => a.Label));
         _window.CloseAndFlush();
     }
 

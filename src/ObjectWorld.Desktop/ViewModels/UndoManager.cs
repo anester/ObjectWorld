@@ -268,6 +268,11 @@ public sealed class UndoManager : ObservableObject
                 return Step($"Set {PropertyDefinition.Humanize(c.Name).ToLowerInvariant()} of {Name(holder)}",
                     [new SetReferenceCommand(c.Target, c.Name, old)], [new SetReferenceCommand(c.Target, c.Name, next)]);
 
+            case SetAppDocumentCommand c when before.Objects.TryGetValue(c.Target, out var appBefore) && appBefore.App is { } docBefore
+                && after.Objects.TryGetValue(c.Target, out var appAfter) && appAfter.App is { } docAfter:
+                return Step($"Replace the contents of {Name(appBefore)}",
+                    [new SetAppDocumentCommand(c.Target, docBefore)], [new SetAppDocumentCommand(c.Target, docAfter)]);
+
             case SetCodeFilesCommand:
                 return Step("Edit shared code",
                     [new SetCodeFilesCommand(before.Root.Code)],

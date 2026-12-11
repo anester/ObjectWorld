@@ -175,6 +175,16 @@ public sealed class InspectorViewModel : ObservableObject
             _shell.World.Dispatcher.Post(() => _shell.EditApp(id));
             return Task.FromResult(true);
         });
+        if (!_shell.IsEditingApp && _shell.AppSharing is { } sharing)
+        {
+            var save = new Extensibility.ObjectActionDefinition("app.save-to-library", "Save to library", (_, _) => Task.FromResult<object?>(null));
+            yield return new ActionRow(save, () => Task.FromResult(sharing.SaveToLibrary(id) is not null));
+            if (sharing.UpdateInfo(id) is { Newer: true } info)
+            {
+                var update = new Extensibility.ObjectActionDefinition("app.update", $"Update to version {info.Entry.Version}", (_, _) => Task.FromResult<object?>(null));
+                yield return new ActionRow(update, () => sharing.UpdateAsync(id));
+            }
+        }
         if (_shell.IsEditingApp || _shell.AppLauncher is not { } launcher)
             yield break;
         var launch = new Extensibility.ObjectActionDefinition("app.launch", "Launch", (_, _) => Task.FromResult<object?>(null));

@@ -64,6 +64,9 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     private readonly WorldEnvironment _environment;
     private readonly ScriptingViewModel _scripting;
     private readonly IDialogService _dialogs;
+
+    /// <summary>The prompts this document uses.</summary>
+    public IDialogService Dialogs => _dialogs;
     private readonly DocumentOptions _options;
     private readonly ITimer _autosaveTimer;
     private long _savedRevision;

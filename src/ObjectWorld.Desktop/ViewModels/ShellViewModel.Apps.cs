@@ -42,6 +42,9 @@ public sealed partial class ShellViewModel
 
     private AppEdit? _app;
 
+    /// <summary>Saving apps to the app library, inserting and updating them (Spec 16); set by the main window.</summary>
+    public AppSharingViewModel? AppSharing { get; set; }
+
     /// <summary>Launches an app of the open world; set by scripting, which runs the instances.</summary>
     public Func<ObjectId, bool>? AppLauncher { get; set; }
 

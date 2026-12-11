@@ -38,6 +38,19 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return file?.TryGetLocalPath();
     }
 
+    public async Task<string?> PickAppSavePathAsync(string suggestedFileName)
+    {
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export app",
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = "json",
+            FileTypeChoices = [new FilePickerFileType("ObjectWorld app") { Patterns = [$"*{AppFiles.FileExtension}"] }],
+            ShowOverwritePrompt = true,
+        });
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<string?> PickMarkdownSavePathAsync(string title, string suggestedFileName)
     {
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

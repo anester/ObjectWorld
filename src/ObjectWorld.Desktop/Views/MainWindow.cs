@@ -45,6 +45,8 @@ public sealed class MainWindow : Window
         Document = document ?? new DocumentViewModel(shell, scripting,
             library ?? new WorldLibrary(Path.Combine(Path.GetTempPath(), "ObjectWorld", "ScratchLibrary"), registryFactory: environment.Catalog.CreateTypeRegistry),
             Dialogs, environment: environment);
+        Apps = new AppSharingViewModel(shell, new AppLibrary(Document.Library.Root), Document.Dialogs, environment.Catalog.CreateTypeRegistry, () => scripting.Secrets);
+        shell.AppSharing = Apps;
         Title = Document.WindowTitle;
         Width = 1400;
         Height = 900;
@@ -328,6 +330,9 @@ public sealed class MainWindow : Window
         window.Show(this);
         return window;
     }
+
+    /// <summary>The app library: save, insert, import, export and update (Spec 16).</summary>
+    public AppSharingViewModel Apps { get; }
 
     public WorldViewHost ViewHost { get; }
 
@@ -877,6 +882,9 @@ public sealed class MainWindow : Window
     /// <summary>Open world… : the library dialog.</summary>
     public Task ShowLibraryAsync() => new LibraryWindow(new LibraryViewModel(Document, Dialogs)).ShowDialog(this);
 
+    /// <summary>World → App library…: insert apps saved on this machine, import and export app files (Spec 16).</summary>
+    public Task ShowAppLibraryAsync() => new AppLibraryWindow(Apps).ShowDialog(this);
+
     /// <summary>Lists earlier versions of the open world and restores the chosen one.</summary>
     private async Task ShowVersionsAsync()
     {
@@ -1148,6 +1156,7 @@ public sealed class MainWindow : Window
             new("world.import", "Import world…", world, () => Document.ImportAsync(), description: "Bring a world file into your library; it starts untrusted") { Icon = "ArrowDown" },
             new("world.export", "Export world…", world, Document.ExportAsync, description: "Save a copy of this world to a file") { Icon = "Send" },
             new("world.sample", "Open sample world", world, () => { Document.OpenSample(); }) { Icon = "Document" },
+            new("apps.library", "App library…", world, ShowAppLibraryAsync, description: "Insert an app saved on this machine into the world, or import and export app files") { Icon = "Apps" },
 
             new("mode.interact", "Interact mode", mode,
                 () => _shell.Mode = _shell.Mode == CanvasMode.Interact ? CanvasMode.Design : CanvasMode.Interact,

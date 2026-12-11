@@ -897,3 +897,14 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 through `TaskbarSource`). It finds the top-level `WindowView`s under the desktop canvas, orders them by
 `OpenOrder` and rebuilds its buttons when a signature of title, state and active flag changes (a 300 ms timer
 and world changes trigger the check). `WindowView` hides its own icon tile when minimized with the bar on.
+
+## Sharing apps (Spec 16)
+
+`AppFiles` (Persistence) writes an app file: a small header (app ID, version, secrets, queues, extensions) around a
+complete world document that holds only the App object, so loading, migration, validation and the `requires` list are
+the world format's own. `AppLibrary` is the `Apps` folder of the world library: `<app id>.oapp.json` per app plus
+`apps.json` recording whether this machine saved it (behaviors stay on) or it was imported (they arrive off; a missing
+record counts as imported). An App object carries `libraryId`, `libraryVersion` and `libraryHash`; the hash
+(`AppFiles.ContentHash`, ignoring revisions, enabled flags and the app's own code) tells whether a copy was edited.
+`AppSharingViewModel` (Desktop) does save, insert, update, import and export through the shell's undo history; the
+inspector's App actions and `AppLibraryWindow` are its views.
