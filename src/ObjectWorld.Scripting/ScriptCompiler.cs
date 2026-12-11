@@ -98,7 +98,9 @@ public sealed class ScriptCompiler : IBehaviorValidator
     private CompileResult CompileUncached(string source, Type globalsType, CancellationToken cancellationToken)
     {
         var script = CSharpScript.Create<object>(source, _options, globalsType, _assemblyLoader);
-        var diagnostics = script.Compile(cancellationToken)
+        var compilerDiagnostics = script.Compile(cancellationToken);
+        var diagnostics = compilerDiagnostics
+            .Concat(StaticStateCheck.Check(script.GetCompilation(), cancellationToken))
             .Where(d => d.Severity >= DiagnosticSeverity.Warning)
             .Select(ToDiagnostic)
             .ToImmutableArray();
