@@ -553,3 +553,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `--browser-data` under `%TEMP%\ow-uia-apps`; 7/7 passed; app exited, scratch folder deleted.
 - Full suite green, 0 warnings.
 - `docs/SPECS-DONE.md` written; this ends the scheduled runs.
+
+## 2026-12-11: new batch, Specs 13 to 16 (set up by hand, not an autopilot run)
+
+- Specs 13 (shared code), 14 (message bus), 15 (taskbar) and 16 (sharing apps) agreed and committed.
+- `docs/SPECS-DONE.md` renamed to `docs/specs-8-12-summary.md`, so scheduled runs start again.
+- `scripts/autopilot-prompt.md` updated for the new specs.
+- Build clean and full suite green before the batch starts.
+- Next: 13.1, the shared code spike.

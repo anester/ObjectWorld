@@ -7,18 +7,28 @@ Finish the agreed specs, in this order. Each spec has a numbered task table at t
 the tasks in order, one or more commits per task, and update the table's State column as you go
 (`Not started` → `In progress` → `Done`, or `Deferred: <reason>`).
 
-1. `docs/spec-8-full-screen.md`: full screen (F11) and the stretching desktop (`desktopSize`).
-2. `docs/spec-9-docking.md`: `dock`, `margin` and `padding` in every container. Write `DockLayout`
-   as a pure, tested function first (9.1) before touching any view.
-3. `docs/spec-10-window-container.md`: the Window container, desktop icons, maximize and close.
-4. `docs/spec-11-browser.md`: the WebView2 Browser extension. Task 11.1 is a spike: if WebView2
-   can't be hosted in the canvas after two attempts, mark the rest of Spec 11 `Deferred: <reason>`,
-   log what you found, and go on to Spec 12, which doesn't need it.
-5. `docs/spec-12-apps.md`: apps and instances. It's the largest spec. The app editor (12.2) is two
-   steps, as §8 says. The isolation tests in §6 are required, not optional.
+1. `docs/spec-13-shared-code.md`: shared code, Variables and code library extensions. Task 13.1 is a
+   spike: prove a library compiled by Roslyn can be used from scripts and replaced after an edit,
+   and check whether a static field in a class declared inside a behavior leaks between app
+   instances (§3). If it does, fix that too and add a test. If replacing the library can't be made
+   to work after two attempts, log what you found and apply edits when the world is next opened.
+   The extension SDK is now 1.6, so code libraries (§9) need the next minor version, whatever the
+   example manifest says.
+2. `docs/spec-14-message-bus.md`: queues, `Bus.Publish` and `Bus.Subscribe`, app storage and the Bus
+   pane. Shared code gets no `Bus` or `Vars` globals (Spec 13 §2); callers pass what it needs.
+3. `docs/spec-15-taskbar.md`: the taskbar.
+4. `docs/spec-16-sharing-apps.md`: the app library, export, import and update.
 
-Specs 1 to 7 are done (`docs/specs-2-3-summary.md`, `docs/specs-4-7-summary.md`); don't rework them
-unless a step needs it. Later specs build on earlier ones (8 → 9 → 10 → 12), so keep the order.
+Specs 1 to 12 are done (`docs/specs-2-3-summary.md`, `docs/specs-4-7-summary.md`,
+`docs/specs-8-12-summary.md`); don't rework them unless a step needs it. Keep the order: 16 needs
+13 and 14.
+
+The island rule (Spec 12 §6) still holds. Only the message bus crosses between the world and an
+app, and every new feature that could cross it (shared code, Variables, app storage) needs a test
+that it doesn't.
+
+Where a spec leaves a detail open, take the simplest choice that fits it, and say so in the log and
+the final summary.
 
 ## Each run
 
@@ -46,9 +56,9 @@ unless a step needs it. Later specs build on earlier ones (8 → 9 → 10 → 12
    step. Commit the log with the step or right after it.
 8. **Continue** with the next step while time and budget allow. Stop at a clean, committed point.
 
-When **all five** specs (8 to 12) are fully implemented (or, for Spec 11 only, deferred as allowed
-above), tested, documented and committed, create `docs/SPECS-DONE.md` with a short summary of what
-was built, anything deferred, and any deviations from the specs, and commit it. That file ends the scheduled runs, so create it only when the work is
+When **all four** specs (13 to 16) are fully implemented, tested, documented and committed, create
+`docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, and any deviations
+from the specs, and commit it. That file ends the scheduled runs, so create it only when the work is
 truly complete.
 
 ## The boundary (the most important rule)
@@ -69,7 +79,8 @@ build tools and SDKs that the build itself uses is fine.
 
 **One network exception:** `dotnet restore` (and the build's implicit restore) may download NuGet
 packages from nuget.org into the normal NuGet cache. Add only packages a spec names or clearly needs
-(for these specs: `Microsoft.Web.WebView2` for Spec 11, which is BSD-3-Clause), pin
+(for these specs probably none; `Microsoft.Data.Sqlite`, MIT and already pinned, may be used for
+Spec 14's durable store), pin
 exact versions in `Directory.Packages.props`, update lock files, and add each to
 `THIRD-PARTY-NOTICES.md` with its license. Only MIT, Apache-2.0 or BSD licenses; anything else, stop
 and log it.
@@ -77,7 +88,15 @@ and log it.
 Spec 7's files extension reads the file system. Its tests and checks use files **only** under
 `%TEMP%`; never point it at the user's folders.
 
-**Spec 11's browser:**
+**Spec 14's durable store** (queue messages and app storage) lives under `%LOCALAPPDATA%` by
+default, which is off limits to you. Add a `--data <folder>` option as part of 14.2, point every
+test and check at a folder under `%TEMP%`, and don't run the real app with queues before that
+option exists.
+
+**Spec 16's app library** is the `Apps` folder in the world library. Tests and checks use only a
+library under `%TEMP%`.
+
+**The browser:**
 - **Loopback only.** Tests and checks may serve pages from an `HttpListener` on `127.0.0.1` (a
   random free port) and navigate only to those pages or `about:blank`. Never navigate to an internet
   address, not even in a spike. Stop every listener you start.
@@ -102,9 +121,10 @@ If a step seems to need something outside the boundary, don't do it. Write down 
   - drive it only through Windows UI Automation (InvokePattern and similar, from
     `powershell.exe -File <script in %TEMP%>`);
   - never send keystrokes and never use SendKeys;
-  - always start it with `--library <folder in %TEMP%>` and `--settings <file in %TEMP%>` (and
-    `--browser-data <folder in %TEMP%>` from Spec 11 on), so it never reads or writes the user's
-    own library, `%LOCALAPPDATA%` settings or browser profile;
+  - always start it with `--library <folder in %TEMP%>`, `--settings <file in %TEMP%>` and
+    `--browser-data <folder in %TEMP%>` (and `--data <folder in %TEMP%>` once it exists), so it
+    never reads or writes the user's own library, `%LOCALAPPDATA%` settings, browser profile or
+    queue data;
   - stop only the instance you started.
 - **Paths you pass:** check that they really are under `%TEMP%` before starting the app. A mangled
   argument once made the app use the drive root.
