@@ -76,6 +76,9 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     public int CachedCount => _cache.Count;
 
+    /// <summary>The namespaces every script and shared code file gets.</summary>
+    internal IEnumerable<string> Imports => _options.Imports;
+
     /// <summary>
     /// The compilation the compiler would build for <paramref name="source"/> with these globals: its
     /// references, usings and parse options are what <see cref="Language.ScriptLanguageService"/> uses,

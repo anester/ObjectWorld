@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
+using ObjectWorld.Core.Runtime;
 
 namespace ObjectWorld.Scripting.Language;
 
@@ -12,7 +13,12 @@ namespace ObjectWorld.Scripting.Language;
 public sealed record ScriptMarker(int Start, int Length, bool IsError, string Id, string Message);
 
 /// <summary>An open editor's script document. Each editor gets its own.</summary>
-public sealed record ScriptDocument(DocumentId Id, Type GlobalsType);
+/// <param name="GlobalsType">The script's globals; <see cref="CodeFile"/> for a shared code file, which has none.</param>
+public sealed record ScriptDocument(DocumentId Id, Type GlobalsType)
+{
+    /// <summary>For a shared code file: the world's other files, which it can use.</summary>
+    internal Func<IReadOnlyList<CodeFile>>? OtherFiles { get; init; }
+}
 
 /// <summary>
 /// The Roslyn side of IntelliSense (spec 4 §2): an <see cref="AdhocWorkspace"/> with one script
@@ -30,6 +36,9 @@ public sealed class ScriptLanguageService : IDisposable
     private int _count;
 
     public ScriptLanguageService(ScriptCompiler compiler) => _compiler = compiler;
+
+    /// <summary>The shared code library scripts can use right now (Spec 13), if any. Asked on every request.</summary>
+    public Func<SharedLibrary?> Library { get; set; } = () => null;
 
     /// <summary>The documents currently open.</summary>
     public int OpenCount => _workspace.CurrentSolution.ProjectIds.Count;
@@ -55,6 +64,29 @@ public sealed class ScriptLanguageService : IDisposable
         }
     }
 
+    /// <summary>Adds a document for an editor of a shared code file: ordinary C#, compiled with the other files.</summary>
+    /// <param name="otherFiles">The world's other code files as they are now. Asked on every request, on any thread.</param>
+    public ScriptDocument OpenCodeFile(Func<IReadOnlyList<CodeFile>> otherFiles)
+    {
+        var compilation = SharedLibraryBuilder.CreateCompilation([], "SharedCode",
+            _compiler.CreateCompilation(typeof(BehaviorGlobals)).References, _compiler.Imports, default);
+        lock (_gate)
+        {
+            var name = $"Code{++_count}";
+            var id = ProjectId.CreateNewId(name);
+            var project = ProjectInfo.Create(id, VersionStamp.Create(), name, name, LanguageNames.CSharp,
+                compilationOptions: compilation.Options, parseOptions: SharedLibraryBuilder.ParseOptions,
+                metadataReferences: compilation.References);
+            DocumentInfo Document(string documentName, SourceText text) => DocumentInfo.Create(DocumentId.CreateNewId(id, documentName), documentName,
+                loader: TextLoader.From(TextAndVersion.Create(text, VersionStamp.Create())));
+            var edited = Document(name + ".cs", SourceText.From(""));
+            var usings = Document("Usings.cs", compilation.SyntaxTrees.Single().GetText());
+            if (!_workspace.TryApplyChanges(_workspace.CurrentSolution.AddProject(project.WithDocuments([edited, usings]))))
+                throw new InvalidOperationException("The script workspace changed while a document was being opened.");
+            return new ScriptDocument(edited.Id, typeof(CodeFile)) { OtherFiles = otherFiles };
+        }
+    }
+
     /// <summary>Removes an editor's document.</summary>
     public void Close(ScriptDocument document)
     {
@@ -66,21 +98,38 @@ public sealed class ScriptLanguageService : IDisposable
     }
 
     /// <summary>The Roslyn document for <paramref name="document"/> holding <paramref name="text"/> (not applied to the workspace).</summary>
-    public Document WithText(ScriptDocument document, string text) =>
-        _workspace.CurrentSolution.WithDocumentText(document.Id, SourceText.From(text)).GetDocument(document.Id)
-        ?? throw new InvalidOperationException("The script document is not open.");
+    public Document WithText(ScriptDocument document, string text)
+    {
+        var solution = _workspace.CurrentSolution.WithDocumentText(document.Id, SourceText.From(text));
+        var id = document.Id.ProjectId;
+        if (solution.GetProject(id) is not { } project)
+            throw new InvalidOperationException("The script document is not open.");
+        if (document.OtherFiles is { } others)
+        {
+            foreach (var file in others())
+                solution = solution.AddDocument(DocumentId.CreateNewId(id), file.Name, SourceText.From(file.Source));
+        }
+        else if (Library() is { } library)
+        {
+            solution = solution.AddMetadataReference(id, library.Reference);
+            if (!library.Imports.IsEmpty && project.CompilationOptions is CSharpCompilationOptions options)
+                solution = solution.WithProjectCompilationOptions(id, options.WithUsings(options.Usings.AddRange(library.Imports)));
+        }
+        return solution.GetDocument(document.Id) ?? throw new InvalidOperationException("The script document is not open.");
+    }
 
     /// <summary>Errors and warnings for <paramref name="text"/>, as the compiler reports them.</summary>
     public async Task<ImmutableArray<ScriptDiagnostic>> GetDiagnosticsAsync(ScriptDocument document, string text, CancellationToken cancellationToken = default)
     {
         var model = await WithText(document, text).GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        return model is null ? [] :
-        [
-            .. model.GetDiagnostics(cancellationToken: cancellationToken)
-                .Where(d => d.Severity >= DiagnosticSeverity.Warning)
-                .Select(ScriptCompiler.ToDiagnostic),
-        ];
+        return model is null ? [] : [.. Diagnostics(model, cancellationToken).Select(d => ScriptCompiler.ToDiagnostic(d) with { File = null })];
     }
+
+    /// <summary>What the compiler would say about this document: its errors and warnings, mutable statics included.</summary>
+    private static IEnumerable<Diagnostic> Diagnostics(SemanticModel model, CancellationToken cancellationToken) =>
+        model.GetDiagnostics(cancellationToken: cancellationToken)
+            .Concat(StaticStateCheck.Check(model.Compilation, cancellationToken).Where(d => d.Location.SourceTree == model.SyntaxTree))
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning);
 
     /// <summary>Errors and warnings for <paramref name="text"/> with their spans, for squiggles (same filter as the compiler).</summary>
     public async Task<ImmutableArray<ScriptMarker>> GetMarkersAsync(ScriptDocument document, string text, CancellationToken cancellationToken = default)
@@ -90,8 +139,8 @@ public sealed class ScriptLanguageService : IDisposable
             return [];
         return
         [
-            .. model.GetDiagnostics(cancellationToken: cancellationToken)
-                .Where(d => d.Severity >= DiagnosticSeverity.Warning && d.Location.IsInSource)
+            .. Diagnostics(model, cancellationToken)
+                .Where(d => d.Location.IsInSource)
                 .Select(d =>
                 {
                     var span = d.Location.SourceSpan;

@@ -44,7 +44,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _secrets = secrets ?? new InMemorySecretStore();
         _redact = redact ?? (s => s);
         _compiler = compiler;
-        _language = new(() => new ScriptLanguageService(compiler));
+        _language = new(() => new ScriptLanguageService(compiler) { Library = () => Session.SharedCode.Library });
         _catalog = catalog;
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);

@@ -31,7 +31,7 @@ public sealed record LibraryResult(SharedLibrary? Library, ImmutableArray<Script
 /// </summary>
 internal static class SharedLibraryBuilder
 {
-    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+    internal static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
 
     public static string HashOf(IReadOnlyList<CodeFile> files)
     {
