@@ -317,6 +317,18 @@
           "kind": "string",
           "value": ""
         },
+        "libraryHash": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryId": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryVersion": {
+          "kind": "int",
+          "value": 0
+        },
         "maxInstances": {
           "kind": "int",
           "value": 8

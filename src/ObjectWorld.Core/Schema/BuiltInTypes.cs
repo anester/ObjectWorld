@@ -85,6 +85,9 @@ public static class PropertyKeys
     public const string RunScale = "runScale";
     public const string DesktopSize = "desktopSize";
     public const string Taskbar = "taskbar";
+    public const string LibraryId = "libraryId";
+    public const string LibraryVersion = "libraryVersion";
+    public const string LibraryHash = "libraryHash";
     public const string Dock = "dock";
     public const string Margin = "margin";
     public const string Padding = "padding";
@@ -426,6 +429,22 @@ public static class BuiltInTypes
                 new(PropertyKeys.SingleInstance, ValueKind.Bool, WorldValue.Of(false))
                 {
                     Description = "Launching again brings the running copy to the front instead of opening another.",
+                },
+                // Spec 16: where this copy came from. Set by Save to library, Insert and Update; not meant for editing.
+                new(PropertyKeys.LibraryId, ValueKind.String, WorldValue.Of(""), validator: MaxLength(40))
+                {
+                    Description = "The app's identity in the app library (Spec 16); empty until it is saved to or inserted from the library.",
+                    DisplayName = "Library ID", Section = "Library",
+                },
+                new(PropertyKeys.LibraryVersion, ValueKind.Int, WorldValue.Of(0L), validator: Range(0, 1_000_000))
+                {
+                    Description = "The library version this copy was saved as or inserted from.",
+                    DisplayName = "Library version", Section = "Library",
+                },
+                new(PropertyKeys.LibraryHash, ValueKind.String, WorldValue.Of(""), validator: MaxLength(100))
+                {
+                    Description = "A fingerprint of the app's contents at that version, to tell whether this copy was edited since.",
+                    DisplayName = "Library fingerprint", Section = "Library",
                 },
             ],
             [SlotNames.Launched, SlotNames.InstanceClosed]) { Category = AppsCategory, Icon = "Apps", ReferenceSlots = [LaunchTargetSlot] };
