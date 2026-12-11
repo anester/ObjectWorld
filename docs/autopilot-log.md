@@ -699,4 +699,4 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   refused. Queue types come from Queue objects of the same name in the saving world (else standard). The edit
   fingerprint ignores revisions, behavior on/off and the app's own code files. Extensions an app needs are listed in the
   file; a missing one is reported (insert may fail with a message naming it).
-- Next: write docs/SPECS-DONE.md.
+- `docs/SPECS-DONE.md` written; this ends the scheduled runs.
