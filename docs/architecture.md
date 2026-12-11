@@ -889,3 +889,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   `CodeEditor` an Edit control: ValuePattern reads and sets the text (the caret goes to the end), and
   ExpandCollapsePattern opens the completion list at the caret (`CodeCompletion.ShowAsync(null)`) and
   closes it. `scripts/uia-check-intellisense.ps1` uses both.
+
+## Taskbar (Spec 15)
+
+`TaskbarView` (a `Border` docked at the bottom of `MainWindow`'s canvas area) reads
+`ShellViewModel.TaskbarOn` (the root's `taskbar` property; instance windows' chrome shell gets it from the host
+through `TaskbarSource`). It finds the top-level `WindowView`s under the desktop canvas, orders them by
+`OpenOrder` and rebuilds its buttons when a signature of title, state and active flag changes (a 300 ms timer
+and world changes trigger the check). `WindowView` hides its own icon tile when minimized with the bar on.

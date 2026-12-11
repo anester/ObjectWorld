@@ -663,3 +663,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choice: the chain limit reuses the behavior limit's number (8) as its own constant.
 - Full suite green, 0 warnings.
 - Next: Spec 15 (taskbar). Read docs/spec-15-taskbar.md.
+
+## 2026-12-11: Spec 15.1
+
+- Finished leftover taskbar work from an interrupted run (4 compile errors fixed): `taskbar` world setting,
+  `TaskbarView`, `ShellViewModel.TaskbarOn`, minimized windows go to the bar. Tests in `TaskbarTests` and
+  `InstanceWindowTests`. Sample files regenerated (they now carry the `taskbar` default).
+- Choices: nested windows inside an instance aren't listed; the bar polls every 300 ms.
+- The Start menu was already drafted in `TaskbarView` (tested for the list); 15.2 still needs a launch test.
+- Next: 15.2 Start menu, 15.3 help, sample, UIA check.

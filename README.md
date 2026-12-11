@@ -922,3 +922,13 @@ All worlds live in one library folder, `Documents\ObjectWorld`
   set them from the workspace.
 - Objects can't be dragged from one container into another yet.
 - No undo, completion or syntax highlighting.
+
+## Taskbar
+
+Set the world's **Taskbar** setting (select nothing; it is in the inspector with the other world settings) to
+show a bar along the bottom of the desktop in interact and run mode, with a dimmed placeholder in design mode.
+It lists every open window (app instances and the world's own Windows) in the order they opened, with icon and
+title; the active one is highlighted. Click a button to bring the window to front, minimize it if it is already
+active, or restore it if minimized; right-click for Restore, Minimize, Maximize and Close. With the bar on,
+minimized windows live on the bar and make no desktop icon. Buttons shrink to a minimum width, then the bar
+scrolls. The bar takes its height from the desktop, so docked objects stay above it. The clock is at the right.

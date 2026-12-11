@@ -754,6 +754,13 @@ public sealed class WorldObject : ObjectHandle
         set => Set(PropertyKeys.DesktopSize, WorldValue.Of(value));
     }
 
+    /// <summary>Shows the taskbar along the bottom of the desktop (Spec 15).</summary>
+    public bool Taskbar
+    {
+        get => GetBool(PropertyKeys.Taskbar);
+        set => Set(PropertyKeys.Taskbar, WorldValue.Of(value));
+    }
+
     /// <summary>How run mode fits the desktop to the window: "none", "fit" or "fill-width".</summary>
     [CompletionValues(RunScales.None, RunScales.Fit, RunScales.FillWidth)]
     public string RunScale

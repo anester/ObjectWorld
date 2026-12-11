@@ -84,6 +84,7 @@ public static class PropertyKeys
     public const string Scroll = "scroll";
     public const string RunScale = "runScale";
     public const string DesktopSize = "desktopSize";
+    public const string Taskbar = "taskbar";
     public const string Dock = "dock";
     public const string Margin = "margin";
     public const string Padding = "padding";
@@ -330,6 +331,11 @@ public static class BuiltInTypes
                 {
                     Description = "fixed: the desktop keeps its designed width and height. stretch: the desktop fills the space it is given, in the editor and in run mode, but never less than its minimum size.",
                     DisplayName = "Desktop size",
+                },
+                new(PropertyKeys.Taskbar, ValueKind.Bool, WorldValue.Of(false))
+                {
+                    Description = "Shows a taskbar along the bottom of the desktop in interact and run mode: a button for each open window, a Start menu for the world's apps and a clock. Minimized windows go to it instead of becoming desktop icons.",
+                    DisplayName = "Taskbar",
                 },
             ],
             // Raised on an app's own world when an instance of it is about to close (Spec 12 §7).

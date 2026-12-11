@@ -6,7 +6,7 @@ windows and apps a place to go, and to get them back. It also starts apps.
 
 | Task | State |
 |---|---|
-| 15.1 The bar and running-app buttons | Not started |
+| 15.1 The bar and running-app buttons | Done |
 | 15.2 The Start menu | Not started |
 | 15.3 Help, sample, UI Automation check | Not started |
 

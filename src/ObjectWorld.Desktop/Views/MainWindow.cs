@@ -110,7 +110,11 @@ public sealed class MainWindow : Window
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs });
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
-        var canvasArea = new DockPanel { Children = { AppEditor.Breadcrumb, canvasScroller } };
+        // The bar takes its height from the desktop (Spec 15 §1): the scroller, and so a stretching desktop, is just what is left.
+        Taskbar = new TaskbarView(shell, () => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(ViewHost.DesktopCanvas).OfType<WindowView>()
+            .Where(w => !Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(w).OfType<WindowView>().Any()));
+        DockPanel.SetDock(Taskbar, Dock.Bottom);
+        var canvasArea = new DockPanel { Children = { AppEditor.Breadcrumb, Taskbar, canvasScroller } };
         Frame = new PaneFrame(Panes, explorer, canvasArea, inspector, BuildDeveloperPane(), _helpHost);
         Panes.PropertyChanged += (_, e) =>
         {
@@ -326,6 +330,9 @@ public sealed class MainWindow : Window
     }
 
     public WorldViewHost ViewHost { get; }
+
+    /// <summary>The taskbar along the bottom of the desktop (Spec 15).</summary>
+    public TaskbarView Taskbar { get; }
 
     /// <summary>The windows of running app instances.</summary>
     public InstanceWindows Instances { get; }

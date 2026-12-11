@@ -31,6 +31,10 @@
           "kind": "string",
           "value": "none"
         },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
         "title": {
           "kind": "string",
           "value": "Shared code and variables"
@@ -368,6 +372,10 @@
               "runScale": {
                 "kind": "string",
                 "value": "none"
+              },
+              "taskbar": {
+                "kind": "bool",
+                "value": false
               },
               "title": {
                 "kind": "string",

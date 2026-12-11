@@ -186,6 +186,7 @@ public sealed partial class ShellViewModel
         LastSwitch = why;
         OnPropertyChanged(nameof(World));
         OnPropertyChanged(nameof(IsEditingApp));
+        NotifyTaskbarChanged();
         OnPropertyChanged(nameof(PaletteTypes));
         WorldReplaced?.Invoke(this, EventArgs.Empty);
     }

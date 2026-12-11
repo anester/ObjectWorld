@@ -425,4 +425,25 @@ public class InstanceWindowTests
         Assert.Equal(["Edit app…", "Launch"], _shell.Inspector.Actions.Select(a => a.Label));
         _window.CloseAndFlush();
     }
+
+    [AvaloniaFact]
+    public void Taskbar_ListsInstances_AndAMinimizedOneGoesToTheBarNotTheDesktop()
+    {
+        var app = CreateApp();
+        _shell.World.Root.SetProperty(PropertyKeys.Taskbar, true);
+        _shell.Mode = CanvasMode.Interact;
+        var first = Launch(app);
+        Launch(app);
+        _window.Taskbar.Refresh();
+        Assert.Equal(2, _window.Taskbar.WindowButtons.Count);
+
+        first.View.SetState(WindowStates.Minimized);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(first.View.IconTile.IsVisible);
+        _window.Taskbar.Refresh();
+        Assert.Equal(2, _window.Taskbar.WindowButtons.Count);
+
+        // Closing the instance removes its button.
+        _window.CloseAndFlush();
+    }
 }

@@ -365,8 +365,19 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
         LastSwitch = WorldSwitch.Replaced;
         OnPropertyChanged(nameof(World));
         OnPropertyChanged(nameof(PaletteTypes));
+        NotifyTaskbarChanged();
         WorldReplaced?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Where the taskbar setting comes from when this shell isn't the document's (the chrome shell of instance windows).</summary>
+    public Func<bool>? TaskbarSource { get; set; }
+
+    /// <summary>Whether the world shows its taskbar (Spec 15): the root's <c>taskbar</c> setting, never while an app is edited.</summary>
+    public bool TaskbarOn => TaskbarSource?.Invoke() ??
+        (!IsEditingApp && DocumentWorld.TryGetSnapshot(DocumentWorld.RootId)?.GetProperty(PropertyKeys.Taskbar).AsBool() == true);
+
+    /// <summary>Tells windows and the bar that <see cref="TaskbarOn"/> may have changed.</summary>
+    public void NotifyTaskbarChanged() => OnPropertyChanged(nameof(TaskbarOn));
 
     private void OnWorldChanged(object? sender, WorldChange change)
     {
@@ -377,6 +388,8 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
             else
                 OnPropertyChanged(nameof(SelectedSnapshot));
         }
+        if (change.ObjectId == _world.RootId && change.Kind == WorldChangeKind.PropertiesChanged)
+            NotifyTaskbarChanged();
         WorldChanged?.Invoke(this, change);
         if (_app is { } edit)
             QueueFlush(edit);

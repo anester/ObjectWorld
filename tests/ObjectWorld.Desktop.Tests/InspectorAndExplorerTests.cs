@@ -57,7 +57,7 @@ public class InspectorTests
         Assert.True(_shell.Inspector.IsWorld);
         Assert.False(_shell.Inspector.HasSelection);
         Assert.Equal("World", _shell.Inspector.TypeName);
-        Assert.Equal(["desktopSize", "runScale", "title"], _shell.Inspector.Properties.Select(p => p.Key)); // Spec 3 §5: runScale is edited here
+        Assert.Equal(["desktopSize", "runScale", "taskbar", "title"], _shell.Inspector.Properties.Select(p => p.Key)); // Spec 3 §5: runScale is edited here
         var title = _shell.Inspector.Properties.Single(p => p.Key == PropertyKeys.Title);
         title.Text = "Orders dashboard";
         Assert.True(title.Commit());
@@ -162,7 +162,7 @@ public class InspectorTests
 
         Assert.False(_shell.Inspector.HasSelection);
         Assert.True(_shell.Inspector.IsWorld); // the world's own settings instead of an empty pane
-        Assert.Equal(["desktopSize", "runScale", "title"], _shell.Inspector.Properties.Select(p => p.Key));
+        Assert.Equal(["desktopSize", "runScale", "taskbar", "title"], _shell.Inspector.Properties.Select(p => p.Key));
     }
 
     [Theory]

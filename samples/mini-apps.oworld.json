@@ -31,6 +31,10 @@
           "kind": "string",
           "value": "none"
         },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
         "title": {
           "kind": "string",
           "value": "Mini apps"
@@ -279,6 +283,10 @@
               "runScale": {
                 "kind": "string",
                 "value": "none"
+              },
+              "taskbar": {
+                "kind": "bool",
+                "value": false
               },
               "title": {
                 "kind": "string",
@@ -550,6 +558,10 @@
               "runScale": {
                 "kind": "string",
                 "value": "none"
+              },
+              "taskbar": {
+                "kind": "bool",
+                "value": false
               },
               "title": {
                 "kind": "string",

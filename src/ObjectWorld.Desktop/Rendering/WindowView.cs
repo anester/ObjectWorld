@@ -10,6 +10,7 @@ using Avalonia.Media;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
+using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
 using ObjectWorld.Extensibility.Avalonia;
 
@@ -82,6 +83,35 @@ public sealed class WindowView : ObjectView
         PointerMoved += OnInteractMoved;
         PointerReleased += OnInteractReleased;
     }
+
+    private static int _openCounter;
+
+    /// <summary>Counts up as windows are created, so the taskbar can list them in the order they opened.</summary>
+    public int OpenOrder { get; } = ++_openCounter;
+
+    /// <summary>True when the world's taskbar is on and this is interact mode: minimized windows go to the bar.</summary>
+    private bool TaskbarOn => Context.Mode == CanvasMode.Interact && (Context as ShellViewModel)?.TaskbarOn == true;
+
+    /// <summary>The taskbar button's click (Spec 15 §2): restore if minimized; minimize if active; else bring to front.</summary>
+    public void ToggleFromTaskbar()
+    {
+        if (Snapshot is not { } s)
+            return;
+        if (State(s) == WindowStates.Minimized)
+        {
+            RestoreFromIcon();
+            BringToFront();
+        }
+        else if (IsActive && s.GetProperty(PropertyKeys.CanMinimize).AsBool())
+            SetState(WindowStates.Minimized);
+        else
+            BringToFront();
+    }
+
+    /// <summary>The window's title and icon name, for the taskbar.</summary>
+    public string TaskbarTitle => Snapshot?.GetProperty(PropertyKeys.Title).AsString() ?? "";
+
+    public string TaskbarIcon => Snapshot is { } s && Icons.Has(s.GetProperty(PropertyKeys.Icon).AsString()) ? s.GetProperty(PropertyKeys.Icon).AsString() : "Window";
 
     public const double TileWidth = 80;
     public const double TileHeight = 90;
@@ -196,13 +226,15 @@ public sealed class WindowView : ObjectView
         _tileTitle.Text = title;
         var state = State(snapshot);
         var minimized = state == WindowStates.Minimized;
-        IconTile.IsVisible = minimized;
+        // With the taskbar on, a minimized window lives only on the bar (Spec 15 §2): no desktop icon.
+        var onTaskbar = minimized && TaskbarOn;
+        IconTile.IsVisible = minimized && !onTaskbar;
         _frame.IsVisible = !minimized;
         Avalonia.Automation.AutomationProperties.SetName(IconTile, title);
         var shown = snapshot.GetProperty(PropertyKeys.Visible).AsBool();
         // A closed (hidden) window shows nowhere in interact mode; in design mode it is dimmed so it can be edited.
-        Opacity = shown ? 1 : Context.Mode == CanvasMode.Design ? 0.4 : 0;
-        IsHitTestVisible = shown || Context.Mode == CanvasMode.Design;
+        Opacity = onTaskbar ? 0 : shown ? 1 : Context.Mode == CanvasMode.Design ? 0.4 : 0;
+        IsHitTestVisible = !onTaskbar && (shown || Context.Mode == CanvasMode.Design);
         PlaceSelf(snapshot);
 
         IsActive = IsFrontmost(Context.World, snapshot);
@@ -334,7 +366,7 @@ public sealed class WindowView : ObjectView
     // Hidden windows are dimmed in design mode and invisible in interact mode.
     private void OnModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IRenderContext.Mode) && !IsDisposed && Snapshot is { } s)
+        if (e.PropertyName is nameof(IRenderContext.Mode) or nameof(ShellViewModel.TaskbarOn) && !IsDisposed && Snapshot is { } s)
             Apply(s);
     }
 

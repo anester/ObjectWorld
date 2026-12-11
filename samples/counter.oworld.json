@@ -31,6 +31,10 @@
           "kind": "string",
           "value": "none"
         },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
         "title": {
           "kind": "string",
           "value": "Counter sample"

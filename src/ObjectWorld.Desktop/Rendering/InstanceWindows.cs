@@ -51,6 +51,12 @@ public sealed class InstanceWindows : IDisposable
         _chrome = WorldRuntime.CreateNew(host.Dispatcher);
         _chromeShell = new ShellViewModel(() => _chrome) { Mode = CanvasMode.Interact };
         _chromeShell.CancellableEventRaiser = RaiseClosingAsync;
+        _chromeShell.TaskbarSource = () => host.TaskbarOn;
+        host.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.TaskbarOn))
+                _chromeShell.NotifyTaskbarChanged();
+        };
         _chrome.Changed += OnChromeChanged;
         scripting.AppLaunched += OnLaunched;
         scripting.AppClosed += OnClosed;
