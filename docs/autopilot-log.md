@@ -561,3 +561,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `scripts/autopilot-prompt.md` updated for the new specs.
 - Build clean and full suite green before the batch starts.
 - Next: 13.1, the shared code spike.
+
+## 2026-12-11: Spec 13.1
+
+- The static leak was real (a behavior's static field printed 1 then 2 across runs). Fixed: mutable
+  statics are error OW0001 in behaviors and the workspace (commit e5d6bda). Choice: DateTime,
+  TimeSpan, Guid etc., enums and tuples of allowed types also count as immutable.
+- Replacing the library works first time (commit 6c3ad3d): each distinct source is its own in-memory
+  assembly; `ScriptCompiler.CompileLibrary` and `Compile(..., library:)`. Old assemblies stay loaded.
+- Full suite green, 0 warnings.
+- Next: 13.2, code files in the world file.
