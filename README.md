@@ -949,3 +949,6 @@ The world's shared code files are copied into the saved app (unless it has its o
 own copy. An app from your own library keeps its behaviors on (they run if the world is trusted); an app imported
 from a file arrives with them off. Only secret names travel; inserting lists the ones the world lacks, creates the
 queues the app's code names, and names any extension that is missing. Help topic: *Sharing apps* (`shell/app-library`).
+
+Check the app library in the real app with
+`powershell.exe -NoProfile -File scripts\uia-check-app-library.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\mini-apps.oworld.json -Work %TEMP%\ow-uia-applib`.

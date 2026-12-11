@@ -681,3 +681,22 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   copy was left running and untouched).
 - Full suite green, 0 warnings.
 - Next: Spec 16 (sharing apps). Read docs/spec-16-sharing-apps.md.
+
+## 2026-12-11: Spec 16 (done)
+
+- 16.1/16.2: `AppFiles` (app file = header + a world document holding the App object, so `requires`, migration and
+  validation are the world format's), `AppLibrary` (`Apps` folder, `<id>.oapp.json`, `apps.json` origins); App
+  properties `libraryId`, `libraryVersion`, `libraryHash`; samples regenerated.
+- 16.3: `AppSharingViewModel` (save, insert as one undo step, update with confirm when edited, import, export),
+  `SetAppDocumentCommand` is now undoable in `UndoManager`; inspector actions "Save to library" and "Update to
+  version N"; `AppLibraryWindow` and ribbon command "App library…" (World group). `IDialogService` gained
+  `PickAppSavePathAsync`.
+- 16.4: help `shell/app-library`, README, architecture, `scripts/uia-check-app-library.ps1`: 9/9 passed (scratch
+  under %TEMP%, deleted; the user's published copy was left running and untouched).
+- Choices/deviations: "App → Save to library" and "Insert → Apps → From library…" are the inspector action and the
+  ribbon's **World → App library…** (no App menu exists). Import…/Export… are in the library window and Import adds to
+  the library (insert is a second step). Importing an older or equal version of an app already in the library is
+  refused. Queue types come from Queue objects of the same name in the saving world (else standard). The edit
+  fingerprint ignores revisions, behavior on/off and the app's own code files. Extensions an app needs are listed in the
+  file; a missing one is reported (insert may fail with a message naming it).
+- Next: write docs/SPECS-DONE.md.

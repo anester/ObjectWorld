@@ -8,7 +8,7 @@
 | 16.1 The app file: export and import | Done |
 | 16.2 The app library | Done |
 | 16.3 Updating an app from the library | Done |
-| 16.4 Help, UI Automation check | Not started |
+| 16.4 Help, UI Automation check | Done |
 
 ## 1. The app file
 
