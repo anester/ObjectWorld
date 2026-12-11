@@ -639,3 +639,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   saves its own offset in `App.Store`, as the spec says). A failing handler is logged and skipped.
 - `StreamOffset` moved to ObjectWorld.Core so scripts see it without a new default import.
 - Next: 14.5 Bus pane.
+
+## 2026-12-11: Spec 14.5
+
+- Bus tab in the developer pane (`BusViewModel`/`BusView`), `MessageBus` gained `LiveSubscribers`,
+  `LastSent`, `Recent`, `SendTest`, `Purge`, `Retry`. Tests in `BusPaneTests`.
+- Choices: code scanning is a regex over literal names (non-literal names listed as run-time);
+  "clicking opens the code" selects the object holding the call (the App for calls inside apps).
+  Recent messages of a message queue are remembered in memory only (last 20).
+- UI Automation check of the pane comes with 14.6, which adds the sample world with queues.
+- Full suite green, 0 warnings.
+- Next: 14.6 limits, trust, safe mode, sample, help, queue deletion, UIA check.

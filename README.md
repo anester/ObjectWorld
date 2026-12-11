@@ -565,6 +565,12 @@ replays the window, `StreamOffset.New` takes only later messages (the default), 
 in `App.Store`; one older than the window starts at the oldest kept. A handler that throws is logged and
 the subscriber moves on.
 
+**The Bus tab** (Developer tools, next to Shared code) lists every queue with its type and waiting
+messages. Selecting one shows the publishers and subscribers found in code (click one to select its
+object), who is subscribed live and who last sent, the waiting or recent messages, the Failed list with
+Retry and Delete, **Send test message** and **Purge**. A queue name used in code that no Queue object
+has gets a **Create queue** button; calls whose name isn't plain text are listed as decided at run time.
+
 **Standard queues** give each message to one subscriber, oldest first, subscribers taking turns. A
 message waits when nobody is subscribed, is removed once a handler finishes without error, and after 3
 failures moves to the queue's Failed list. If the world or app closes while handling it, the message

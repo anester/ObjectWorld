@@ -50,6 +50,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
         AttachBus();
+        BusPane = new BusViewModel(shell, () => _bus);
         Apps = StartApps(shell.World, Session);
         Session.Start();
         shell.SetTrustSource(() => Session.Trusted, () => _safeMode);
@@ -269,6 +270,9 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private readonly string? _dataFolder;
     private MessageBus? _bus;
 
+    /// <summary>The Bus pane's state (Spec 14 §5).</summary>
+    public BusViewModel BusPane { get; private set; } = null!;
+
     /// <summary>Gives the host world's session the message bus that its apps' instances connect to (Spec 14).</summary>
     private void AttachBus()
     {
@@ -277,6 +281,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
         Session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
+        BusPane?.Refresh();
     }
 
     private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)

@@ -8,6 +8,7 @@ public enum DeveloperTab
     Workspace,
     Diagnostics,
     SharedCode,
+    Bus,
 }
 
 /// <summary>

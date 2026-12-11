@@ -659,12 +659,14 @@ public sealed class MainWindow : Window
             Header = TabHeader("Shared code"),
             Content = new SharedCodeView(_shell.SharedCode, _scripting.Language, Dialogs),
         };
-        var tabs = new TabControl { Items = { workspace, diagnostics, sharedCode }, Padding = new Thickness(8, 0, 8, 6) };
+        var busTab = new TabItem { Header = TabHeader("Bus"), Content = new BusView(_scripting.BusPane, Dialogs) };
+        var tabs = new TabControl { Items = { workspace, diagnostics, sharedCode, busTab }, Padding = new Thickness(8, 0, 8, 6) };
         tabs.SelectionChanged += (_, e) =>
         {
             if (e.Source == tabs) // not a list inside a tab
                 Panes.DeveloperTab = tabs.SelectedItem == diagnostics ? DeveloperTab.Diagnostics
                     : tabs.SelectedItem == sharedCode ? DeveloperTab.SharedCode
+                    : tabs.SelectedItem == busTab ? DeveloperTab.Bus
                     : DeveloperTab.Workspace;
         };
         Panes.PropertyChanged += (_, e) =>
@@ -674,6 +676,7 @@ public sealed class MainWindow : Window
                 {
                     DeveloperTab.Diagnostics => diagnostics,
                     DeveloperTab.SharedCode => sharedCode,
+                    DeveloperTab.Bus => busTab,
                     _ => workspace,
                 };
         };

@@ -13,6 +13,8 @@ namespace ObjectWorld.Scripting;
 /// <summary>Who sent a message: an app instance. Null for the world itself.</summary>
 public sealed record BusSender(Guid InstanceId, string AppTitle);
 
+public sealed record BusSubscriber(string Owner, string? AppTitle);
+
 /// <summary>A message's data, copied into a <see cref="WorldValue"/>: no handles or objects cross the bus.</summary>
 public sealed class BusData(WorldValue value)
 {
@@ -173,6 +175,11 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
     private readonly Lock _gate = new();
     private readonly List<BusPort> _ports = [];
     private readonly Dictionary<string, long> _offsets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string? From, DateTimeOffset At)> _lastSent = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<StoredMessage>> _recent = new(StringComparer.Ordinal);
+
+    /// <summary>How many recent messages of a message queue are remembered for the Bus pane.</summary>
+    public const int RecentCount = 20;
     private bool _disposed;
 
     public WorldRuntime Host { get; } = host;
@@ -206,28 +213,30 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
         };
     }
 
-    internal void Publish(BusPort from, string queueName, object? data)
+    internal void Publish(BusPort? from, string queueName, object? data)
     {
         var queue = FindQueue(queueName);
         var value = BusValues.From(data);
         if (BusValues.ToJson(value).Length > BusValues.MaxMessageBytes)
             throw new WorldException($"A message can be at most {BusValues.MaxMessageBytes / 1024} KB.");
-        if (!from.CanSend)
+        if (from is { CanSend: false })
             return; // untrusted worlds and safe mode send nothing
 
         var type = queue.GetProperty(PropertyKeys.QueueType).AsString();
+        lock (_gate)
+            _lastSent[queueName] = (from?.Sender?.AppTitle, _time.GetUtcNow());
         if (type == QueueTypes.Standard)
         {
             if (Store.WaitingCount(queueName) >= MaxWaiting)
                 throw new WorldException($"The queue '{queueName}' already holds {MaxWaiting:N0} waiting messages. Add a subscriber, or Purge it in the Bus pane.");
-            Store.Add(queueName, BusValues.ToJson(value), _time.GetUtcNow(), from.Sender);
+            Store.Add(queueName, BusValues.ToJson(value), _time.GetUtcNow(), from?.Sender);
             Pump(queueName);
             return;
         }
         if (type == QueueTypes.Stream)
         {
             var now = _time.GetUtcNow();
-            Store.AppendStream(queueName, BusValues.ToJson(value), now, from.Sender);
+            Store.AppendStream(queueName, BusValues.ToJson(value), now, from?.Sender);
             Store.TrimStream(queueName, (int)queue.GetProperty(PropertyKeys.KeepCount).AsInt(),
                 now - TimeSpan.FromDays(queue.GetProperty(PropertyKeys.KeepDays).AsInt()));
             PumpStream(queueName);
@@ -243,9 +252,77 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
             ports = [.. _ports];
             offset = _offsets[queueName] = _offsets.GetValueOrDefault(queueName, -1) + 1;
         }
-        var message = new BusMessage(new BusData(value), offset, _time.GetUtcNow(), from.Sender);
+        var message = new BusMessage(new BusData(value), offset, _time.GetUtcNow(), from?.Sender);
+        lock (_gate)
+        {
+            var ring = _recent.TryGetValue(queueName, out var r) ? r : _recent[queueName] = [];
+            ring.Add(new StoredMessage(offset, queueName, BusValues.ToJson(value), message.Time, from?.Sender?.InstanceId.ToString(), from?.Sender?.AppTitle, 0, null));
+            if (ring.Count > RecentCount)
+                ring.RemoveAt(0);
+        }
         foreach (var port in ports)
             port.Deliver(queueName, message);
+    }
+
+    /// <summary>Who is subscribed to a queue right now: the behavior that asked, and the app it runs in (null for the world).</summary>
+    public IReadOnlyList<BusSubscriber> LiveSubscribers(string queue)
+    {
+        BusPort[] ports;
+        lock (_gate)
+            ports = [.. _ports];
+        return [.. ports.SelectMany(p => p.SubscribersOf(queue).Select(owner => new BusSubscriber(owner, p.Sender?.AppTitle)))];
+    }
+
+    /// <summary>The app (null for the world) that last published to a queue, and when; null if none since the world opened.</summary>
+    public (string? From, DateTimeOffset At)? LastSent(string queue)
+    {
+        lock (_gate)
+            return _lastSent.TryGetValue(queue, out var sent) ? sent : null;
+    }
+
+    /// <summary>Messages worth showing: the waiting ones of a standard queue, the newest of a stream, the last few of a message queue.</summary>
+    public IReadOnlyList<StoredMessage> Recent(string queue, string type)
+    {
+        switch (type)
+        {
+            case QueueTypes.Standard:
+                return [.. Store.Waiting(queue).Take(RecentCount)];
+            case QueueTypes.Stream:
+                return Store.ReadStream(queue, Math.Max(0, Store.NextOffset(queue) - RecentCount), RecentCount);
+            default:
+                lock (_gate)
+                    return _recent.TryGetValue(queue, out var ring) ? [.. ring] : [];
+        }
+    }
+
+    /// <summary>Publishes a message as the host (the Bus pane's "send a test message"); data is JSON.</summary>
+    public void SendTest(string queue, string json)
+    {
+        object? data;
+        try
+        {
+            data = BusValues.FromJson(json);
+        }
+        catch (JsonException)
+        {
+            data = json; // not JSON: send it as text
+        }
+        Publish(null, queue, data);
+    }
+
+    /// <summary>Deletes a queue's stored messages (standard and stream) and what the pane remembers of it.</summary>
+    public void Purge(string queue)
+    {
+        Store.DeleteQueue(queue);
+        lock (_gate)
+            _recent.Remove(queue);
+    }
+
+    /// <summary>Retries a failed standard message: it goes to the end of the queue.</summary>
+    public void Retry(long id, string queue)
+    {
+        Store.Retry(id);
+        Pump(queue);
     }
 
     /// <summary>Hands waiting messages of a standard queue to idle subscribers, taking turns, oldest first.</summary>
@@ -408,6 +485,12 @@ public sealed class BusPort : IDisposable
         else if (type == QueueTypes.Standard)
             _bus.Pump(queue); // messages may be waiting for a subscriber
         return subscription;
+    }
+
+    internal string[] SubscribersOf(string queue)
+    {
+        lock (_gate)
+            return [.. _subscriptions.Values.Where(s => s.Queue == queue && !s.Canceled).Select(s => s.Owner)];
     }
 
     internal BusSubscription[] IdleSubscribers(string queue)
