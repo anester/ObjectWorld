@@ -38,9 +38,10 @@ public sealed class SqliteBusStore(string path) : IBusStore
                 sender_name TEXT,
                 failures INTEGER NOT NULL DEFAULT 0,
                 failed INTEGER NOT NULL DEFAULT 0,
-                error TEXT);
+                error TEXT,
+                depth INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS messages_queue ON messages (queue, failed, id);
-            CREATE TABLE IF NOT EXISTS stream (queue TEXT NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, time TEXT NOT NULL, sender_id TEXT, sender_name TEXT, PRIMARY KEY (queue, seq));
+            CREATE TABLE IF NOT EXISTS stream (queue TEXT NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, time TEXT NOT NULL, sender_id TEXT, sender_name TEXT, depth INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (queue, seq));
             CREATE TABLE IF NOT EXISTS stream_offsets (queue TEXT PRIMARY KEY, next INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS store (scope TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (scope, key));
             """;
@@ -54,17 +55,18 @@ public sealed class SqliteBusStore(string path) : IBusStore
             return action(Open());
     }
 
-    public StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender) => Run(c =>
+    public StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0) => Run(c =>
     {
         using var command = c.CreateCommand();
-        command.CommandText = "INSERT INTO messages (queue, data, time, sender_id, sender_name) VALUES ($q, $d, $t, $si, $sn); SELECT last_insert_rowid();";
+        command.CommandText = "INSERT INTO messages (queue, data, time, sender_id, sender_name, depth) VALUES ($q, $d, $t, $si, $sn, $depth); SELECT last_insert_rowid();";
         command.Parameters.AddWithValue("$q", queue);
         command.Parameters.AddWithValue("$d", data);
         command.Parameters.AddWithValue("$t", time.ToString("O"));
         command.Parameters.AddWithValue("$si", (object?)sender?.InstanceId.ToString() ?? DBNull.Value);
         command.Parameters.AddWithValue("$sn", (object?)sender?.AppTitle ?? DBNull.Value);
+        command.Parameters.AddWithValue("$depth", depth);
         var id = (long)command.ExecuteScalar()!;
-        return new StoredMessage(id, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+        return new StoredMessage(id, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null, depth);
     });
 
     public IReadOnlyList<StoredMessage> Waiting(string queue) => Select(queue, failed: false);
@@ -74,7 +76,7 @@ public sealed class SqliteBusStore(string path) : IBusStore
     private List<StoredMessage> Select(string queue, bool failed) => Run(c =>
     {
         using var command = c.CreateCommand();
-        command.CommandText = "SELECT id, queue, data, time, sender_id, sender_name, failures, error FROM messages WHERE queue = $q AND failed = $f ORDER BY id";
+        command.CommandText = "SELECT id, queue, data, time, sender_id, sender_name, failures, error, depth FROM messages WHERE queue = $q AND failed = $f ORDER BY id";
         command.Parameters.AddWithValue("$q", queue);
         command.Parameters.AddWithValue("$f", failed ? 1 : 0);
         var result = new List<StoredMessage>();
@@ -83,7 +85,7 @@ public sealed class SqliteBusStore(string path) : IBusStore
             result.Add(new StoredMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
                 DateTimeOffset.Parse(reader.GetString(3), System.Globalization.CultureInfo.InvariantCulture),
                 reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5),
-                reader.GetInt32(6), reader.IsDBNull(7) ? null : reader.GetString(7)));
+                reader.GetInt32(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.GetInt32(8)));
         return result;
     });
 
@@ -112,8 +114,8 @@ public sealed class SqliteBusStore(string path) : IBusStore
         // A new id puts it after the messages that are already waiting.
         using var command = c.CreateCommand();
         command.CommandText = """
-            INSERT INTO messages (queue, data, time, sender_id, sender_name)
-                SELECT queue, data, time, sender_id, sender_name FROM messages WHERE id = $id AND failed = 1;
+            INSERT INTO messages (queue, data, time, sender_id, sender_name, depth)
+                SELECT queue, data, time, sender_id, sender_name, depth FROM messages WHERE id = $id AND failed = 1;
             DELETE FROM messages WHERE id = $id AND failed = 1;
             """;
         command.Parameters.AddWithValue("$id", id);
@@ -188,13 +190,13 @@ public sealed class SqliteBusStore(string path) : IBusStore
         Execute("DELETE FROM store WHERE scope = $s", ("$s", scope));
     }
 
-    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender) => Run(c =>
+    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0) => Run(c =>
     {
         using var command = c.CreateCommand();
         command.CommandText = """
             INSERT INTO stream_offsets (queue, next) VALUES ($q, 0) ON CONFLICT (queue) DO NOTHING;
-            INSERT INTO stream (queue, seq, data, time, sender_id, sender_name)
-                SELECT $q, next, $d, $t, $si, $sn FROM stream_offsets WHERE queue = $q;
+            INSERT INTO stream (queue, seq, data, time, sender_id, sender_name, depth)
+                SELECT $q, next, $d, $t, $si, $sn, $depth FROM stream_offsets WHERE queue = $q;
             UPDATE stream_offsets SET next = next + 1 WHERE queue = $q;
             SELECT next - 1 FROM stream_offsets WHERE queue = $q;
             """;
@@ -203,13 +205,14 @@ public sealed class SqliteBusStore(string path) : IBusStore
         command.Parameters.AddWithValue("$t", time.ToString("O"));
         command.Parameters.AddWithValue("$si", (object?)sender?.InstanceId.ToString() ?? DBNull.Value);
         command.Parameters.AddWithValue("$sn", (object?)sender?.AppTitle ?? DBNull.Value);
-        return new StoredMessage((long)command.ExecuteScalar()!, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+        command.Parameters.AddWithValue("$depth", depth);
+        return new StoredMessage((long)command.ExecuteScalar()!, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null, depth);
     });
 
     public IReadOnlyList<StoredMessage> ReadStream(string queue, long from, int limit) => Run(c =>
     {
         using var command = c.CreateCommand();
-        command.CommandText = "SELECT seq, queue, data, time, sender_id, sender_name FROM stream WHERE queue = $q AND seq >= $from ORDER BY seq LIMIT $limit";
+        command.CommandText = "SELECT seq, queue, data, time, sender_id, sender_name, depth FROM stream WHERE queue = $q AND seq >= $from ORDER BY seq LIMIT $limit";
         command.Parameters.AddWithValue("$q", queue);
         command.Parameters.AddWithValue("$from", from);
         command.Parameters.AddWithValue("$limit", limit);
@@ -218,7 +221,7 @@ public sealed class SqliteBusStore(string path) : IBusStore
         while (reader.Read())
             result.Add(new StoredMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
                 DateTimeOffset.Parse(reader.GetString(3), System.Globalization.CultureInfo.InvariantCulture),
-                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5), 0, null));
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5), 0, null, reader.GetInt32(6)));
         return result;
     });
 

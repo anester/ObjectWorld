@@ -2,7 +2,7 @@ namespace ObjectWorld.Scripting;
 
 /// <summary>A message kept for a standard queue (Spec 14 §1, §6).</summary>
 public sealed record StoredMessage(
-    long Id, string Queue, string Data, DateTimeOffset Time, string? SenderId, string? SenderName, int Failures, string? Error);
+    long Id, string Queue, string Data, DateTimeOffset Time, string? SenderId, string? SenderName, int Failures, string? Error, int Depth = 0);
 
 /// <summary>
 /// The durable store of one host world (Spec 14 §6): messages that wait for a subscriber, and the
@@ -11,7 +11,7 @@ public sealed record StoredMessage(
 /// </summary>
 public interface IBusStore : IDisposable
 {
-    StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender);
+    StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0);
 
     /// <summary>Messages that haven't failed for good, oldest first.</summary>
     IReadOnlyList<StoredMessage> Waiting(string queue);
@@ -31,7 +31,7 @@ public interface IBusStore : IDisposable
     void DeleteQueue(string queue);
 
     // Streams (Spec 14 §1): a window of messages with offsets that only go up. Reading removes nothing.
-    StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender);
+    StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0);
 
     /// <summary>The messages with an offset of at least <paramref name="from"/> (in <c>Id</c>), oldest first, at most <paramref name="limit"/>.</summary>
     IReadOnlyList<StoredMessage> ReadStream(string queue, long from, int limit);
@@ -64,11 +64,11 @@ public sealed class InMemoryBusStore : IBusStore
     private readonly List<(StoredMessage Message, bool Failed)> _items = [];
     private long _next;
 
-    public StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender)
+    public StoredMessage Add(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0)
     {
         lock (_gate)
         {
-            var message = new StoredMessage(++_next, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+            var message = new StoredMessage(++_next, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null, depth);
             _items.Add((message, false));
             return message;
         }
@@ -171,13 +171,13 @@ public sealed class InMemoryBusStore : IBusStore
     private readonly List<StoredMessage> _stream = [];
     private readonly Dictionary<string, long> _streamNext = [];
 
-    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender)
+    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender, int depth = 0)
     {
         lock (_gate)
         {
             var offset = _streamNext.GetValueOrDefault(queue);
             _streamNext[queue] = offset + 1;
-            var message = new StoredMessage(offset, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+            var message = new StoredMessage(offset, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null, depth);
             _stream.Add(message);
             return message;
         }

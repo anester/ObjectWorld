@@ -54,7 +54,13 @@ public sealed class BusData(WorldValue value)
 
 /// <summary>What a subscriber's handler gets.</summary>
 /// <param name="Offset">Only goes up, per queue. Message queues count too.</param>
-public sealed record BusMessage(BusData Data, long Offset, DateTimeOffset Time, BusSender? Sender);
+public sealed record BusMessage(BusData Data, long Offset, DateTimeOffset Time, BusSender? Sender, int Depth = 0);
+
+/// <summary>How many message hops led to the code running now, so messages that trigger each other stop (Spec 14 §7).</summary>
+internal static class BusChain
+{
+    public static readonly AsyncLocal<int> Depth = new();
+}
 
 internal static class BusValues
 {
@@ -164,6 +170,9 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
     /// <summary>After this many failed handlings a standard message moves to the Failed list.</summary>
     public const int MaxFailures = 3;
 
+    /// <summary>A message sent from a handler (or a behavior it set off) is one hop deeper; past this the send throws.</summary>
+    public const int MaxChainDepth = 8;
+
     private readonly Lock _pumpGate = new();
     private readonly HashSet<long> _inFlight = [];
     private readonly Dictionary<string, int> _turn = new(StringComparer.Ordinal);
@@ -213,12 +222,15 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
         };
     }
 
-    internal void Publish(BusPort? from, string queueName, object? data)
+    internal void Publish(BusPort? from, string queueName, object? data, int depth = 0)
     {
         var queue = FindQueue(queueName);
         var value = BusValues.From(data);
         if (BusValues.ToJson(value).Length > BusValues.MaxMessageBytes)
             throw new WorldException($"A message can be at most {BusValues.MaxMessageBytes / 1024} KB.");
+        var hops = Math.Max(depth, BusChain.Depth.Value) + 1;
+        if (hops > MaxChainDepth)
+            throw new WorldException($"Messages triggered more than {MaxChainDepth} messages in a row; the message to '{queueName}' was not sent. Check for apps that send each other messages forever.");
         if (from is { CanSend: false })
             return; // untrusted worlds and safe mode send nothing
 
@@ -229,14 +241,14 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
         {
             if (Store.WaitingCount(queueName) >= MaxWaiting)
                 throw new WorldException($"The queue '{queueName}' already holds {MaxWaiting:N0} waiting messages. Add a subscriber, or Purge it in the Bus pane.");
-            Store.Add(queueName, BusValues.ToJson(value), _time.GetUtcNow(), from?.Sender);
+            Store.Add(queueName, BusValues.ToJson(value), _time.GetUtcNow(), from?.Sender, hops);
             Pump(queueName);
             return;
         }
         if (type == QueueTypes.Stream)
         {
             var now = _time.GetUtcNow();
-            Store.AppendStream(queueName, BusValues.ToJson(value), now, from?.Sender);
+            Store.AppendStream(queueName, BusValues.ToJson(value), now, from?.Sender, hops);
             Store.TrimStream(queueName, (int)queue.GetProperty(PropertyKeys.KeepCount).AsInt(),
                 now - TimeSpan.FromDays(queue.GetProperty(PropertyKeys.KeepDays).AsInt()));
             PumpStream(queueName);
@@ -252,7 +264,7 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
             ports = [.. _ports];
             offset = _offsets[queueName] = _offsets.GetValueOrDefault(queueName, -1) + 1;
         }
-        var message = new BusMessage(new BusData(value), offset, _time.GetUtcNow(), from?.Sender);
+        var message = new BusMessage(new BusData(value), offset, _time.GetUtcNow(), from?.Sender, hops);
         lock (_gate)
         {
             var ring = _recent.TryGetValue(queueName, out var r) ? r : _recent[queueName] = [];
@@ -456,7 +468,7 @@ public sealed class BusPort : IDisposable
         }
     }
 
-    internal void Publish(string queue, object? data) => _bus.Publish(this, queue, data);
+    internal void Publish(string queue, object? data, int depth) => _bus.Publish(this, queue, data, depth);
 
     /// <summary>
     /// Subscribes <paramref name="owner"/> (a behavior) to a queue. Subscribing again from the same owner
@@ -508,7 +520,7 @@ public sealed class BusPort : IDisposable
     {
         subscription.Busy = true;
         var sender = stored.SenderId is { } id && Guid.TryParse(id, out var guid) ? new BusSender(guid, stored.SenderName ?? "") : null;
-        var message = new BusMessage(new BusData(BusValues.FromJson(stored.Data)), stored.Id, stored.Time, sender);
+        var message = new BusMessage(new BusData(BusValues.FromJson(stored.Data)), stored.Id, stored.Time, sender, stored.Depth);
         var job = _session.Scheduler.TryEnqueue($"Bus message on {stored.Queue}", async cancellationToken =>
         {
             if (subscription.Canceled || !CanSend)
@@ -518,7 +530,15 @@ public sealed class BusPort : IDisposable
             }
             try
             {
-                await subscription.Handler(message).ConfigureAwait(false);
+                BusChain.Depth.Value = message.Depth;
+                try
+                {
+                    await subscription.Handler(message).ConfigureAwait(false);
+                }
+                finally
+                {
+                    BusChain.Depth.Value = 0;
+                }
                 _bus.Complete(subscription, stored, MessageBus.Outcome.Done, null);
             }
             catch (Exception ex)
@@ -564,7 +584,15 @@ public sealed class BusPort : IDisposable
                     return;
                 try
                 {
-                    await subscription.Handler(message).ConfigureAwait(false);
+                    BusChain.Depth.Value = message.Depth;
+                    try
+                    {
+                        await subscription.Handler(message).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        BusChain.Depth.Value = 0;
+                    }
                 }
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
@@ -623,11 +651,13 @@ public sealed class ScriptBus
 {
     private readonly BusPort? _port;
     private readonly string _owner;
+    private readonly int _eventDepth;
 
-    internal ScriptBus(BusPort? port, string owner)
+    internal ScriptBus(BusPort? port, string owner, int eventDepth = 0)
     {
         _port = port;
         _owner = owner;
+        _eventDepth = eventDepth;
     }
 
     /// <summary>The bus in a world with none, such as the app editor: every call says so.</summary>
@@ -636,7 +666,7 @@ public sealed class ScriptBus
     private BusPort Port => _port ?? throw new InvalidOperationException("The message bus is available in the open world and in running apps, not here.");
 
     /// <summary>Sends a copy of <paramref name="data"/> to the queue. Records, lists, text, numbers and true/false cross.</summary>
-    public void Publish(string queue, object? data) => Port.Publish(queue, data);
+    public void Publish(string queue, object? data) => Port.Publish(queue, data, _eventDepth);
 
     public IDisposable Subscribe(string queue, Action<BusMessage> handler) =>
         Port.Subscribe(_owner, queue, message => { handler(message); return Task.CompletedTask; });

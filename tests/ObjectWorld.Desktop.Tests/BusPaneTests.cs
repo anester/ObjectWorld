@@ -91,6 +91,24 @@ public sealed class BusPaneTests
         Assert.Equal(2, pane.SelectedRow!.Waiting);
     }
 
+    [Fact]
+    public void DeletingAQueueObject_DeletesItsStoredMessages()
+    {
+        var (shell, bus, pane) = Create();
+        Queue(shell, "jobs", QueueTypes.Standard);
+        Queue(shell, "prices", QueueTypes.Stream);
+        pane.Refresh();
+        bus.Store.Add("jobs", "1", DateTimeOffset.UtcNow, null);
+        bus.Store.AppendStream("prices", "1", DateTimeOffset.UtcNow, null);
+
+        shell.SelectedId = shell.World.CaptureSnapshot().Objects.Values.First(o => o.Name == "jobs").Id;
+        shell.DeleteSelected();
+
+        Assert.Equal(0, bus.Store.WaitingCount("jobs"));
+        Assert.Single(bus.Store.ReadStream("prices", 0, 10)); // another queue's messages stay
+        Assert.Contains("jobs", pane.Status);
+    }
+
     [AvaloniaFact]
     public void TheBusTabIsInTheDeveloperPane()
     {

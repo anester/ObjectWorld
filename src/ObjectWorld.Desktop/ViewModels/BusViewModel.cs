@@ -31,6 +31,7 @@ public sealed partial class BusViewModel : ObservableObject
 
     private readonly ShellViewModel _shell;
     private readonly Func<MessageBus?> _bus;
+    private readonly Dictionary<ObjectId, string> _queueNames = [];
     private string? _selected;
     private string _status = "";
 
@@ -40,6 +41,8 @@ public sealed partial class BusViewModel : ObservableObject
         _bus = bus;
         shell.WorldChanged += (_, change) =>
         {
+            if (change.Kind == WorldChangeKind.Deleted && _queueNames.Remove(change.ObjectId, out var deleted) && !shell.IsEditingApp)
+                DropMessages(deleted);
             if (change.Kind is WorldChangeKind.Created or WorldChangeKind.Deleted or WorldChangeKind.Renamed
                 or WorldChangeKind.BehaviorsChanged or WorldChangeKind.CodeChanged or WorldChangeKind.AppDocumentChanged
                 or WorldChangeKind.PropertiesChanged)
@@ -105,6 +108,8 @@ public sealed partial class BusViewModel : ObservableObject
 
     public void Refresh()
     {
+        if (_shell.IsEditingApp)
+            return; // the app being edited has no queues of its own; they are the host world's
         var world = _shell.World;
         if (world.IsClosed)
             return;
@@ -119,6 +124,9 @@ public sealed partial class BusViewModel : ObservableObject
             rows.Add(new BusQueueRow(q.Name!, type, waiting, failed));
         }
         Queues = rows;
+        _queueNames.Clear();
+        foreach (var q in queues)
+            _queueNames[q.Id] = q.Name!;
         Uses = Scan(snapshot);
         var known = rows.Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         UnknownNames = [.. Uses.Where(u => u.Queue is not null && !known.Contains(u.Queue)).Select(u => u.Queue!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
@@ -137,6 +145,23 @@ public sealed partial class BusViewModel : ObservableObject
             (Live, LastSent, Recent, Failed) = ([], "", [], []);
         }
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// A deleted Queue object takes its stored messages with it (Spec 14 §6). Delete is the user's own
+    /// act, so there is no second question; undo brings the object back, but not the messages.
+    /// </summary>
+    private void DropMessages(string name)
+    {
+        if (_bus() is not { } bus || _shell.World.Contains(_shell.World.RootId) is false)
+            return;
+        // Another queue object may carry the same name; then the messages still belong to it.
+        if (_shell.World.CaptureSnapshot().Objects.Values.Any(o => o.TypeKey == TypeKeys.Queue && o.Name == name))
+            return;
+        var had = bus.Store.WaitingCount(name) + bus.Store.Failed(name).Count + bus.Store.ReadStream(name, 0, 1).Count;
+        bus.Purge(name);
+        if (had > 0)
+            Status = $"Deleted queue '{name}' and its stored messages.";
     }
 
     private static (int Waiting, int Failed) Counts(MessageBus bus, string name, string type) => type switch

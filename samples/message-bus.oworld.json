@@ -1,0 +1,596 @@
+{
+  "format": "objectworld",
+  "formatVersion": 4,
+  "worldId": "b05b0000-0000-4000-8000-000000000000",
+  "rootId": "b05b0000-0000-4000-8000-000000000001",
+  "desktopId": "b05b0000-0000-4000-8000-000000000002",
+  "revision": 15,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "b05b0000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "b05b0000-0000-4000-8000-000000000002",
+        "b05b0000-0000-4000-8000-000000000011",
+        "b05b0000-0000-4000-8000-000000000012",
+        "b05b0000-0000-4000-8000-000000000013",
+        "b05b0000-0000-4000-8000-000000000014",
+        "b05b0000-0000-4000-8000-000000000020"
+      ],
+      "revision": 8,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "Message bus"
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Started": {
+          "source": "Bus.Subscribe(\u0022announce\u0022, message =\u003E World.Find\u003CLabelObject\u003E(\u0022Notice\u0022).Text = message.Data.Text);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [
+        "b05b0000-0000-4000-8000-000000000010",
+        "b05b0000-0000-4000-8000-000000000015",
+        "b05b0000-0000-4000-8000-000000000016",
+        "b05b0000-0000-4000-8000-000000000040"
+      ],
+      "revision": 5,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "b05b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 150
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. If a yellow banner is showing, trust this world (untrusted worlds send and receive nothing).\n2. Switch on Interact mode, press Place order, then open the order desk app with its launcher. Orders wait in the standard queue until the desk is open, and each goes to one subscriber.\n3. Open the Bus tab (developer tools) to see the queues, who sends and receives, and the messages."
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 200
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000015",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Place order",
+      "parentId": "b05b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Place order"
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "Vars[\u0022Next\u0022].Number \u002B= 1;\nBus.Publish(\u0022orders\u0022, new { id = (int)Vars[\u0022Next\u0022].Number, item = \u0022Tea\u0022 });",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000016",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Notice",
+      "parentId": "b05b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "(no announcement yet)"
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 70
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000040",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Order desk launcher",
+      "parentId": "b05b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 300
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {
+        "app": "b05b0000-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000011",
+      "type": "queue",
+      "typeVersion": 1,
+      "name": "orders",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "keepCount": {
+          "kind": "int",
+          "value": 1000
+        },
+        "keepDays": {
+          "kind": "int",
+          "value": 7
+        },
+        "queueType": {
+          "kind": "string",
+          "value": "standard"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000012",
+      "type": "queue",
+      "typeVersion": 1,
+      "name": "announce",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "keepCount": {
+          "kind": "int",
+          "value": 1000
+        },
+        "keepDays": {
+          "kind": "int",
+          "value": 7
+        },
+        "queueType": {
+          "kind": "string",
+          "value": "message"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000013",
+      "type": "queue",
+      "typeVersion": 1,
+      "name": "prices",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "keepCount": {
+          "kind": "int",
+          "value": 100
+        },
+        "keepDays": {
+          "kind": "int",
+          "value": 7
+        },
+        "queueType": {
+          "kind": "string",
+          "value": "stream"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000014",
+      "type": "variable",
+      "typeVersion": 1,
+      "name": "Next",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "kind": {
+          "kind": "string",
+          "value": "number"
+        },
+        "value": {
+          "kind": "string",
+          "value": "0"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "b05b0000-0000-4000-8000-000000000020",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Order desk",
+      "parentId": "b05b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "icon": {
+          "kind": "string",
+          "value": "Cube"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Order desk"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 180
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 420
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "b05b0000-0000-4000-8000-000000002000",
+        "rootId": "b05b0000-0000-4000-8000-000000000001",
+        "desktopId": "b05b0000-0000-4000-8000-000000000002",
+        "revision": 7,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "b05b0000-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "b05b0000-0000-4000-8000-000000000002"
+            ],
+            "revision": 3,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "stretch"
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "title": {
+                "kind": "string",
+                "value": "Order desk"
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Started": {
+                "source": "Bus.Subscribe(\u0022orders\u0022, message =\u003E\n{\n    App.Store[\u0022handled\u0022] = App.Store.Get(\u0022handled\u0022, 0L) \u002B 1;\n    World.Find\u003CLabelObject\u003E(\u0022Last\u0022).Text = $\u0022Order {message.Data[\u0022id\u0022]}: {message.Data[\u0022item\u0022]} ({App.Store.Get(\u0022handled\u0022, 0L)} handled in all)\u0022;\n});",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "b05b0000-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "b05b0000-0000-4000-8000-000000000001",
+            "children": [
+              "b05b0000-0000-4000-8000-000000000003",
+              "b05b0000-0000-4000-8000-000000000004"
+            ],
+            "revision": 4,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 180
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 150
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 200
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 420
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "b05b0000-0000-4000-8000-000000000003",
+            "type": "label",
+            "typeVersion": 1,
+            "name": "Last",
+            "parentId": "b05b0000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "fontSize": {
+                "kind": "double",
+                "value": 14
+              },
+              "height": {
+                "kind": "double",
+                "value": 48
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Waiting for orders\u2026"
+              },
+              "width": {
+                "kind": "double",
+                "value": 380
+              },
+              "x": {
+                "kind": "double",
+                "value": 16
+              },
+              "y": {
+                "kind": "double",
+                "value": 16
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "b05b0000-0000-4000-8000-000000000004",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Announce",
+            "parentId": "b05b0000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Announce"
+              },
+              "width": {
+                "kind": "double",
+                "value": 140
+              },
+              "x": {
+                "kind": "double",
+                "value": 16
+              },
+              "y": {
+                "kind": "double",
+                "value": 80
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "Bus.Publish(\u0022announce\u0022, \u0022The order desk is open.\u0022);",
+                "enabled": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

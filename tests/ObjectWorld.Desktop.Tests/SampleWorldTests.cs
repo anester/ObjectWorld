@@ -212,6 +212,30 @@ public class SampleWorldTests
         Assert.All(behaviors, b => Assert.True(TestApp.Compiler.Compile<Scripting.BehaviorGlobals>(b.Source, library: library.Library).Succeeded, b.Source));
     }
 
+    [Fact]
+    public void MessageBusSample_MatchesGenerator_AndItsBehaviorsCompile() // Spec 14.6
+    {
+        static byte[] Generate()
+        {
+            var w = MessageBusSample.Create(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+            return WorldDocumentSerializer.Serialize(w.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, w.Types);
+        }
+        var path = Path.Combine(RepoRoot(), "samples", MessageBusSample.FileName);
+        var generated = Generate();
+        Assert.Equal(generated, Generate());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var loaded = WorldDocumentSerializer.Deserialize(generated);
+        Assert.Equal(["announce", "orders", "prices"], loaded.Snapshot.Objects.Values.Where(o => o.TypeKey == TypeKeys.Queue).Select(o => o.Name!).Order());
+        var behaviors = loaded.Snapshot.Objects.Values.Concat(loaded.Snapshot.Objects.Values.SelectMany(o => o.App?.World.Objects.Values ?? []))
+            .SelectMany(o => o.Behaviors.Values).ToList();
+        Assert.Equal(4, behaviors.Count);
+        Assert.All(behaviors, b => Assert.True(TestApp.Compiler.Compile<Scripting.BehaviorGlobals>(b.Source).Succeeded, b.Source));
+    }
+
     private static byte[] GenerateAppLayout()
     {
         var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));

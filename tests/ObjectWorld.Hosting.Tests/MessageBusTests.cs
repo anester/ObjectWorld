@@ -428,4 +428,57 @@ public sealed class MessageBusTests : IDisposable
                 Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Fact]
+    public void AMessageOverTheSizeLimit_IsRefused_ButOneUnderItGoesThrough()
+    {
+        Queue("big");
+        var refused = Run(_session, "Bus.Publish(\"big\", new string('x', 70 * 1024));");
+        Assert.NotEqual(WorkspaceOutcome.Completed, refused.Outcome);
+        Assert.Contains("64 KB", refused.Exception?.Message);
+        RunOk(_session, "Bus.Publish(\"big\", new string('x', 60 * 1024));");
+    }
+
+    [Fact]
+    public void MessagesThatTriggerEachOtherForever_StopAfterTheChainLimit()
+    {
+        Queue("ping");
+        Queue("pong");
+        RunOk(_session, """
+            var hops = World.Create<LabelObject>("Hops");
+            Bus.Subscribe("ping", m => { hops.Text += "i"; Bus.Publish("pong", 1); });
+            """);
+        EditApp(inner =>
+        {
+            inner.ExecuteOrThrow(new BindBehaviorCommand(inner.RootId, SlotNames.Started, """
+                Bus.Subscribe("pong", m => { Bus.Publish("ping", 1); });
+                """));
+        });
+        var pinger = _apps.LaunchInstance(_app);
+        Pump(() => _bus.LiveSubscribers("pong").Count == 1);
+
+        RunOk(_session, "Bus.Publish(\"ping\", 0);");
+
+        Pump(() => _world.FindAll("Hops").Count == 1 && _world.Find<LabelObject>("Hops").Text.Count(c => c == 'i') >= 4);
+        Pump(() => pinger.World.Diagnostics.Entries.Concat(_world.Diagnostics.Entries).Any(e => e.Message.Contains("was not sent")));
+        var hops = _world.Find<LabelObject>("Hops").Text.Count(c => c == 'i');
+        Assert.InRange(hops, 4, MessageBus.MaxChainDepth);
+    }
+
+    [Fact]
+    public void SafeMode_SendsAndReceivesNothing_AndDurableMessagesWait()
+    {
+        Queue("jobs", QueueTypes.Standard);
+        RunOk(_session, "Bus.Subscribe(\"jobs\", m => { World.Create<LabelObject>(\"Done\"); });");
+
+        _session.SafeMode = true;
+        _bus.Store.Add("jobs", "1", DateTimeOffset.UtcNow, null);
+        _bus.Pump("jobs");
+        Assert.Equal(1, _bus.Store.WaitingCount("jobs"));
+        Assert.Empty(_world.FindAll("Done"));
+
+        _session.SafeMode = false;
+        _bus.Pump("jobs");
+        Pump(() => _world.FindAll("Done").Count == 1 && _bus.Store.WaitingCount("jobs") == 0);
+    }
 }
