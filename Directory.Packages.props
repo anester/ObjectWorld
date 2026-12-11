@@ -16,6 +16,8 @@
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- SQL connector drivers (private to their extensions) and test-only SQLite -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Used by SqlClient. Pinned past GHSA-jhxf-6qff-p2jg (10.0.15 and earlier): MIT -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />

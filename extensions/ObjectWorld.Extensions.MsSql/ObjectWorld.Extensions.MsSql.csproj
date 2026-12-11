@@ -10,6 +10,8 @@
   <ItemGroup>
     <!-- The driver is private to this extension's load context. -->
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- The driver's own version has a security advisory; see Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <!-- Shared with the host at run time: referenced, never copied. -->
     <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
