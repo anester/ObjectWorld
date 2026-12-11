@@ -117,6 +117,10 @@ If a step seems to need something outside the boundary, don't do it. Write down 
 - **The user's app:** never stop, kill or change an `ObjectWorld.Desktop` process you did not start
   yourself. If one is running, skip real-app checks for this run, because the build may be locked
   too; note it in the log.
+  - **Exception:** a process running from `artifacts\publish` is the user's published copy
+    (`publish.bat`). It locks nothing the build uses, so carry on with real-app checks, driving only
+    the process you started (by its ID). Never stop it, and never change or delete
+    `artifacts\publish`.
 - **Checks in the running app:**
   - drive it only through Windows UI Automation (InvokePattern and similar, from
     `powershell.exe -File <script in %TEMP%>`);
