@@ -54,16 +54,6 @@ public sealed class BusData(WorldValue value)
 /// <param name="Offset">Only goes up, per queue. Message queues count too.</param>
 public sealed record BusMessage(BusData Data, long Offset, DateTimeOffset Time, BusSender? Sender);
 
-/// <summary>Where a stream subscription starts (Spec 14 §3).</summary>
-public static class StreamOffset
-{
-    /// <summary>The oldest message still kept.</summary>
-    public const long Start = 0;
-
-    /// <summary>Only messages published from now on.</summary>
-    public const long New = -1;
-}
-
 internal static class BusValues
 {
     public const int MaxMessageBytes = 64 * 1024;
@@ -234,6 +224,15 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
             Pump(queueName);
             return;
         }
+        if (type == QueueTypes.Stream)
+        {
+            var now = _time.GetUtcNow();
+            Store.AppendStream(queueName, BusValues.ToJson(value), now, from.Sender);
+            Store.TrimStream(queueName, (int)queue.GetProperty(PropertyKeys.KeepCount).AsInt(),
+                now - TimeSpan.FromDays(queue.GetProperty(PropertyKeys.KeepDays).AsInt()));
+            PumpStream(queueName);
+            return;
+        }
         if (type != QueueTypes.Message)
             throw new WorldException($"'{queueName}' is a {type} queue, which this build can't use yet.");
 
@@ -275,10 +274,38 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBu
         }
     }
 
+    /// <summary>Gives each idle stream subscriber its next message, if there is one.</summary>
+    public void PumpStream(string queue)
+    {
+        lock (_pumpGate)
+        {
+            if (_disposed)
+                return;
+            BusSubscription[] idle;
+            lock (_gate)
+                idle = [.. _ports.SelectMany(p => p.IdleSubscribers(queue))];
+            foreach (var subscription in idle)
+                if (Store.ReadStream(queue, subscription.Next, 1) is [var next])
+                    subscription.Port.Dispatch(subscription, next);
+        }
+    }
+
     internal enum Outcome { Done, Failed, Released }
 
     internal void Complete(BusSubscription subscription, StoredMessage stored, Outcome outcome, string? error)
     {
+        if (subscription.IsStream)
+        {
+            lock (_pumpGate)
+            {
+                if (outcome != Outcome.Released)
+                    subscription.Next = stored.Id + 1; // a failed message is logged and skipped
+                subscription.Busy = false;
+            }
+            if (outcome != Outcome.Released || !subscription.Canceled)
+                PumpStream(stored.Queue);
+            return;
+        }
         try
         {
             switch (outcome)
@@ -358,10 +385,15 @@ public sealed class BusPort : IDisposable
     /// Subscribes <paramref name="owner"/> (a behavior) to a queue. Subscribing again from the same owner
     /// to the same queue replaces the old subscription.
     /// </summary>
-    internal IDisposable Subscribe(string owner, string queue, Func<BusMessage, Task> handler)
+    internal IDisposable Subscribe(string owner, string queue, Func<BusMessage, Task> handler, long fromOffset = StreamOffset.New)
     {
         var queueObject = _bus.FindQueue(queue); // fail now, naming the queue, if there is no such queue
-        var subscription = new BusSubscription(this, owner, queue, handler);
+        var type = queueObject.GetProperty(PropertyKeys.QueueType).AsString();
+        var subscription = new BusSubscription(this, owner, queue, handler)
+        {
+            IsStream = type == QueueTypes.Stream,
+            Next = type == QueueTypes.Stream && fromOffset == StreamOffset.New ? _bus.Store.NextOffset(queue) : Math.Max(0, fromOffset),
+        };
         BusSubscription? replaced;
         lock (_gate)
         {
@@ -371,7 +403,9 @@ public sealed class BusPort : IDisposable
             _subscriptions[(owner, queue)] = subscription;
         }
         replaced?.Cancel();
-        if (queueObject.GetProperty(PropertyKeys.QueueType).AsString() == QueueTypes.Standard)
+        if (type == QueueTypes.Stream)
+            _bus.PumpStream(queue); // a replay may be waiting
+        else if (type == QueueTypes.Standard)
             _bus.Pump(queue); // messages may be waiting for a subscriber
         return subscription;
     }
@@ -482,6 +516,8 @@ internal sealed class BusSubscription(BusPort port, string owner, string queue, 
 {
     public BusPort Port => port;
     public volatile bool Busy;
+    public bool IsStream { get; init; }
+    public long Next;
     public string Owner { get; } = owner;
     public string Queue { get; } = queue;
     public Func<BusMessage, Task> Handler { get; } = handler;
@@ -525,7 +561,8 @@ public sealed class ScriptBus
     public IDisposable Subscribe(string queue, Func<BusMessage, Task> handler) => Port.Subscribe(_owner, queue, handler);
 
     /// <summary>Subscribes to a stream from an offset (<see cref="StreamOffset"/>).</summary>
-    public IDisposable Subscribe(string queue, long fromOffset, Action<BusMessage> handler) => Subscribe(queue, handler);
+    public IDisposable Subscribe(string queue, long fromOffset, Action<BusMessage> handler) =>
+        Port.Subscribe(_owner, queue, message => { handler(message); return Task.CompletedTask; }, fromOffset);
 
-    public IDisposable Subscribe(string queue, long fromOffset, Func<BusMessage, Task> handler) => Subscribe(queue, handler);
+    public IDisposable Subscribe(string queue, long fromOffset, Func<BusMessage, Task> handler) => Port.Subscribe(_owner, queue, handler, fromOffset);
 }

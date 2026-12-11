@@ -30,6 +30,18 @@ public interface IBusStore : IDisposable
 
     void DeleteQueue(string queue);
 
+    // Streams (Spec 14 §1): a window of messages with offsets that only go up. Reading removes nothing.
+    StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender);
+
+    /// <summary>The messages with an offset of at least <paramref name="from"/> (in <c>Id</c>), oldest first, at most <paramref name="limit"/>.</summary>
+    IReadOnlyList<StoredMessage> ReadStream(string queue, long from, int limit);
+
+    /// <summary>The offset the next message gets.</summary>
+    long NextOffset(string queue);
+
+    /// <summary>Drops messages past the newest <paramref name="keepCount"/> and those older than <paramref name="oldest"/>.</summary>
+    void TrimStream(string queue, int keepCount, DateTimeOffset oldest);
+
     // App storage (Spec 14 §4): named JSON values per scope (an app, or the world itself).
     string? GetValue(string scope, string key);
 
@@ -110,7 +122,11 @@ public sealed class InMemoryBusStore : IBusStore
     public void DeleteQueue(string queue)
     {
         lock (_gate)
-            _items.RemoveAll(i => i.Message.Queue == queue);
+            {
+                _items.RemoveAll(i => i.Message.Queue == queue);
+                _stream.RemoveAll(m => m.Queue == queue);
+                _streamNext.Remove(queue);
+            }
     }
 
     private readonly Dictionary<(string Scope, string Key), string> _values = [];
@@ -150,6 +166,43 @@ public sealed class InMemoryBusStore : IBusStore
         lock (_gate)
             foreach (var key in _values.Keys.Where(k => k.Scope == scope).ToList())
                 _values.Remove(key);
+    }
+
+    private readonly List<StoredMessage> _stream = [];
+    private readonly Dictionary<string, long> _streamNext = [];
+
+    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender)
+    {
+        lock (_gate)
+        {
+            var offset = _streamNext.GetValueOrDefault(queue);
+            _streamNext[queue] = offset + 1;
+            var message = new StoredMessage(offset, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+            _stream.Add(message);
+            return message;
+        }
+    }
+
+    public IReadOnlyList<StoredMessage> ReadStream(string queue, long from, int limit)
+    {
+        lock (_gate)
+            return [.. _stream.Where(m => m.Queue == queue && m.Id >= from).Take(limit)];
+    }
+
+    public long NextOffset(string queue)
+    {
+        lock (_gate)
+            return _streamNext.GetValueOrDefault(queue);
+    }
+
+    public void TrimStream(string queue, int keepCount, DateTimeOffset oldest)
+    {
+        lock (_gate)
+        {
+            var mine = _stream.Where(m => m.Queue == queue).ToList();
+            foreach (var m in mine.Take(Math.Max(0, mine.Count - keepCount)).Concat(mine.Where(m => m.Time < oldest)).Distinct())
+                _stream.Remove(m);
+        }
     }
 
     public void Dispose()

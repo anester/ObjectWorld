@@ -196,6 +196,10 @@ folder is `--data` (see `StartupOptions.DataFolder`).
 `world`, with a 1 MB cap counted by the script-side wrapper. `AppHost` deletes an app's scope when the app object
 is deleted.
 
+**Streams** use two more tables (`stream`, `stream_offsets`); offsets come from a per-queue counter so they never
+repeat after trimming. A stream subscription keeps its own `Next` offset in memory and takes one message at a time
+(`MessageBus.PumpStream`); a handler that throws is logged and skipped. `StreamOffset` lives in Core so scripts see it.
+
 ## Persistence (M3)
 
 **Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 4). It contains the world

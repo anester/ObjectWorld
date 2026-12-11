@@ -53,3 +53,21 @@ Print(App.Store["last"]["when"]);
 
 Values are text, numbers, true/false, lists and records, at most 1 MB per store. `Has(key)`, `Remove(key)`
 and `Keys` are there too.
+
+## Streams
+
+A stream keeps a window of messages, by count (`keepCount`, default 1,000) and age (`keepDays`, default 7).
+Reading doesn't remove anything, and each message has an `Offset` that only goes up. Say where to start,
+and save how far you got in the [app's store](help:types/queue):
+
+```csharp
+var next = App.Store.Get("prices.next", 0L);
+Bus.Subscribe("prices", next, message =>
+{
+    Print(message.Data);
+    App.Store["prices.next"] = message.Offset + 1;
+});
+```
+
+`StreamOffset.Start` replays the whole window and `StreamOffset.New` takes only new messages (the default
+without an offset). An offset older than the window starts at the oldest message kept.

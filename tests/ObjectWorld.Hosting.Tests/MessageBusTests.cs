@@ -345,4 +345,87 @@ public sealed class MessageBusTests : IDisposable
         _world.ExecuteOrThrow(new DeleteCommand(_app));
         Assert.Empty(_bus.Store.Keys(scope));
     }
+
+    private ObjectId Stream(string name, long keepCount = 1000) =>
+        _world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.Queue, name, InitialProperties: new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.QueueType] = WorldValue.Of(QueueTypes.Stream),
+            [PropertyKeys.KeepCount] = WorldValue.Of(keepCount),
+        })).ObjectId!.Value;
+
+    [Fact]
+    public void Stream_ReplaysFromAnOffset_InOrder_AndNewTakesOnlyLaterMessages()
+    {
+        Stream("prices");
+        RunOk(_session, "for (var i = 0; i < 3; i++) Bus.Publish(\"prices\", new { p = 10 + i });");
+        EditApp(inner =>
+        {
+            inner.Create<LabelObject>("Seen");
+            inner.ExecuteOrThrow(new BindBehaviorCommand(inner.RootId, SlotNames.Started, """
+                Bus.Subscribe("prices", StreamOffset.New, m => { World.Find<LabelObject>("Seen").Text += $"new{m.Offset};"; });
+                """));
+        });
+        var instance = _apps.LaunchInstance(_app);
+        Pump(() => instance.Session.Bus!.SubscriptionCount == 1);
+        RunOk(_session, "Bus.Subscribe(\"prices\", StreamOffset.Start, m => { World.Create<LabelObject>($\"All{m.Offset}={m.Data[\"p\"]}\"); });");
+        Pump(() => _world.FindAll("All0=10").Count + _world.FindAll("All1=11").Count + _world.FindAll("All2=12").Count == 3);
+        Assert.Equal("Label", Label(instance, "Seen"));
+
+        RunOk(_session, "Bus.Publish(\"prices\", new { p = 13 });");
+        Pump(() => _world.FindAll("All3=13").Count == 1 && Label(instance, "Seen") == "Labelnew3;");
+        Assert.Equal(4, _bus.Store.ReadStream("prices", 0, 100).Count); // reading removed nothing
+    }
+
+    [Fact]
+    public void Stream_KeepsOnlyItsWindow_AndARequestOlderThanTheWindowStartsAtTheOldest()
+    {
+        Stream("prices", keepCount: 2);
+        RunOk(_session, "for (var i = 0; i < 5; i++) Bus.Publish(\"prices\", i);");
+        Assert.Equal([3L, 4L], _bus.Store.ReadStream("prices", 0, 100).Select(m => m.Id));
+        RunOk(_session, "Bus.Subscribe(\"prices\", StreamOffset.Start, m => { World.Create<LabelObject>($\"Got{m.Offset}\"); });");
+        Pump(() => _world.FindAll("Got3").Count == 1 && _world.FindAll("Got4").Count == 1);
+        Assert.Empty(_world.FindAll("Got0"));
+    }
+
+    [Fact]
+    public void Stream_ASubscriberThatThrows_GetsTheNextMessageAnyway_AndOffsetsGoUp()
+    {
+        Stream("prices");
+        RunOk(_session, "Bus.Subscribe(\"prices\", StreamOffset.Start, m => { World.Create<LabelObject>($\"Saw{m.Offset}\"); if (m.Offset == 0) throw new Exception(\"x\"); });");
+        RunOk(_session, "Bus.Publish(\"prices\", 1); Bus.Publish(\"prices\", 2);");
+        Pump(() => _world.FindAll("Saw0").Count == 1 && _world.FindAll("Saw1").Count == 1);
+    }
+
+    [Fact]
+    public void SqliteStore_KeepsStreamsWithOffsetsThatOnlyGoUp()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ow-bus-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var file = SqliteBusStore.FileFor(folder, Guid.NewGuid());
+            using (var store = new SqliteBusStore(file))
+            {
+                var now = DateTimeOffset.UtcNow;
+                for (var i = 0; i < 5; i++)
+                    Assert.Equal(i, store.AppendStream("s", i.ToString(), now.AddDays(i - 5), null).Id);
+                store.TrimStream("s", keepCount: 3, oldest: now.AddDays(-3.5));
+                Assert.Equal([2L, 3L, 4L], store.ReadStream("s", 0, 10).Select(m => m.Id).Order()); // 2 is 3 days old: kept
+                Assert.Equal([4L], store.ReadStream("s", 4, 10).Select(m => m.Id));
+                Assert.Equal(5, store.NextOffset("s"));
+            }
+            using (var again = new SqliteBusStore(file))
+            {
+                Assert.Equal(5, again.NextOffset("s"));
+                Assert.Equal(5, again.AppendStream("s", "x", DateTimeOffset.UtcNow, null).Id + 0);
+                again.DeleteQueue("s");
+                Assert.Empty(again.ReadStream("s", 0, 10));
+                Assert.Equal(0, again.NextOffset("s"));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
 }

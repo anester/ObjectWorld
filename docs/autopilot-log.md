@@ -631,3 +631,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   go in with `Set(key, value)`. Reads give a `BusData` (`Get<T>(key, fallback)` for typed reads).
 - Full suite green, 0 warnings.
 - Next: 14.4 stream queues.
+
+## 2026-12-11: Spec 14.4
+
+- Stream queues: window by `keepCount`/`keepDays`, offsets from a per-queue counter, replay from
+  `StreamOffset.Start`/`New` or a saved offset; subscribers' positions live in memory (the script
+  saves its own offset in `App.Store`, as the spec says). A failing handler is logged and skipped.
+- `StreamOffset` moved to ObjectWorld.Core so scripts see it without a new default import.
+- Next: 14.5 Bus pane.

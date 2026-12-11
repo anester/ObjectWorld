@@ -557,8 +557,13 @@ Bus.Subscribe("orders", message => Print(message.Data["customer"]));
 Subscribe from the **Started** behavior of the world or app, which runs when it opens (in a trusted
 world). Data is copied: text, numbers, true/false, lists and records, never objects or handles. Today
 **message** queues work (every current subscriber gets it; with none it is gone), and so do **standard**
-queues (below); stream
-queues are next. Apps use the host world's queues by name; a name no Queue object has is an error.
+queues (below) and **stream** queues. Apps use the host world's queues by name; a name no Queue object has is an error.
+
+**Stream queues** keep a window of messages (`keepCount`, default 1,000, and `keepDays`, default 7) with an
+`Offset` that only goes up. Reading removes nothing. `Bus.Subscribe("prices", StreamOffset.Start, handler)`
+replays the window, `StreamOffset.New` takes only later messages (the default), or pass an offset you saved
+in `App.Store`; one older than the window starts at the oldest kept. A handler that throws is logged and
+the subscriber moves on.
 
 **Standard queues** give each message to one subscriber, oldest first, subscribers taking turns. A
 message waits when nobody is subscribed, is removed once a handler finishes without error, and after 3

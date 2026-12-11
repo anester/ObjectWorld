@@ -40,6 +40,8 @@ public sealed class SqliteBusStore(string path) : IBusStore
                 failed INTEGER NOT NULL DEFAULT 0,
                 error TEXT);
             CREATE INDEX IF NOT EXISTS messages_queue ON messages (queue, failed, id);
+            CREATE TABLE IF NOT EXISTS stream (queue TEXT NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, time TEXT NOT NULL, sender_id TEXT, sender_name TEXT, PRIMARY KEY (queue, seq));
+            CREATE TABLE IF NOT EXISTS stream_offsets (queue TEXT PRIMARY KEY, next INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS store (scope TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (scope, key));
             """;
         command.ExecuteNonQuery();
@@ -118,7 +120,7 @@ public sealed class SqliteBusStore(string path) : IBusStore
         return command.ExecuteNonQuery();
     });
 
-    public void DeleteQueue(string queue) => Execute("DELETE FROM messages WHERE queue = $q", ("$q", queue));
+    public void DeleteQueue(string queue) => Execute("DELETE FROM messages WHERE queue = $q; DELETE FROM stream WHERE queue = $q; DELETE FROM stream_offsets WHERE queue = $q", ("$q", queue));
 
     private void Execute(string sql, (string Name, object Value) parameter) => Run(c =>
     {
@@ -185,6 +187,63 @@ public sealed class SqliteBusStore(string path) : IBusStore
         }
         Execute("DELETE FROM store WHERE scope = $s", ("$s", scope));
     }
+
+    public StoredMessage AppendStream(string queue, string data, DateTimeOffset time, BusSender? sender) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = """
+            INSERT INTO stream_offsets (queue, next) VALUES ($q, 0) ON CONFLICT (queue) DO NOTHING;
+            INSERT INTO stream (queue, seq, data, time, sender_id, sender_name)
+                SELECT $q, next, $d, $t, $si, $sn FROM stream_offsets WHERE queue = $q;
+            UPDATE stream_offsets SET next = next + 1 WHERE queue = $q;
+            SELECT next - 1 FROM stream_offsets WHERE queue = $q;
+            """;
+        command.Parameters.AddWithValue("$q", queue);
+        command.Parameters.AddWithValue("$d", data);
+        command.Parameters.AddWithValue("$t", time.ToString("O"));
+        command.Parameters.AddWithValue("$si", (object?)sender?.InstanceId.ToString() ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sn", (object?)sender?.AppTitle ?? DBNull.Value);
+        return new StoredMessage((long)command.ExecuteScalar()!, queue, data, time, sender?.InstanceId.ToString(), sender?.AppTitle, 0, null);
+    });
+
+    public IReadOnlyList<StoredMessage> ReadStream(string queue, long from, int limit) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "SELECT seq, queue, data, time, sender_id, sender_name FROM stream WHERE queue = $q AND seq >= $from ORDER BY seq LIMIT $limit";
+        command.Parameters.AddWithValue("$q", queue);
+        command.Parameters.AddWithValue("$from", from);
+        command.Parameters.AddWithValue("$limit", limit);
+        var result = new List<StoredMessage>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            result.Add(new StoredMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
+                DateTimeOffset.Parse(reader.GetString(3), System.Globalization.CultureInfo.InvariantCulture),
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5), 0, null));
+        return result;
+    });
+
+    public long NextOffset(string queue) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "SELECT next FROM stream_offsets WHERE queue = $q";
+        command.Parameters.AddWithValue("$q", queue);
+        return command.ExecuteScalar() is long next ? next : 0;
+    });
+
+    public void TrimStream(string queue, int keepCount, DateTimeOffset oldest) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        // Times are ISO 8601 in UTC ("O" of a UTC value), so text order is time order.
+        command.CommandText = """
+            DELETE FROM stream WHERE queue = $q AND (
+                seq <= (SELECT next FROM stream_offsets WHERE queue = $q) - 1 - $keep
+                OR time < $oldest);
+            """;
+        command.Parameters.AddWithValue("$q", queue);
+        command.Parameters.AddWithValue("$keep", keepCount);
+        command.Parameters.AddWithValue("$oldest", oldest.ToUniversalTime().ToString("O"));
+        return command.ExecuteNonQuery();
+    });
 
     public void Dispose()
     {
