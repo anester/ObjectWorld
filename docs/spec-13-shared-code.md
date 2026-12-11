@@ -11,7 +11,7 @@ world. Keep world-level values in Variable objects.
 | 13.3 Compiling, errors, re-checking behaviors | Done |
 | 13.4 The code editor: Shared code in the explorer, IntelliSense | Done |
 | 13.5 The Variable object | Done |
-| 13.6 Trust, apps, sample and help | Not started |
+| 13.6 Trust, apps, sample and help | Done |
 | 13.7 Code library extensions | Not started |
 
 ## 1. What the author writes

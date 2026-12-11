@@ -524,6 +524,9 @@ Print(Money.Format(12.5m));   // in any behavior, no import needed
   `static readonly` numbers, text and immutable collections, are fine.
 - It runs only in trusted worlds.
 
+Open **File → Open sample world → Shared code and variables** (`samples/shared-code.oworld.json`) for
+a working example.
+
 ### Variables
 
 A **Variable** object holds one world-level value: text, a number, true/false or JSON. Edit it in the

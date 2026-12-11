@@ -1,3 +1,4 @@
+using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Desktop.Help;
 using ObjectWorld.Desktop.Views.Markdown;
@@ -80,12 +81,17 @@ public sealed class HelpTopicTests
     public void CSharpSamples_Compile(string id)
     {
         var topic = Host.Single(t => t.Id == id);
-        foreach (var code in Flatten(MarkdownParser.Parse(topic.Markdown)).OfType<MdCodeBlock>().Where(c => c.Info.Split(' ')[0] == "csharp"))
+        var blocks = Flatten(MarkdownParser.Parse(topic.Markdown)).OfType<MdCodeBlock>().Where(c => c.Info.Split(' ')[0] == "csharp").ToList();
+        // "csharp shared" is a shared code file; the topic's other samples compile against those.
+        var files = blocks.Where(c => c.Info.Split(' ').Contains("shared")).Select((c, i) => new CodeFile($"Sample{i + 1}", c.Code)).ToList();
+        var library = TestApp.Compiler.CompileLibrary(files);
+        Assert.True(library.Succeeded, $"{id}: {library.FormatErrors()}");
+        foreach (var code in blocks.Where(c => !c.Info.Split(' ').Contains("shared")))
         {
             var workspace = code.Info.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("workspace");
             var result = workspace
-                ? TestApp.Compiler.Compile<WorkspaceGlobals>(code.Code)
-                : TestApp.Compiler.Compile<BehaviorGlobals>(code.Code);
+                ? TestApp.Compiler.Compile<WorkspaceGlobals>(code.Code, library: library.Library)
+                : TestApp.Compiler.Compile<BehaviorGlobals>(code.Code, library: library.Library);
             Assert.True(result.Succeeded, $"{id}:\n{code.Code}\n{result.FormatErrors()}");
         }
     }

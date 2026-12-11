@@ -1,0 +1,519 @@
+{
+  "format": "objectworld",
+  "formatVersion": 4,
+  "worldId": "5ca1ed00-0000-4000-8000-000000000000",
+  "rootId": "5ca1ed00-0000-4000-8000-000000000001",
+  "desktopId": "5ca1ed00-0000-4000-8000-000000000002",
+  "revision": 13,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "5ca1ed00-0000-4000-8000-000000000002",
+        "5ca1ed00-0000-4000-8000-000000000011",
+        "5ca1ed00-0000-4000-8000-000000000020"
+      ],
+      "revision": 5,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "title": {
+          "kind": "string",
+          "value": "Shared code and variables"
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "code": [
+        {
+          "name": "Money",
+          "source": "public static class Money\n{\n    public static string Format(decimal value) =\u003E value.ToString(\u0022C\u0022, System.Globalization.CultureInfo.GetCultureInfo(\u0022en-US\u0022));\n\n    // Shared code has no globals: the caller passes in what it works on.\n    public static void Show(LabelObject label, decimal value) =\u003E label.Text = Format(value);\n}"
+        }
+      ]
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000001",
+      "children": [
+        "5ca1ed00-0000-4000-8000-000000000010",
+        "5ca1ed00-0000-4000-8000-000000000012",
+        "5ca1ed00-0000-4000-8000-000000000013",
+        "5ca1ed00-0000-4000-8000-000000000040"
+      ],
+      "revision": 5,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 120
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and press Add 2.50. The Price variable changes, and its Changed behavior shows it with Money.Format from the shared code.\n3. Open the Shared code tab (developer tools) to see and edit the code."
+        },
+        "width": {
+          "kind": "double",
+          "value": 380
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 200
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000012",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Shown",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 28
+        },
+        "height": {
+          "kind": "double",
+          "value": 48
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "$10.00"
+        },
+        "width": {
+          "kind": "double",
+          "value": 240
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000013",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Add",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Add 2.50"
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 88
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "Vars[\u0022Price\u0022].Number \u002B= 2.5;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000040",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Price tag launcher",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 300
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {
+        "app": "5ca1ed00-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000011",
+      "type": "variable",
+      "typeVersion": 1,
+      "name": "Price",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "kind": {
+          "kind": "string",
+          "value": "number"
+        },
+        "value": {
+          "kind": "string",
+          "value": "10"
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Changed": {
+          "source": "Money.Show(World.Find\u003CLabelObject\u003E(\u0022Shown\u0022), (decimal)Vars[\u0022Price\u0022].Number);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "5ca1ed00-0000-4000-8000-000000000020",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Price tag",
+      "parentId": "5ca1ed00-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "icon": {
+          "kind": "string",
+          "value": "Cube"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Price tag"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 140
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 260
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "5ca1ed00-0000-4000-8000-000000002000",
+        "rootId": "5ca1ed00-0000-4000-8000-000000000001",
+        "desktopId": "5ca1ed00-0000-4000-8000-000000000002",
+        "revision": 6,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "5ca1ed00-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "5ca1ed00-0000-4000-8000-000000000002"
+            ],
+            "revision": 2,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "stretch"
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "title": {
+                "kind": "string",
+                "value": "Price tag"
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "5ca1ed00-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "5ca1ed00-0000-4000-8000-000000000001",
+            "children": [
+              "5ca1ed00-0000-4000-8000-000000000003",
+              "5ca1ed00-0000-4000-8000-000000000004"
+            ],
+            "revision": 4,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 140
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 150
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 200
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 260
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "5ca1ed00-0000-4000-8000-000000000003",
+            "type": "label",
+            "typeVersion": 1,
+            "name": "Tag",
+            "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "fontSize": {
+                "kind": "double",
+                "value": 28
+              },
+              "height": {
+                "kind": "double",
+                "value": 48
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "-"
+              },
+              "width": {
+                "kind": "double",
+                "value": 200
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 20
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "5ca1ed00-0000-4000-8000-000000000004",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Show",
+            "parentId": "5ca1ed00-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Show 1234.5"
+              },
+              "width": {
+                "kind": "double",
+                "value": 120
+              },
+              "x": {
+                "kind": "double",
+                "value": 24
+              },
+              "y": {
+                "kind": "double",
+                "value": 80
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "Money.Show(World.Find\u003CLabelObject\u003E(\u0022Tag\u0022), 1234.5m);",
+                "enabled": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

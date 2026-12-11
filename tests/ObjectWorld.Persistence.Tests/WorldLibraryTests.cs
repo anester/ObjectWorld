@@ -63,6 +63,25 @@ public sealed class WorldLibraryTests : IDisposable
     }
 
     [Fact]
+    public void ChangingSharedCodeAsksForTrustAgain()
+    {
+        var library = Library();
+        var world = World("Scripts", "Print(1);");
+        library.Add(world.CaptureSnapshot(), WorldMetadata.Empty, "created", trusted: true);
+        var before = WorldLibrary.BehaviorHash(world.CaptureSnapshot());
+
+        world.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("A", "public class A { }")]));
+        var withCode = WorldLibrary.BehaviorHash(world.CaptureSnapshot());
+        world.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("A", "public class A { int x; }")]));
+
+        Assert.NotEqual(before, withCode);
+        Assert.NotEqual(withCode, WorldLibrary.BehaviorHash(world.CaptureSnapshot()));
+        // Edited outside the app, the world is no longer what was trusted.
+        var snapshot = world.CaptureSnapshot();
+        Assert.False(library.IsTrusted(world.WorldId, snapshot));
+    }
+
+    [Fact]
     public void Trust_FollowsInAppEdits_ButNotOutsideOnes()
     {
         var library = Library();

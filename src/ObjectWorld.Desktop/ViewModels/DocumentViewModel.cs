@@ -44,6 +44,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         new(Desktop.Samples.PhotoFolderSample.Key, Desktop.Samples.PhotoFolderSample.Title, Desktop.Samples.PhotoFolderSample.Create,
             Desktop.Samples.PhotoFolderSample.Workspace, Desktop.Samples.PhotoFolderSample.RequiredTypes),
         new(Desktop.Samples.MiniAppsSample.Key, Desktop.Samples.MiniAppsSample.Title, Desktop.Samples.MiniAppsSample.Create, ""),
+        new(Desktop.Samples.SharedCodeSample.Key, Desktop.Samples.SharedCodeSample.Title, Desktop.Samples.SharedCodeSample.Create, ""),
         new(Desktop.Samples.DocsBrowserSample.Key, Desktop.Samples.DocsBrowserSample.Title, Desktop.Samples.DocsBrowserSample.Create,
             Desktop.Samples.DocsBrowserSample.Workspace, Desktop.Samples.DocsBrowserSample.RequiredTypes),
     ];
