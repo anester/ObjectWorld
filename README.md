@@ -571,6 +571,12 @@ object), who is subscribed live and who last sent, the waiting or recent message
 Retry and Delete, **Send test message** and **Purge**. A queue name used in code that no Queue object
 has gets a **Create queue** button; calls whose name isn't plain text are listed as decided at run time.
 
+Open **File → Open sample world → Message bus** (`samples/message-bus.oworld.json`) to try it. Limits: 64 KB per
+message, 10,000 waiting in a standard queue, and a chain of 8 messages that trigger each other. Untrusted worlds and
+safe mode send and receive nothing; stored messages wait. Deleting a Queue object deletes its messages (no second
+question; undo brings back the object, not the messages). Check the tab in the real app with
+`powershell.exe -NoProfile -File scripts\uia-check-bus.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\message-bus.oworld.json -Work %TEMP%\ow-uia-bus`
+
 **Standard queues** give each message to one subscriber, oldest first, subscribers taking turns. A
 message waits when nobody is subscribed, is removed once a handler finishes without error, and after 3
 failures moves to the queue's Failed list. If the world or app closes while handling it, the message

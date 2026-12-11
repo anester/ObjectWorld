@@ -11,7 +11,7 @@ island.
 | 14.3 App storage | Done |
 | 14.4 Stream queues | Done |
 | 14.5 The Bus pane: queues, publishers and subscribers | Done |
-| 14.6 Limits, trust, safe mode, sample and help | Not started |
+| 14.6 Limits, trust, safe mode, sample and help | Done |
 
 ## 1. Queue types
 

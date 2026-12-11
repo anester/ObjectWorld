@@ -71,3 +71,13 @@ Bus.Subscribe("prices", next, message =>
 
 `StreamOffset.Start` replays the whole window and `StreamOffset.New` takes only new messages (the default
 without an offset). An offset older than the window starts at the oldest message kept.
+
+## Limits and safety
+
+- A message is at most 64 KB, and a standard queue holds at most 10,000 waiting messages.
+- Messages that trigger each other count toward a chain limit of 8 hops, so two apps can't ping-pong
+  forever; the send that would pass it throws.
+- Untrusted worlds and safe mode send and receive nothing. Stored messages simply wait.
+- Deleting a Queue object deletes its stored messages. The **Bus** tab in the developer tools shows
+  queues, who sends and receives, the Failed list (Retry, Delete) and lets you send a test message or Purge.
+- Open **File → Open sample world → Message bus** for a standard queue drained by an app.

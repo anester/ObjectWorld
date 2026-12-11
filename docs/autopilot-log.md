@@ -650,3 +650,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - UI Automation check of the pane comes with 14.6, which adds the sample world with queues.
 - Full suite green, 0 warnings.
 - Next: 14.6 limits, trust, safe mode, sample, help, queue deletion, UIA check.
+
+## 2026-12-11: Spec 14.6 (Spec 14 done)
+
+- Limits: 64 KB (tested), 10,000 waiting (tested), chain depth 8 via `BusChain` (tested, stops ping-pong).
+  Safe mode: send/receive nothing, durable messages wait (tested). Sample "Message bus"
+  (`samples/message-bus.oworld.json`), help (`types/queue`, globals rows), README, architecture.
+- Real-app check `scripts/uia-check-bus.ps1`: 12/12 passed (scratch under %TEMP%, `--data` given, the user's
+  published copy was left running and untouched; only my own process was driven).
+- Deviation: deleting a Queue object deletes its stored messages without a second question (Delete is
+  the explicit act and the app's delete is one undoable step); undo brings back the object, not the messages.
+- Choice: the chain limit reuses the behavior limit's number (8) as its own constant.
+- Full suite green, 0 warnings.
+- Next: Spec 15 (taskbar). Read docs/spec-15-taskbar.md.
