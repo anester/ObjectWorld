@@ -2,6 +2,7 @@
   <!-- Host-internal: extension loading and composition. Not part of the SDK. -->
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />

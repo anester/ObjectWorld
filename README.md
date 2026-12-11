@@ -556,8 +556,17 @@ Bus.Subscribe("orders", message => Print(message.Data["customer"]));
 
 Subscribe from the **Started** behavior of the world or app, which runs when it opens (in a trusted
 world). Data is copied: text, numbers, true/false, lists and records, never objects or handles. Today
-**message** queues work (every current subscriber gets it; with none it is gone); standard and stream
+**message** queues work (every current subscriber gets it; with none it is gone), and so do **standard**
+queues (below); stream
 queues are next. Apps use the host world's queues by name; a name no Queue object has is an error.
+
+**Standard queues** give each message to one subscriber, oldest first, subscribers taking turns. A
+message waits when nobody is subscribed, is removed once a handler finishes without error, and after 3
+failures moves to the queue's Failed list. If the world or app closes while handling it, the message
+goes back to the queue. At most 10,000 wait; past that `Publish` throws. Messages are kept in a
+SQLite file per world under `%LOCALAPPDATA%\ObjectWorld\Data\bus`, outside the world file. Use
+`--data <folder>` to keep them elsewhere (a `--settings` file other than the default puts them beside
+it, as `<name>.data`).
 
 ## Scripting rules
 

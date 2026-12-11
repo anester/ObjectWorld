@@ -185,6 +185,13 @@ with handles and object IDs rejected), exposed to scripts as `BusData`. Untruste
 send and receive nothing. `ScriptingSession.Start()` raises the `Started` slot of a world root once
 behaviors may run.
 
+**Standard queues** keep messages in an `IBusStore` (Scripting; `SqliteBusStore` in Hosting, one file per
+world at `<data>/bus/<world id>.db`, opened on first use, `InMemoryBusStore` when the host gives none).
+`MessageBus.Pump` hands waiting messages to idle subscribers round-robin and tracks in-flight ids in
+memory only: a message is deleted when the handler succeeds, counted as failed on a thrown error (3
+strikes: Failed list), and merely released when the world or app closes, so it stays stored. The data
+folder is `--data` (see `StartupOptions.DataFolder`).
+
 ## Persistence (M3)
 
 **Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 4). It contains the world

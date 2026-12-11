@@ -87,3 +87,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The package's `NOTICE.txt` points to https://3rdpartysource.microsoft.com for third-party material
 in the SDK.
+
+## Microsoft.Data.Sqlite and SQLitePCLRaw
+
+The durable message store (Spec 14) uses `Microsoft.Data.Sqlite` (MIT, Copyright (c) Microsoft Corporation)
+and its dependencies `SQLitePCLRaw.*` (Apache-2.0, Copyright 2014-2024 Zumero, LLC / SQLite Authors),
+which bundle SQLite itself (public domain).
+Sources: https://github.com/dotnet/efcore, https://github.com/ericsink/SQLitePCL.raw

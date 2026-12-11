@@ -285,6 +285,20 @@ public class BrowserExtensionTests
             StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json"), "--browser-data", Path.Combine(scratch, "profile")]).BrowserDataFolder(defaultSettings, local));
     }
 
+    [Fact]
+    public void DataFolder_FollowsTheOptions()
+    {
+        var local = Path.Combine(Path.GetTempPath(), "local");
+        var defaultSettings = Path.Combine(local, "ObjectWorld", "settings.json");
+        var scratch = Path.Combine(Path.GetTempPath(), "ow-check");
+
+        Assert.Equal(Path.Combine(local, "ObjectWorld", "Data"), StartupOptions.Parse([]).DataFolder(defaultSettings, local));
+        Assert.Equal(Path.Combine(scratch, "check.data"),
+            StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json")]).DataFolder(defaultSettings, local));
+        Assert.Equal(Path.Combine(scratch, "d"),
+            StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json"), "--data", Path.Combine(scratch, "d")]).DataFolder(defaultSettings, local));
+    }
+
     private static WorldEnvironment SampleEnvironment() => new(new ManualDispatcher(), ExtensionCatalog.Build(
         [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, Browser.Value]));
 

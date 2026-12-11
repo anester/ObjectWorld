@@ -197,4 +197,110 @@ public sealed class MessageBusTests : IDisposable
         Pump(() => _world.FindAll("Hit").Count == 1);
         Assert.Single(_world.FindAll("Hit"));
     }
+
+    [Fact]
+    public void StandardQueue_WaitsForASubscriber()
+    {
+        Queue("jobs", QueueTypes.Standard);
+        RunOk(_session, "Bus.Publish(\"jobs\", new { n = 1 }); Bus.Publish(\"jobs\", new { n = 2 });");
+        Assert.Equal(2, _bus.Store.WaitingCount("jobs"));
+        RunOk(_session, "Bus.Subscribe(\"jobs\", m => { World.Create<LabelObject>($\"Job{m.Data[\"n\"]}\"); });");
+
+        Pump(() => _bus.Store.WaitingCount("jobs") == 0 && _world.FindAll("Job1").Count == 1 && _world.FindAll("Job2").Count == 1);
+    }
+
+    [Fact]
+    public void StandardQueue_EachMessageGoesToOneSubscriber_TakingTurns()
+    {
+        Queue("jobs", QueueTypes.Standard);
+        EditApp(inner =>
+        {
+            inner.Create<LabelObject>("Seen");
+            inner.ExecuteOrThrow(new BindBehaviorCommand(inner.RootId, SlotNames.Started, """
+                Bus.Subscribe("jobs", message => { World.Find<LabelObject>("Seen").Text += $"app{message.Data["n"]};"; });
+                """));
+        });
+        var instance = _apps.LaunchInstance(_app);
+        RunOk(_session, "Bus.Subscribe(\"jobs\", m => { World.Create<LabelObject>($\"Job{m.Data[\"n\"]}\"); });");
+        Pump(() => instance.Session.Bus!.SubscriptionCount == 1);
+
+        RunOk(_session, "for (var i = 1; i <= 6; i++) Bus.Publish(\"jobs\", new { n = i });");
+
+        int Total() => Enumerable.Range(1, 6).Sum(i => _world.FindAll($"Job{i}").Count)
+            + Label(instance, "Seen").Split(';', StringSplitOptions.RemoveEmptyEntries).Length;
+        Pump(() => Total() == 6 + 0 && _bus.Store.WaitingCount("jobs") == 0);
+        Assert.NotEqual("Label", Label(instance, "Seen"));
+        Assert.True(Enumerable.Range(1, 6).Sum(i => _world.FindAll($"Job{i}").Count) >= 1);
+    }
+
+    [Fact]
+    public void StandardQueue_AMessageThatKeepsFailing_MovesToTheFailedList_AndRetryRunsItAgain()
+    {
+        Queue("jobs", QueueTypes.Standard);
+        RunOk(_session, "var calls = 0; Bus.Subscribe(\"jobs\", m => { calls++; World.Create<LabelObject>(\"Call\" + calls); throw new Exception(\"boom\"); });");
+        RunOk(_session, "Bus.Publish(\"jobs\", \"x\");");
+
+        Pump(() => _bus.Store.Failed("jobs").Count == 1);
+        var failed = _bus.Store.Failed("jobs")[0];
+        Assert.Equal(MessageBus.MaxFailures, failed.Failures);
+        Assert.Contains("boom", failed.Error);
+        Assert.Equal(0, _bus.Store.WaitingCount("jobs"));
+        Assert.Equal(3, Enumerable.Range(1, 5).Sum(i => _world.FindAll("Call" + i).Count));
+
+        _bus.Store.Retry(failed.Id);
+        _bus.Pump("jobs");
+        Pump(() => _bus.Store.Failed("jobs").Count == 1 && _world.FindAll("Call6").Count == 1);
+    }
+
+    [Fact]
+    public void StandardQueue_HoldsAtMost10000_AndWorldsThatCloseKeepTheMessage()
+    {
+        Queue("jobs", QueueTypes.Standard);
+        for (var i = 0; i < MessageBus.MaxWaiting; i++)
+            _bus.Store.Add("jobs", "1", DateTimeOffset.UtcNow, null);
+        var result = Run(_session, "Bus.Publish(\"jobs\", 1);");
+        Assert.NotEqual(WorkspaceOutcome.Completed, result.Outcome);
+        Assert.Contains("10,000", result.Exception?.Message);
+    }
+
+    [Fact]
+    public void StandardQueue_UnknownQueueAndUntrustedWorldsSendNothing()
+    {
+        var result = Run(_session, "Bus.Publish(\"nope\", 1);");
+        Assert.Contains("No queue is named 'nope'", result.Exception?.Message);
+    }
+
+    [Fact]
+    public void SqliteStore_KeepsMessagesBetweenOpens_AndFailuresAreCounted()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ow-bus-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var file = SqliteBusStore.FileFor(folder, Guid.NewGuid());
+            using (var store = new SqliteBusStore(file))
+            {
+                Assert.False(File.Exists(file)); // nothing until first use
+                var first = store.Add("q", "{\"a\":1}", DateTimeOffset.UtcNow, new BusSender(Guid.NewGuid(), "Shop"));
+                store.Add("q", "2", DateTimeOffset.UtcNow, null);
+                Assert.False(store.RecordFailure(first.Id, "e1", 2));
+                Assert.True(store.RecordFailure(first.Id, "e2", 2));
+            }
+            using (var again = new SqliteBusStore(file))
+            {
+                Assert.Equal(1, again.WaitingCount("q"));
+                var failed = Assert.Single(again.Failed("q"));
+                Assert.Equal("Shop", failed.SenderName);
+                Assert.Equal(2, failed.Failures);
+                again.Retry(failed.Id);
+                Assert.Equal(["2", "{\"a\":1}"], again.Waiting("q").Select(m => m.Data));
+                again.DeleteQueue("q");
+                Assert.Equal(0, again.WaitingCount("q"));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
 }

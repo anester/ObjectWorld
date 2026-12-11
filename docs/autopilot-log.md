@@ -609,3 +609,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   libraries need nothing from outside %TEMP%.
 - Full suite green, 0 warnings.
 - Next: Spec 14.1 (message bus: queues).
+
+## 2026-12-11: Spec 14.1 and 14.2
+
+- 14.1 (910b3e4): Queue objects, `Bus.Publish`/`Bus.Subscribe`, message queues, `Started` slot.
+- 14.2: `--data <folder>` option (a `--settings` file other than the default puts it beside that file as
+  `<name>.data`, so a test instance never reaches `%LOCALAPPDATA%`). Durable store: `IBusStore`,
+  `SqliteBusStore` (Hosting, Microsoft.Data.Sqlite 11.0.0, MIT, listed in THIRD-PARTY-NOTICES; file is
+  created on first use), standard queue delivery with round-robin, 3 failures to the Failed list,
+  release on close, 10,000 limit. Tests use only `%TEMP%` folders.
+- Choices: Retry puts a message at the end of the queue; in-flight messages are tracked in memory only.
+  Deleting a Queue object does not yet delete its messages (14.5/14.6).
+- Full suite green, 0 warnings.
+- Next: 14.3 app storage.

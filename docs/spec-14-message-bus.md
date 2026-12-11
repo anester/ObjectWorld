@@ -7,7 +7,7 @@ island.
 | Task | State |
 |---|---|
 | 14.1 Queue objects, `Bus.Publish` and `Bus.Subscribe`, Message queues | Done |
-| 14.2 Standard queues and the durable store | Not started |
+| 14.2 Standard queues and the durable store | Done |
 | 14.3 App storage | Not started |
 | 14.4 Stream queues | Not started |
 | 14.5 The Bus pane: queues, publishers and subscribers | Not started |

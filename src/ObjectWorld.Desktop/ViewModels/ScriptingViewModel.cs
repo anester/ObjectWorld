@@ -38,9 +38,10 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     /// <param name="secrets">The user's secret store; an empty in-memory one when omitted.</param>
     /// <param name="redact">Masks secret values in diagnostics and workspace output.</param>
     public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null, ExtensionCatalog? catalog = null,
-        ISecretStore? secrets = null, Func<string, string>? redact = null)
+        ISecretStore? secrets = null, Func<string, string>? redact = null, string? dataFolder = null)
     {
         _shell = shell;
+        _dataFolder = dataFolder;
         _secrets = secrets ?? new InMemorySecretStore();
         _redact = redact ?? (s => s);
         _compiler = compiler;
@@ -265,12 +266,15 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         }
     }
 
+    private readonly string? _dataFolder;
     private MessageBus? _bus;
 
     /// <summary>Gives the host world's session the message bus that its apps' instances connect to (Spec 14).</summary>
     private void AttachBus()
     {
-        _bus = new MessageBus(_shell.World, _time);
+        // The durable store opens its file on first use, so worlds without standard queues leave nothing behind.
+        IBusStore? store = _dataFolder is { } folder ? new SqliteBusStore(SqliteBusStore.FileFor(folder, _shell.World.WorldId)) : null;
+        _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
     }
 

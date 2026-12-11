@@ -422,6 +422,7 @@
       "objectworld.hosting": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.Data.Sqlite": "[11.0.0, )",
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )",
           "ObjectWorld.Scripting": "[1.0.0, )",

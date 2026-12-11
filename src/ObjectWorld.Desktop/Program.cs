@@ -23,6 +23,8 @@ namespace ObjectWorld.Desktop;
 /// <item><c>--settings &lt;file&gt;</c>: keep favorites and layout in this file instead of the user's own.</item>
 /// <item><c>--browser-data &lt;dir&gt;</c>: keep the browser's profile (cookies, cache) in this folder.
 /// Without it, a <c>--settings</c> file other than the default puts it next to that file.</item>
+/// <item><c>--data &lt;dir&gt;</c>: keep durable queue messages and app storage (Spec 14) in this folder instead of
+/// <c>%LOCALAPPDATA%\ObjectWorld\Data</c>. A <c>--settings</c> file other than the default puts it beside that file.</item>
 /// <item><c>--run &lt;world&gt;</c>: start in run mode (Spec 3) with a library world, given by title or ID,
 /// or a world file, which is imported into the library first.</item>
 /// <item><c>--trust</c>: trust the world given with <c>--run</c> (ignored without it).</item>
@@ -53,7 +55,8 @@ public sealed record StartupOptions(
     bool TrustRunWorld = false,
     bool Locked = false,
     bool FullScreen = false,
-    string? BrowserDataPath = null)
+    string? BrowserDataPath = null,
+    string? DataPath = null)
 {
     /// <summary>
     /// The browser's profile folder (Spec 11 §4): <c>--browser-data</c>; else, for a <c>--settings</c>
@@ -69,13 +72,27 @@ public sealed record StartupOptions(
         return Path.Combine(localAppData, "ObjectWorld", "Browser");
     }
 
+    /// <summary>
+    /// The durable data folder (Spec 14 §6): <c>--data</c>; else, for a <c>--settings</c> file other than
+    /// the default, <c>&lt;settings name&gt;.data</c> beside it, so a test instance never shares the user's
+    /// messages; else <c>%LOCALAPPDATA%\ObjectWorld\Data</c>.
+    /// </summary>
+    public string DataFolder(string defaultSettingsPath, string localAppData)
+    {
+        if (DataPath is { } explicitFolder)
+            return explicitFolder;
+        if (SettingsPath is { } settings && !string.Equals(Path.GetFullPath(settings), Path.GetFullPath(defaultSettingsPath), StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(Path.GetDirectoryName(settings)!, Path.GetFileNameWithoutExtension(settings) + ".data");
+        return Path.Combine(localAppData, "ObjectWorld", "Data");
+    }
+
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
         string? world = null;
         bool safeMode = false, noExtensions = false;
         var folders = new List<string>();
         var trusted = new List<string>();
-        string? library = null, settings = null, run = null, browserData = null;
+        string? library = null, settings = null, run = null, browserData = null, data = null;
         bool trust = false, locked = false, fullScreen = false;
         for (var i = 0; i < args.Count; i++)
         {
@@ -91,6 +108,7 @@ public sealed record StartupOptions(
                 case "--settings": settings = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a file."); break;
                 case "--run": run = i + 1 < args.Count && !string.IsNullOrWhiteSpace(args[i + 1]) ? args[++i] : throw new ArgumentException($"{arg} needs a world: a library title or ID, or a file."); break;
                 case "--browser-data": browserData = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
+                case "--data": data = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 case "--trust": trust = true; break;
                 case "--locked": locked = true; break;
                 case "--fullscreen": fullScreen = true; break;
@@ -102,7 +120,7 @@ public sealed record StartupOptions(
         }
         // --trust, --locked and --fullscreen only mean something for the world given with --run.
         return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run,
-            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData);
+            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData, data);
     }
 
     /// <summary>
@@ -191,7 +209,8 @@ public sealed class App : Application
             UrlLauncher = uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
         };
         var (secrets, redact) = CreateSecretStore();
-        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact)
+        var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact,
+            dataFolder: startup.DataFolder(UserSettingsStore.DefaultPath, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
         {
             SafeMode = startup.SafeMode,
             WarmUpLanguage = true,

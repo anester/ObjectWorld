@@ -98,6 +98,12 @@ internal static class BusValues
         }
     }
 
+    public static WorldValue FromJson(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return FromElement(document.RootElement);
+    }
+
     private static WorldValue FromElement(JsonElement element) => element.ValueKind switch
     {
         JsonValueKind.Object => new MapValue(element.EnumerateObject().Select(p => new KeyValuePair<string, WorldValue>(p.Name, FromElement(p.Value)))),
@@ -150,9 +156,22 @@ internal static class BusValues
 /// The message bus of one host world (Spec 14): the host world and each of its app instances connect
 /// to it with a <see cref="BusPort"/>. Queues are the Queue objects of the host world, found by name.
 /// </summary>
-public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null) : IDisposable
+public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null, IBusStore? store = null) : IDisposable
 {
     private const string Category = "bus";
+
+    /// <summary>A standard queue holds this many waiting messages; past that, <c>Publish</c> throws (Spec 14 §7).</summary>
+    public const int MaxWaiting = 10_000;
+
+    /// <summary>After this many failed handlings a standard message moves to the Failed list.</summary>
+    public const int MaxFailures = 3;
+
+    private readonly Lock _pumpGate = new();
+    private readonly HashSet<long> _inFlight = [];
+    private readonly Dictionary<string, int> _turn = new(StringComparer.Ordinal);
+
+    /// <summary>The durable store of standard queues; in memory unless the host gives one.</summary>
+    public IBusStore Store { get; } = store ?? new InMemoryBusStore();
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Lock _gate = new();
@@ -201,6 +220,14 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null) : I
             return; // untrusted worlds and safe mode send nothing
 
         var type = queue.GetProperty(PropertyKeys.QueueType).AsString();
+        if (type == QueueTypes.Standard)
+        {
+            if (Store.WaitingCount(queueName) >= MaxWaiting)
+                throw new WorldException($"The queue '{queueName}' already holds {MaxWaiting:N0} waiting messages. Add a subscriber, or Purge it in the Bus pane.");
+            Store.Add(queueName, BusValues.ToJson(value), _time.GetUtcNow(), from.Sender);
+            Pump(queueName);
+            return;
+        }
         if (type != QueueTypes.Message)
             throw new WorldException($"'{queueName}' is a {type} queue, which this build can't use yet.");
 
@@ -216,6 +243,62 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null) : I
             port.Deliver(queueName, message);
     }
 
+    /// <summary>Hands waiting messages of a standard queue to idle subscribers, taking turns, oldest first.</summary>
+    public void Pump(string queue)
+    {
+        lock (_pumpGate)
+        {
+            if (_disposed)
+                return;
+            foreach (var stored in Store.Waiting(queue))
+            {
+                if (_inFlight.Contains(stored.Id))
+                    continue;
+                BusSubscription[] idle;
+                lock (_gate)
+                    idle = [.. _ports.SelectMany(p => p.IdleSubscribers(queue))];
+                if (idle.Length == 0)
+                    break;
+                var turn = _turn.GetValueOrDefault(queue);
+                _turn[queue] = turn + 1;
+                var chosen = idle[turn % idle.Length];
+                _inFlight.Add(stored.Id);
+                if (!chosen.Port.Dispatch(chosen, stored))
+                    _inFlight.Remove(stored.Id);
+            }
+        }
+    }
+
+    internal enum Outcome { Done, Failed, Released }
+
+    internal void Complete(BusSubscription subscription, StoredMessage stored, Outcome outcome, string? error)
+    {
+        try
+        {
+            switch (outcome)
+            {
+                case Outcome.Done:
+                    Store.Remove(stored.Id);
+                    break;
+                case Outcome.Failed:
+                    if (Store.RecordFailure(stored.Id, error ?? "", MaxFailures))
+                        subscription.Port.LogFailure($"A message on '{stored.Queue}' failed {MaxFailures} times and moved to the Failed list: {error}");
+                    break;
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            return; // the world closed; the message stays stored
+        }
+        lock (_pumpGate)
+        {
+            _inFlight.Remove(stored.Id);
+            subscription.Busy = false;
+        }
+        if (outcome != Outcome.Released || !subscription.Canceled)
+            Pump(stored.Queue);
+    }
+
     public void Dispose()
     {
         BusPort[] ports;
@@ -229,6 +312,7 @@ public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null) : I
         }
         foreach (var port in ports)
             port.Dispose();
+        Store.Dispose();
     }
 }
 
@@ -270,7 +354,7 @@ public sealed class BusPort : IDisposable
     /// </summary>
     internal IDisposable Subscribe(string owner, string queue, Func<BusMessage, Task> handler)
     {
-        _bus.FindQueue(queue); // fail now, naming the queue, if there is no such queue
+        var queueObject = _bus.FindQueue(queue); // fail now, naming the queue, if there is no such queue
         var subscription = new BusSubscription(this, owner, queue, handler);
         BusSubscription? replaced;
         lock (_gate)
@@ -281,7 +365,56 @@ public sealed class BusPort : IDisposable
             _subscriptions[(owner, queue)] = subscription;
         }
         replaced?.Cancel();
+        if (queueObject.GetProperty(PropertyKeys.QueueType).AsString() == QueueTypes.Standard)
+            _bus.Pump(queue); // messages may be waiting for a subscriber
         return subscription;
+    }
+
+    internal BusSubscription[] IdleSubscribers(string queue)
+    {
+        if (!CanSend)
+            return [];
+        lock (_gate)
+            return [.. _subscriptions.Values.Where(s => s.Queue == queue && !s.Busy && !s.Canceled)];
+    }
+
+    internal void LogFailure(string text) => _session.World.Diagnostics.Log(DiagnosticSeverity.Error, "bus", text, _session.World.WorldId);
+
+    /// <summary>Starts a handler on a stored message; false if the script queue is full.</summary>
+    internal bool Dispatch(BusSubscription subscription, StoredMessage stored)
+    {
+        subscription.Busy = true;
+        var sender = stored.SenderId is { } id && Guid.TryParse(id, out var guid) ? new BusSender(guid, stored.SenderName ?? "") : null;
+        var message = new BusMessage(new BusData(BusValues.FromJson(stored.Data)), stored.Id, stored.Time, sender);
+        var job = _session.Scheduler.TryEnqueue($"Bus message on {stored.Queue}", async cancellationToken =>
+        {
+            if (subscription.Canceled || !CanSend)
+            {
+                _bus.Complete(subscription, stored, MessageBus.Outcome.Released, null);
+                return;
+            }
+            try
+            {
+                await subscription.Handler(message).ConfigureAwait(false);
+                _bus.Complete(subscription, stored, MessageBus.Outcome.Done, null);
+            }
+            catch (Exception ex)
+            {
+                // A world or app that closes mid-handling gives the message back; it isn't the message's fault.
+                var closing = cancellationToken.IsCancellationRequested || subscription.Canceled || !CanSend;
+                if (!closing)
+                    _session.World.Diagnostics.Log(DiagnosticSeverity.Error, "bus",
+                        $"A subscriber to '{stored.Queue}' threw: {ex.Message}", _session.World.WorldId, exception: ex);
+                _bus.Complete(subscription, stored, closing ? MessageBus.Outcome.Released : MessageBus.Outcome.Failed, ex.Message);
+            }
+        });
+        if (job is null)
+        {
+            subscription.Busy = false;
+            _session.World.Diagnostics.Log(DiagnosticSeverity.Warning, "bus",
+                $"The script queue is full; a message on '{stored.Queue}' waits.", _session.World.WorldId);
+        }
+        return job is not null;
     }
 
     internal void Remove(BusSubscription subscription)
@@ -341,6 +474,8 @@ public sealed class BusPort : IDisposable
 
 internal sealed class BusSubscription(BusPort port, string owner, string queue, Func<BusMessage, Task> handler) : IDisposable
 {
+    public BusPort Port => port;
+    public volatile bool Busy;
     public string Owner { get; } = owner;
     public string Queue { get; } = queue;
     public Func<BusMessage, Task> Handler { get; } = handler;
