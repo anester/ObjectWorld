@@ -544,6 +544,21 @@ A **Variable** object holds one world-level value: text, a number, true/false or
 inspector, or from a script: `Vars["CurrentUser"].Value = "Ann";`. Its **Changed** behavior runs when
 the value changes. Each running app has its own copy of the app's variables.
 
+## Message bus
+
+The world and its apps talk through named **queues**, the only way a message crosses an app's
+island. Add a **Queue** object (type `standard`, `message` or `stream`), then:
+
+```csharp
+Bus.Publish("orders", new { id = 42, customer = "Ann" });
+Bus.Subscribe("orders", message => Print(message.Data["customer"]));
+```
+
+Subscribe from the **Started** behavior of the world or app, which runs when it opens (in a trusted
+world). Data is copied: text, numbers, true/false, lists and records, never objects or handles. Today
+**message** queues work (every current subscriber gets it; with none it is gone); standard and stream
+queues are next. Apps use the host world's queues by name; a name no Queue object has is an error.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

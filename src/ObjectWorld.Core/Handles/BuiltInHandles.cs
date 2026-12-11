@@ -642,6 +642,34 @@ public sealed class VariableObject : ObjectHandle
     public T? As<T>() => System.Text.Json.JsonSerializer.Deserialize<T>(Kind == VariableKinds.Json ? Text : System.Text.Json.JsonSerializer.Serialize(Value));
 }
 
+/// <summary>A named queue of the message bus (Spec 14). Apps use the host world's queues by name.</summary>
+public sealed class QueueObject : ObjectHandle
+{
+    public QueueObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>"standard", "message" or "stream".</summary>
+    [CompletionValues("standard", "message", "stream")]
+    public string Type
+    {
+        get => GetString(PropertyKeys.QueueType);
+        set => Set(PropertyKeys.QueueType, WorldValue.Of(value));
+    }
+
+    /// <summary>Stream only: how many of the newest messages are kept.</summary>
+    public long KeepCount
+    {
+        get => GetInt(PropertyKeys.KeepCount);
+        set => Set(PropertyKeys.KeepCount, WorldValue.Of(value));
+    }
+
+    /// <summary>Stream only: how many days a message is kept.</summary>
+    public long KeepDays
+    {
+        get => GetInt(PropertyKeys.KeepDays);
+        set => Set(PropertyKeys.KeepDays, WorldValue.Of(value));
+    }
+}
+
 /// <summary>Nonvisual integer counter.</summary>
 public sealed class CounterObject : ObjectHandle
 {

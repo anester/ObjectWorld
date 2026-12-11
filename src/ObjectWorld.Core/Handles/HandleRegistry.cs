@@ -67,6 +67,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.Hyperlink, (w, id) => new HyperlinkObject(w, id));
         registry.Register(TypeKeys.Counter, (w, id) => new CounterObject(w, id));
         registry.Register(TypeKeys.Variable, (w, id) => new VariableObject(w, id));
+        registry.Register(TypeKeys.Queue, (w, id) => new QueueObject(w, id));
         return registry;
     }
 }

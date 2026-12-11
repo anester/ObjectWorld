@@ -31,6 +31,7 @@ public static class TypeKeys
     public const string App = "app";
     public const string AppLauncher = "applauncher";
     public const string Variable = "variable";
+    public const string Queue = "queue";
 }
 
 public static class PropertyKeys
@@ -50,6 +51,9 @@ public static class PropertyKeys
     public const string FontSize = "fontSize";
     public const string Value = "value";
     public const string Kind = "kind";
+    public const string QueueType = "queueType";
+    public const string KeepCount = "keepCount";
+    public const string KeepDays = "keepDays";
     public const string IntervalMs = "intervalMs";
     public const string Format = "format";
     public const string Running = "running";
@@ -114,10 +118,20 @@ public static class SlotNames
     public const string Resized = "Resized";
     public const string StateChanged = "StateChanged";
     public const string Closing = "Closing";
+    public const string Started = "Started";
     public const string Closed = "Closed";
     public const string Moved = "Moved";
     public const string Launched = "Launched";
     public const string InstanceClosed = "InstanceClosed";
+}
+
+/// <summary>A Queue's <c>queueType</c> (Spec 14 §1).</summary>
+public static class QueueTypes
+{
+    public const string Standard = "standard";
+    public const string Message = "message";
+    public const string Stream = "stream";
+    public static readonly string[] All = [Standard, Message, Stream];
 }
 
 /// <summary>A Window's <c>windowState</c> (Spec 10).</summary>
@@ -319,7 +333,7 @@ public static class BuiltInTypes
                 },
             ],
             // Raised on an app's own world when an instance of it is about to close (Spec 12 §7).
-            [SlotNames.Closing]);
+            [SlotNames.Closing, SlotNames.Started]);
 
         yield return new(TypeKeys.Desktop, "Desktop", isVisual: true, isUserCreatable: false, ContainmentKind.Visual,
             [
@@ -623,6 +637,23 @@ public static class BuiltInTypes
                 },
             ],
             [SlotNames.Changed]) { Category = LogicCategory, Icon = "Code", NormalizeProperties = ValueMustFitKind };
+
+        yield return new(TypeKeys.Queue, "Queue", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [
+                new(PropertyKeys.QueueType, ValueKind.String, WorldValue.Of(QueueTypes.Standard), validator: OneOf(QueueTypes.All))
+                {
+                    Description = "standard: each message goes to one subscriber and waits if there is none. message: every current subscriber gets it, and it is gone if there is none. stream: every subscriber, from the offset it asks for, kept for a while.",
+                    DisplayName = "Type",
+                },
+                new(PropertyKeys.KeepCount, ValueKind.Int, WorldValue.Of(1000L), validator: Range(1, 100_000))
+                {
+                    Description = "Stream only: how many of the newest messages are kept.",
+                },
+                new(PropertyKeys.KeepDays, ValueKind.Int, WorldValue.Of(7L), validator: Range(1, 3650))
+                {
+                    Description = "Stream only: how many days a message is kept.",
+                },
+            ]) { Category = LogicCategory, Icon = "ArrowUp" };
     }
 
     /// <summary>

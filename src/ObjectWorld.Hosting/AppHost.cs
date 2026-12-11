@@ -29,6 +29,9 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
 
     /// <summary>The host world's shared code, which apps without code files of their own use (Spec 13 §5).</summary>
     public Func<SharedCode?> SharedCode { get; init; } = () => null;
+
+    /// <summary>The host world's message bus (Spec 14), which instances connect to.</summary>
+    public Func<MessageBus?> Bus { get; init; } = () => null;
 }
 
 /// <summary>
@@ -58,6 +61,7 @@ public sealed class AppInstance : IScriptAppWindow
         };
         Session.SharedCode.Inherited = shared.SharedCode();
         Session.App = new ScriptApp(this);
+        Session.Bus = shared.Bus()?.Connect(Session, new BusSender(Id, title));
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)
         {
@@ -219,6 +223,7 @@ public sealed class AppHost : IAppLauncher, IDisposable
         _instances.Add(instance);
         Publish();
         Launched?.Invoke(this, instance);
+        instance.Session.Start();
         Raise(appId, SlotNames.Launched, instance);
         return instance;
     }

@@ -48,7 +48,9 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _catalog = catalog;
         _time = time;
         (Session, Runtimes, Refresh) = StartSession(shell.World, trusted: true);
+        AttachBus();
         Apps = StartApps(shell.World, Session);
+        Session.Start();
         shell.SetTrustSource(() => Session.Trusted, () => _safeMode);
         ApplyRefreshPolicy();
         shell.ObjectEventRaised += OnObjectEvent;
@@ -151,6 +153,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             Redact = _redact,
             Help = _help,
             SharedCode = () => session.SharedCode,
+            Bus = () => _bus,
         }, session.Behaviors.Events);
         apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
         apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
@@ -262,6 +265,15 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         }
     }
 
+    private MessageBus? _bus;
+
+    /// <summary>Gives the host world's session the message bus that its apps' instances connect to (Spec 14).</summary>
+    private void AttachBus()
+    {
+        _bus = new MessageBus(_shell.World, _time);
+        Session.Bus = _bus.Connect(Session, null);
+    }
+
     private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)
     {
         world.Diagnostics.Redactor = _redact;
@@ -348,8 +360,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         Apps?.Dispose(); // instances don't outlive their world
         var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
+        _bus?.Dispose();
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
+        AttachBus();
         Apps = StartApps(_shell.World, Session);
+        Session.Start();
         if (WarmUpLanguage)
             StartWarmUp();
         if (!stopped)
@@ -551,6 +566,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _actionJob?.Cancel();
         Apps?.Dispose();
         StopSession();
+        _bus?.Dispose();
         if (_host is { } host)
         {
             (Session, Runtimes, Refresh, _host) = (host.Session, host.Runtimes, host.Refresh, null);

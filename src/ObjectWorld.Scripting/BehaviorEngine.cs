@@ -62,6 +62,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     /// <summary>The <c>Help</c> global for behaviors.</summary>
     public ScriptHelp? Help { get; set; }
 
+    /// <summary>This world's connection to the message bus; none until the host sets it.</summary>
+    public BusPort? Bus { get; set; }
+
     /// <summary>The shared code behaviors compile against.</summary>
     public SharedCode? SharedCode { get; set; }
 
@@ -221,7 +224,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
             var globals = new BehaviorGlobals(
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
-                budget.Token, Secrets, Help, App);
+                budget.Token, Secrets, Help, App,
+                new ScriptBus(Bus, $"{target}/{evt.Slot}"));
 
             try
             {

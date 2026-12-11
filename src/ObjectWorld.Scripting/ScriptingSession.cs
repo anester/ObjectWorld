@@ -49,6 +49,13 @@ public sealed class ScriptingSession : IDisposable
         set => Workspace.Help = Behaviors.Help = value;
     }
 
+    /// <summary>This world's connection to the message bus (Spec 14), set by the host that owns the bus.</summary>
+    public BusPort? Bus
+    {
+        get => Behaviors.Bus;
+        set => Workspace.Bus = Behaviors.Bus = value;
+    }
+
     /// <summary>Set when the world is an app: the <c>App</c> global of its scripts.</summary>
     public ScriptApp? App
     {
@@ -93,11 +100,33 @@ public sealed class ScriptingSession : IDisposable
 
     public bool BehaviorsActive => Behaviors.ExecutionEnabled;
 
+    private bool _startRequested;
+    private bool _started;
+
+    /// <summary>
+    /// Raises the world's <c>Started</c> behavior once, as soon as behaviors may run: now, or when the
+    /// world is trusted or leaves safe mode. Call on the world dispatcher once the world is set up.
+    /// </summary>
+    public void Start()
+    {
+        _startRequested = true;
+        TryStart();
+    }
+
+    private void TryStart()
+    {
+        if (!_startRequested || _started || !Behaviors.ExecutionEnabled)
+            return;
+        _started = true;
+        Behaviors.Raise(World.RootId, SlotNames.Started);
+    }
+
     private void ApplyPolicy()
     {
         SharedCode.Trusted = _trusted;
         Behaviors.ExecutionEnabled = _trusted && !_safeMode;
         Clocks.Paused = _safeMode;
+        TryStart();
     }
 
     /// <summary>
@@ -109,6 +138,7 @@ public sealed class ScriptingSession : IDisposable
     {
         Behaviors.Dispose();
         Clocks.Dispose();
+        Bus?.Dispose();
         SharedCode.Dispose();
         if (ReferenceEquals(World.BehaviorValidator, SharedCode))
             World.BehaviorValidator = null;

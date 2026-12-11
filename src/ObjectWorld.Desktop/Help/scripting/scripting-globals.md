@@ -1,7 +1,7 @@
 ---
 id: scripting/globals
 path: Scripting
-keywords: globals, world, self, event, vars, variables, secrets, print, cancellationtoken, selected, app
+keywords: globals, world, self, event, vars, variables, bus, secrets, print, cancellationtoken, selected, app
 order: 10
 ---
 # Globals
@@ -14,6 +14,7 @@ These names are available in every behavior:
 | `Self` | The object whose behavior is running, as an `ObjectHandle`. |
 | `Event` | What happened: `Slot`, `SourceId`, `Timestamp` (UTC), `Text`, `Data` and `Depth`. |
 | `Vars` | The world's [variables](help:types/variable) by name: `Vars["CurrentUser"].Value`. |
+| `Bus` | The message bus: `Bus.Publish(queue, data)` and `Bus.Subscribe(queue, handler)`; see [Queue](help:types/queue). |
 | `App` | Inside an [app](help:types/app): this instance and its window. |
 | `Secrets` | Your secrets by name: `Get`, `Has` and `Names`. Only in trusted worlds. |
 | `Help` | Read-only help: `Help.Search(query, max)` and `Help.Get(id)`. |

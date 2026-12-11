@@ -175,6 +175,16 @@ that resolves those assemblies from their extension contexts.
 Compiled scripts and libraries are shared by the world and every app instance, so `StaticStateCheck`
 makes mutable statics a compile error (`OW0001`) in both.
 
+## Message bus (Spec 14)
+
+`MessageBus` belongs to the host world: its queues are the world's Queue objects, found by name. The
+host session and each app instance connect with a `BusPort` (`ScriptingSession.Bus`), which knows the
+sender and holds that world's subscriptions; a delivery is a job on the subscriber's own script
+worker, so handlers run one at a time per world. Data is copied to a `WorldValue` (JSON in between,
+with handles and object IDs rejected), exposed to scripts as `BusData`. Untrusted worlds and safe mode
+send and receive nothing. `ScriptingSession.Start()` raises the `Started` slot of a world root once
+behaviors may run.
+
 ## Persistence (M3)
 
 **Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 4). It contains the world

@@ -1,0 +1,390 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using ObjectWorld.Core;
+using System.Text.Json.Serialization;
+using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+
+namespace ObjectWorld.Scripting;
+
+/// <summary>Who sent a message: an app instance. Null for the world itself.</summary>
+public sealed record BusSender(Guid InstanceId, string AppTitle);
+
+/// <summary>A message's data, copied into a <see cref="WorldValue"/>: no handles or objects cross the bus.</summary>
+public sealed class BusData(WorldValue value)
+{
+    public WorldValue Value { get; } = value;
+
+    /// <summary>The entry of a record: <c>message.Data["customer"]</c>.</summary>
+    public BusData this[string key] =>
+        Value is MapValue map && map.Entries.TryGetValue(key, out var entry) ? new BusData(entry)
+        : throw new KeyNotFoundException(Value is MapValue ? $"The message has no '{key}'." : "The message data isn't a record.");
+
+    /// <summary>An item of a list.</summary>
+    public BusData this[int index] =>
+        Value is ListValue list && index >= 0 && index < list.Items.Length ? new BusData(list.Items[index])
+        : throw new KeyNotFoundException(Value is ListValue ? $"The list has no item {index}." : "The message data isn't a list.");
+
+    public bool Has(string key) => Value is MapValue map && map.Entries.ContainsKey(key);
+
+    public int Count => Value switch { ListValue l => l.Items.Length, MapValue m => m.Entries.Count, _ => 0 };
+
+    public string Text => Value.AsString();
+    public long Int => Value.AsInt();
+    public double Number => Value.AsDouble();
+    public bool Bool => Value.AsBool();
+    public bool IsNull => Value.IsNull;
+
+    /// <summary>The data as your own type, e.g. <c>message.Data.As&lt;Order&gt;()</c>.</summary>
+    public T? As<T>() => JsonSerializer.Deserialize<T>(BusValues.ToJson(Value));
+
+    public override string ToString() => Value.ToString();
+}
+
+/// <summary>What a subscriber's handler gets.</summary>
+/// <param name="Offset">Only goes up, per queue. Message queues count too.</param>
+public sealed record BusMessage(BusData Data, long Offset, DateTimeOffset Time, BusSender? Sender);
+
+/// <summary>Where a stream subscription starts (Spec 14 §3).</summary>
+public static class StreamOffset
+{
+    /// <summary>The oldest message still kept.</summary>
+    public const long Start = 0;
+
+    /// <summary>Only messages published from now on.</summary>
+    public const long New = -1;
+}
+
+internal static class BusValues
+{
+    public const int MaxMessageBytes = 64 * 1024;
+
+    /// <summary>Copies a script value into a world value; plain objects and anonymous types become records.</summary>
+    public static WorldValue From(object? data)
+    {
+        if (data is WorldValue value)
+            return value;
+        if (data is BusData busData)
+            return busData.Value;
+        try
+        {
+            return FromElement(JsonSerializer.SerializeToElement(data, CopyOptions));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or JsonException or InvalidOperationException)
+        {
+            throw new WorldException($"The message data can't be copied across the bus: {ex.Message}");
+        }
+    }
+
+    private static readonly JsonSerializerOptions CopyOptions = new() { Converters = { new RejectHandles() } };
+
+    /// <summary>Handles and object IDs point into one world, so they never cross the bus (Spec 12 §6).</summary>
+    private sealed class RejectHandles : JsonConverterFactory
+    {
+        public override bool CanConvert(Type type) => typeof(ObjectHandle).IsAssignableFrom(type) || type == typeof(ObjectId) || typeof(IWorldRuntime).IsAssignableFrom(type);
+
+        public override System.Text.Json.Serialization.JsonConverter CreateConverter(Type type, JsonSerializerOptions options) =>
+            (System.Text.Json.Serialization.JsonConverter)Activator.CreateInstance(typeof(Rejecter<>).MakeGenericType(type))!;
+
+        private sealed class Rejecter<T> : System.Text.Json.Serialization.JsonConverter<T>
+        {
+            public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => throw new NotSupportedException();
+
+            public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+                throw new NotSupportedException("Objects and handles can't be sent; send their values (text, numbers, true/false, lists and records).");
+        }
+    }
+
+    private static WorldValue FromElement(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => new MapValue(element.EnumerateObject().Select(p => new KeyValuePair<string, WorldValue>(p.Name, FromElement(p.Value)))),
+        JsonValueKind.Array => new ListValue(element.EnumerateArray().Select(FromElement)),
+        JsonValueKind.String => WorldValue.Of(element.GetString()),
+        JsonValueKind.Number => element.TryGetInt64(out var n) ? WorldValue.Of(n) : WorldValue.Of(element.GetDouble()),
+        JsonValueKind.True => WorldValue.Of(true),
+        JsonValueKind.False => WorldValue.Of(false),
+        _ => WorldValue.Null,
+    };
+
+    public static string ToJson(WorldValue value)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+            Write(writer, value);
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void Write(Utf8JsonWriter w, WorldValue value)
+    {
+        switch (value)
+        {
+            case BoolValue b: w.WriteBooleanValue(b.Value); break;
+            case IntValue i: w.WriteNumberValue(i.Value); break;
+            case DoubleValue d: w.WriteNumberValue(d.Value); break;
+            case StringValue s: w.WriteStringValue(s.Value); break;
+            case ListValue l:
+                w.WriteStartArray();
+                foreach (var item in l.Items)
+                    Write(w, item);
+                w.WriteEndArray();
+                break;
+            case MapValue m:
+                w.WriteStartObject();
+                foreach (var (key, item) in m.Entries)
+                {
+                    w.WritePropertyName(key);
+                    Write(w, item);
+                }
+                w.WriteEndObject();
+                break;
+            case DateTimeValue t: w.WriteStringValue(t.Value); break;
+            default: w.WriteNullValue(); break;
+        }
+    }
+}
+
+/// <summary>
+/// The message bus of one host world (Spec 14): the host world and each of its app instances connect
+/// to it with a <see cref="BusPort"/>. Queues are the Queue objects of the host world, found by name.
+/// </summary>
+public sealed class MessageBus(WorldRuntime host, TimeProvider? time = null) : IDisposable
+{
+    private const string Category = "bus";
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly Lock _gate = new();
+    private readonly List<BusPort> _ports = [];
+    private readonly Dictionary<string, long> _offsets = new(StringComparer.Ordinal);
+    private bool _disposed;
+
+    public WorldRuntime Host { get; } = host;
+
+    /// <summary>Connects a world's scripts. <paramref name="sender"/> is null for the host world.</summary>
+    public BusPort Connect(ScriptingSession session, BusSender? sender)
+    {
+        var port = new BusPort(this, session, sender);
+        lock (_gate)
+            _ports.Add(port);
+        return port;
+    }
+
+    internal void Disconnect(BusPort port)
+    {
+        lock (_gate)
+            _ports.Remove(port);
+    }
+
+    /// <summary>The queue object with this name; throws if there is none or several.</summary>
+    internal ObjectSnapshot FindQueue(string name)
+    {
+        if (Host.IsClosed)
+            throw new WorldException("The world is closed.");
+        var matches = Host.CaptureSnapshot().Objects.Values.Where(o => o.TypeKey == TypeKeys.Queue && o.Name == name).ToList();
+        return matches.Count switch
+        {
+            1 => matches[0],
+            0 => throw new WorldException($"No queue is named '{name}'. Add a Queue object with that name to the world."),
+            _ => throw new AmbiguousNameException(name, [.. matches.Select(m => m.Id)]),
+        };
+    }
+
+    internal void Publish(BusPort from, string queueName, object? data)
+    {
+        var queue = FindQueue(queueName);
+        var value = BusValues.From(data);
+        if (BusValues.ToJson(value).Length > BusValues.MaxMessageBytes)
+            throw new WorldException($"A message can be at most {BusValues.MaxMessageBytes / 1024} KB.");
+        if (!from.CanSend)
+            return; // untrusted worlds and safe mode send nothing
+
+        var type = queue.GetProperty(PropertyKeys.QueueType).AsString();
+        if (type != QueueTypes.Message)
+            throw new WorldException($"'{queueName}' is a {type} queue, which this build can't use yet.");
+
+        BusPort[] ports;
+        long offset;
+        lock (_gate)
+        {
+            ports = [.. _ports];
+            offset = _offsets[queueName] = _offsets.GetValueOrDefault(queueName, -1) + 1;
+        }
+        var message = new BusMessage(new BusData(value), offset, _time.GetUtcNow(), from.Sender);
+        foreach (var port in ports)
+            port.Deliver(queueName, message);
+    }
+
+    public void Dispose()
+    {
+        BusPort[] ports;
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            ports = [.. _ports];
+            _ports.Clear();
+        }
+        foreach (var port in ports)
+            port.Dispose();
+    }
+}
+
+/// <summary>One world's connection to the bus: what it published and subscribed to, and how messages reach its worker.</summary>
+public sealed class BusPort : IDisposable
+{
+    private readonly MessageBus _bus;
+    private readonly ScriptingSession _session;
+    private readonly Lock _gate = new();
+    private readonly Dictionary<(string Owner, string Queue), BusSubscription> _subscriptions = [];
+    private bool _disposed;
+
+    internal BusPort(MessageBus bus, ScriptingSession session, BusSender? sender)
+    {
+        _bus = bus;
+        _session = session;
+        Sender = sender;
+    }
+
+    public BusSender? Sender { get; }
+
+    /// <summary>False in untrusted worlds and in safe mode, which send and receive nothing.</summary>
+    internal bool CanSend => !_disposed && _session.Behaviors.ExecutionEnabled;
+
+    public int SubscriptionCount
+    {
+        get
+        {
+            lock (_gate)
+                return _subscriptions.Count;
+        }
+    }
+
+    internal void Publish(string queue, object? data) => _bus.Publish(this, queue, data);
+
+    /// <summary>
+    /// Subscribes <paramref name="owner"/> (a behavior) to a queue. Subscribing again from the same owner
+    /// to the same queue replaces the old subscription.
+    /// </summary>
+    internal IDisposable Subscribe(string owner, string queue, Func<BusMessage, Task> handler)
+    {
+        _bus.FindQueue(queue); // fail now, naming the queue, if there is no such queue
+        var subscription = new BusSubscription(this, owner, queue, handler);
+        BusSubscription? replaced;
+        lock (_gate)
+        {
+            if (_disposed)
+                throw new WorldException("This world has closed.");
+            _subscriptions.TryGetValue((owner, queue), out replaced);
+            _subscriptions[(owner, queue)] = subscription;
+        }
+        replaced?.Cancel();
+        return subscription;
+    }
+
+    internal void Remove(BusSubscription subscription)
+    {
+        lock (_gate)
+        {
+            if (_subscriptions.TryGetValue((subscription.Owner, subscription.Queue), out var current) && current == subscription)
+                _subscriptions.Remove((subscription.Owner, subscription.Queue));
+        }
+    }
+
+    internal void Deliver(string queue, BusMessage message)
+    {
+        if (!CanSend)
+            return;
+        BusSubscription[] targets;
+        lock (_gate)
+            targets = [.. _subscriptions.Values.Where(s => s.Queue == queue)];
+        foreach (var subscription in targets)
+        {
+            var job = _session.Scheduler.TryEnqueue($"Bus message on {queue}", async cancellationToken =>
+            {
+                if (subscription.Canceled || !CanSend)
+                    return;
+                try
+                {
+                    await subscription.Handler(message).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    _session.World.Diagnostics.Log(DiagnosticSeverity.Error, "bus",
+                        $"A subscriber to '{queue}' threw: {ex.Message}", _session.World.WorldId, exception: ex);
+                }
+            });
+            if (job is null)
+                _session.World.Diagnostics.Log(DiagnosticSeverity.Warning, "bus",
+                    $"The script queue is full; a message on '{queue}' was dropped for one subscriber.", _session.World.WorldId);
+        }
+    }
+
+    public void Dispose()
+    {
+        BusSubscription[] all;
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            all = [.. _subscriptions.Values];
+            _subscriptions.Clear();
+        }
+        foreach (var subscription in all)
+            subscription.Cancel();
+        _bus.Disconnect(this);
+    }
+}
+
+internal sealed class BusSubscription(BusPort port, string owner, string queue, Func<BusMessage, Task> handler) : IDisposable
+{
+    public string Owner { get; } = owner;
+    public string Queue { get; } = queue;
+    public Func<BusMessage, Task> Handler { get; } = handler;
+    public volatile bool Canceled;
+
+    public void Cancel() => Canceled = true;
+
+    public void Dispose()
+    {
+        Cancel();
+        port.Remove(this);
+    }
+}
+
+/// <summary>
+/// The <c>Bus</c> global (Spec 14 §3). A script gets its own, which remembers who is calling, so
+/// subscribing twice from the same behavior replaces the first subscription.
+/// </summary>
+public sealed class ScriptBus
+{
+    private readonly BusPort? _port;
+    private readonly string _owner;
+
+    internal ScriptBus(BusPort? port, string owner)
+    {
+        _port = port;
+        _owner = owner;
+    }
+
+    /// <summary>The bus in a world with none, such as the app editor: every call says so.</summary>
+    public static readonly ScriptBus None = new(null, "");
+
+    private BusPort Port => _port ?? throw new InvalidOperationException("The message bus is available in the open world and in running apps, not here.");
+
+    /// <summary>Sends a copy of <paramref name="data"/> to the queue. Records, lists, text, numbers and true/false cross.</summary>
+    public void Publish(string queue, object? data) => Port.Publish(queue, data);
+
+    public IDisposable Subscribe(string queue, Action<BusMessage> handler) =>
+        Port.Subscribe(_owner, queue, message => { handler(message); return Task.CompletedTask; });
+
+    public IDisposable Subscribe(string queue, Func<BusMessage, Task> handler) => Port.Subscribe(_owner, queue, handler);
+
+    /// <summary>Subscribes to a stream from an offset (<see cref="StreamOffset"/>).</summary>
+    public IDisposable Subscribe(string queue, long fromOffset, Action<BusMessage> handler) => Subscribe(queue, handler);
+
+    public IDisposable Subscribe(string queue, long fromOffset, Func<BusMessage, Task> handler) => Subscribe(queue, handler);
+}
