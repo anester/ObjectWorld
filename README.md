@@ -524,6 +524,9 @@ Print(Money.Format(12.5m));   // in any behavior, no import needed
   `static readonly` numbers, text and immutable collections, are fine.
 - It runs only in trusted worlds.
 
+Check the tab in the real app with `powershell.exe -NoProfile -File scripts\uia-check-shared-code.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\shared-code.oworld.json -Work %TEMP%\ow-uia-shared`
+(UI Automation only, scratch library, and the app is closed afterwards).
+
 Open **File → Open sample world → Shared code and variables** (`samples/shared-code.oworld.json`) for
 a working example.
 

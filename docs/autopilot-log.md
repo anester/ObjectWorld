@@ -591,3 +591,21 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   app that already has its own (a first file would hide the world's code from the app).
 - Full suite green, 0 warnings.
 - Next: 13.5, the Variable object.
+
+## 2026-12-11: Spec 13.5 to 13.7 (Spec 13 done)
+
+- 13.5 (f6f5ec8): Variable type (`kind` text/number/truefalse/json, value stored as text), `Vars`
+  global, Changed behavior on any value change, help topic. Variables are per world, so app
+  instances have their own (tested).
+- 13.6 (54357b9): shared code is in the trust hash (worlds without code hash as before), sample
+  "Shared code and variables", help topic `scripting/shared-code` (`csharp shared` blocks in help
+  are compiled as code files).
+- 13.7 (bac62ab): `"kind": "library"` manifests, SDK 1.7. A library must say sdk 1.7 or later (the
+  spec's example said 1.5; that's the deviation the task asked for). Shared code assemblies load
+  in their own context so they can see library assemblies from extension contexts.
+- Real-app check `scripts/uia-check-shared-code.ps1`: 9/9 passed. A published copy
+  (artifacts\publish) was running and was left alone; only my own process was driven, then closed.
+- Choices: no completion of variable names inside `Vars["…"]` (not asked); Variables, code and
+  libraries need nothing from outside %TEMP%.
+- Full suite green, 0 warnings.
+- Next: Spec 14.1 (message bus: queues).
