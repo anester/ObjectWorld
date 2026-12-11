@@ -499,6 +499,31 @@ button.SetBehavior("Click", """
 Then select the button and change `counter.Value++` to `counter.Value += 10` in its Click editor.
 The next click adds 10 without resetting the count.
 
+## Shared code
+
+Write a class once and use it from every behavior, the workspace and every app in the world:
+
+```csharp
+public static class Money
+{
+    public static string Format(decimal value) => value.ToString("C");
+}
+```
+
+```csharp
+Print(Money.Format(12.5m));   // in any behavior, no import needed
+```
+
+- Add a file from the explorer's right-click menu (**New code file**) or the **Shared code** tab in
+  the developer tools. **Ctrl+S** applies; edits can be undone.
+- Shared code has no `World`, `Self` or `Print`: pass in what a method needs.
+  `global using static Money;` makes `Format(…)` callable bare.
+- While an edit has errors, the last good version stays in use. Applying a change lists the
+  behaviors it broke.
+- No mutable statics, here or in behaviors: every app instance would share them. `const`, and
+  `static readonly` numbers, text and immutable collections, are fine.
+- It runs only in trusted worlds.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

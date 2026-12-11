@@ -107,7 +107,7 @@ public sealed class MainWindow : Window
             Panes.SetSnapToGrid(shell.SnapToGrid);
             ShowGrid();
         };
-        var explorer = BuildLeftDock(new ExplorerView(shell, Edits));
+        var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs });
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
         var canvasArea = new DockPanel { Children = { AppEditor.Breadcrumb, canvasScroller } };
@@ -654,13 +654,30 @@ public sealed class MainWindow : Window
             Header = TabHeader("Diagnostics"),
             Content = new DiagnosticsView(_shell) { FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"), FontSize = 12 },
         };
-        var tabs = new TabControl { Items = { workspace, diagnostics }, Padding = new Thickness(8, 0, 8, 6) };
-        tabs.SelectionChanged += (_, _) => Panes.DeveloperTab = tabs.SelectedItem == diagnostics ? DeveloperTab.Diagnostics : DeveloperTab.Workspace;
+        var sharedCode = new TabItem
+        {
+            Header = TabHeader("Shared code"),
+            Content = new SharedCodeView(_shell.SharedCode, _scripting.Language, Dialogs),
+        };
+        var tabs = new TabControl { Items = { workspace, diagnostics, sharedCode }, Padding = new Thickness(8, 0, 8, 6) };
+        tabs.SelectionChanged += (_, e) =>
+        {
+            if (e.Source == tabs) // not a list inside a tab
+                Panes.DeveloperTab = tabs.SelectedItem == diagnostics ? DeveloperTab.Diagnostics
+                    : tabs.SelectedItem == sharedCode ? DeveloperTab.SharedCode
+                    : DeveloperTab.Workspace;
+        };
         Panes.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PaneLayoutViewModel.DeveloperTab))
-                tabs.SelectedItem = Panes.DeveloperTab == DeveloperTab.Diagnostics ? diagnostics : workspace;
+                tabs.SelectedItem = Panes.DeveloperTab switch
+                {
+                    DeveloperTab.Diagnostics => diagnostics,
+                    DeveloperTab.SharedCode => sharedCode,
+                    _ => workspace,
+                };
         };
+        _shell.SharedCode.ShowRequested += (_, _) => Panes.ShowDeveloper(DeveloperTab.SharedCode);
         var collapse = PaneFrame.CollapseButton("ChevronDown", "Hide developer tools (Ctrl+`)", Panes.ToggleDeveloper);
         collapse.Margin = new Thickness(0, 4, 6, 0);
         collapse.VerticalAlignment = VerticalAlignment.Top;

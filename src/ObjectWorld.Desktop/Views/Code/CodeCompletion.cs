@@ -23,18 +23,24 @@ public sealed class CodeCompletion
 {
     private readonly CodeEditor _editor;
     private readonly ScriptLanguageService _service;
-    private readonly Type _globalsType;
+    private readonly Func<ScriptDocument> _open;
     private ScriptDocument? _document;
     private CancellationTokenSource? _request;
 
     public CodeCompletion(CodeEditor editor, ScriptLanguageService service, Type globalsType)
+        : this(editor, service, () => service.Open(globalsType))
+    {
+    }
+
+    /// <param name="open">Opens this editor's document in the language service.</param>
+    public CodeCompletion(CodeEditor editor, ScriptLanguageService service, Func<ScriptDocument> open)
     {
         _editor = editor;
         _service = service;
-        _globalsType = globalsType;
+        _open = open;
         editor.Completion = this;
         if (editor.IsAttachedToVisualTree())
-            _document = service.Open(globalsType);
+            _document = open();
         editor.TextArea.TextEntered += (_, e) =>
         {
             if (e.Text is not { Length: 1 } typed)
@@ -113,7 +119,7 @@ public sealed class CodeCompletion
             if (offset == _hoverOffset)
                 ToolTip.SetTip(editor, hover ?? _editorTip);
         };
-        editor.AttachedToVisualTree += (_, _) => _document ??= _service.Open(_globalsType);
+        editor.AttachedToVisualTree += (_, _) => _document ??= _open();
         editor.DetachedFromVisualTree += (_, _) => Close();
     }
 

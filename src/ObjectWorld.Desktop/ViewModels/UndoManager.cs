@@ -268,6 +268,11 @@ public sealed class UndoManager : ObservableObject
                 return Step($"Set {PropertyDefinition.Humanize(c.Name).ToLowerInvariant()} of {Name(holder)}",
                     [new SetReferenceCommand(c.Target, c.Name, old)], [new SetReferenceCommand(c.Target, c.Name, next)]);
 
+            case SetCodeFilesCommand:
+                return Step("Edit shared code",
+                    [new SetCodeFilesCommand(before.Root.Code)],
+                    [new SetCodeFilesCommand(after.Root.Code)]);
+
             case BindBehaviorCommand or UnbindBehaviorCommand or SetBehaviorEnabledCommand:
                 var (target, slot) = command switch
                 {

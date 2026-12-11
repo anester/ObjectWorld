@@ -37,6 +37,7 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
         History = new UndoManager(() => _world);
         Explorer = new ExplorerViewModel(this);
         Inspector = new InspectorViewModel(this);
+        SharedCode = new SharedCodeViewModel(this);
     }
 
     /// <summary>Undo and redo of the user's own edits; cleared when another world opens.</summary>
@@ -45,6 +46,7 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     public WorldRuntime World => _world;
     public ExplorerViewModel Explorer { get; }
     public InspectorViewModel Inspector { get; }
+    public SharedCodeViewModel SharedCode { get; }
 
     /// <summary>Changes from the current world, forwarded so views survive world replacement.</summary>
     public event EventHandler<WorldChange>? WorldChanged;

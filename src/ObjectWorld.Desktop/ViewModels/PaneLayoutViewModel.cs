@@ -7,6 +7,7 @@ public enum DeveloperTab
 {
     Workspace,
     Diagnostics,
+    SharedCode,
 }
 
 /// <summary>

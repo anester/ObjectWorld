@@ -9,7 +9,7 @@ world. Keep world-level values in Variable objects.
 | 13.1 Spike: compile a library with Roslyn, use it from scripts, replace it after an edit | Done |
 | 13.2 Code files in the world file | Done |
 | 13.3 Compiling, errors, re-checking behaviors | Done |
-| 13.4 The code editor: Shared code in the explorer, IntelliSense | In progress |
+| 13.4 The code editor: Shared code in the explorer, IntelliSense | Done |
 | 13.5 The Variable object | Not started |
 | 13.6 Trust, apps, sample and help | Not started |
 | 13.7 Code library extensions | Not started |
@@ -106,6 +106,11 @@ of the world's.
 - The explorer gets a **Shared code** heading, with Add, Rename and Delete.
 - It opens in the existing code editor with completion, squiggles and hover. Ctrl+S applies.
 - Edits are undoable, like behavior edits.
+
+The editor is a **Shared code** tab in the developer tools; selecting a file in the explorer opens it.
+The explorer heading shows once there is a file (right-click the explorer, or the tab's **New file**
+button, adds the first). Inside the app editor, files can only be added to an app that already
+carries its own, since a first file would hide all of the world's code from the app.
 
 ## 8. Storage and trust
 

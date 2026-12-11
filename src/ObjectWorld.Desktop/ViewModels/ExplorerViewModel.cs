@@ -12,6 +12,12 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
 {
     public bool IsHeader => Header is not null;
 
+    /// <summary>The name of a shared code file (Spec 13), whose row isn't an object; otherwise null.</summary>
+    public string? CodeFile { get; init; }
+
+    /// <summary>Whether the row stands for an object, rather than a heading or a code file.</summary>
+    public bool IsObject => !IsHeader && CodeFile is null;
+
     /// <summary>Group headings and containers with children (spec 6 §2) show a chevron.</summary>
     public bool IsExpandable { get; init; }
 
@@ -26,9 +32,11 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
     public string Display => (Header ?? (Name is null ? TypeName : $"{Name}  ({TypeName})")) + CountSuffix;
 
     /// <summary>The key the collapsed state is kept by: the heading's name, or the object's ID.</summary>
-    public string ExpandKey => Header is { } header ? "#" + header : Id.ToString();
+    public string ExpandKey => Header is { } header ? "#" + header : CodeFile is { } file ? "code:" + file : Id.ToString();
 
     public static ExplorerNode Heading(string text) => new(default, "", null, 0, "", text);
+
+    public static ExplorerNode ForCodeFile(string name) => new(default, "", name, 0, "Code file", Icon: "Code") { CodeFile = name };
 }
 
 /// <summary>Where a dragged row lands relative to the row under the pointer (spec 6 §5).</summary>
@@ -51,6 +59,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public const string Connections = RibbonGroups.Connections;
     public const string Queries = RibbonGroups.Queries;
     public const string Other = "Other";
+    public const string SharedCode = "Shared code";
 
     private readonly ShellViewModel _shell;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
@@ -85,7 +94,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public ObservableCollection<ExplorerNode> Nodes { get; } = [];
 
     /// <summary>Just the objects, without headings.</summary>
-    public IEnumerable<ExplorerNode> ObjectNodes => Nodes.Where(n => !n.IsHeader);
+    public IEnumerable<ExplorerNode> ObjectNodes => Nodes.Where(n => n.IsObject);
 
     public string SearchText
     {
@@ -210,7 +219,7 @@ public sealed class ExplorerViewModel : ObservableObject
 
     /// <summary>Only visual objects' rows can be dragged; headings and nonvisual objects can't.</summary>
     public bool CanDrag(ExplorerNode node) =>
-        !node.IsHeader && !IsSearching && _shell.World.Types.TryGet(node.TypeKey, out var type) && type.IsVisual;
+        node.IsObject && !IsSearching && _shell.World.Types.TryGet(node.TypeKey, out var type) && type.IsVisual;
 
     /// <summary>
     /// The command a drop would run, or null for a refused drop: onto a container's row (or Screen)
@@ -220,7 +229,7 @@ public sealed class ExplorerViewModel : ObservableObject
     /// </summary>
     public ReparentCommand? PlanDrop(ExplorerNode source, ExplorerNode target, ExplorerDropPosition position)
     {
-        if (!CanDrag(source) || source.Id == target.Id && !target.IsHeader)
+        if (!CanDrag(source) || target.CodeFile is not null || source.Id == target.Id && !target.IsHeader)
             return null;
         var world = _shell.World;
         ObjectId parentId;
@@ -304,6 +313,11 @@ public sealed class ExplorerViewModel : ObservableObject
                     count += 1 + AddTree(snapshot, id, 0, "#" + bucket, group);
                 AddGroup(bucket, group, count, nodes);
             }
+
+            var files = snapshot.Root.Code.Select(f => ExplorerNode.ForCodeFile(f.Name)).ToList();
+            foreach (var file in files)
+                _parents[file.ExpandKey] = "#" + SharedCode;
+            AddGroup(SharedCode, files, files.Count, nodes);
         }
         if (term.Length > 0)
         {
@@ -313,6 +327,9 @@ public sealed class ExplorerViewModel : ObservableObject
                 .OrderBy(o => o.Name ?? "", StringComparer.OrdinalIgnoreCase)
                 .ThenBy(o => o.TypeKey, StringComparer.Ordinal)
                 .Select(o => Node(o, 0)));
+            nodes.AddRange(snapshot.Root.Code
+                .Where(f => f.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(f => ExplorerNode.ForCodeFile(f.Name)));
         }
 
         // Skip churn when nothing visible changed, so list selection in the view is not reset.

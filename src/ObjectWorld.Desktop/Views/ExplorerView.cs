@@ -23,6 +23,9 @@ public sealed class ExplorerView : DockPanel
     private readonly ListBox _list;
     private bool _syncing;
 
+    /// <summary>Asks for a code file's new name, and confirms deleting one.</summary>
+    public IDialogService? Dialogs { get; init; }
+
     /// <param name="edits">Adds Cut, Copy, Paste and Duplicate to the context menu.</param>
     public ExplorerView(ShellViewModel shell, EditOperations? edits = null)
     {
@@ -53,7 +56,14 @@ public sealed class ExplorerView : DockPanel
         {
             if (_syncing)
                 return;
-            if (_list.SelectedItem is ExplorerNode { IsHeader: false } node)
+            if (_list.SelectedItem is ExplorerNode { CodeFile: { } file })
+            {
+                _syncing = true; // the row stays selected while no object is
+                _shell.SelectedId = null;
+                _syncing = false;
+                _shell.SharedCode.Open(file);
+            }
+            else if (_list.SelectedItem is ExplorerNode { IsHeader: false } node)
                 _shell.SelectedId = node.Id;
             else if (_list.SelectedItem is ExplorerNode { IsHeader: true })
                 SyncSelection(); // headings are not selectable
@@ -221,8 +231,10 @@ public sealed class ExplorerView : DockPanel
 
     private void Select(ExplorerNode? node)
     {
-        if (node is { IsHeader: false })
+        if (node is { IsObject: true })
             _shell.SelectedId = node.Id;
+        else if (node is { CodeFile: not null })
+            _list.SelectedItem = node;
     }
 
     private const double ChevronWidth = 14;
@@ -280,7 +292,7 @@ public sealed class ExplorerView : DockPanel
         };
         var type = new TextBlock
         {
-            Text = node.Name is null ? "" : node.TypeName,
+            Text = node.Name is null || node.CodeFile is not null ? "" : node.TypeName,
             FontSize = 11,
             Foreground = Brushes.Gray,
             Margin = new Thickness(8, 0, 0, 0),
@@ -291,7 +303,7 @@ public sealed class ExplorerView : DockPanel
         icon.Margin = new Thickness(0, 0, 6, 0);
         icon.Foreground = Brushes.DimGray;
         var row = new DockPanel { Margin = new Thickness(node.Depth * 14, 0, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
-        ToolTip.SetTip(row, $"{node.TypeName} ({node.TypeKey})");
+        ToolTip.SetTip(row, node.CodeFile is null ? $"{node.TypeName} ({node.TypeKey})" : "Shared code file");
         return row;
     }
 
@@ -315,10 +327,38 @@ public sealed class ExplorerView : DockPanel
         items.Add(new Separator());
         items.Add(Item("Bring to front", () => _shell.BringToFront()));
         items.Add(Item("Send to back", () => _shell.SendToBack()));
-        var menu = new ContextMenu { ItemsSource = items };
-        // Only for objects, not headings or empty space.
-        menu.Opening += (_, e) => e.Cancel = _list.SelectedItem is not ExplorerNode { IsHeader: false };
+        var newFile = Item("New code file", () => _shell.SharedCode.Add());
+        var renameFile = Item("Rename", () => _ = RenameCodeFileAsync());
+        var deleteFile = Item("Delete", () => _ = DeleteCodeFileAsync());
+        var menu = new ContextMenu();
+        // Objects get their commands, code files theirs; headings and empty space only add a code file.
+        menu.Opening += (_, e) =>
+        {
+            var node = _list.SelectedItem as ExplorerNode;
+            newFile.IsEnabled = _shell.SharedCode.CanAdd;
+            menu.ItemsSource = null;
+            menu.ItemsSource = node switch
+            {
+                { IsObject: true } => items,
+                { CodeFile: not null } => [renameFile, deleteFile, new Separator(), newFile],
+                _ => new List<object> { newFile },
+            };
+        };
         return menu;
+    }
+
+    private async Task RenameCodeFileAsync()
+    {
+        if (_list.SelectedItem is ExplorerNode { CodeFile: { } name } && Dialogs is { } dialogs &&
+            await dialogs.PromptTextAsync("Rename code file", "Name", name) is { } newName)
+            _shell.SharedCode.Rename(name, newName);
+    }
+
+    private async Task DeleteCodeFileAsync()
+    {
+        if (_list.SelectedItem is ExplorerNode { CodeFile: { } name } && Dialogs is { } dialogs &&
+            await dialogs.ConfirmAsync("Delete code file", $"Delete '{name}'? Undo brings it back.", "Delete"))
+            _shell.SharedCode.Delete(name);
     }
 
     private static Control WithDock(Control control, Dock dock)
@@ -332,7 +372,9 @@ public sealed class ExplorerView : DockPanel
         _syncing = true;
         try
         {
-            var item = _shell.Explorer.Nodes.FirstOrDefault(n => !n.IsHeader && n.Id == _shell.SelectedId);
+            var item = _shell.SelectedId is { } selected
+                ? _shell.Explorer.Nodes.FirstOrDefault(n => n.IsObject && n.Id == selected)
+                : _list.SelectedItem is ExplorerNode { CodeFile: { } file } ? _shell.Explorer.Nodes.FirstOrDefault(n => n.CodeFile == file) : null;
             _list.SelectedItem = item;
             if (item is not null)
                 _list.ScrollIntoView(item);

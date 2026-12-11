@@ -56,6 +56,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
         shell.Inspector.LanguageProvider = () => Language;
+        shell.SharedCode.Compiled = () => Session.SharedCode;
         shell.Inspector.CompletionContextProvider = CompletionContext;
         shell.Inspector.ActionsProvider = typeKey => _catalog?.ActionsFor(typeKey) ?? [];
         shell.Inspector.ActionRunner = RunActionAsync;
