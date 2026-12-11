@@ -571,3 +571,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   assembly; `ScriptCompiler.CompileLibrary` and `Compile(..., library:)`. Old assemblies stay loaded.
 - Full suite green, 0 warnings.
 - Next: 13.2, code files in the world file.
+
+## 2026-12-11: Spec 13.2 and 13.3
+
+- 13.2: code files on the world root object (app documents' roots too), file format 4, samples
+  regenerated.
+- 13.3 (commit be04097): `SharedCode` per session, last good version, broken-behavior list in
+  Diagnostics, app instances and the app editor inherit the world's code.
+- Choice: a behavior that fails only because shared code is unavailable (errors on open) is logged
+  but not disabled.
+- Full suite green, 0 warnings.
+- Next: 13.4, the code editor (explorer heading, Add/Rename/Delete, completion).
