@@ -26,6 +26,9 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
 
     /// <summary>The <c>Help</c> global of instances' scripts.</summary>
     public ScriptHelp? Help { get; init; }
+
+    /// <summary>The host world's shared code, which apps without code files of their own use (Spec 13 §5).</summary>
+    public Func<SharedCode?> SharedCode { get; init; } = () => null;
 }
 
 /// <summary>
@@ -53,6 +56,7 @@ public sealed class AppInstance : IScriptAppWindow
             SafeMode = shared.SafeMode(),
             Help = shared.Help,
         };
+        Session.SharedCode.Inherited = shared.SharedCode();
         Session.App = new ScriptApp(this);
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)

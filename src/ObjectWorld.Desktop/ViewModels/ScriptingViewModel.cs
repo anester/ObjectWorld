@@ -149,6 +149,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             SafeMode = () => _safeMode,
             Redact = _redact,
             Help = _help,
+            SharedCode = () => session.SharedCode,
         }, session.Behaviors.Events);
         apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
         apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
@@ -301,6 +302,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         var host = new HostSession(Session, Runtimes, Refresh, _services, _workspaceText);
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
         Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"));
+        var appCode = Session.SharedCode;
+        appCode.Inherited = host.Session.SharedCode;
+        // Trusting the world from inside the app editor loads the world's shared code straight away.
+        host.Session.SharedCode.Trusted |= appCode.Trusted;
+        appCode.Rebuilt += () => host.Session.SharedCode.Trusted |= appCode.Trusted;
         _workspaceText = _shell.AppWorkspaceText ?? "";
         _host = host;
         OnSessionSwitched();
@@ -523,7 +529,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     public async Task<string?> ApplyBehaviorAsync(ObjectId target, string slot, string source)
     {
         var world = _shell.World;
-        var compiled = await Task.Run(() => _compiler.Compile<BehaviorGlobals>(source));
+        var shared = Session.SharedCode;
+        var compiled = await Task.Run(() => shared.Compile<BehaviorGlobals>(source));
         if (!compiled.Succeeded)
             return compiled.FormatErrors();
         return await world.Dispatcher.InvokeAsync(() =>

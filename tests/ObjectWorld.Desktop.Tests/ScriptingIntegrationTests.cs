@@ -242,7 +242,7 @@ public class ScriptingIntegrationTests
         Assert.True(oldSession.Scheduler.IsStopped);
         Assert.Empty(oldSession.Clocks.ActiveClocks);
         Assert.Same(shell.World, scripting.Session.World);
-        Assert.Same(TestApp.Compiler, shell.World.BehaviorValidator);
+        Assert.Same(scripting.Session.SharedCode, shell.World.BehaviorValidator);
 
         var ticks = 0;
         shell.HostEventRaised += (_, _) => ticks++;

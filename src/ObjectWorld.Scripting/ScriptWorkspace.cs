@@ -37,6 +37,9 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
     /// <summary>The <c>Help</c> global for workspace runs.</summary>
     public ScriptHelp? Help { get; set; }
 
+    /// <summary>The shared code workspace runs compile against.</summary>
+    public SharedCode? SharedCode { get; set; }
+
     public Task<WorkspaceResult> RunAsync(
         string code,
         ObjectId? selectedId,
@@ -65,7 +68,10 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
             return new WorkspaceResult(WorkspaceOutcome.Canceled, [], Message: "Cancelled before it started.");
 
         // Compile on the pool so a slow first compile doesn't hold the script thread; resume on it to run.
-        var compiled = await Task.Run(() => compiler.Compile<WorkspaceGlobals>(code, cancellationToken), cancellationToken);
+        var shared = SharedCode;
+        var compiled = await Task.Run(() => shared is null
+            ? compiler.Compile<WorkspaceGlobals>(code, cancellationToken)
+            : shared.Compile<WorkspaceGlobals>(code, cancellationToken), cancellationToken);
         if (!compiled.Succeeded)
             return new WorkspaceResult(WorkspaceOutcome.CompileFailed, compiled.Diagnostics);
 

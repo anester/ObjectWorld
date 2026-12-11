@@ -153,9 +153,25 @@ session.
 replacement or app exit, the world is closed first, then the session shuts down: behaviors and clocks
 stop, the queue is cancelled, and the worker gets a bounded wait.
 
+## Shared code (Spec 13)
+
+Code files live on the world root (`ObjectSnapshot.Code`, replaced as a set by
+`SetCodeFilesCommand`). `ScriptCompiler.CompileLibrary` compiles them into one in-memory assembly,
+named after a hash of the source, so an edit is a new assembly and old compiled scripts never
+collide with it (old ones stay loaded until the process ends). The files' `global using` directives
+become script imports. The script cache key includes the library's hash.
+
+Each `ScriptingSession` has a `SharedCode`: it rebuilds on `CodeChanged`, keeps the last good
+library while the files have errors, loads nothing in an untrusted world, and lists the behaviors
+(including those in apps) that an edit broke. A world with no files of its own inherits another
+`SharedCode`; that's how app instances and the app editor see the host world's code.
+
+Compiled scripts and libraries are shared by the world and every app instance, so `StaticStateCheck`
+makes mutable statics a compile error (`OW0001`) in both.
+
 ## Persistence (M3)
 
-**Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 3). It contains the world
+**Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 4). It contains the world
 ID, root and desktop IDs, the world revision, and one record per object. Each record has ID, stable
 type key (never a CLR name), optional name, parent ID, ordered child IDs (z-order), revision, tagged
 properties (`{"kind","value"}`), named references and behavior source with its enabled flag.

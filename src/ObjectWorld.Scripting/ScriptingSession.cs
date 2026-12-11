@@ -31,8 +31,10 @@ public sealed class ScriptingSession : IDisposable
         Behaviors = new BehaviorEngine(world, compiler, Scheduler, options, time);
         Clocks = new ClockScheduler(world, time);
         Workspace = new ScriptWorkspace(world, compiler, Scheduler);
+        SharedCode = new SharedCode(world, compiler);
+        Behaviors.SharedCode = Workspace.SharedCode = SharedCode;
 
-        world.BehaviorValidator = compiler;
+        world.BehaviorValidator = SharedCode;
         if (secrets is not null)
             Workspace.Secrets = Behaviors.Secrets = new ScriptSecrets(secrets, () => _trusted);
         Clocks.Ticked += (id, _) => Behaviors.Raise(id, SlotNames.Tick);
@@ -60,6 +62,9 @@ public sealed class ScriptingSession : IDisposable
     public BehaviorEngine Behaviors { get; }
     public ClockScheduler Clocks { get; }
     public ScriptWorkspace Workspace { get; }
+
+    /// <summary>The world's shared code, which its behaviors and workspace compile against.</summary>
+    public SharedCode SharedCode { get; }
 
     /// <summary>
     /// Whether the user has trusted this world for the session. Worlds created in this session are
@@ -90,6 +95,7 @@ public sealed class ScriptingSession : IDisposable
 
     private void ApplyPolicy()
     {
+        SharedCode.Trusted = _trusted;
         Behaviors.ExecutionEnabled = _trusted && !_safeMode;
         Clocks.Paused = _safeMode;
     }
@@ -103,7 +109,8 @@ public sealed class ScriptingSession : IDisposable
     {
         Behaviors.Dispose();
         Clocks.Dispose();
-        if (ReferenceEquals(World.BehaviorValidator, Compiler))
+        SharedCode.Dispose();
+        if (ReferenceEquals(World.BehaviorValidator, SharedCode))
             World.BehaviorValidator = null;
         var stopped = Scheduler.Shutdown(timeout);
         if (!stopped)

@@ -28,7 +28,7 @@ public sealed class AppHostTests : IDisposable
     {
         _world = WorldRuntime.CreateNew(_dispatcher);
         _session = new ScriptingSession(_world, Compiler, trusted: true);
-        _apps = new AppHost(_world, new AppHostServices(Compiler) { Trusted = () => _trusted }, _session.Behaviors.Events);
+        _apps = new AppHost(_world, new AppHostServices(Compiler) { Trusted = () => _trusted, SharedCode = () => _session.SharedCode }, _session.Behaviors.Events);
         _app = _world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.App, "Counter app", InitialProperties: new Dictionary<string, WorldValue>
         {
             [PropertyKeys.Title] = WorldValue.Of("Counter"),
@@ -72,6 +72,42 @@ public sealed class AppHostTests : IDisposable
     private void Click(AppInstance instance) => instance.Session.Behaviors.Raise(_button, SlotNames.Click);
 
     private WorkspaceResult Run(ScriptingSession session, string code) => Wait(session.Workspace.RunAsync(code, null, _ => { }, default));
+
+    /// <summary>Spec 13 §5: instances use the world's code, which only acts on what they pass it.</summary>
+    [Fact]
+    public void Instances_UseTheWorldsSharedCode_OnTheirOwnObjects()
+    {
+        _world.Create<CounterObject>("Count");
+        _world.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("Counting", """
+            public static class Counting
+            {
+                public static void Add(ObjectWorld.Core.Runtime.IWorldRuntime world, long n) => world.Find<CounterObject>("Count").Value += n;
+            }
+            """)]));
+        var instance = _apps.LaunchInstance(_app);
+
+        var result = Run(instance.Session, "Counting.Add(World, 5);");
+
+        Assert.Equal(WorkspaceOutcome.Completed, result.Outcome);
+        Assert.Equal(5, Count(instance));
+        Assert.Equal(0, _world.Find<CounterObject>("Count").Value);
+
+        // An edit in the world reaches running instances.
+        _world.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("Counting", "public static class Counting { public const int Version = 2; }")]));
+        Assert.Equal(2, Run(instance.Session, "Counting.Version").ReturnValue);
+    }
+
+    [Fact]
+    public void AnAppWithItsOwnCode_UsesThatInsteadOfTheWorlds()
+    {
+        _world.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("Where", "public static class Where { public const string Name = \"world\"; }")]));
+        EditApp(inner => inner.ExecuteOrThrow(new SetCodeFilesCommand([new CodeFile("Where", "public static class Where { public const string Name = \"app\"; }")])));
+
+        var instance = _apps.LaunchInstance(_app);
+
+        Assert.Equal("app", Run(instance.Session, "Where.Name").ReturnValue);
+        Assert.Equal("world", Run(_session, "Where.Name").ReturnValue);
+    }
 
     [Fact]
     public void EachInstance_IsItsOwnWorld_AndCountsOnItsOwn()

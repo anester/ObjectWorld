@@ -62,6 +62,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     /// <summary>The <c>Help</c> global for behaviors.</summary>
     public ScriptHelp? Help { get; set; }
 
+    /// <summary>The shared code behaviors compile against.</summary>
+    public SharedCode? SharedCode { get; set; }
+
     /// <summary>When false (untrusted world or safe mode), no authored behavior runs.</summary>
     public bool ExecutionEnabled
     {
@@ -188,7 +191,16 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
 
             // Compile on the pool (cached after the first time); the behavior body then runs on the script thread.
             var source = behavior.Source;
-            var compiled = await Task.Run(() => _compiler.Compile<BehaviorGlobals>(source, cancellationToken), cancellationToken);
+            var shared = SharedCode;
+            var compiled = await Task.Run(() => shared is null
+                ? _compiler.Compile<BehaviorGlobals>(source, cancellationToken)
+                : shared.Compile<BehaviorGlobals>(source, cancellationToken), cancellationToken);
+            if (!compiled.Succeeded && shared?.Unavailable is not null)
+            {
+                // The behavior may be fine; it stays enabled for when the shared code is fixed.
+                Log(DiagnosticSeverity.Error, invocation, $"Behavior does not compile:\n{compiled.FormatErrors()}");
+                return;
+            }
             if (!compiled.Succeeded)
             {
                 Log(DiagnosticSeverity.Error, invocation, $"Behavior does not compile and has been disabled:\n{compiled.FormatErrors()}");
