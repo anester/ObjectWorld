@@ -28,6 +28,7 @@ public static class MiniAppsSample
         {
             [PropertyKeys.Title] = WorldValue.Of(Title),
             [PropertyKeys.DesktopSize] = WorldValue.Of(DesktopSizes.Stretch),
+            [PropertyKeys.Taskbar] = WorldValue.Of(true),
         }));
 
         Add(world, 10, TypeKeys.Note, "Read me", (PropertyKeys.X, 200), (PropertyKeys.Y, 340), (PropertyKeys.Width, 340), (PropertyKeys.Height, 120),
@@ -88,6 +89,7 @@ public static class MiniAppsSample
         {
             [PropertyKeys.Title] = WorldValue.Of(title),
             [PropertyKeys.DesktopSize] = WorldValue.Of(DesktopSizes.Stretch),
+            [PropertyKeys.Taskbar] = WorldValue.Of(true),
         }));
         inner.ExecuteOrThrow(new SetPropertiesCommand(inner.DesktopId, new Dictionary<string, WorldValue>
         {

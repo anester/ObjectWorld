@@ -44,4 +44,4 @@ notes.BringToFront();
 The **Desktop** sample (`samples/desktop.oworld.json`) has a stretching desktop with three windows:
 notes, orders and a clock, which is saved minimized as a desktop icon.
 
-See also [Window](help:types/window) and [Docking](help:shell/docking).
+See also [Window](help:types/window), [Docking](help:shell/docking) and [the taskbar](help:shell/taskbar).

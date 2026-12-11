@@ -932,3 +932,6 @@ title; the active one is highlighted. Click a button to bring the window to fron
 active, or restore it if minimized; right-click for Restore, Minimize, Maximize and Close. With the bar on,
 minimized windows live on the bar and make no desktop icon. Buttons shrink to a minimum width, then the bar
 scrolls. The bar takes its height from the desktop, so docked objects stay above it. The clock is at the right.
+
+The **Mini apps** sample has the taskbar on, and the help topic is *The taskbar* (`shell/taskbar`). Check it in the real
+app with `powershell.exe -NoProfile -File scripts\uia-check-taskbar.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\mini-apps.oworld.json -Work %TEMP%\ow-uia-taskbar`.

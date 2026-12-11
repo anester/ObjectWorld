@@ -672,3 +672,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: nested windows inside an instance aren't listed; the bar polls every 300 ms.
 - The Start menu was already drafted in `TaskbarView` (tested for the list); 15.2 still needs a launch test.
 - Next: 15.2 Start menu, 15.3 help, sample, UIA check.
+
+## 2026-12-11: Spec 15.2 and 15.3 (Spec 15 done)
+
+- 15.2: Start menu (`TaskbarView.StartMenuItems`), apps sorted by title, click launches; tested.
+- 15.3: help topic `shell/taskbar`, `taskbar` row in `types/world`, Mini apps sample has the bar on,
+  `scripts/uia-check-taskbar.ps1`: 7/7 passed (scratch under %TEMP%, deleted afterwards; the user's published
+  copy was left running and untouched).
+- Full suite green, 0 warnings.
+- Next: Spec 16 (sharing apps). Read docs/spec-16-sharing-apps.md.

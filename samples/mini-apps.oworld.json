@@ -33,7 +33,7 @@
         },
         "taskbar": {
           "kind": "bool",
-          "value": false
+          "value": true
         },
         "title": {
           "kind": "string",
@@ -286,7 +286,7 @@
               },
               "taskbar": {
                 "kind": "bool",
-                "value": false
+                "value": true
               },
               "title": {
                 "kind": "string",
@@ -561,7 +561,7 @@
               },
               "taskbar": {
                 "kind": "bool",
-                "value": false
+                "value": true
               },
               "title": {
                 "kind": "string",
