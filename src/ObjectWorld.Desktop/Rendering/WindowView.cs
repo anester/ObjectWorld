@@ -216,7 +216,48 @@ public sealed class WindowView : ObjectView
 
     protected override bool TakesPartInDocking(ObjectSnapshot snapshot) => State(snapshot) == WindowStates.Normal;
 
-    private int? _baseZ;
+    // Above anything else a container holds, in the order the user (or a script) last brought them forward.
+    private const int FloatingZIndex = 200_000;
+    private const int MaximizedZIndex = 100_000;
+    private static int _stackTop;
+    private int _stackOrder = ++_stackTop;
+    private ObjectId[] _siblingsAbove = [];
+
+    public override bool CoversNativeSurfaces => IsHitTestVisible;
+
+    public override void Activate()
+    {
+        if (Context.Mode == CanvasMode.Interact)
+            BringToFront();
+    }
+
+    /// <summary>
+    /// In interact mode a window floats above everything else in its container, the app windows
+    /// included, newest or last used on top. In design mode (and as a desktop icon) it keeps its place
+    /// among its siblings, except that a maximized one goes above them.
+    /// </summary>
+    private void Stack(ObjectSnapshot snapshot)
+    {
+        if (snapshot.ParentId is not { } parent || Context.World.TryGetSnapshot(parent) is not { } container)
+            return;
+        var index = container.Children.IndexOf(Id);
+        // Moved to the front by a script or an undo: windows that were above it are now below.
+        if (index == container.Children.Length - 1 && _siblingsAbove.Any(container.Children.Contains))
+            _stackOrder = ++_stackTop;
+        _siblingsAbove = [.. container.Children.Skip(index + 1)];
+        var state = State(snapshot);
+        ZIndex = Context.Mode == CanvasMode.Interact && state != WindowStates.Minimized ? FloatingZIndex + _stackOrder
+            : state == WindowStates.Maximized ? MaximizedZIndex + index
+            : index;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // A change of z-order alone runs no layout pass, which native surfaces watch to see what covers them.
+        if (change.Property == ZIndexProperty)
+            InvalidateArrange();
+    }
 
     /// <summary>A minimized window sits at its icon slot; a maximized one fills its container's client area, above its siblings.</summary>
     private void PlaceSelf(ObjectSnapshot snapshot)
@@ -240,16 +281,7 @@ public sealed class WindowView : ObjectView
             Width = TileWidth;
             Height = TileHeight;
         }
-        if (state == WindowStates.Maximized)
-        {
-            _baseZ ??= ZIndex;
-            ZIndex = 100_000 + _baseZ.Value;
-        }
-        else if (_baseZ is { } z)
-        {
-            ZIndex = z;
-            _baseZ = null;
-        }
+        Stack(snapshot);
     }
 
     /// <summary>
@@ -409,8 +441,11 @@ public sealed class WindowView : ObjectView
     /// <summary>Moves the window to the top of its container's z-order, as one user edit.</summary>
     public void BringToFront()
     {
-        if (Snapshot is not { ParentId: { } parent } || Context.World.TryGetSnapshot(parent) is not { } container)
+        if (Snapshot is not { ParentId: { } parent } snapshot || Context.World.TryGetSnapshot(parent) is not { } container)
             return;
+        // Even when it is already the last of its siblings, an app window may be above it.
+        _stackOrder = ++_stackTop;
+        Stack(snapshot);
         if (container.Children.Length > 0 && container.Children[^1] != Id)
             Context.RunUserEdit(new ReparentCommand(Id, parent, container.Children.Length - 1));
     }

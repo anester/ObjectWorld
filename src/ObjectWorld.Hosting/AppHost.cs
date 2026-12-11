@@ -1,4 +1,5 @@
 using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
@@ -208,6 +209,7 @@ public sealed class AppHost : IAppLauncher, IDisposable
 
         // A new world ID per instance; the object IDs are the document's, scoped to it.
         var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
+        FillTheWindow(world);
         var instance = new AppInstance(appId, document, world, title, _services);
         instance.CloseRequested = () => RequestClose(instance);
         _instances.Add(instance);
@@ -215,6 +217,20 @@ public sealed class AppHost : IAppLauncher, IDisposable
         Launched?.Invoke(this, instance);
         Raise(appId, SlotNames.Launched, instance);
         return instance;
+    }
+
+    /// <summary>
+    /// An app's desktop is always its window's size, whatever the document says; the smallest size is
+    /// the window's (the app's minWindowWidth and minWindowHeight).
+    /// </summary>
+    private static void FillTheWindow(WorldRuntime world)
+    {
+        world.Execute(new SetPropertyCommand(world.RootId, PropertyKeys.DesktopSize, WorldValue.Of(DesktopSizes.Stretch)));
+        world.Execute(new SetPropertiesCommand(world.DesktopId, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.MinWidth] = WorldValue.Of(0.0),
+            [PropertyKeys.MinHeight] = WorldValue.Of(0.0),
+        }));
     }
 
     /// <summary>

@@ -36,6 +36,8 @@ public static class PropertyKeys
 {
     public const string WindowWidth = "windowWidth";
     public const string WindowHeight = "windowHeight";
+    public const string MinWindowWidth = "minWindowWidth";
+    public const string MinWindowHeight = "minWindowHeight";
     public const string MaxInstances = "maxInstances";
     public const string SingleInstance = "singleInstance";
     public const string X = "x";
@@ -393,6 +395,8 @@ public static class BuiltInTypes
                 },
                 Size(PropertyKeys.WindowWidth, 640, "The instance window's width when it opens; the app is designed at this size."),
                 Size(PropertyKeys.WindowHeight, 480, "The instance window's height when it opens."),
+                Size(PropertyKeys.MinWindowWidth, 200, "The smallest width the user can resize the instance window to."),
+                Size(PropertyKeys.MinWindowHeight, 150, "The smallest height the user can resize the instance window to."),
                 new(PropertyKeys.MaxInstances, ValueKind.Int, WorldValue.Of(8L), validator: Range(1, 16))
                 {
                     Description = "How many copies may run at once, 1 to 16.",

@@ -326,6 +326,98 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
+    public void AnAppsDesktop_AlwaysFillsItsWindow_EvenWhenStoredAsFixed()
+    {
+        var app = CreateApp();
+        var document = _shell.World.GetSnapshot(app).App!;
+        var inner = WorldRuntime.Restore(document.World, _shell.Dispatcher, _shell.World.Types, _shell.World.Handles);
+        Assert.True(inner.Execute(new SetPropertyCommand(inner.RootId, PropertyKeys.DesktopSize, WorldValue.Of(DesktopSizes.Fixed))).Succeeded);
+        Assert.True(_shell.Run(new SetAppDocumentCommand(app, new AppDocument(inner.CaptureSnapshot()))).Succeeded);
+        Set(app, PropertyKeys.MinWindowWidth, WorldValue.Of(300.0));
+        Set(app, PropertyKeys.MinWindowHeight, WorldValue.Of(500.0));
+
+        var instance = Launch(app);
+
+        Assert.True(instance.Content.Stretches);
+        Assert.Equal((320.0, 500.0), (instance.View.Width, instance.View.Height)); // never opens below the minimum
+        var canvas = instance.Content.DesktopCanvas;
+        var client = (ScrollViewer)instance.View.ChildHost.Parent!;
+        Assert.Equal((Math.Floor(client.Bounds.Width), Math.Floor(client.Bounds.Height)), (canvas.Width, canvas.Height));
+
+        instance.View.SetState(WindowStates.Maximized);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(canvas.Width > 320);
+        Assert.Equal(Math.Floor(client.Bounds.Width), canvas.Width);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void TheWindowLastUsed_IsOnTop_WhetherItIsAnAppOrTheWorldsOwn()
+    {
+        var app = CreateApp();
+        var own = _shell.World.Create<WindowObject>();
+        var label = _shell.World.Create<LabelObject>();
+        _shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
+        Dispatcher.UIThread.RunJobs();
+        var ownView = (WindowView)_window.ViewHost.Views[own.Id];
+
+        var first = Launch(app);
+        var second = Launch(app);
+        Assert.True(first.View.ZIndex > ownView.ZIndex);
+        Assert.True(ownView.ZIndex > _window.ViewHost.Views[label.Id].ZIndex);
+
+        ownView.BringToFront();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ownView.ZIndex > second.View.ZIndex);
+
+        first.View.BringToFront();
+        Assert.True(first.View.ZIndex > ownView.ZIndex);
+        Assert.True(ownView.ZIndex > second.View.ZIndex);
+
+        own.BringToFront(); // from a script
+        _shell.World.Create<LabelObject>();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ownView.ZIndex > second.View.ZIndex);
+        _window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
+    public void ClosingAnInstance_ReleasesItsWorldAndViews()
+    {
+        var app = CreateApp();
+        var references = LaunchAndClose(app);
+
+        for (var i = 0; i < 20 && references.Any(r => r.Value.IsAlive); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            _shell.Dispatcher().RunPending();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.Empty(references.Where(r => r.Value.IsAlive).Select(r => r.Key));
+        _window.CloseAndFlush();
+    }
+
+    // Separate so that no local keeps the instance alive.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private Dictionary<string, WeakReference> LaunchAndClose(ObjectId app)
+    {
+        var window = Launch(app);
+        var references = new Dictionary<string, WeakReference>
+        {
+            ["instance"] = new(window.Instance),
+            ["world"] = new(window.Instance.World),
+            ["window view"] = new(window.View),
+            ["label view"] = new(window.Content.Views[_label]),
+        };
+        var closing = window.View.CloseAsync();
+        Pump(() => closing.IsCompleted && window.Instance.IsClosed);
+        return references;
+    }
+
+    [AvaloniaFact]
     public void TheInspector_OffersEditAndLaunch()
     {
         var app = CreateApp();

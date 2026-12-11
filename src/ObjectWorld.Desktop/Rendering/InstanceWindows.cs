@@ -31,9 +31,6 @@ public sealed class InstanceWindows : IDisposable
     private const double CascadeTop = 40;
     private const int CascadeSlots = 10;
 
-    /// <summary>Above anything the host's own containers hold.</summary>
-    private const int BaseZIndex = 200_000;
-
     private readonly ShellViewModel _host;
     private readonly ScriptingViewModel _scripting;
     private readonly RendererRegistry _renderers;
@@ -73,14 +70,17 @@ public sealed class InstanceWindows : IDisposable
         if (_host.DocumentWorld.TryGetSnapshot(instance.AppId) is not { } app)
             return;
         var offset = Cascade * (_cascadeIndex++ % CascadeSlots);
+        double Number(string key) => app.GetProperty(key).AsDouble();
         var created = _chrome.Execute(new CreateObjectCommand(TypeKeys.Window, InitialProperties: new Dictionary<string, WorldValue>
         {
             [PropertyKeys.Title] = WorldValue.Of(instance.Title),
             [PropertyKeys.Icon] = app.GetProperty(PropertyKeys.Icon),
             [PropertyKeys.X] = WorldValue.Of(CascadeLeft + offset),
             [PropertyKeys.Y] = WorldValue.Of(CascadeTop + offset),
-            [PropertyKeys.Width] = app.GetProperty(PropertyKeys.WindowWidth),
-            [PropertyKeys.Height] = app.GetProperty(PropertyKeys.WindowHeight),
+            [PropertyKeys.Width] = WorldValue.Of(Math.Max(Number(PropertyKeys.WindowWidth), Number(PropertyKeys.MinWindowWidth))),
+            [PropertyKeys.Height] = WorldValue.Of(Math.Max(Number(PropertyKeys.WindowHeight), Number(PropertyKeys.MinWindowHeight))),
+            [PropertyKeys.MinWidth] = app.GetProperty(PropertyKeys.MinWindowWidth),
+            [PropertyKeys.MinHeight] = app.GetProperty(PropertyKeys.MinWindowHeight),
             [PropertyKeys.CloseAction] = WorldValue.Of(CloseActions.Delete),
         }));
         if (created.ObjectId is not { } id)
@@ -170,13 +170,10 @@ public sealed class InstanceWindows : IDisposable
 
     private void ApplyAll()
     {
-        var order = _chrome.GetSnapshot(_chrome.DesktopId).Children;
         foreach (var window in _windows)
         {
-            if (_chrome.TryGetSnapshot(window.Id) is not { } snapshot)
-                continue;
-            window.View.ZIndex = BaseZIndex + order.IndexOf(window.Id);
-            window.View.Apply(snapshot);
+            if (_chrome.TryGetSnapshot(window.Id) is { } snapshot)
+                window.View.Apply(snapshot);
         }
     }
 
@@ -246,6 +243,7 @@ public sealed class InstanceWindow : IDisposable
         Shell = shell;
         Content = new WorldViewHost(shell, owner.Renderers, owner.Time);
         view.ChildHost.Children.Add(Content.DesktopCanvas);
+        // Until the window is laid out, the size the app was designed at.
         var width = Instance.Document.World.Desktop.GetProperty(PropertyKeys.Width).AsDouble();
         var height = Instance.Document.World.Desktop.GetProperty(PropertyKeys.Height).AsDouble();
         Content.Viewport = new Size(width, Math.Max(0, height - WindowView.TitleBarHeight));

@@ -10,8 +10,9 @@ public static class ExtensionSdk
     /// 1.3 added <c>IExtensionServices.IsTrusted</c> and <c>TrustChanged</c>, and <c>PropertyDefinition.PathHint</c>.
     /// 1.4 added help: <c>HelpTopic</c>, <c>IHelpProvider</c>, <c>AddHelp</c> and <c>AddHelpResources</c>.
     /// 1.5 added <c>IRenderContext.BrowserDataFolder</c>, <c>IsTrusted</c> and <c>IsSafeMode</c> (ObjectWorld.Extensibility.Avalonia).
+    /// 1.6 added <c>ObjectView.CoversNativeSurfaces</c> and <c>Activate</c> (ObjectWorld.Extensibility.Avalonia).
     /// </summary>
-    public static readonly Version Version = new(1, 5);
+    public static readonly Version Version = new(1, 6);
 
     public static bool IsCompatible(Version required) =>
         required.Major == Version.Major && required.Minor <= Version.Minor;

@@ -82,6 +82,12 @@ public sealed class MainWindow : Window
             if (change.ObjectId == shell.World.RootId || change.ObjectId == shell.World.DesktopId)
                 ApplyRunScale();
         };
+        // The app editor's canvas follows the app's window size.
+        shell.DocumentChanged += (_, change) =>
+        {
+            if (change.ObjectId == shell.EditingAppId)
+                ApplyViewport();
+        };
         shell.WorldReplaced += (_, _) =>
         {
             AppEditor.Update(RunMode?.IsRunning == true);

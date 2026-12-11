@@ -242,7 +242,9 @@ public sealed class InspectorViewModel : ObservableObject
     public const string RunScaleUnusedHint = "Not used while the desktop stretches";
 
     private IReadOnlyList<PropertyRow> Rows(ObjectId id, ObjectTypeDefinition type) =>
-        [.. type.Properties.Values.Where(p => p.Name != PropertyKeys.Tab || IsInTabs(id)).Select(p =>
+        [.. type.Properties.Values.Where(p => p.Name != PropertyKeys.Tab || IsInTabs(id))
+            // An app's desktop always fills its window, so there is nothing to choose.
+            .Where(p => p.Name != PropertyKeys.DesktopSize || !_shell.IsEditingApp).Select(p =>
             new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
             {
                 IsRuntimeOnly = !p.Persisted,

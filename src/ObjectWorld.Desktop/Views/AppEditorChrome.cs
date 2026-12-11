@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ObjectWorld.Desktop.ViewModels;
@@ -55,8 +58,47 @@ public sealed class AppEditorChrome
         _title.Foreground = Brushes.Black;
         _titleBar = new Border { Height = 30, Background = new SolidColorBrush(Color.FromRgb(0xE4, 0xE4, 0xE4)), Child = _title };
         DockPanel.SetDock(_titleBar, Dock.Top);
-        Frame = new Border { BorderBrush = Brushes.Gray, Child = new DockPanel { Children = { _titleBar, desktop } } };
+        ResizeGrip = BuildResizeGrip();
+        Frame = new Border { BorderBrush = Brushes.Gray, Child = new DockPanel { Children = { _titleBar, new Grid { Children = { desktop, ResizeGrip } } } } };
         Update();
+    }
+
+    /// <summary>The handle in the frame's bottom-right corner that resizes the app's window.</summary>
+    public Thumb ResizeGrip { get; }
+
+    private Thumb BuildResizeGrip()
+    {
+        var grip = new Thumb
+        {
+            Width = 18,
+            Height = 18,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Cursor = new Cursor(StandardCursorType.BottomRightCorner),
+            ZIndex = int.MaxValue,
+            Template = new FuncControlTemplate<Thumb>((_, _) => new Border
+            {
+                Background = Brushes.Transparent,
+                Child = new Avalonia.Controls.Shapes.Path
+                {
+                    Data = Geometry.Parse("M 16,4 L 4,16 M 16,9 L 9,16 M 16,14 L 14,16"),
+                    Stroke = Brushes.DimGray,
+                    StrokeThickness = 1.5,
+                },
+            }),
+        };
+        AutomationProperties.SetName(grip, "Resize app window");
+        ToolTip.SetTip(grip, "Drag to resize the app's window");
+        // Kept unrounded during a drag, so fractional movements on a scaled display add up.
+        var size = (Width: 0.0, Height: 0.0);
+        grip.DragStarted += (_, _) => size = _shell.AppWindowSize ?? size;
+        grip.DragDelta += (_, e) =>
+        {
+            size = (Math.Max(ShellViewModel.MinAppWindowWidth, size.Width + e.Vector.X),
+                Math.Max(ShellViewModel.MinAppWindowHeight, size.Height + e.Vector.Y));
+            _shell.ResizeAppWindow(size.Width, size.Height);
+        };
+        return grip;
     }
 
     public Border Breadcrumb { get; }
@@ -83,6 +125,7 @@ public sealed class AppEditorChrome
         var crumb = running ? null : _shell.AppBreadcrumb;
         Breadcrumb.IsVisible = crumb is not null;
         _titleBar.IsVisible = crumb is not null;
+        ResizeGrip.IsVisible = crumb is not null;
         Frame.BorderThickness = new Thickness(crumb is null ? 0 : 1);
         Frame.Margin = new Thickness(crumb is null ? 0 : 16);
         _path.Text = crumb is { } c ? $"{c.World} › {c.App}" : "";

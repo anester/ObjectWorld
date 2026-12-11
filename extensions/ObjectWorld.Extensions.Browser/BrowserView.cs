@@ -301,7 +301,8 @@ public sealed class BrowserView : ObjectView
             _ = HideForCoverAsync();
         else
         {
-            _hiddenForCover = false;
+            // Covered before the page was shown: it stays hidden until uncovered.
+            _hiddenForCover = covered;
             UpdateLive();
         }
     }
@@ -336,7 +337,8 @@ public sealed class BrowserView : ObjectView
                 if (other == child || other is not ObjectView { IsVisible: true } view)
                     continue;
                 var above = view.ZIndex > child.ZIndex || (view.ZIndex == child.ZIndex && panel.Children.IndexOf(other) > index);
-                if (!above || Context.World.TryGetSnapshot(view.Id)?.TypeKey != Core.Schema.TypeKeys.Window)
+                // Asked of the view: an app's window belongs to another world than this browser.
+                if (!above || !view.CoversNativeSurfaces)
                     continue;
                 if (view.TransformToVisual(top) is { } at && new Rect(view.Bounds.Size).TransformToAABB(at).Intersect(mine) is { Width: > 0, Height: > 0 })
                     return true;
@@ -411,6 +413,8 @@ public sealed class BrowserView : ObjectView
             var window = new WebView2Window(parent, folder, _private);
             _controller = new BrowserController(window, () => _settings, WriteStatus, (slot, data) => Context.RaiseObjectEvent(Id, slot, data), Context.ShowInfo);
             LiveBrowsers.Register(Context.World, Id, _controller);
+            // Clicks in the page go to the native window, so the windows around it don't see them.
+            window.GotFocus += (_, _) => ActivateContainers();
             window.Ready.ContinueWith(t =>
             {
                 if (t.IsFaulted)
@@ -424,6 +428,14 @@ public sealed class BrowserView : ObjectView
             return window;
         }, () => _controller);
         _page.Children.Add(_host);
+    }
+
+    private void ActivateContainers()
+    {
+        if (IsDisposed)
+            return;
+        foreach (var container in this.GetVisualAncestors().OfType<ObjectView>().ToList())
+            container.Activate();
     }
 
     private void WriteStatus(IReadOnlyDictionary<string, WorldValue> status)

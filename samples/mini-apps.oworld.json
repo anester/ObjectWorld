@@ -228,6 +228,14 @@
           "kind": "int",
           "value": 8
         },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
+        },
         "singleInstance": {
           "kind": "bool",
           "value": false
@@ -489,6 +497,14 @@
         "maxInstances": {
           "kind": "int",
           "value": 8
+        },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
         },
         "singleInstance": {
           "kind": "bool",

@@ -77,6 +77,15 @@ public abstract class ObjectView : Border, IDisposable
     /// </summary>
     public virtual bool IsNativeSurface => false;
 
+    /// <summary>
+    /// True for views that float over others, such as a window: a native surface it overlaps must make
+    /// way for it (SDK 1.6).
+    /// </summary>
+    public virtual bool CoversNativeSurfaces => false;
+
+    /// <summary>The user is working inside this view: a window comes to the front (SDK 1.6).</summary>
+    public virtual void Activate() { }
+
     protected void SetContent(Control content) => _layers.Children.Insert(0, content);
 
     /// <summary>How the container lays this object out (Spec 9): its dock, stored geometry and margin.</summary>

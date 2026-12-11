@@ -96,6 +96,33 @@ public sealed partial class ShellViewModel
             ? (app.GetProperty(PropertyKeys.WindowWidth).AsDouble(), app.GetProperty(PropertyKeys.WindowHeight).AsDouble())
             : null;
 
+    /// <summary>The smallest window the app editor's resize grip makes.</summary>
+    public const double MinAppWindowWidth = 200, MinAppWindowHeight = 150;
+
+    /// <summary>Sets the size the edited app is designed at and its window opens at.</summary>
+    public void ResizeAppWindow(double width, double height)
+    {
+        if (_app is not { Running: false } edit)
+            return;
+        var w = WorldValue.Of(Math.Max(MinAppWindowWidth, Math.Round(width)));
+        var h = WorldValue.Of(Math.Max(MinAppWindowHeight, Math.Round(height)));
+        var result = edit.Host.Execute(new SetPropertiesCommand(edit.App, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.WindowWidth] = w,
+            [PropertyKeys.WindowHeight] = h,
+        }));
+        if (!result.Succeeded)
+        {
+            ReportError($"The app's window can't be resized: {result.Error}");
+            return;
+        }
+        _world.Execute(new SetPropertiesCommand(_world.DesktopId, new Dictionary<string, WorldValue>
+        {
+            [PropertyKeys.Width] = w,
+            [PropertyKeys.Height] = h,
+        }));
+    }
+
     /// <summary>Opens the app editor on an App object of the open world. False when it can't be edited.</summary>
     public bool EditApp(ObjectId appId)
     {
@@ -120,7 +147,8 @@ public sealed partial class ShellViewModel
         _hostHistory = History.Swap(_appHistories.GetValueOrDefault(appId));
         Switch(inner, WorldSwitch.EnteredApp);
 
-        // The app is designed at its instance window's size.
+        // The app is designed at its instance window's size, and its desktop always fills that window.
+        inner.Execute(new SetPropertyCommand(inner.RootId, PropertyKeys.DesktopSize, WorldValue.Of(DesktopSizes.Stretch)));
         inner.Execute(new SetPropertiesCommand(inner.DesktopId, new Dictionary<string, WorldValue>
         {
             [PropertyKeys.Width] = app.GetProperty(PropertyKeys.WindowWidth),

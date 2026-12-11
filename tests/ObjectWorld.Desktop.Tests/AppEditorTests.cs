@@ -150,6 +150,41 @@ public class AppEditorTests
     }
 
     [AvaloniaFact]
+    public void DraggingTheGrip_ResizesTheAppsWindow()
+    {
+        var window = TestApp.CreateWindow(_shell);
+        window.Show();
+        window.Document.New();
+        var app = CreateApp();
+        Assert.False(window.AppEditor.ResizeGrip.IsVisible);
+        _shell.EditApp(app);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.AppEditor.ResizeGrip.IsVisible);
+
+        void Drag(double x, double y)
+        {
+            var grip = window.AppEditor.ResizeGrip;
+            grip.RaiseEvent(new Avalonia.Input.VectorEventArgs { RoutedEvent = Avalonia.Controls.Primitives.Thumb.DragStartedEvent });
+            grip.RaiseEvent(new Avalonia.Input.VectorEventArgs { RoutedEvent = Avalonia.Controls.Primitives.Thumb.DragDeltaEvent, Vector = new Avalonia.Vector(x, y) });
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Drag(360, 240);
+        Assert.Equal((1000d, 720d), _shell.AppWindowSize);
+        Assert.Equal(1000, window.ViewHost.DesktopCanvas.Width);
+        Assert.Equal(720, window.ViewHost.DesktopCanvas.Height);
+
+        Drag(-5000, -5000);
+        Assert.Equal((ShellViewModel.MinAppWindowWidth, ShellViewModel.MinAppWindowHeight), _shell.AppWindowSize);
+
+        Drag(600, 450);
+        _shell.CloseAppEditor();
+        Assert.Equal(800, _shell.World.GetSnapshot(app).GetProperty(PropertyKeys.WindowWidth).AsDouble());
+        Assert.Equal(600, _shell.World.GetSnapshot(app).App!.World.Objects[_shell.World.GetSnapshot(app).App!.World.DesktopId].GetProperty(PropertyKeys.Height).AsDouble());
+        window.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void F5InTheEditor_RunsTheApp_AndDiscardsWhatTheRunChanged()
     {
         var window = TestApp.CreateWindow(_shell);

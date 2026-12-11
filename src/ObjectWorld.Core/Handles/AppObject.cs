@@ -33,6 +33,20 @@ public sealed class AppObject : ObjectHandle
         set => Set(PropertyKeys.WindowHeight, WorldValue.Of(value));
     }
 
+    /// <summary>The smallest width the user can resize the instance window to.</summary>
+    public double MinWindowWidth
+    {
+        get => GetDouble(PropertyKeys.MinWindowWidth);
+        set => Set(PropertyKeys.MinWindowWidth, WorldValue.Of(value));
+    }
+
+    /// <summary>The smallest height the user can resize the instance window to.</summary>
+    public double MinWindowHeight
+    {
+        get => GetDouble(PropertyKeys.MinWindowHeight);
+        set => Set(PropertyKeys.MinWindowHeight, WorldValue.Of(value));
+    }
+
     /// <summary>How many copies may run at once, 1 to 16.</summary>
     public long MaxInstances
     {

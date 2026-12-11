@@ -73,6 +73,7 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
         _controller = controller;
         controller.ZoomFactor = _zoom;
         Resize();
+        controller.GotFocus += (_, _) => GotFocus?.Invoke(this, EventArgs.Empty);
         var core = controller.CoreWebView2;
         core.NavigationStarting += (_, e) =>
         {
@@ -206,6 +207,9 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
             window.Resize();
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }
+
+    /// <summary>The user clicked or tabbed into the page.</summary>
+    public event EventHandler? GotFocus;
 
     public event EventHandler<WebNavigationStarting>? NavigationStarting;
     public event EventHandler<WebNavigationCompleted>? NavigationCompleted;
