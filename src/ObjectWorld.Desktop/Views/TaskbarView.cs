@@ -172,9 +172,10 @@ public sealed class TaskbarView : Border
             .Select(o => (o.Id, o.GetProperty(PropertyKeys.Title).AsString() is { Length: > 0 } t ? t : o.Name ?? "App"))
             .OrderBy(a => a.Item2, StringComparer.CurrentCultureIgnoreCase)];
 
-    private void ShowStartMenu()
+    /// <summary>The Start menu's entries: one per app, or a disabled note when there are none.</summary>
+    public IReadOnlyList<MenuItem> StartMenuItems()
     {
-        var items = new List<Control>();
+        var items = new List<MenuItem>();
         foreach (var (id, title) in Apps())
         {
             var item = new MenuItem { Header = title };
@@ -185,6 +186,9 @@ public sealed class TaskbarView : Border
         }
         if (items.Count == 0)
             items.Add(new MenuItem { Header = "No apps in this world", IsEnabled = false });
-        new ContextMenu { ItemsSource = items, Placement = PlacementMode.TopEdgeAlignedLeft }.Open(_start);
+        return items;
     }
+
+    private void ShowStartMenu() =>
+        new ContextMenu { ItemsSource = StartMenuItems(), Placement = PlacementMode.TopEdgeAlignedLeft }.Open(_start);
 }

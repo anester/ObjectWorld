@@ -446,4 +446,21 @@ public class InstanceWindowTests
         // Closing the instance removes its button.
         _window.CloseAndFlush();
     }
+
+    [AvaloniaFact]
+    public void StartMenu_ListsAppsByTitle_AndClickingOneLaunchesIt()
+    {
+        var app = CreateApp();
+        _shell.World.Root.SetProperty(PropertyKeys.Taskbar, true);
+        _shell.Mode = CanvasMode.Interact;
+        Assert.Empty(_window.Instances.All);
+        var items = _window.Taskbar.StartMenuItems();
+        Assert.Equal("Notes", Assert.Single(items).Header);
+        items[0].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(_window.Instances.All);
+        _window.Taskbar.Refresh();
+        Assert.Single(_window.Taskbar.WindowButtons);
+        _window.CloseAndFlush();
+    }
 }
