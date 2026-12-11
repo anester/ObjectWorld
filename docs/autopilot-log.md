@@ -582,3 +582,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   but not disabled.
 - Full suite green, 0 warnings.
 - Next: 13.4, the code editor (explorer heading, Add/Rename/Delete, completion).
+
+## 2026-12-11: Spec 13.4
+
+- Language service knows shared code (3163276; that commit didn't build on its own, fixed in
+  6224377). Explorer heading, Shared code developer tab, Ctrl+S, undo (f705684).
+- Choice: the editor is a developer-tools tab. Inside the app editor, files can only be added to an
+  app that already has its own (a first file would hide the world's code from the app).
+- Full suite green, 0 warnings.
+- Next: 13.5, the Variable object.
