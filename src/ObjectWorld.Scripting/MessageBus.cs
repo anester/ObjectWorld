@@ -32,6 +32,12 @@ public sealed class BusData(WorldValue value)
 
     public int Count => Value switch { ListValue l => l.Items.Length, MapValue m => m.Entries.Count, _ => 0 };
 
+    public static implicit operator BusData(string value) => new(WorldValue.Of(value));
+    public static implicit operator BusData(long value) => new(WorldValue.Of(value));
+    public static implicit operator BusData(int value) => new(WorldValue.Of((long)value));
+    public static implicit operator BusData(double value) => new(WorldValue.Of(value));
+    public static implicit operator BusData(bool value) => new(WorldValue.Of(value));
+
     public string Text => Value.AsString();
     public long Int => Value.AsInt();
     public double Number => Value.AsDouble();

@@ -28,6 +28,7 @@ public sealed class MessageBusTests : IDisposable
         _session = new ScriptingSession(_world, Compiler, trusted: true);
         _bus = new MessageBus(_world);
         _session.Bus = _bus.Connect(_session, null);
+        _session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
         _apps = new AppHost(_world, new AppHostServices(Compiler) { Bus = () => _bus }, _session.Behaviors.Events);
         _app = _world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.App, "Orders app", InitialProperties: new Dictionary<string, WorldValue>
         {
@@ -302,5 +303,46 @@ public sealed class MessageBusTests : IDisposable
             if (Directory.Exists(folder))
                 Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void AppStore_IsPerApp_SharedByInstances_AndKeepsValuesOfEveryKind()
+    {
+        EditApp(inner =>
+        {
+            inner.Create<LabelObject>("Seen");
+            inner.ExecuteOrThrow(new BindBehaviorCommand(inner.RootId, SlotNames.Started, """
+                App.Store["count"] = App.Store.Get("count", 0L) + 1;
+                App.Store.Set("order", new { id = 7, tags = new[] { "a", "b" } });
+                World.Find<LabelObject>("Seen").Text = $"count={App.Store.Get("count", 0L)} id={App.Store["order"]["id"]} tags={App.Store["order"]["tags"].Count}";
+                """));
+        });
+        var first = _apps.LaunchInstance(_app);
+        Pump(() => Label(first, "Seen") != "Label");
+        Assert.Equal("count=1 id=7 tags=2", Label(first, "Seen"));
+        var second = _apps.LaunchInstance(_app);
+        Pump(() => Label(second, "Seen") != "Label");
+        Assert.Equal("count=2 id=7 tags=2", Label(second, "Seen")); // one store per app
+
+        RunOk(_session, "App.Store[\"count\"] = 100; if (App.Store.Has(\"order\")) throw new Exception(\"the world's store is its own\");");
+        Assert.Equal("app:" + _app, ScriptStore.AppScope(_app));
+        Assert.Equal("2", _bus.Store.GetValue(ScriptStore.AppScope(_app), "count"));
+        Assert.Equal("100", _bus.Store.GetValue(ScriptStore.WorldScope, "count"));
+    }
+
+    [Fact]
+    public void AppStore_RefusesHandlesAndMoreThanOneMegabyte_AndDeletingTheAppDeletesIt()
+    {
+        var scope = ScriptStore.AppScope(_app);
+        var store = new ScriptStore(_bus.Store, scope);
+        store["a"] = "x";
+        Assert.Throws<WorldException>(() => store.Set("big", new[] { new string('y', 900_000), new string('y', 200_000) }));
+        Assert.False(store.Has("big"));
+        store.Set("a", new[] { new string('z', 900_000) }); // replacing a value counts only the new size
+        var result = Run(_session, "App.Store[\"h\"] = World.Find<LabelObject>(\"nothing\");");
+        Assert.NotEqual(WorkspaceOutcome.Completed, result.Outcome);
+
+        _world.ExecuteOrThrow(new DeleteCommand(_app));
+        Assert.Empty(_bus.Store.Keys(scope));
     }
 }

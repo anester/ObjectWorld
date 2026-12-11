@@ -31,3 +31,25 @@ The data is copied: text, numbers, true/false, lists and records cross, but neve
 handle. `message` has `Data`, `Offset`, `Time` and `Sender` (the app instance and its title; null for
 the world). Subscribe from the **Started** behavior of the world or an app, which runs when it
 opens. Using a queue name no Queue object has is an error that says so.
+
+## Standard queues
+
+A message on a standard queue goes to one subscriber, oldest first; several subscribers take turns.
+It waits while nobody is subscribed and is removed when a handler finishes without an error. After 3
+failures it moves to the queue's Failed list. If the world or app closes while handling it, it goes
+back to the queue. At most 10,000 messages wait; past that `Publish` throws. Messages are kept in a
+file outside the world, so they survive closing it (`--data <folder>` chooses where).
+
+## App storage
+
+`App.Store` keeps named values that survive closing the app and the world. There is one store per app,
+shared by its instances; the world's scripts have one of their own. Deleting the app deletes its store.
+
+```csharp
+App.Store["visits"] = App.Store.Get("visits", 0L) + 1;
+App.Store.Set("last", new { when = "today", tags = new[] { "a", "b" } });
+Print(App.Store["last"]["when"]);
+```
+
+Values are text, numbers, true/false, lists and records, at most 1 MB per store. `Has(key)`, `Remove(key)`
+and `Keys` are there too.

@@ -568,6 +568,10 @@ SQLite file per world under `%LOCALAPPDATA%\ObjectWorld\Data\bus`, outside the w
 `--data <folder>` to keep them elsewhere (a `--settings` file other than the default puts them beside
 it, as `<name>.data`).
 
+**App storage:** `App.Store["visits"] = App.Store.Get("visits", 0L) + 1;` keeps named values (text, numbers,
+true/false, lists, records; 1 MB in all) per app, shared by its instances and kept in the same data
+folder. The world's own scripts have a store too. Deleting the app deletes its store.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

@@ -276,6 +276,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         IBusStore? store = _dataFolder is { } folder ? new SqliteBusStore(SqliteBusStore.FileFor(folder, _shell.World.WorldId)) : null;
         _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
+        Session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
     }
 
     private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)

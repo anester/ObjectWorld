@@ -622,3 +622,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   Deleting a Queue object does not yet delete its messages (14.5/14.6).
 - Full suite green, 0 warnings.
 - Next: 14.3 app storage.
+
+## 2026-12-11: Spec 14.3
+
+- App storage: `App.Store` (`ScriptStore`), values in the durable store table `store`, scope
+  `app:<app id>` or `world`; 1 MB cap; deleting the app deletes its scope. Help in `types/queue`.
+- Choice: the indexer takes text, numbers and true/false (implicit conversions); records and lists
+  go in with `Set(key, value)`. Reads give a `BusData` (`Get<T>(key, fallback)` for typed reads).
+- Full suite green, 0 warnings.
+- Next: 14.4 stream queues.

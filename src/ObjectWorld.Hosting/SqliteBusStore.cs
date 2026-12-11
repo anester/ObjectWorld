@@ -40,6 +40,7 @@ public sealed class SqliteBusStore(string path) : IBusStore
                 failed INTEGER NOT NULL DEFAULT 0,
                 error TEXT);
             CREATE INDEX IF NOT EXISTS messages_queue ON messages (queue, failed, id);
+            CREATE TABLE IF NOT EXISTS store (scope TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (scope, key));
             """;
         command.ExecuteNonQuery();
         return _connection = connection;
@@ -126,6 +127,64 @@ public sealed class SqliteBusStore(string path) : IBusStore
         command.Parameters.AddWithValue(parameter.Name, parameter.Value);
         return command.ExecuteNonQuery();
     });
+
+    public string? GetValue(string scope, string key) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "SELECT value FROM store WHERE scope = $s AND key = $k";
+        command.Parameters.AddWithValue("$s", scope);
+        command.Parameters.AddWithValue("$k", key);
+        return command.ExecuteScalar() as string;
+    });
+
+    public void SetValue(string scope, string key, string json) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "INSERT INTO store (scope, key, value) VALUES ($s, $k, $v) ON CONFLICT (scope, key) DO UPDATE SET value = $v";
+        command.Parameters.AddWithValue("$s", scope);
+        command.Parameters.AddWithValue("$k", key);
+        command.Parameters.AddWithValue("$v", json);
+        return command.ExecuteNonQuery();
+    });
+
+    public bool RemoveValue(string scope, string key) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "DELETE FROM store WHERE scope = $s AND key = $k";
+        command.Parameters.AddWithValue("$s", scope);
+        command.Parameters.AddWithValue("$k", key);
+        return command.ExecuteNonQuery() > 0;
+    });
+
+    public IReadOnlyList<string> Keys(string scope) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "SELECT key FROM store WHERE scope = $s ORDER BY key";
+        command.Parameters.AddWithValue("$s", scope);
+        var keys = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            keys.Add(reader.GetString(0));
+        return keys;
+    });
+
+    public long ValueSize(string scope) => Run(c =>
+    {
+        using var command = c.CreateCommand();
+        command.CommandText = "SELECT COALESCE(SUM(LENGTH(key) + LENGTH(value)), 0) FROM store WHERE scope = $s";
+        command.Parameters.AddWithValue("$s", scope);
+        return (long)command.ExecuteScalar()!;
+    });
+
+    public void DeleteScope(string scope)
+    {
+        lock (_gate)
+        {
+            if (_connection is null && !File.Exists(Path))
+                return; // nothing was ever stored: don't create the file just to delete from it
+        }
+        Execute("DELETE FROM store WHERE scope = $s", ("$s", scope));
+    }
 
     public void Dispose()
     {

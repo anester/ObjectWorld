@@ -20,8 +20,16 @@ public interface IScriptAppWindow
 public sealed class ScriptApp
 {
     private readonly IScriptAppWindow? _window;
+    private readonly ScriptStore? _store;
 
-    public ScriptApp(IScriptAppWindow? window) => _window = window;
+    public ScriptApp(IScriptAppWindow? window, ScriptStore? store = null)
+    {
+        _window = window;
+        _store = store;
+    }
+
+    /// <summary>Named values that survive closing the app and the world (Spec 14 §4); one store per app.</summary>
+    public ScriptStore Store => _store ?? throw new InvalidOperationException("App.Store is available in the open world and in running apps, not here.");
 
     internal static ScriptApp None { get; } = new(null);
 

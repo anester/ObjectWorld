@@ -60,7 +60,7 @@ public sealed class AppInstance : IScriptAppWindow
             Help = shared.Help,
         };
         Session.SharedCode.Inherited = shared.SharedCode();
-        Session.App = new ScriptApp(this);
+        Session.App = new ScriptApp(this, shared.Bus() is { } bus ? new ScriptStore(bus.Store, ScriptStore.AppScope(appId)) : null);
         Session.Bus = shared.Bus()?.Connect(Session, new BusSender(Id, title));
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)
@@ -350,6 +350,8 @@ public sealed class AppHost : IAppLauncher, IDisposable
     {
         if (change.Kind != WorldChangeKind.Deleted)
             return;
+        // Deleting an app deletes its store, which is kept outside the world.
+        _services.Bus()?.Store.DeleteScope(ScriptStore.AppScope(change.ObjectId));
         var orphans = _instances.Where(i => i.AppId == change.ObjectId).ToList();
         if (orphans.Count > 0)
             _host.Dispatcher.Post(() => orphans.ForEach(Close));

@@ -192,6 +192,10 @@ memory only: a message is deleted when the handler succeeds, counted as failed o
 strikes: Failed list), and merely released when the world or app closes, so it stays stored. The data
 folder is `--data` (see `StartupOptions.DataFolder`).
 
+**App storage** (`ScriptStore`, `App.Store`) is a key/value table in the same file, scoped `app:<app id>` or
+`world`, with a 1 MB cap counted by the script-side wrapper. `AppHost` deletes an app's scope when the app object
+is deleted.
+
 ## Persistence (M3)
 
 **Format.** `WorldDocumentSerializer` writes versioned JSON (`formatVersion` 4). It contains the world

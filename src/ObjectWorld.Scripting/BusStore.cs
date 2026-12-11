@@ -29,6 +29,20 @@ public interface IBusStore : IDisposable
     void Retry(long id);
 
     void DeleteQueue(string queue);
+
+    // App storage (Spec 14 §4): named JSON values per scope (an app, or the world itself).
+    string? GetValue(string scope, string key);
+
+    void SetValue(string scope, string key, string json);
+
+    bool RemoveValue(string scope, string key);
+
+    IReadOnlyList<string> Keys(string scope);
+
+    /// <summary>The characters used by a scope's keys and values.</summary>
+    long ValueSize(string scope);
+
+    void DeleteScope(string scope);
 }
 
 /// <summary>A store that lives only as long as the process, for worlds with no data folder and for tests.</summary>
@@ -97,6 +111,45 @@ public sealed class InMemoryBusStore : IBusStore
     {
         lock (_gate)
             _items.RemoveAll(i => i.Message.Queue == queue);
+    }
+
+    private readonly Dictionary<(string Scope, string Key), string> _values = [];
+
+    public string? GetValue(string scope, string key)
+    {
+        lock (_gate)
+            return _values.GetValueOrDefault((scope, key));
+    }
+
+    public void SetValue(string scope, string key, string json)
+    {
+        lock (_gate)
+            _values[(scope, key)] = json;
+    }
+
+    public bool RemoveValue(string scope, string key)
+    {
+        lock (_gate)
+            return _values.Remove((scope, key));
+    }
+
+    public IReadOnlyList<string> Keys(string scope)
+    {
+        lock (_gate)
+            return [.. _values.Keys.Where(k => k.Scope == scope).Select(k => k.Key).Order(StringComparer.Ordinal)];
+    }
+
+    public long ValueSize(string scope)
+    {
+        lock (_gate)
+            return _values.Where(v => v.Key.Scope == scope).Sum(v => (long)v.Key.Key.Length + v.Value.Length);
+    }
+
+    public void DeleteScope(string scope)
+    {
+        lock (_gate)
+            foreach (var key in _values.Keys.Where(k => k.Scope == scope).ToList())
+                _values.Remove(key);
     }
 
     public void Dispose()
