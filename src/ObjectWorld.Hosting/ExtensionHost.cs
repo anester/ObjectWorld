@@ -52,6 +52,16 @@ public sealed record ExtensionHostOptions
     ];
 }
 
+/// <summary>The entry point of a code library, which only adds the namespaces its manifest lists to scripts' imports.</summary>
+internal sealed class LibraryExtension(IReadOnlyList<string> imports) : IObjectWorldExtension
+{
+    public void Register(IExtensionBuilder builder)
+    {
+        foreach (var import in imports)
+            builder.AddScriptImport(import);
+    }
+}
+
 public sealed record ExtensionStartupResult(ExtensionCatalog Catalog, IReadOnlyList<ExtensionInfo> Extensions);
 
 /// <summary>
@@ -140,8 +150,16 @@ public static class ExtensionHost
 
             try
             {
-                var (assembly, extension) = ExtensionLoadContext.LoadExtension(m.Id, m.AssemblyPath(d.Folder));
-                sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types, Version: m.Version));
+                if (m.Kind == ExtensionKind.Library)
+                {
+                    var library = ExtensionLoadContext.LoadLibrary(m.Id, m.AssemblyPath(d.Folder));
+                    sources.Add(new ExtensionSource(m.Id, new LibraryExtension(m.Imports ?? []), library, DeclaredTypes: [], Version: m.Version));
+                }
+                else
+                {
+                    var (assembly, extension) = ExtensionLoadContext.LoadExtension(m.Id, m.AssemblyPath(d.Folder));
+                    sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types, Version: m.Version));
+                }
                 loading[m.Id] = d;
             }
             catch (ExtensionLoadException ex)

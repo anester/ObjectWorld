@@ -39,6 +39,21 @@ public sealed class ExtensionLoadContext : AssemblyLoadContext
     protected override IntPtr LoadUnmanagedDll(string unmanagedDllName) =>
         _resolver.ResolveUnmanagedDllToPath(unmanagedDllName) is { } path ? LoadUnmanagedDllFromPath(path) : IntPtr.Zero;
 
+    /// <summary>Loads a code library's assembly in its own context. It has no entry point.</summary>
+    /// <exception cref="ExtensionLoadException">The assembly cannot be loaded.</exception>
+    public static Assembly LoadLibrary(string extensionId, string assemblyPath)
+    {
+        try
+        {
+            var path = Path.GetFullPath(assemblyPath);
+            return new ExtensionLoadContext(extensionId, path).LoadFromAssemblyPath(path);
+        }
+        catch (Exception ex)
+        {
+            throw new ExtensionLoadException(extensionId, ex.Message, ex);
+        }
+    }
+
     /// <summary>Loads an extension assembly in its own context and instantiates its entry point.</summary>
     /// <exception cref="ExtensionLoadException">The assembly cannot be loaded or has no valid entry point.</exception>
     public static (Assembly Assembly, IObjectWorldExtension Extension) LoadExtension(string extensionId, string assemblyPath)

@@ -22,6 +22,7 @@ public sealed class PendingExtensionRow(DiscoveredExtension extension) : Observa
     public string Details =>
         $"ID: {Manifest.Id}\nFolder: {Extension.Folder}\n" +
         (Manifest.Description is { } d ? $"{d}\n" : "") +
+        (Manifest.Kind == ExtensionKind.Library ? "A code library: its public types are available to every script and shared code file.\n" : "") +
         (Manifest.Types.Count > 0 ? $"Adds types: {string.Join(", ", Manifest.Types)}\n" : "") +
         (Manifest.Uses.Count > 0 ? $"Says it uses: {string.Join(", ", Manifest.Uses)} (declared by the extension, not enforced)" : "");
 }

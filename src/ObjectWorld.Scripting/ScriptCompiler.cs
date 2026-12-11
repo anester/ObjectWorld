@@ -53,6 +53,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
 
     private readonly ScriptOptions _options;
     private readonly InteractiveAssemblyLoader _assemblyLoader = new();
+    private readonly IReadOnlyList<Assembly> _extensionAssemblies;
     private readonly ConcurrentDictionary<(Type Globals, string Source, string Library), Lazy<CompileResult>> _cache = new();
     private readonly ConcurrentDictionary<string, Lazy<LibraryResult>> _libraries = new();
 
@@ -65,6 +66,7 @@ public sealed class ScriptCompiler : IBehaviorValidator
     public ScriptCompiler(IEnumerable<Assembly>? extensionAssemblies = null, IEnumerable<string>? extensionImports = null)
     {
         var extensions = extensionAssemblies?.ToList() ?? [];
+        _extensionAssemblies = extensions;
         foreach (var assembly in extensions)
             _assemblyLoader.RegisterDependency(assembly);
 
@@ -115,7 +117,9 @@ public sealed class ScriptCompiler : IBehaviorValidator
             return new LibraryResult(null, diagnostics);
 
         var bytes = image.ToArray();
-        var assembly = Assembly.Load(bytes);
+        // Its own load context, which finds extension assemblies (in their contexts) the way scripts do.
+        using var loadStream = new MemoryStream(bytes);
+        var assembly = new LibraryLoadContext(_extensionAssemblies).LoadFromStream(loadStream);
         _assemblyLoader.RegisterDependency(assembly);
         var library = new SharedLibrary(hash, assembly, MetadataReference.CreateFromImage(bytes), SharedLibraryBuilder.GlobalUsings(compilation));
         return new LibraryResult(library, diagnostics);
@@ -167,4 +171,11 @@ public sealed class ScriptCompiler : IBehaviorValidator
         var result = Compile<BehaviorGlobals>(source);
         return result.Succeeded ? null : result.FormatErrors();
     }
+}
+
+/// <summary>Loads one shared code library, resolving the extension assemblies it was compiled against.</summary>
+internal sealed class LibraryLoadContext(IReadOnlyList<Assembly> extensions) : System.Runtime.Loader.AssemblyLoadContext("shared code", isCollectible: false)
+{
+    protected override Assembly? Load(AssemblyName assemblyName) =>
+        extensions.FirstOrDefault(a => a.GetName().Name == assemblyName.Name);
 }

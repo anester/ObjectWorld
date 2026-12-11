@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ObjectWorld.Extensibility;
 
 namespace ObjectWorld.Hosting;
 
@@ -16,7 +17,9 @@ public sealed partial record ExtensionManifest(
     string Assembly,
     string? Description,
     IReadOnlyList<string> Types,
-    IReadOnlyList<string> Uses)
+    IReadOnlyList<string> Uses,
+    ExtensionKind Kind = ExtensionKind.Extension,
+    IReadOnlyList<string>? Imports = null)
 {
     public const string FileName = "objectworld-extension.json";
     private const int MaxManifestBytes = 64 * 1024;
@@ -58,6 +61,24 @@ public sealed partial record ExtensionManifest(
         if (!assemblyPath.StartsWith(folderPath, StringComparison.OrdinalIgnoreCase) || !assembly.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             throw new ExtensionManifestException($"'assembly' must be a .dll file inside the extension folder, not '{assembly}'.");
 
+        var kind = Optional(root, "kind")?.ToLowerInvariant() switch
+        {
+            null or "extension" => ExtensionKind.Extension,
+            "library" => ExtensionKind.Library,
+            var other => throw new ExtensionManifestException($"'kind' must be \"extension\" or \"library\", not '{other}'."),
+        };
+        var types = StringList(root, "types");
+        var imports = StringList(root, "imports");
+        if (kind == ExtensionKind.Library)
+        {
+            if (sdk < ExtensionSdk.LibrarySince)
+                throw new ExtensionManifestException($"A code library needs \"sdk\": \"{ExtensionSdk.LibrarySince.ToString(2)}\" or later, not \"{sdkText}\".");
+            if (types.Count > 0)
+                throw new ExtensionManifestException("A code library has no object types; remove 'types'.");
+        }
+        else if (imports.Count > 0)
+            throw new ExtensionManifestException("'imports' is only for code libraries (\"kind\": \"library\"); an extension adds imports in Register.");
+
         return new ExtensionManifest(
             id,
             Optional(root, "name") ?? id,
@@ -66,8 +87,10 @@ public sealed partial record ExtensionManifest(
             sdk,
             assembly,
             Optional(root, "description"),
-            StringList(root, "types"),
-            StringList(root, "uses"));
+            types,
+            StringList(root, "uses"),
+            kind,
+            imports);
     }
 
     public string AssemblyPath(string folder) => Path.GetFullPath(Path.Combine(folder, Assembly));
@@ -91,6 +114,16 @@ public sealed partial record ExtensionManifest(
 
     [GeneratedRegex("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$")]
     private static partial Regex IdPattern();
+}
+
+/// <summary>What an extension folder holds (Spec 13 §9).</summary>
+public enum ExtensionKind
+{
+    /// <summary>An assembly with an entry class that registers types, panels and so on.</summary>
+    Extension,
+
+    /// <summary>A class library whose public types scripts and shared code can use. No entry class.</summary>
+    Library,
 }
 
 public sealed class ExtensionManifestException(string message) : Exception(message);

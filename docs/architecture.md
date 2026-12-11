@@ -166,6 +166,12 @@ library while the files have errors, loads nothing in an untrusted world, and li
 (including those in apps) that an edit broke. A world with no files of its own inherits another
 `SharedCode`; that's how app instances and the app editor see the host world's code.
 
+A **code library** extension (`"kind": "library"` in `objectworld-extension.json`, SDK 1.7) is loaded
+in its own `ExtensionLoadContext` with no entry class; a no-op `LibraryExtension` adds the manifest's
+`imports`, and its assembly joins `ExtensionCatalog.ScriptAssemblies`, so scripts and shared code
+reference it like any extension assembly. Shared code assemblies load in a `LibraryLoadContext`
+that resolves those assemblies from their extension contexts.
+
 Compiled scripts and libraries are shared by the world and every app instance, so `StaticStateCheck`
 makes mutable statics a compile error (`OW0001`) in both.
 

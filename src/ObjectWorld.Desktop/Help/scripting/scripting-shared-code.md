@@ -49,10 +49,10 @@ install it like an extension; see "Make a code library" below.
 
 ### Make a code library
 
-1. Create a class library for .NET 10 and reference `ObjectWorld.Extensibility` (it only brings the
-   `sdk` version and handle types; nothing else is needed).
+1. Create a class library for .NET 10. It needs no ObjectWorld packages; if a method should work on
+   world objects, reference `ObjectWorld.Core` for `ObjectHandle`, `LabelObject` and the rest.
 2. Add public static classes. Like shared code, they take what they need as parameters.
-3. Next to `TextUtils.dll` put an `extension.json`:
+3. Next to `TextUtils.dll`, put an `objectworld-extension.json`:
 
 ```json
 {
@@ -66,7 +66,8 @@ install it like an extension; see "Make a code library" below.
 }
 ```
 
-4. Copy the folder into the extensions folder, then approve it in the Extensions dialog.
+4. Copy the folder into the extensions folder, restart ObjectWorld and approve it in the Extensions
+   dialog. A library can be disabled there like any extension.
 
-Its public types are then available to every script and every shared code file, with `imports`
-namespaces already imported.
+Its public types are then available to every script and every shared code file, and the namespaces
+in `imports` are imported already. A library has no entry class and adds no object types.

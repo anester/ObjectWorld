@@ -527,6 +527,14 @@ Print(Money.Format(12.5m));   // in any behavior, no import needed
 Open **File → Open sample world → Shared code and variables** (`samples/shared-code.oworld.json`) for
 a working example.
 
+### Code libraries
+
+To reuse code in several worlds, build a .NET class library and install it like an extension, with
+`"kind": "library"`, `"sdk": "1.7"` and `"imports": ["Your.Namespace"]` in its
+`objectworld-extension.json`. It has no entry class; its public types are available to every script
+and shared code file once you approve it in the Extensions dialog. The help topic **Shared code** has
+the walkthrough.
+
 ### Variables
 
 A **Variable** object holds one world-level value: text, a number, true/false or JSON. Edit it in the

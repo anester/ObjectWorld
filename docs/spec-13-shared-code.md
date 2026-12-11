@@ -12,7 +12,7 @@ world. Keep world-level values in Variable objects.
 | 13.4 The code editor: Shared code in the explorer, IntelliSense | Done |
 | 13.5 The Variable object | Done |
 | 13.6 Trust, apps, sample and help | Done |
-| 13.7 Code library extensions | Not started |
+| 13.7 Code library extensions | Done |
 
 ## 1. What the author writes
 
@@ -132,7 +132,7 @@ Shared code stays in its world. To reuse code in several worlds, build it as a *
   "name": "Text utilities",
   "version": "1.0.0",
   "kind": "library",
-  "sdk": "1.5",
+  "sdk": "1.7",
   "assembly": "TextUtils.dll",
   "imports": ["Me.TextUtils"]
 }
@@ -142,6 +142,8 @@ Shared code stays in its world. To reuse code in several worlds, build it as a *
 - Approved, enabled and disabled in the Extensions dialog like any extension.
 - Like shared code, it is plain .NET and takes what it needs as parameters.
 - Help includes a short "make a code library" walkthrough.
+- The extension SDK is 1.7 (1.6 before this spec), and a library's manifest must say `"sdk": "1.7"`
+  or later; the manifest file is `objectworld-extension.json`. A library lists no `types`.
 
 ## 10. Later
 

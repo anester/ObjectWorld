@@ -11,8 +11,12 @@ public static class ExtensionSdk
     /// 1.4 added help: <c>HelpTopic</c>, <c>IHelpProvider</c>, <c>AddHelp</c> and <c>AddHelpResources</c>.
     /// 1.5 added <c>IRenderContext.BrowserDataFolder</c>, <c>IsTrusted</c> and <c>IsSafeMode</c> (ObjectWorld.Extensibility.Avalonia).
     /// 1.6 added <c>ObjectView.CoversNativeSurfaces</c> and <c>Activate</c> (ObjectWorld.Extensibility.Avalonia).
+    /// 1.7 added code library extensions: a manifest with <c>"kind": "library"</c> and <c>"imports"</c> (Spec 13 §9).
     /// </summary>
-    public static readonly Version Version = new(1, 6);
+    public static readonly Version Version = new(1, 7);
+
+    /// <summary>The first SDK version that has code library extensions.</summary>
+    public static readonly Version LibrarySince = new(1, 7);
 
     public static bool IsCompatible(Version required) =>
         required.Major == Version.Major && required.Minor <= Version.Minor;
