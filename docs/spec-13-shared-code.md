@@ -7,7 +7,7 @@ world. Keep world-level values in Variable objects.
 | Task | State |
 |---|---|
 | 13.1 Spike: compile a library with Roslyn, use it from scripts, replace it after an edit | Done |
-| 13.2 Code files in the world file | Not started |
+| 13.2 Code files in the world file | Done |
 | 13.3 Compiling, errors, re-checking behaviors | Not started |
 | 13.4 The code editor: Shared code in the explorer, IntelliSense | Not started |
 | 13.5 The Variable object | Not started |

@@ -31,6 +31,9 @@ public sealed record ObjectSnapshot(
     /// <summary>The app document of an App object (Spec 12); null for every other object.</summary>
     public AppDocument? App { get; init; }
 
+    /// <summary>The shared code files (Spec 13) of a world root; empty for every other object.</summary>
+    public ImmutableArray<CodeFile> Code { get; init; } = [];
+
     public WorldValue GetProperty(string key) =>
         Properties.TryGetValue(key, out var value)
             ? value

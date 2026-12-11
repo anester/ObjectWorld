@@ -15,6 +15,9 @@ public enum WorldChangeKind
 
     /// <summary>An App's app document was replaced (Spec 12).</summary>
     AppDocumentChanged,
+
+    /// <summary>The world's shared code files changed (Spec 13).</summary>
+    CodeChanged,
 }
 
 /// <summary>Published after a command has been applied, in application order.</summary>

@@ -45,6 +45,7 @@ internal static class TestSupport
         Assert.Equal(e.Properties, a.Properties);
         Assert.Equal(e.References, a.References);
         Assert.Equal(e.Behaviors, a.Behaviors);
+        Assert.Equal(e.Code.AsEnumerable(), a.Code.AsEnumerable());
     }
 
     public static string TempDirectory()

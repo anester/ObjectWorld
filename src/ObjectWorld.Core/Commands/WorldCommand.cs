@@ -41,6 +41,9 @@ public sealed record UnbindBehaviorCommand(ObjectId Target, string Slot) : World
 /// <summary>Replaces an App's app document (Spec 12), e.g. after editing it in the app editor.</summary>
 public sealed record SetAppDocumentCommand(ObjectId Target, AppDocument Document) : WorldCommand;
 
+/// <summary>Replaces the world's shared code files (Spec 13).</summary>
+public sealed record SetCodeFilesCommand(IReadOnlyList<CodeFile> Files) : WorldCommand;
+
 public sealed record SetBehaviorEnabledCommand(ObjectId Target, string Slot, bool Enabled) : WorldCommand;
 
 /// <summary>

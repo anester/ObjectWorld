@@ -127,7 +127,7 @@ public class AppDocumentTests
         var bytes = WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, world.Types);
 
         var json = JsonNode.Parse(bytes)!;
-        Assert.Equal(3, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(WorldFormat.CurrentVersion, json["formatVersion"]!.GetValue<int>());
         var record = json["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<string>() == TypeKeys.App)!;
         Assert.Equal("Print(1);", record["app"]!["workspace"]!.GetValue<string>());
         Assert.Equal(3, record["app"]!["objects"]!.AsArray().Count);

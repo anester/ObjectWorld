@@ -82,6 +82,15 @@ public static class WorldGraphValidator
                 if (type.Properties.TryGetValue(key, out var definition) && definition.Validate(value, out _) is { } invalid)
                     Error($"{label} property '{key}' is invalid: {invalid}");
             }
+            // Shared code (Spec 13) lives on the world root.
+            if (!obj.Code.IsEmpty)
+            {
+                if (id != snapshot.RootId)
+                    Error($"{label} has code files but is not the world root.");
+                if (CodeFile.Validate(obj.Code) is { } codeProblem)
+                    Error(codeProblem);
+            }
+
             // Apps (Spec 12): each holds a valid app document of its own; nothing else holds one.
             if (obj.App is { } app)
             {

@@ -31,6 +31,8 @@ namespace ObjectWorld.Persistence;
 /// Version 3 (Spec 12) adds an optional <c>"app"</c> member to an App's record: its app document,
 /// <c>{ "worldId", "rootId", "desktopId", "revision", "workspace", "objects": [...] }</c>, with objects
 /// written like the world's own. Version 2 files load unchanged.
+/// Version 4 (Spec 13) adds an optional <c>"code"</c> member to the world root's record (in the world
+/// and in app documents): the shared code files, <c>[ { "name", "source" } ]</c>.
 /// </remarks>
 public static class WorldDocumentSerializer
 {
@@ -45,6 +47,8 @@ public static class WorldDocumentSerializer
         [1] = _ => { },
         // v2 → v3: no App records existed before, so there is nothing to move.
         [2] = _ => { },
+        // v3 → v4: no code files existed before.
+        [3] = _ => { },
     };
 
     // ---------------- Writing ----------------
@@ -159,6 +163,19 @@ public static class WorldDocumentSerializer
             w.WriteEndObject();
         }
         w.WriteEndObject();
+
+        if (!obj.Code.IsEmpty)
+        {
+            w.WriteStartArray("code");
+            foreach (var file in obj.Code)
+            {
+                w.WriteStartObject();
+                w.WriteString("name", file.Name);
+                w.WriteString("source", file.Source);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+        }
 
         if (obj.App is { } app)
         {
@@ -477,6 +494,12 @@ public static class WorldDocumentSerializer
                 node["revision"] is null ? 1 : Int(node, "revision"))
             {
                 TypeVersion = node["typeVersion"] is null ? 1 : checked((int)Int(node, "typeVersion")),
+                Code = node["code"] switch
+                {
+                    null => [],
+                    JsonArray files => [.. files.Select(f => ReadCodeFile(f, id))],
+                    _ => throw Malformed($"Object {id} 'code' must be an array."),
+                },
                 App = node["app"] switch
                 {
                     null => null,
@@ -485,6 +508,12 @@ public static class WorldDocumentSerializer
                     _ => throw Malformed($"Object {id} 'app' must be an object."),
                 },
             };
+        }
+
+        private CodeFile ReadCodeFile(JsonNode? node, ObjectId owner)
+        {
+            var file = node as JsonObject ?? throw Malformed($"Object {owner}: each code file must be an object.");
+            return new CodeFile(Str(file, "name")!, Str(file, "source")!);
         }
 
         /// <summary>An App's app document as written; migrations, defaults and validation follow with the world's.</summary>

@@ -35,7 +35,7 @@ public static class WorldFormat
     public const string FormatName = "objectworld";
 
     /// <summary>The version this build writes. Older versions are migrated on load; newer ones are rejected.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public const string FileExtension = ".oworld.json";
 

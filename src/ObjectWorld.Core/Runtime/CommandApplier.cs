@@ -40,6 +40,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 SetBehaviorEnabledCommand c => SetBehaviorEnabled(tx, c),
                 SetAppDocumentCommand c => SetAppDocument(tx, c),
                 RestoreObjectsCommand c => Restore(tx, c),
+                SetCodeFilesCommand c => SetCodeFiles(tx, c),
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
             };
@@ -370,6 +371,17 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         if (c.Document.Validate(registry) is { Count: > 0 } errors)
             return $"The app document is not valid: {string.Join(" ", errors.Take(3))}";
         tx.Update(c.Target, o => o with { App = c.Document }, WorldChangeKind.AppDocumentChanged);
+        return null;
+    }
+
+    private string? SetCodeFiles(Transaction tx, SetCodeFilesCommand c)
+    {
+        if (c.Files is null)
+            return "The code files are missing.";
+        if (CodeFile.Validate(c.Files) is { } error)
+            return error;
+        if (!tx.Get(rootId).Code.SequenceEqual(c.Files))
+            tx.Update(rootId, o => o with { Code = [.. c.Files] }, WorldChangeKind.CodeChanged);
         return null;
     }
 
