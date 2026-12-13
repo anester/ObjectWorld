@@ -810,3 +810,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - `k8s.logs` (log-source) and `k8s.details` (yaml, events). Secret values and annotations hidden. Suite green.
 - Next: 18.4, health and alerts.
+
+## 2026-12-13: Spec 18.4 (health, alerts, Argo CD) done
+
+- `k8s.health` with a mode per rule; pure rule evaluation tested with made-up data. Suite green.
+- Choices: polls every 15 s; restarts and warning events stay listed for 10 minutes; a `namespace` setting.
+- Next: 18.5, port-forward.

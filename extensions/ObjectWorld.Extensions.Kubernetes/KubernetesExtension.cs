@@ -105,8 +105,34 @@ public sealed class KubernetesExtension : IObjectWorldExtension
         Icon = "Document",
     };
 
+    public const string HealthType = "k8s.health";
+
+    public static readonly ObjectTypeDefinition Health = new(HealthType, "Cluster health", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("namespace", "Only this namespace; empty for all."),
+            Setting("ignoredNamespaces", "Namespaces to leave out, separated by commas."),
+            new PropertyDefinition("pendingMinutes", ValueKind.Int, WorldValue.Of(5L), validator: v => v is IntValue { Value: >= 0 and <= 1440 } ? null : "Between 0 and 1440.")
+            {
+                Description = "A pod pending longer than this is a problem.",
+            },
+            .. HealthRules.All.Select(r => new PropertyDefinition(r.Property, ValueKind.String, WorldValue.Of(r.Default),
+                validator: v => v is StringValue { Value: HealthRules.PopUp or HealthRules.List or HealthRules.Off } ? null : "popup, list or off.")
+            {
+                Description = $"{r.Label}: popup, list or off.",
+            }),
+            new PropertyDefinition("color", ValueKind.String, WorldValue.Of("gray"), persisted: false) { Description = "green, orange or red." },
+            new PropertyDefinition("reasons", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "One line per problem." },
+        ])
+    {
+        Category = "Kubernetes",
+        Icon = "ShieldCheckmark",
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Health)
+            .WithHandle((world, id) => new HealthObject(world, id))
+            .WithRuntime(context => new HealthRuntime(context));
         builder.AddType(Logs)
             .WithHandle((world, id) => new PodLogsObject(world, id))
             .WithRuntime(context => new PodLogsRuntime(context));

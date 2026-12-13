@@ -603,6 +603,8 @@ it changes nothing in it.
   data grid or chart. Secrets show key names only.
 - **Pod logs** feed a log viewer (one pod or a whole deployment); **Resource details** give an object's
   YAML (secret values hidden) and events for bound text boxes.
+- **Cluster health** turns problems (crash loops, image pulls, replicas, nodes, pending pods, warning
+  events, Argo CD) into a colour and alerts; each rule is popup, list or off.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
 ## Dashboard sample
