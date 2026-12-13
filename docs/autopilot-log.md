@@ -874,3 +874,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   that means reading node statistics, which this run may not do. So the three were never run against real servers.
 - Noted: the app reads secret key names from the user's secret store (`--data` does not move it); the secret-form check
   will have done so. Nothing was written or printed.
+
+## 2026-12-13: all four specs done
+
+- Added the island test for cluster connections and `docs/SPECS-DONE.md`. The temporary kubeconfig was deleted.
