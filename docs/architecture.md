@@ -931,3 +931,9 @@ record counts as imported). An App object carries `libraryId`, `libraryVersion` 
 (`AppFiles.ContentHash`, ignoring revisions, enabled flags and the app's own code) tells whether a copy was edited.
 `AppSharingViewModel` (Desktop) does save, insert, update, import and export through the shell's undo history; the
 inspector's App actions and `AppLibraryWindow` are its views.
+
+## Kubernetes (Spec 18)
+
+The extension talks to the API through `IKubeApi` (GET a JSON path, or stream its lines), so tests use a
+fake cluster; the real one takes kubeconfig, certificates and sign-in from `KubernetesClient`. Two
+general SDK features serve it: `ObjectTypeDefinition.OnePerWorld` and `NamesWindow`.

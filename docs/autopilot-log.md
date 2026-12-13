@@ -792,3 +792,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   sample without a server.
 - To check by hand: the Windows notification on a critical alert, also with the window minimized.
 - Next: Spec 18.1.
+
+## 2026-12-13: Spec 18.1 (cluster object, typed queries) done
+
+- New extension `objectworld.kubernetes` (KubernetesClient 17.0.14, Apache-2.0; notices and lock file),
+  `k8s.cluster`, typed queries, tests against a fake cluster. SDK: `OnePerWorld`, `NamesWindow`. Suite green.
+- Choices: the extension only issues GETs; API calls go through the client's HttpClient as JSON.
+- No cluster was contacted yet.
+- Next: 18.2, live resource tables (`LiveDataSourceRuntime`, list then watch).

@@ -104,6 +104,17 @@ public sealed class ObjectTypeDefinition
     private readonly ImmutableArray<ReferenceSlotDefinition> _referenceSlots = [];
 
     /// <summary>
+    /// A world (or app) holds at most one object of this type (SDK 1.8).
+    /// </summary>
+    public bool OnePerWorld { get; init; }
+
+    /// <summary>
+    /// The window's title names this object (SDK 1.8): its <c>title</c> property, else its
+    /// <c>context</c> or name, with a band in its <c>color</c> property under the toolbar.
+    /// </summary>
+    public bool NamesWindow { get; init; }
+
+    /// <summary>
     /// Free-form roles other types can look for in <see cref="ReferenceSlotDefinition.TargetCapability"/>,
     /// e.g. <c>data-source</c> for anything a grid can show.
     /// </summary>

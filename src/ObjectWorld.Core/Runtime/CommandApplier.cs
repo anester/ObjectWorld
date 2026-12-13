@@ -64,6 +64,9 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         if (!type.IsUserCreatable)
             return $"Objects of type '{type.Key}' cannot be created.";
 
+        if (type.OnePerWorld && tx.Objects.Values.Any(o => o.TypeKey == type.Key))
+            return $"There can be only one {type.DisplayName} here.";
+
         var id = c.Id ?? ObjectId.New();
         if (id.IsEmpty)
             return "Object ID cannot be empty.";
@@ -139,6 +142,9 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         var parentType = registry.Get(parent.TypeKey);
         if (!parentType.Accepts(registry.Get(root.TypeKey)))
             return $"A {parentType.Key} cannot contain a {root.TypeKey}.";
+
+        if (objects.Select(o => registry.Get(o.TypeKey)).FirstOrDefault(t => t.OnePerWorld && tx.Objects.Values.Any(o => o.TypeKey == t.Key)) is { } second)
+            return $"There can be only one {second.DisplayName} here.";
 
         foreach (var obj in objects)
         {

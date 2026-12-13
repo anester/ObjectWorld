@@ -1,0 +1,187 @@
+using System.Text.Json;
+using ObjectWorld.Core;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Values;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Help;
+
+namespace ObjectWorld.Extensions.Kubernetes;
+
+public sealed class KubernetesExtension : IObjectWorldExtension
+{
+    public const string ClusterType = "k8s.cluster";
+
+    private readonly Func<string, IKubeApi> _connect;
+
+    public KubernetesExtension() : this(KubeApi.Open)
+    {
+    }
+
+    /// <param name="connect">Opens a context; tests pass a fake cluster.</param>
+    public KubernetesExtension(Func<string, IKubeApi> connect) => _connect = connect;
+
+    public static readonly ObjectTypeDefinition Cluster = new(ClusterType, "Cluster", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("context", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
+            {
+                Description = "The kubeconfig context to watch; empty for the file's current one.",
+            },
+            new PropertyDefinition("title", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(100))
+            {
+                Description = "Shown in the window's title, e.g. TEST or PRODUCTION; empty for the context's name.",
+            },
+            new PropertyDefinition("color", ValueKind.String, WorldValue.Of("#2F60C0"), validator: PropertyDefinition.MaxLength(30))
+            {
+                Description = "The colour of the band under the toolbar, so clusters don't look alike.",
+            },
+        ])
+    {
+        Category = "Kubernetes",
+        Icon = "Server",
+        OnePerWorld = true,
+        NamesWindow = true,
+    };
+
+    public void Register(IExtensionBuilder builder)
+    {
+        builder.AddType(Cluster)
+            .WithHandle((world, id) => new ClusterObject(world, id))
+            .WithRuntime(context => new ClusterRuntime(context, _connect))
+            .WithAction<ClusterObject>("test", "Test connection", async (cluster, ct) => await cluster.VersionAsync(ct));
+        builder.AddScriptImport("ObjectWorld.Extensions.Kubernetes");
+        builder.AddHelpResources(typeof(KubernetesExtension).Assembly);
+    }
+}
+
+/// <summary>Holds the world's one connection; nothing is opened while the world isn't trusted.</summary>
+public sealed class ClusterRuntime : ObjectRuntime
+{
+    private readonly Func<string, IKubeApi> _connect;
+    private readonly object _gate = new();
+    private IKubeApi? _api;
+    private bool _disposed;
+
+    public ClusterRuntime(ObjectRuntimeContext context, Func<string, IKubeApi> connect) : base(context)
+    {
+        _connect = connect;
+        context.Services.TrustChanged += OnTrustChanged;
+    }
+
+    /// <summary>Raised when the connection was dropped: trust or the context changed.</summary>
+    public event Action? Reset;
+
+    public bool IsTrusted => Context.Services.IsTrusted;
+
+    public IKubeApi Api
+    {
+        get
+        {
+            if (!IsTrusted)
+                throw new InvalidOperationException("The world isn't trusted, so it doesn't connect to a cluster.");
+            var context = Context.World.GetSnapshot(Context.Id).GetProperty("context").AsString().Trim();
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                return _api ??= _connect(context);
+            }
+        }
+    }
+
+    public override void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys)
+    {
+        if (keys.Contains("context"))
+            Drop();
+    }
+
+    private void OnTrustChanged(object? sender, EventArgs e)
+    {
+        if (!IsTrusted)
+            Drop();
+        else
+            Reset?.Invoke();
+    }
+
+    private void Drop()
+    {
+        lock (_gate)
+        {
+            _api?.Dispose();
+            _api = null;
+        }
+        Reset?.Invoke();
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        Context.Services.TrustChanged -= OnTrustChanged;
+        lock (_gate)
+        {
+            _disposed = true;
+            _api?.Dispose();
+            _api = null;
+        }
+        return ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>The world's cluster. It can only read: nothing here changes anything in it.</summary>
+public sealed class ClusterObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
+{
+    /// <summary>The kubeconfig context; empty for the file's current one.</summary>
+    public string Context
+    {
+        get => GetString("context");
+        set => Set("context", WorldValue.Of(value));
+    }
+
+    /// <summary>Shown in the window's title.</summary>
+    public string Title
+    {
+        get => GetString("title");
+        set => Set("title", WorldValue.Of(value));
+    }
+
+    /// <summary>The colour of the band under the toolbar.</summary>
+    public string Color
+    {
+        get => GetString("color");
+        set => Set("color", WorldValue.Of(value));
+    }
+
+    /// <summary>The server's version, e.g. to check that the cluster answers.</summary>
+    public async Task<string> VersionAsync(CancellationToken cancellationToken = default)
+    {
+        using var json = await Api.GetAsync("/version", cancellationToken).ConfigureAwait(false);
+        return KubeJson.Text(json.RootElement, "gitVersion");
+    }
+
+    /// <summary>The pods of a namespace (all when empty), optionally by labels such as <c>app=shop</c>.</summary>
+    public Task<IReadOnlyList<PodInfo>> PodsAsync(string @namespace = "", string labels = "", CancellationToken cancellationToken = default) =>
+        ListAsync("pods", @namespace, labels, KubeJson.Pod, cancellationToken);
+
+    /// <summary>The deployments of a namespace (all when empty).</summary>
+    public Task<IReadOnlyList<DeploymentInfo>> DeploymentsAsync(string @namespace = "", string labels = "", CancellationToken cancellationToken = default) =>
+        ListAsync("deployments", @namespace, labels, KubeJson.Deployment, cancellationToken);
+
+    /// <summary>The services of a namespace (all when empty).</summary>
+    public Task<IReadOnlyList<ServiceInfo>> ServicesAsync(string @namespace = "", string labels = "", CancellationToken cancellationToken = default) =>
+        ListAsync("services", @namespace, labels, KubeJson.Service, cancellationToken);
+
+    /// <summary>The recent events of a namespace (all when empty).</summary>
+    public Task<IReadOnlyList<EventInfo>> EventsAsync(string @namespace = "", CancellationToken cancellationToken = default) =>
+        ListAsync("events", @namespace, "", KubeJson.Event, cancellationToken);
+
+    /// <summary>The cluster's nodes.</summary>
+    public Task<IReadOnlyList<NodeInfo>> NodesAsync(CancellationToken cancellationToken = default) =>
+        ListAsync("nodes", "", "", KubeJson.Node, cancellationToken);
+
+    private IKubeApi Api => World.GetRuntime<ClusterRuntime>(Id).Api;
+
+    private async Task<IReadOnlyList<T>> ListAsync<T>(string kind, string @namespace, string labels, Func<JsonElement, T> read, CancellationToken cancellationToken)
+    {
+        using var json = await Api.GetAsync(KubePaths.List(kind, @namespace, labels), cancellationToken).ConfigureAwait(false);
+        return [.. KubeJson.Array(json.RootElement, "items").Select(read)];
+    }
+}

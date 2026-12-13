@@ -112,7 +112,29 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     public string Title => _shell.DocumentWorld.IsClosed ? "" : WorldLibrary.TitleOf(_shell.DocumentWorld.CaptureSnapshot());
 
-    public string WindowTitle => $"{Title} — ObjectWorld";
+    public string WindowTitle => NamedBy is { } named ? $"{Title} [{named.Name}] — ObjectWorld" : $"{Title} — ObjectWorld";
+
+    /// <summary>What names the window besides the world, e.g. its cluster, and the colour of its band (Spec 18 §1).</summary>
+    public (string Name, string Color)? NamedBy
+    {
+        get
+        {
+            var world = _shell.DocumentWorld;
+            if (world.IsClosed)
+                return null;
+            foreach (var obj in world.CaptureSnapshot().Objects.Values)
+            {
+                if (!world.Types.TryGet(obj.TypeKey, out var type) || !type.NamesWindow)
+                    continue;
+                string Text(string key) => obj.Properties.TryGetValue(key, out var v) && v is StringValue s ? s.Value.Trim() : "";
+                var name = Text("title") is { Length: > 0 } title ? title : Text("context") is { Length: > 0 } context ? context : obj.Name ?? type.DisplayName;
+                return (name, Text("color"));
+            }
+            return null;
+        }
+    }
+
+    private (string Name, string Color)? _namedBy;
 
     /// <summary>True while changes are not yet written to the library.</summary>
     public bool IsDirty => _shell.DocumentWorld.PersistentRevision != _savedRevision || _scripting.DocumentWorkspaceText != _savedWorkspace;
@@ -460,8 +482,12 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void OnContentChanged(WorldChange? change)
     {
-        if (change is { ObjectId: var id } && id == _shell.DocumentWorld.RootId)
+        var named = NamedBy;
+        if (change is { ObjectId: var id } && id == _shell.DocumentWorld.RootId || named != _namedBy)
+        {
+            _namedBy = named;
             RaiseTitle(); // the title may have changed
+        }
         if (!IsDirty || CurrentId is null || _savingSuspended)
             return;
         State = SaveState.Pending;
@@ -495,6 +521,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     private void RaiseTitle()
     {
         OnPropertyChanged(nameof(Title));
+        _namedBy = NamedBy;
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(CurrentId));

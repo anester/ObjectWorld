@@ -24,6 +24,8 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
     <PackageVersion Include="Testcontainers.Redis" Version="4.17.0" />
+    <!-- Kubernetes extension (Spec 18): the official client, Apache-2.0 -->
+    <PackageVersion Include="KubernetesClient" Version="17.0.14" />
     <!-- Scripting -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.12.0" />
     <!-- Language service (Spec 4.2): same Roslyn version as the scripting package. MIT. -->

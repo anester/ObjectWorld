@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.kubernetes",
+  "name": "Kubernetes",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.8",
+  "assembly": "ObjectWorld.Extensions.Kubernetes.dll",
+  "description": "Watch a Kubernetes cluster: a Cluster object with typed queries over pods, deployments, services, events and nodes.",
+  "types": ["k8s.cluster"],
+  "uses": ["network"]
+}

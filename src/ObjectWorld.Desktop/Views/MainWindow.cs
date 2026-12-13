@@ -167,12 +167,13 @@ public sealed class MainWindow : Window
             MaxWidth = 380,
         };
         // The run bar sits above the canvas, or over it while it auto-hides in full screen (Spec 8 §2).
+        DockPanel.SetDock(_band, Dock.Top);
         DockPanel.SetDock(_runBarDocked, Dock.Top);
         _runBarOverlay.VerticalAlignment = VerticalAlignment.Top;
         _runBarDocked.Children.Add(runBar);
         Content = new DockPanel
         {
-            Children = { menu, toolbar, trustBanner, _runBarDocked, statusBar, new Grid { Children = { Frame, _toasts, _runBarOverlay } } },
+            Children = { menu, toolbar, _band, trustBanner, _runBarDocked, statusBar, new Grid { Children = { Frame, _toasts, _runBarOverlay } } },
         };
         RunBarHiding = new RunBarAutoHide(time, post: a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
         RunBarHiding.PropertyChanged += (_, _) => ApplyRunBar();
@@ -208,9 +209,12 @@ public sealed class MainWindow : Window
         };
         Document.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(DocumentViewModel.WindowTitle))
-                Title = Document.WindowTitle;
+            if (e.PropertyName != nameof(DocumentViewModel.WindowTitle))
+                return;
+            Title = Document.WindowTitle;
+            UpdateBand();
         };
+        UpdateBand();
         UpdateStatus();
 
         KeyDown += OnKeyDown;
@@ -394,6 +398,17 @@ public sealed class MainWindow : Window
     }
 
     private readonly StackPanel _toasts;
+    private readonly Border _band = new() { Height = 5, IsVisible = false };
+
+    /// <summary>The band naming the world's cluster; null while there is none.</summary>
+    public IBrush? Band => _band.IsVisible ? _band.Background : null;
+
+    private void UpdateBand()
+    {
+        var brush = Document.NamedBy is { } named ? ControlViews.Brush(named.Color) ?? Brushes.Gray : null;
+        _band.Background = brush;
+        _band.IsVisible = brush is not null;
+    }
 
     /// <summary>Messages currently shown as toasts in run mode.</summary>
     public IReadOnlyList<string> Toasts => [.. _toasts.Children.OfType<Border>().Select(b => (b.Child as TextBlock)?.Text ?? "")];

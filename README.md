@@ -591,6 +591,16 @@ it, as `<name>.data`).
 true/false, lists, records; 1 MB in all) per app, shared by its instances and kept in the same data
 folder. The world's own scripts have a store too. Deleting the app deletes its store.
 
+## Kubernetes
+
+The **Kubernetes** extension (`objectworld.kubernetes`, on the official .NET client) watches a cluster;
+it changes nothing in it.
+
+- A world or app has at most one **Cluster**: a kubeconfig context (the file `KUBECONFIG` names, else
+  the usual one), with a `title` and `color` shown in the window's title and as a band, so test and
+  production don't look alike. It connects only in trusted worlds.
+- Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
+
 ## Dashboard sample
 
 `samples/dashboard.oworld.json` shows Spec 17 together with made-up services: a grid with a bound
