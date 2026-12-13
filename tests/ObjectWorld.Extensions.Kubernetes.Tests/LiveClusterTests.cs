@@ -71,4 +71,38 @@ public sealed class LiveClusterTests
             await runtimes.ShutdownAsync();
         }
     }
+
+    [Fact]
+    public async Task TheExtension_ChangesOnlyItsTestObjects()
+    {
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_K8S_LIVE") != "1" || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KUBECONFIG")))
+            Assert.Skip("No test cluster: set OBJECTWORLD_K8S_LIVE=1 and KUBECONFIG.");
+
+        var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, new ExtensionSource("objectworld.kubernetes", new KubernetesExtension())]);
+        var world = WorldRuntime.CreateNew(new ManualDispatcher(), catalog.CreateTypeRegistry());
+        var runtimes = new ObjectRuntimeManager(world, catalog, new NoEvents(), new ExtensionServices(world.Diagnostics, TimeProvider.System, new InMemorySecretStore()));
+        world.Alerts.Confirmer = (_, _, _) => Task.FromResult(true);
+        var file = Path.Combine(Path.GetTempPath(), $"ow-live-{Guid.NewGuid():N}.yaml");
+        try
+        {
+            var id = world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.ClusterType, "Cluster",
+                InitialProperties: new Dictionary<string, WorldValue> { ["readOnly"] = WorldValue.Of(false) })).ObjectId!.Value;
+            var cluster = new ClusterObject(world, id);
+            await File.WriteAllTextAsync(file, "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: ow-live-check\ndata:\n  greeting: made-up\n");
+
+            Assert.Contains("greeting", Assert.Single(await cluster.PreviewAsync(file, Space)).Diff);
+            Assert.True(await cluster.ApplyAsync(file, Space));
+            Assert.True(await cluster.RestartAsync(Space, "ow-web"));
+            Assert.True(await cluster.ScaleAsync(Space, "ow-web", 2));
+            Assert.True(await cluster.ScaleAsync(Space, "ow-web", 1));
+            Assert.True(await cluster.DeleteAsync("configmaps", Space, "ow-live-check"));
+            Assert.All(world.Activity.Entries, e => Assert.Contains("\"Succeeded\":true", System.Text.Json.JsonSerializer.Serialize(e)));
+        }
+        finally
+        {
+            File.Delete(file);
+            world.Close();
+            await runtimes.ShutdownAsync();
+        }
+    }
 }
