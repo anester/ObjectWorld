@@ -6,10 +6,10 @@ app with a Browser.
 
 | Task | State |
 |---|---|
-| 20.1 Prometheus queries and alerts | Not started |
-| 20.2 Loki log queries and tail | Not started |
-| 20.3 RabbitMQ queues | Not started |
-| 20.4 Sample, help, checks | Not started |
+| 20.1 Prometheus queries and alerts | Done |
+| 20.2 Loki log queries and tail | Done |
+| 20.3 RabbitMQ queues | Done |
+| 20.4 Sample, help, checks | In progress |
 
 ## 1. Prometheus
 

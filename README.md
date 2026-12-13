@@ -621,6 +621,19 @@ The built-in **Script runner** lists the PowerShell scripts of a folder, makes f
 parameters and runs one after showing the command, in a trusted world only; a **Log viewer** whose
 `source` is the runner shows the output.
 
+## Observability
+
+The **Observability** extension (`objectworld.observability`) watches, and changes nothing:
+
+- **Prometheus query:** PromQL as a table (instant) or time series (range), with an optional threshold.
+- **Prometheus alerts:** firing alerts in the alerts list.
+- **Loki logs:** a LogQL query, followed into a log viewer.
+- **RabbitMQ queues:** depth, consumers and rates, with a warning threshold per queue.
+
+Each has an `address` and an optional `authSecret`, and connects only in trusted worlds.
+`samples/observability.oworld.json` expects made-up services on `127.0.0.1` (ports 9090, 3100 and
+15672); it needs the Observability, Charts and Data grid extensions and a secret `rabbitmq`.
+
 ## Dashboard sample
 
 `samples/dashboard.oworld.json` shows Spec 17 together with made-up services: a grid with a bound

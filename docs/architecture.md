@@ -944,6 +944,13 @@ The script runner is built in: `ScriptRunnerRuntime` (Hosting) is an `IScriptRun
 source. It reads parameters with PowerShell's parser without running the script, passes values as
 separate process arguments, and refuses in an untrusted world.
 
+## Observability (Spec 20)
+
+Each source is a `PollingRuntime`, a `LiveDataSourceRuntime` that asks over HTTP (GET only) at its
+interval and starts with the world. It owns the alerts it raises and clears them when their cause or
+the object goes. Loki is followed by polling `query_range` from the last line, not by its WebSocket
+tail.
+
 ## Kubernetes (Spec 18)
 
 The extension talks to the API through `IKubeApi` (GET a JSON path, or stream its lines), so tests use a

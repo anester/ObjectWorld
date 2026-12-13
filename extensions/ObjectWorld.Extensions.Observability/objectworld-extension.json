@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.observability",
+  "name": "Observability",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.8",
+  "assembly": "ObjectWorld.Extensions.Observability.dll",
+  "description": "Watch Prometheus, Loki and RabbitMQ: queries, alerts, logs and queues.",
+  "types": ["obs.prometheus", "obs.promalerts", "obs.loki", "obs.rabbitmq"],
+  "uses": ["network"]
+}

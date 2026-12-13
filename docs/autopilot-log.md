@@ -859,3 +859,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: `-ExecutionPolicy RemoteSigned`; parameters named like secrets are masked and left out of the log;
   securestring parameters are not supported.
 - Next: Spec 20.
+
+## 2026-12-13: Spec 20.1 to 20.3 done, 20.4 sample and help
+
+- Extension `objectworld.observability`, tests against made-up answers, `samples/observability.oworld.json`.
+- Choices: Loki follow is polling, not the WebSocket tail; thresholds are text such as "> 1000" (RabbitMQ: one line per
+  queue with "for N" minutes).
+- Next: check against test servers in the test namespace, then SPECS-DONE.
