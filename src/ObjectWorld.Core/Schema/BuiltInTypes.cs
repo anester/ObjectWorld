@@ -26,6 +26,7 @@ public static class TypeKeys
     public const string GroupBox = "groupbox";
     public const string StatTile = "stattile";
     public const string List = "list";
+    public const string LogView = "logview";
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
@@ -279,6 +280,9 @@ public static class BuiltInTypes
 
     /// <summary>Capability of types whose runtime publishes data (see <c>DataSources.Capability</c>).</summary>
     public const string DataSourceCapability = "data-source";
+
+    /// <summary>Capability of types whose runtime is an <c>ILogSource</c>, for a log viewer to follow.</summary>
+    public const string LogSourceCapability = "log-source";
 
     /// <summary>The <c>source</c> reference a data view reads from.</summary>
     /// <summary>The Files extension's File type, referenced by key so the core doesn't depend on it.</summary>
@@ -607,6 +611,22 @@ public static class BuiltInTypes
                 Text(PropertyKeys.Selected, "", 1000, "The selected value as text, or empty."),
             ],
             [SlotNames.SelectionChanged]) { Category = DataCategory, Icon = "TextBulletList", ReferenceSlots = [DataSourceSlot] };
+
+        yield return new(TypeKeys.LogView, "Log viewer", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(480, 260),
+                new("follow", ValueKind.Bool, WorldValue.Of(true)) { Description = "Keep the newest line in view." },
+                new("wrap", ValueKind.Bool, WorldValue.Of(false)) { Description = "Wrap long lines instead of scrolling sideways." },
+                new("levelColors", ValueKind.Bool, WorldValue.Of(true)) { DisplayName = "Colour by level", Description = "Errors in red, warnings in orange, debug lines in grey." },
+                Text("search", "", 500, "Show only lines containing this."),
+                Text("highlight", "", 500, "Mark lines containing this."),
+                new("paused", ValueKind.Bool, WorldValue.Of(false), persisted: false) { Description = "While paused, new lines are kept but not shown." },
+            ])
+        {
+            Category = DataCategory,
+            Icon = "TextBulletList",
+            ReferenceSlots = [new("source") { Description = "The log to follow, e.g. a pod's. Without one, scripts append lines.", TargetCapability = LogSourceCapability }],
+        };
 
         yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

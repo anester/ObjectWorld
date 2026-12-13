@@ -742,3 +742,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: rule syntax `column = value -> colour` (tinted row); key column defaults to `id`, `name`, first;
   `row` follows the grid's view, so it needs the grid to exist on screen (it does, hidden pages included).
 - Next: 17.4, log viewer.
+
+## 2026-12-13: Spec 17.4 (log viewer) done
+
+- Built-in `logview` type, `LogBuffer`/`ILogSource` (Core, part of SDK 1.8), `LogViewerView`, help topic. Suite green.
+- Choices: `source` takes objects with the `log-source` capability (pod logs, Loki); without one, scripts
+  append. `search` filters, `highlight` marks. Level = first level word near the line's start. Follow is a
+  toggle (scrolling up doesn't switch it off).
+- Note: in 17.3 one commit went in with a failing test (0eb4104 fixed it); check the exit code before committing.
+- Next: 17.5, time-series chart.

@@ -621,6 +621,12 @@ out). `colorRules` tints rows (`status = Failed -> red`). The selected row is `r
 be bound to it (`{Pods.row.name}`); it stays selected, by `keyColumn`, when the data changes.
 `rowActions` (e.g. `Logs, Restart`) adds buttons and a right-click menu that run **RowAction** with the row.
 
+## Log viewer
+
+**Log viewer** (`logview`, Data group) shows a source's log (such as a pod's) or the lines scripts
+append: `World.Find<LogViewObject>("Activity").Append("12:01 ERROR timed out")`. It searches,
+highlights, colours by level, follows, pauses, wraps and copies, and keeps the last 10,000 lines.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

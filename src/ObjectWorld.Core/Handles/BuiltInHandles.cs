@@ -1,3 +1,4 @@
+using ObjectWorld.Core.Logs;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -514,6 +515,59 @@ public sealed class ListObject : VisualObject
 }
 
 /// <summary>A local image file. Relative paths resolve against the world file's folder.</summary>
+/// <summary>
+/// A log viewer. It shows the log of its <c>source</c>, or without one the lines appended to it,
+/// keeping the last 10,000. Appended lines are not saved with the world.
+/// </summary>
+public sealed class LogViewObject : VisualObject
+{
+    public LogViewObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>Adds lines to the viewer's own log.</summary>
+    public void Append(string text) => World.GetRuntime<ILogSource>(Id).Log.Append(text);
+
+    /// <summary>Empties the viewer's own log.</summary>
+    public void Clear() => World.GetRuntime<ILogSource>(Id).Log.Clear();
+
+    /// <summary>The kept lines of the viewer's own log.</summary>
+    public IReadOnlyList<string> Lines => World.GetRuntime<ILogSource>(Id).Log.Read().Lines;
+
+    /// <summary>Keep the newest line in view.</summary>
+    public bool Follow
+    {
+        get => GetBool("follow");
+        set => Set("follow", WorldValue.Of(value));
+    }
+
+    /// <summary>While paused, new lines are kept but not shown.</summary>
+    public bool Paused
+    {
+        get => GetBool("paused");
+        set => Set("paused", WorldValue.Of(value));
+    }
+
+    /// <summary>Wrap long lines.</summary>
+    public bool Wrap
+    {
+        get => GetBool("wrap");
+        set => Set("wrap", WorldValue.Of(value));
+    }
+
+    /// <summary>Show only lines containing this.</summary>
+    public string Search
+    {
+        get => GetString("search");
+        set => Set("search", WorldValue.Of(value));
+    }
+
+    /// <summary>Mark lines containing this.</summary>
+    public string Highlight
+    {
+        get => GetString("highlight");
+        set => Set("highlight", WorldValue.Of(value));
+    }
+}
+
 public sealed class ImageObject : VisualObject
 {
     public ImageObject(WorldRuntime world, ObjectId id) : base(world, id) { }
