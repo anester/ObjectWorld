@@ -591,6 +591,13 @@ it, as `<name>.data`).
 true/false, lists, records; 1 MB in all) per app, shared by its instances and kept in the same data
 folder. The world's own scripts have a store too. Deleting the app deletes its store.
 
+## Dashboard sample
+
+`samples/dashboard.oworld.json` shows Spec 17 together with made-up services: a grid with a bound
+filter and colour rules, a status light and a button that follow the selected row, a time chart, a log
+and alerts. It needs the Data grid and Charts extensions. Its rows come from two **Text table**
+objects: a data source holding CSV text, for small fixed lists and for trying things out.
+
 ## Appearance
 
 Every object on the canvas has `enabled` (greyed out and taking no input when false) and `tooltip`.

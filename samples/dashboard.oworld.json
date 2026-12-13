@@ -117,7 +117,7 @@
       "properties": {
         "changeOn": {
           "kind": "string",
-          "value": "commit"
+          "value": "keystroke"
         },
         "dock": {
           "kind": "string",

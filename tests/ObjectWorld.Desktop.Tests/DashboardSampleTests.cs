@@ -77,7 +77,7 @@ public class DashboardSampleTests
         Table(10, "Pods", Pods);
         Table(11, "Load", Load());
 
-        Create(20, TypeKeys.TextBox, "Find", 20, 20, 200, 32, (PropertyKeys.Placeholder, "Filter pods"), (PropertyKeys.Tooltip, "Type to filter the grid"));
+        Create(20, TypeKeys.TextBox, "Find", 20, 20, 200, 32, (PropertyKeys.Placeholder, "Filter pods"), (PropertyKeys.ChangeOn, TextChangeModes.Keystroke), (PropertyKeys.Tooltip, "Type to filter the grid"));
         Create(21, "grid.datagrid", "PodGrid", 20, 60, 440, 220, ("colorRules", "status = Failed -> red\nstatus = Pending -> orange"));
         Ref(21, 10);
         Bind(21, "filter", "{Find.text}");

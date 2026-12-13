@@ -1,4 +1,3 @@
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
@@ -40,6 +39,5 @@ public sealed class StatusLightView : ObjectView
     {
         _text.Text = snapshot.GetProperty(PropertyKeys.Text).AsString();
         _light.Fill = ControlViews.Brush(snapshot.GetProperty(PropertyKeys.Color).AsString()) ?? Brushes.Gray;
-        AutomationProperties.SetName(_content, $"{_text.Text} ({snapshot.GetProperty(PropertyKeys.Color).AsString()})");
     }
 }
