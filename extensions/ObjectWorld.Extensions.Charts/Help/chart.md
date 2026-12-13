@@ -1,14 +1,14 @@
 ---
 id: objectworld.charts/chart
 types: charts.chart
-keywords: chart, column, bar, line, aggregate, series, pointselected
+keywords: chart, column, bar, line, time, time series, window, aggregate, series, pointselected
 order: 10
 ---
 # Chart
 
 Plots its `source`'s rows.
 
-- `kind`: `column` (vertical bars), `bar` (horizontal bars, good for long labels) or `line`.
+- `kind`: `column` (vertical bars), `bar` (horizontal bars, good for long labels), `line` or `time`.
 - `xColumn`: the categories along the axis. Empty uses the first column that isn't plotted.
 - `yColumns`: comma-separated numeric columns, at most 8, on one axis. Empty uses the first numeric
   column.
@@ -18,6 +18,16 @@ Plots its `source`'s rows.
 In interact mode, hovering shows values, **Ctrl+C** copies the plotted data as tab-separated text, and
 clicking a category raises **PointSelected** with a map: `category` and `values` (one entry per
 series).
+
+## Time charts
+
+With `kind` `time`, the x axis is time: `xColumn` holds date-times, ISO text or seconds (or
+milliseconds) since 1970; empty takes the first column of date-times. Each column in `yColumns` is a
+line, or with `seriesColumn` (e.g. a pod name) each of its values is one, up to 8.
+
+`window` says what to show: empty everything; `30s`, `15m`, `6h` or `7d` the last so long before the
+newest point, sliding as data arrives; `from..to` (two date-times) a fixed span. Bind it to a dropdown
+to let people choose. Clicking raises **PointSelected** with `time` and `values`.
 
 ```csharp
 // On PointSelected: show the clicked category.

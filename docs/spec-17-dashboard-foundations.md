@@ -10,7 +10,7 @@ scripts, live data streams in, and problems make themselves known.
 | 17.2 Live data: sources that push changes | Done |
 | 17.3 Data grid: filtering, status colours, selected row | Done |
 | 17.4 Log viewer | Done |
-| 17.5 Time-series chart | Not started |
+| 17.5 Time-series chart | Done |
 | 17.6 Alerts, pop-up messages and confirm dialogs | Not started |
 | 17.7 `enabled`, `tooltip` and colours; Status light | Not started |
 | 17.8 Sample, help, UI Automation check | Not started |

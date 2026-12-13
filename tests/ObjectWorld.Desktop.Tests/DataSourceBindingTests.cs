@@ -20,6 +20,8 @@ public class DataSourceBindingTests
     /// <summary>A data source whose results the test publishes directly, from any thread.</summary>
     public sealed class FakeSourceRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context)
     {
+        public void PublishResult(DataResult result) => Publish(result);
+
         public void PublishRows(params string[] values)
         {
             var builder = new DataResultBuilder([new DataColumn("value", ValueKind.String)]);

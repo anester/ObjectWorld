@@ -751,3 +751,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   toggle (scrolling up doesn't switch it off).
 - Note: in 17.3 one commit went in with a failing test (0eb4104 fixed it); check the exit code before committing.
 - Next: 17.5, time-series chart.
+
+## 2026-12-13: Spec 17.5 (time-series chart) done
+
+- Charts extension 1.1.0: `kind` `time`, `seriesColumn`, `window` (`15m`/`6h`/`7d` before the newest point, or
+  `from..to`), hover values, click raises `PointSelected` with `time` and `values`. Suite green.
+- Choices: a kind of the existing chart rather than a new type; no `aggregate` for time charts; numbers are
+  taken as times only in a named `xColumn`.
+- Fixed a flaky test: `LogViewerTests.Levels` ran the class's UI-building constructor off the UI thread.
+  `HelpCatalogTests.Search_300Topics_IsFast` failed once under load (76 ms, limit 20) and passed on re-run.
+- Next: 17.6, alerts, pop-ups and confirm dialogs.

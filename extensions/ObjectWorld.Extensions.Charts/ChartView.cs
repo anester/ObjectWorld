@@ -25,6 +25,7 @@ public sealed class ChartView : ObjectView
     private readonly TextBlock _title = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = ChartPalette.Primary, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly WrapPanel _legend = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
     private readonly ChartPlot _plot = new() { Focusable = true };
+    private readonly TimePlot _time = new() { Focusable = true, IsVisible = false };
     private readonly TextBlock _message = new()
     {
         Foreground = ChartPalette.Secondary,
@@ -44,7 +45,7 @@ public sealed class ChartView : ObjectView
         var header = new StackPanel { Children = { _title, _legend } };
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(_footer, Dock.Bottom);
-        _body = new Grid { Children = { _plot, _message } };
+        _body = new Grid { Children = { _plot, _time, _message } };
         SetContent(new Border
         {
             Background = ChartPalette.Surface,
@@ -56,6 +57,8 @@ public sealed class ChartView : ObjectView
 
         _plot.CategoryClicked += index => { _plot.Focus(); SelectCategory(index); };
         _plot.KeyDown += OnKeyDown;
+        _time.TimeClicked += at => { _time.Focus(); SelectTime(at); };
+        _time.KeyDown += OnKeyDown;
         _binding = new DataSourceBinding(context, result =>
         {
             _result = result;
@@ -63,10 +66,13 @@ public sealed class ChartView : ObjectView
         });
     }
 
-    protected override Control InteractiveContent => _plot;
+    protected override Control InteractiveContent => _body;
 
     public ChartModel Model => _plot.Model;
-    public ChartKind Kind => _plot.Kind;
+    public ChartKind Kind => _time.IsVisible ? ChartKind.Time : _plot.Kind;
+
+    /// <summary>What a time chart shows.</summary>
+    public TimeChartModel TimeModel => _time.Model;
     public string TitleText => _title.Text ?? "";
     public string MessageText => _message.IsVisible ? _message.Text ?? "" : "";
     public string FooterText => _footer.Text ?? "";
@@ -83,6 +89,14 @@ public sealed class ChartView : ObjectView
     {
         if (_snapshot is not { } s)
             return;
+        var time = ChartsExtension.ParseKind(s.GetProperty("kind").AsString()) == ChartKind.Time;
+        _time.IsVisible = time;
+        _plot.IsVisible = !time;
+        if (time)
+        {
+            RebuildTime(s);
+            return;
+        }
         var model = new ChartModel(_result, s.GetProperty("xColumn").AsString(), s.GetProperty("yColumns").AsString(),
             ChartsExtension.ParseAggregate(s.GetProperty("aggregate").AsString()));
         _plot.Show(model, ChartsExtension.ParseKind(s.GetProperty("kind").AsString()));
@@ -96,12 +110,31 @@ public sealed class ChartView : ObjectView
         _message.IsVisible = model.Message is not null;
         _footer.Text = model.Footer();
 
-        // A single series is named by the title; two or more always get a legend.
+        Legend([.. model.Series.Select(series => series.Name)]);
+    }
+
+    private void RebuildTime(ObjectSnapshot s)
+    {
+        var model = new TimeChartModel(_result, s.GetProperty("xColumn").AsString(), s.GetProperty("yColumns").AsString(),
+            s.GetProperty("seriesColumn").AsString(), s.GetProperty("window").AsString());
+        _time.Show(model);
+        var title = s.GetProperty("title").AsString();
+        _title.Text = title.Length > 0 ? title : model.Series.Count == 1 ? model.Series[0].Name : "";
+        _title.IsVisible = _title.Text.Length > 0;
+        _message.Text = _binding.SourceId is null && _result is null ? "Pick a source for this chart in the inspector." : model.Message;
+        _message.IsVisible = model.Message is not null;
+        _footer.Text = model.Footer();
+        Legend([.. model.Series.Select(series => series.Name)]);
+    }
+
+    // A single series is named by the title; two or more always get a legend.
+    private void Legend(IReadOnlyList<string> names)
+    {
         _legend.Children.Clear();
-        _legend.IsVisible = model.Series.Count >= 2;
+        _legend.IsVisible = names.Count >= 2;
         if (_legend.IsVisible)
         {
-            for (var i = 0; i < model.Series.Count; i++)
+            for (var i = 0; i < names.Count; i++)
             {
                 _legend.Children.Add(new StackPanel
                 {
@@ -110,7 +143,7 @@ public sealed class ChartView : ObjectView
                     Children =
                     {
                         new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2), Background = ChartPalette.Series(i), Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center },
-                        new TextBlock { Text = model.Series[i].Name, FontSize = 11, Foreground = ChartPalette.Secondary, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = names[i], FontSize = 11, Foreground = ChartPalette.Secondary, VerticalAlignment = VerticalAlignment.Center },
                     },
                 });
             }
@@ -131,13 +164,26 @@ public sealed class ChartView : ObjectView
         Context.RaiseObjectEvent(Id, ChartsExtension.PointSelected, WorldValue.Map(data));
     }
 
+    /// <summary>A click on a time chart: in interact mode, raises PointSelected with the time and each series' value.</summary>
+    public void SelectTime(DateTimeOffset at)
+    {
+        if (Context.Mode != CanvasMode.Interact || !_time.Model.HasData)
+            return;
+        var values = _time.Model.ValuesAt(at).ToDictionary(v => v.Name, v => v.Value is { } n ? WorldValue.Of(n) : WorldValue.Null);
+        Context.RaiseObjectEvent(Id, ChartsExtension.PointSelected, WorldValue.Map(
+        [
+            new("time", WorldValue.Of(at)),
+            new("values", WorldValue.Map(values)),
+        ]));
+    }
+
     private async void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.C || !e.KeyModifiers.HasFlag(KeyModifiers.Control))
             return;
         e.Handled = true;
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-            await clipboard.SetTextAsync(_plot.Model.ToTsv());
+            await clipboard.SetTextAsync(_time.IsVisible ? _time.Model.ToTsv() : _plot.Model.ToTsv());
     }
 
     public override void Dispose()

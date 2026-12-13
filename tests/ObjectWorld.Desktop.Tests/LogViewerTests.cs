@@ -99,7 +99,11 @@ public sealed class LogViewerTests : IDisposable
         Flush(view);
         Assert.Equal(["mine"], view.Lines.Select(l => l.Text));
     }
+}
 
+/// <summary>Apart from the class above: its constructor builds UI objects, which only tests on the UI thread may do.</summary>
+public class LogLineTests
+{
     [Theory]
     [InlineData("12:00 [WARN] disk", LogLevel.Warning)]
     [InlineData("level=debug msg=x", LogLevel.Debug)]

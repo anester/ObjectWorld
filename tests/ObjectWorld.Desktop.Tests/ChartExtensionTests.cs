@@ -1,10 +1,11 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Avalonia.Headless.XUnit;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop.Tests;
@@ -129,5 +130,41 @@ public class ChartExtensionTests
         var data = Assert.IsType<MapValue>(e.Data);
         Assert.Equal(WorldValue.Of("pear"), data.Entries["category"]);
         Assert.Equal(WorldValue.Of(2.0), ((MapValue)data.Entries["values"]).Entries["count"]);
+    }
+
+    [AvaloniaFact]
+    public void TimeKind_DrawsATimeAxis_AndAClickGivesTheValues()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.source", "Times");
+        var chart = world.Create("charts.chart", "Chart");
+        chart.SetProperty("kind", "time");
+        chart.SetProperty("aggregate", "none");
+        chart.SetReference("source", source);
+        var view = s.Host.Views[chart.Id];
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var builder = new DataResultBuilder([new DataColumn("at", ValueKind.DateTime), new DataColumn("cpu", ValueKind.Double)]);
+        builder.AddRow(WorldValue.Of(start), WorldValue.Of(1.5));
+        builder.AddRow(WorldValue.Of(start.AddHours(2)), WorldValue.Of(2.5));
+        world.GetRuntime<DataSourceBindingTests.FakeSourceRuntime>(source.Id).PublishResult(builder.Build(start));
+        Flush(s.Shell);
+
+        Assert.Equal("Time", Get<object>(view, "Kind").ToString());
+        Assert.Equal("", Get<string>(view, "MessageText"));
+        Assert.Equal("cpu", Get<string>(view, "TitleText"));
+        Assert.StartsWith("2 points", Get<string>(view, "FooterText"));
+        chart.SetProperty("window", "1h");
+        Assert.StartsWith("1 point ", Get<string>(view, "FooterText"));
+
+        var raised = new List<ObjectEvent>();
+        s.Shell.ObjectEventRaised += (_, e) => raised.Add(e);
+        s.Shell.Mode = CanvasMode.Interact;
+        view.GetType().GetMethod("SelectTime")!.Invoke(view, [start.AddHours(2)]);
+        var data = Assert.IsType<MapValue>(Assert.Single(raised).Data);
+        Assert.Equal(WorldValue.Of(2.5), ((MapValue)data.Entries["values"]).Entries["cpu"]);
+
+        chart.SetProperty("kind", "column");
+        Assert.Equal("Column", Get<object>(view, "Kind").ToString());
     }
 }

@@ -10,6 +10,9 @@ public enum ChartKind
     Column,
     Bar,
     Line,
+
+    /// <summary>Lines over a real time axis (<see cref="TimeChartModel"/>).</summary>
+    Time,
 }
 
 public enum ChartAggregate

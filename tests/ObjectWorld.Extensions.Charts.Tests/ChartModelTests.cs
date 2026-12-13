@@ -1,4 +1,4 @@
-using ObjectWorld.Core.Values;
+﻿using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility.Data;
 
 namespace ObjectWorld.Extensions.Charts.Tests;
@@ -153,5 +153,66 @@ public class ChartModelTests
         Assert.Equal("2026-12-04", ChartModel.Label(WorldValue.Of(new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero))));
         Assert.Equal("2026-12-04 09:30", ChartModel.Label(WorldValue.Of(new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.Zero))));
         Assert.Equal("(blank)", ChartModel.Label(WorldValue.Null));
+    }
+
+    private static DataResult Readings() => DataResult.FromRows(
+    [
+        Row(("at", "2026-01-05T10:00:00Z"), ("pod", "shop"), ("cpu", 1.0)),
+        Row(("at", "2026-01-05T10:00:00Z"), ("pod", "mail"), ("cpu", 5.0)),
+        Row(("at", "2026-01-05T10:20:00Z"), ("pod", "shop"), ("cpu", 3.0)),
+        Row(("at", "2026-01-05T10:10:00Z"), ("pod", "shop"), ("cpu", 2.0)),
+    ], DateTimeOffset.UnixEpoch);
+
+    private static DateTimeOffset At(int minute) => new(2026, 1, 5, 10, minute, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Time_EachValueOfTheSeriesColumn_IsALine_InTimeOrder()
+    {
+        var model = new TimeChartModel(Readings(), "", "cpu", "pod", "");
+
+        Assert.Null(model.Message);
+        Assert.Equal(["shop", "mail"], model.Series.Select(s => s.Name));
+        Assert.Equal([1.0, 2.0, 3.0], model.Series[0].Points.Select(p => p.Value));
+        Assert.Equal((At(0), At(20)), (model.From, model.To));
+        Assert.Equal(At(10), model.Nearest(At(12)));
+        Assert.Equal([("shop", (double?)2.0), ("mail", 5.0)], model.ValuesAt(At(12)));
+        Assert.StartsWith("time\tshop\tmail\n", model.ToTsv());
+    }
+
+    [Fact]
+    public void Time_AWindow_SlidesWithTheNewestPoint_OrIsFixed()
+    {
+        var sliding = new TimeChartModel(Readings(), "at", "cpu", "pod", "15m");
+        Assert.Equal((At(5), At(20)), (sliding.From, sliding.To));
+        Assert.Equal([2.0, 3.0], sliding.Series[0].Points.Select(p => p.Value));
+        Assert.Empty(sliding.Series[1].Points);
+
+        var fixedSpan = new TimeChartModel(Readings(), "at", "cpu", "pod", "2026-01-05T10:00:00Z..2026-01-05T10:10:00Z");
+        Assert.Equal([1.0, 2.0], fixedSpan.Series[0].Points.Select(p => p.Value));
+
+        Assert.Contains("isn't a window", new TimeChartModel(Readings(), "at", "cpu", "pod", "soon").Message);
+    }
+
+    [Fact]
+    public void Time_SaysWhatIsWrong()
+    {
+        Assert.Contains("No column named 'when'", new TimeChartModel(Readings(), "when", "", "", "").Message);
+        Assert.Contains("No column holds times", new TimeChartModel(Orders(), "", "", "", "").Message);
+        // A small number is a value, not a moment.
+        Assert.Null(TimeChartModel.ParseTime(WorldValue.Of(42L)));
+        Assert.Equal(At(0), TimeChartModel.ParseTime(WorldValue.Of(At(0).ToUnixTimeSeconds())));
+        Assert.Equal(At(0), TimeChartModel.ParseTime(WorldValue.Of(At(0).ToUnixTimeMilliseconds())));
+    }
+
+    [Fact]
+    public void Time_TicksAreRoundTimes_InsideTheSpan()
+    {
+        var model = new TimeChartModel(Readings(), "at", "cpu", "pod", "");
+        var (times, format) = model.TimeTicks(4);
+
+        Assert.Equal("HH:mm", format);
+        Assert.InRange(times.Count, 2, 5);
+        Assert.All(times, t => Assert.InRange(t, model.From, model.To));
+        Assert.All(times, t => Assert.Equal(0, t.Minute % 5));
     }
 }

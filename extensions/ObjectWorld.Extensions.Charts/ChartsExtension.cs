@@ -17,7 +17,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
     public const string TypeKey = "charts.chart";
     public const string PointSelected = "PointSelected";
 
-    public static readonly string[] Kinds = ["column", "bar", "line"];
+    public static readonly string[] Kinds = ["column", "bar", "line", "time"];
     public static readonly string[] Aggregates = ["none", "count", "sum", "average"];
 
     private static Func<WorldValue, string?> OneOf(string[] allowed) =>
@@ -32,7 +32,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
             },
             new PropertyDefinition("kind", ValueKind.String, WorldValue.Of("column"), validator: OneOf(Kinds))
             {
-                Description = "column (vertical bars), bar (horizontal bars, good for long labels) or line (change over an ordered x).",
+                Description = "column (vertical bars), bar (horizontal bars, good for long labels), line (change over an ordered x) or time (lines over a time axis).",
             },
             new PropertyDefinition("xColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
             {
@@ -45,6 +45,14 @@ public sealed class ChartsExtension : IObjectWorldExtension
             new PropertyDefinition("aggregate", ValueKind.String, WorldValue.Of("none"), validator: OneOf(Aggregates))
             {
                 Description = "none plots each row; count, sum or average groups rows by the x column first.",
+            },
+            new PropertyDefinition("seriesColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
+            {
+                Description = "Time charts: each value of this column is a line of its own, e.g. a pod name.",
+            },
+            new PropertyDefinition("window", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(100))
+            {
+                Description = "Time charts: empty shows all data; 15m, 6h or 7d the last so long before the newest point; from..to a fixed span.",
             },
         ],
         [PointSelected])
@@ -66,6 +74,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
     {
         "bar" => ChartKind.Bar,
         "line" => ChartKind.Line,
+        "time" => ChartKind.Time,
         _ => ChartKind.Column,
     };
 
@@ -88,7 +97,21 @@ public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(
         set => Set("title", WorldValue.Of(value));
     }
 
-    /// <summary>"column", "bar" or "line".</summary>
+    /// <summary>For time charts, the column whose values are the lines.</summary>
+    public string SeriesColumn
+    {
+        get => GetString("seriesColumn");
+        set => Set("seriesColumn", WorldValue.Of(value));
+    }
+
+    /// <summary>For time charts: empty, a duration such as <c>15m</c>, or <c>from..to</c>.</summary>
+    public string Window
+    {
+        get => GetString("window");
+        set => Set("window", WorldValue.Of(value));
+    }
+
+    /// <summary>"column", "bar", "line" or "time".</summary>
     public string Kind
     {
         get => GetString("kind");

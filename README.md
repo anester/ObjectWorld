@@ -95,12 +95,14 @@ Shipped so far:
   `source` reference publishes. In interact mode, click a header to sort (saved with the world),
   select rows to raise `RowSelected` with the row as `Event.Data`, and press Ctrl+C to copy rows as
   tab-separated text.
-- **Charts** (`objectworld.charts`): a column, bar or line chart of whatever its `source` reference
+- **Charts** (`objectworld.charts`): a column, bar, line or time chart of whatever its `source` reference
   publishes, in **Data views**.
   - `xColumn` sets the categories, defaulting to the first column.
   - `yColumns` names up to 8 numeric series on one axis, defaulting to the first numeric column.
   - `aggregate` can group rows first by `count`, `sum` or `average`. For example, a query over
     orders with `xColumn = status` and `aggregate = count` charts orders per status.
+  `kind = time` draws lines over a real time axis, one per value column or per value of
+  `seriesColumn`, showing everything, the last `window` (`15m`, `6h`, `7d`) or a fixed `from..to`.
   - In interact mode:
     - hovering shows a category's values;
     - clicking raises `PointSelected` with `{category, values}`;
