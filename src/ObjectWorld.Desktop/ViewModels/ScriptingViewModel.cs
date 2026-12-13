@@ -157,6 +157,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             Help = _help,
             SharedCode = () => session.SharedCode,
             Bus = () => _bus,
+            Connect = ConnectAlerts,
         }, session.Behaviors.Events);
         apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
         apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
@@ -288,6 +289,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private (ScriptingSession, ObjectRuntimeManager?, DataRefreshScheduler?) StartSession(WorldRuntime world, bool trusted)
     {
         world.Diagnostics.Redactor = _redact;
+        ConnectAlerts(world);
         var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode, Help = _help };
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Bindings.ErrorsChanged += _ => world.Dispatcher.Post(_shell.Inspector.RefreshBindingErrors);
@@ -298,6 +300,20 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, services);
         var refresh = runtimes is null ? null : new DataRefreshScheduler(world, _time);
         return (session, runtimes, refresh);
+    }
+
+    /// <summary>A new critical alert or a script's Notify, from the world or an app; on any thread.</summary>
+    public event Action<PopupMessage>? PopupRequested;
+
+    /// <summary>Asks the user a yes/no question (title, message); set by the window. Called on any thread.</summary>
+    public Func<string, string, CancellationToken, Task<bool>>? Confirmer { get; set; }
+
+    private void ConnectAlerts(WorldRuntime world)
+    {
+        world.Alerts.Popup += message => PopupRequested?.Invoke(message);
+        world.Alerts.Confirmer = (title, message, cancellationToken) => Confirmer is { } confirm
+            ? confirm(title, message, cancellationToken)
+            : Task.FromException<bool>(new InvalidOperationException("Confirm needs a window to ask in."));
     }
 
     /// <summary>Stops refreshes and scripts, then disposes runtime companions. The world must already be closed.</summary>

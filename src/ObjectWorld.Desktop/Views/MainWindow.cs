@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using ObjectWorld.Core;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.Help;
@@ -42,6 +43,12 @@ public sealed class MainWindow : Window
         _extensions = extensions ?? ExtensionsViewModel.Empty();
         environment ??= WorldEnvironment.BuiltIn(shell.Dispatcher);
         Dialogs = new AvaloniaDialogService(this);
+        var notification = new WindowsNotification(this);
+        SystemNotify = notification.Show;
+        Closed += (_, _) => notification.Dispose();
+        _scripting.PopupRequested += message => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowPopup(message));
+        _scripting.Confirmer = (title, message, cancellationToken) =>
+            Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskAsync(title, message, cancellationToken));
         Document = document ?? new DocumentViewModel(shell, scripting,
             library ?? new WorldLibrary(Path.Combine(Path.GetTempPath(), "ObjectWorld", "ScratchLibrary"), registryFactory: environment.Catalog.CreateTypeRegistry),
             Dialogs, environment: environment);
@@ -395,21 +402,54 @@ public sealed class MainWindow : Window
     /// A small message in the bottom-right corner that fades after a few seconds (Spec 3 §2). At most
     /// three show at once; all stay listed under ☰ → Messages.
     /// </summary>
-    private void ShowToast(DiagnosticEntry entry)
+    private void ShowToast(DiagnosticEntry entry) => ShowToast(entry.Message, Color.FromRgb(0x33, 0x33, 0x33), TimeSpan.FromSeconds(5));
+
+    private void ShowToast(string text, Color background, TimeSpan shownFor)
     {
         var toast = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33)),
+            Background = new SolidColorBrush(background),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(12, 8),
-            Child = new TextBlock { Text = entry.Message, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap },
+            Child = new TextBlock { Text = text, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 360, MaxLines = 6 },
             Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(600) }],
         };
         _toasts.Children.Add(toast);
         while (_toasts.Children.Count > 3)
             _toasts.Children.RemoveAt(0);
-        Avalonia.Threading.DispatcherTimer.RunOnce(() => toast.Opacity = 0, TimeSpan.FromSeconds(5));
-        Avalonia.Threading.DispatcherTimer.RunOnce(() => _toasts.Children.Remove(toast), TimeSpan.FromSeconds(5.7));
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => toast.Opacity = 0, shownFor);
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => _toasts.Children.Remove(toast), shownFor + TimeSpan.FromSeconds(0.7));
+    }
+
+    private readonly SemaphoreSlim _asking = new(1, 1);
+
+    /// <summary>Shows Windows notifications; tests replace it.</summary>
+    public Action<PopupMessage> SystemNotify { get; set; }
+
+    // Spec 17 §6: a message in the corner, and a Windows notification that also shows when minimized.
+    private void ShowPopup(PopupMessage message)
+    {
+        var text = message.Title.Length == 0 ? message.Detail : message.Detail.Length == 0 ? message.Title : $"{message.Title}\n{message.Detail}";
+        var critical = message.Severity == AlertSeverity.Critical;
+        ShowToast(text, critical ? Color.FromRgb(0x8C, 0x00, 0x1A) : Color.FromRgb(0x33, 0x33, 0x33), TimeSpan.FromSeconds(critical ? 12 : 6));
+        SystemNotify(message);
+    }
+
+    // A script's Confirm: one question at a time, with the window brought back to ask it.
+    private async Task<bool> AskAsync(string title, string message, CancellationToken cancellationToken)
+    {
+        await _asking.WaitAsync(cancellationToken);
+        try
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+            return await Dialogs.ConfirmAsync(title.Length > 0 ? title : "Confirm", message, "Yes");
+        }
+        finally
+        {
+            _asking.Release();
+        }
     }
 
     private readonly LayoutTransformControl _canvasScale;

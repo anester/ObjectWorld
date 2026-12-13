@@ -71,7 +71,7 @@ public class RibbonTests
             s.Ribbon.Groups.Select(g => g.Name));
         Assert.Equal(["+ Button", "+ Check box", "+ Date picker", "+ Dropdown", "+ Group box", "+ Hyperlink", "+ Image", "+ Label", "+ Note", "+ Number box", "+ Panel", "+ Progress bar", "+ Radio group", "+ Slider", "+ Tabs", "+ Text box", "+ Window"], Labels(s.Ribbon, "Controls"));
         Assert.Equal(["+ Clock", "+ Counter", "+ Queue", "+ Variable"], Labels(s.Ribbon, "Time & logic"));
-        Assert.Equal(["+ Demo chart", "+ List", "+ Log viewer", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
+        Assert.Equal(["+ Alerts list", "+ Demo chart", "+ List", "+ Log viewer", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
         Assert.Equal(["+ Demo query"], Labels(s.Ribbon, "Queries"));
         Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));

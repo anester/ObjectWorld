@@ -225,7 +225,10 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
                 budget.Token, Secrets, Help, App,
-                new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth));
+                new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth))
+            {
+                WaitingForUser = waiting => budget.CancelAfter(waiting ? Timeout.InfiniteTimeSpan : _options.CancelAfter),
+            };
 
             try
             {

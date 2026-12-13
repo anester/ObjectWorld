@@ -519,6 +519,19 @@ public sealed class ListObject : VisualObject
 /// A log viewer. It shows the log of its <c>source</c>, or without one the lines appended to it,
 /// keeping the last 10,000. Appended lines are not saved with the world.
 /// </summary>
+/// <summary>A list of the current alerts; scripts raise them with <c>Alerts.Raise</c>.</summary>
+public sealed class AlertListObject : VisualObject
+{
+    public AlertListObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The heading above the list; empty for none.</summary>
+    public string Title
+    {
+        get => GetString("title");
+        set => Set("title", Values.WorldValue.Of(value));
+    }
+}
+
 public sealed class LogViewObject : VisualObject
 {
     public LogViewObject(WorldRuntime world, ObjectId id) : base(world, id) { }

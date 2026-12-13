@@ -623,6 +623,20 @@ out). `colorRules` tints rows (`status = Failed -> red`). The selected row is `r
 be bound to it (`{Pods.row.name}`); it stays selected, by `keyColumn`, when the data changes.
 `rowActions` (e.g. `Logs, Restart`) adds buttons and a right-click menu that run **RowAction** with the row.
 
+## Alerts, pop-ups and questions
+
+An **Alerts list** (in **Data views**) shows the current problems, the most severe first. Scripts use:
+
+- `Alerts.Raise(AlertSeverity.Critical, "Shop is down", "no replicas", key: "shop")` and
+  `Alerts.Clear("shop")`: one alert per key, until it is resolved. A new critical one shows a message in
+  the corner and a Windows notification, also when ObjectWorld is minimized, without sound.
+- `Notify("The export finished")`: the same message and notification, without an alert.
+- `await Confirm("Restart the shop?")`: a yes/no question; waiting doesn't count against the
+  behavior's time.
+
+Clicking an alert raises `AlertSelected` with the alert as `Event.Data`. Each world and each running
+app has its own alerts, which are not saved.
+
 ## Log viewer
 
 **Log viewer** (`logview`, Data group) shows a source's log (such as a pod's) or the lines scripts

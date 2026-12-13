@@ -32,6 +32,9 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
 
     /// <summary>The host world's message bus (Spec 14), which instances connect to.</summary>
     public Func<MessageBus?> Bus { get; init; } = () => null;
+
+    /// <summary>Called for each new instance's world before its scripts run, to show its pop-ups and questions.</summary>
+    public Action<WorldRuntime>? Connect { get; init; }
 }
 
 /// <summary>
@@ -54,6 +57,7 @@ public sealed class AppInstance : IScriptAppWindow
         _shared = shared;
         if (shared.Redact is { } redact)
             world.Diagnostics.Redactor = redact;
+        shared.Connect?.Invoke(world);
         Session = new ScriptingSession(world, shared.Compiler, shared.Trusted(), shared.Time, secrets: shared.Secrets)
         {
             SafeMode = shared.SafeMode(),

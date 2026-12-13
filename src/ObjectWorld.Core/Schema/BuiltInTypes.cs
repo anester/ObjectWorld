@@ -27,6 +27,7 @@ public static class TypeKeys
     public const string StatTile = "stattile";
     public const string List = "list";
     public const string LogView = "logview";
+    public const string AlertList = "alertlist";
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
@@ -120,6 +121,9 @@ public static class SlotNames
     public const string Changed = "Changed";
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
+
+    /// <summary>An alert was clicked in an Alerts list; <c>Event.Data</c> is the alert.</summary>
+    public const string AlertSelected = "AlertSelected";
     public const string Resized = "Resized";
     public const string StateChanged = "StateChanged";
     public const string Closing = "Closing";
@@ -627,6 +631,13 @@ public static class BuiltInTypes
             Icon = "TextBulletList",
             ReferenceSlots = [new("source") { Description = "The log to follow, e.g. a pod's. Without one, scripts append lines.", TargetCapability = LogSourceCapability }],
         };
+
+        yield return new(TypeKeys.AlertList, "Alerts list", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(360, 220),
+                Text("title", "Alerts", 200, "Heading above the list; empty for none."),
+            ],
+            [SlotNames.AlertSelected]) { Category = DataCategory, Icon = "Warning" };
 
         yield return new(TypeKeys.Image, "Image", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

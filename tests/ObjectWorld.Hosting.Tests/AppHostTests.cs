@@ -73,6 +73,22 @@ public sealed class AppHostTests : IDisposable
 
     private WorkspaceResult Run(ScriptingSession session, string code) => Wait(session.Workspace.RunAsync(code, null, _ => { }, default));
 
+    /// <summary>Spec 17 §6 and Spec 12 §6: alerts, pop-ups and questions stay in the island that raised them.</summary>
+    [Fact]
+    public void Alerts_DoNotCrossBetweenTheWorldAndAnApp()
+    {
+        var hostPopups = new List<PopupMessage>();
+        _world.Alerts.Popup += hostPopups.Add;
+        var instance = _apps.LaunchInstance(_app);
+
+        Run(_session, "Alerts.Raise(AlertSeverity.Critical, \"world only\");");
+        Run(instance.Session, "Alerts.Raise(AlertSeverity.Critical, \"app only\");");
+
+        Assert.Equal("world only", Assert.Single(_world.Alerts.All).Title);
+        Assert.Equal("app only", Assert.Single(instance.World.Alerts.All).Title);
+        Assert.Equal("world only", Assert.Single(hostPopups).Title);
+    }
+
     /// <summary>Spec 17 and Spec 12 §6: a binding in an app reads the app's own objects, never the world's, and the other way round.</summary>
     [Fact]
     public void Bindings_DoNotCrossBetweenTheWorldAndAnApp()

@@ -52,6 +52,9 @@ public sealed class WorldRuntime : IWorldRuntime
         _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds);
     }
 
+    /// <summary>This world's current alerts, pop-up messages and confirm questions (Spec 17 §6).</summary>
+    public AlertCenter Alerts { get; } = new();
+
     /// <summary>Creates an empty world containing only the fixed root and desktop objects.</summary>
     /// <param name="identity">Fixed IDs, for reproducible output such as sample worlds; random when omitted.</param>
     public static WorldRuntime CreateNew(

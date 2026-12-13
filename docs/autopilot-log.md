@@ -761,3 +761,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Fixed a flaky test: `LogViewerTests.Levels` ran the class's UI-building constructor off the UI thread.
   `HelpCatalogTests.Search_300Topics_IsFast` failed once under load (76 ms, limit 20) and passed on re-run.
 - Next: 17.6, alerts, pop-ups and confirm dialogs.
+
+## 2026-12-13: Spec 17.6 (alerts, pop-ups, confirm) done
+
+- `AlertCenter` on each `WorldRuntime` (so islands can't share it; test in AppHostTests), built-in
+  `alertlist` type, `Alerts`/`Notify`/`Confirm` in scripts, toast plus a Windows notification through a
+  short-lived tray icon (no registration, no sound). Suite green.
+- Choices: severities Info, Warning, Critical; key defaults to the title; `popup:` overrides the
+  critical-only default (for the rules of Specs 18 and 20); `Notify` also sends the Windows notification;
+  at most one Windows notification per 3 s; `Confirm` restores a minimized window and pauses the
+  behavior's time limit. Extensions raise through `Context.World.Alerts`.
+- To check by hand: that the Windows notification appears (the UIA check can't see it).
+- Next: 17.7, `enabled`, `tooltip`, colours and Status light.
