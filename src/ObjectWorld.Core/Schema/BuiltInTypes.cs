@@ -30,6 +30,7 @@ public static class TypeKeys
     public const string AlertList = "alertlist";
     public const string StatusLight = "statuslight";
     public const string TextTable = "texttable";
+    public const string ScriptRunner = "scriptrunner";
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
@@ -629,6 +630,12 @@ public static class BuiltInTypes
                 Text(PropertyKeys.Selected, "", 1000, "The selected value as text, or empty."),
             ],
             [SlotNames.SelectionChanged]) { Category = DataCategory, Icon = "TextBulletList", ReferenceSlots = [DataSourceSlot] };
+
+        yield return new(TypeKeys.ScriptRunner, "Script runner", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(320, 240),
+                new("folder", ValueKind.String, WorldValue.Of(""), validator: MaxLength(1000)) { Description = "The full path of a folder of PowerShell scripts. They run only in a trusted world, after asking." },
+            ]) { Category = DataCategory, Icon = "Code" };
 
         yield return new(TypeKeys.LogView, "Log viewer", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

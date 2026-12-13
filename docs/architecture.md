@@ -932,6 +932,18 @@ record counts as imported). An App object carries `libraryId`, `libraryVersion` 
 `AppSharingViewModel` (Desktop) does save, insert, update, import and export through the shell's undo history; the
 inspector's App actions and `AppLibraryWindow` are its views.
 
+## Operations (Spec 19)
+
+Every change to a cluster goes through `ClusterObject.ChangeAsync`: refused while `readOnly`, confirmed
+(`AlertCenter.ConfirmAsync`, optionally typing the cluster's name) and recorded in
+`WorldRuntime.Activity`, which the host appends to `activity.log` in the data folder. Time spent waiting
+for the user doesn't count against a behavior's time limit (`AlertCenter.OnUserWait`). Secret values are
+compared and sent but never put in questions, the log or the world.
+
+The script runner is built in: `ScriptRunnerRuntime` (Hosting) is an `IScriptRunner`, which is a log
+source. It reads parameters with PowerShell's parser without running the script, passes values as
+separate process arguments, and refuses in an untrusted world.
+
 ## Kubernetes (Spec 18)
 
 The extension talks to the API through `IKubeApi` (GET a JSON path, or stream its lines), so tests use a

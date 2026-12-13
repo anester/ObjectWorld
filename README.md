@@ -611,6 +611,16 @@ it changes nothing in it.
 `samples/kubernetes.oworld.json` puts these together for a made-up namespace `demo`; change the
 Namespace box to yours. It needs the Kubernetes and Data grid extensions.
 
+**Changing things.** A cluster is read-only until you turn `readOnly` off. Every change asks first
+(with `confirmByName` you also type the cluster's title) and is recorded in `activity.log` in the data
+folder. Scripts can restart, scale, delete and apply YAML files or folders (with a server-side dry run
+and a line diff), and the **Secret form** writes secrets from masked boxes or the secret store. The
+sample's pod grid offers **Delete pod**.
+
+The built-in **Script runner** lists the PowerShell scripts of a folder, makes fields from their
+parameters and runs one after showing the command, in a trusted world only; a **Log viewer** whose
+`source` is the runner shows the output.
+
 ## Dashboard sample
 
 `samples/dashboard.oworld.json` shows Spec 17 together with made-up services: a grid with a bound

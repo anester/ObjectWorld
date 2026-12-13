@@ -10,8 +10,8 @@ before it happens.
 | 19.2 Secret form | Done |
 | 19.3 Apply YAML with a preview | Done |
 | 19.4 Restart, scale, delete | Done |
-| 19.5 Script runner | Not started |
-| 19.6 Activity log, sample, help | Not started |
+| 19.5 Script runner | Done |
+| 19.6 Activity log, sample, help | Done |
 
 ## 1. Rules for every change
 

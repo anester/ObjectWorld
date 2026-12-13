@@ -83,6 +83,10 @@ public class KubernetesSampleTests
         Place(34, TypeKeys.TextBox, "Yaml", 600, 340, 400, 260, (PropertyKeys.Multiline, true), (PropertyKeys.ReadOnly, true), (PropertyKeys.Placeholder, "Select a pod to see its YAML"));
         Bind(34, PropertyKeys.Text, "{Details.yaml}");
         Place(35, "k8s.secretform", "Secret", 20, 620, 560, 260);
+        // Set its folder to a folder of your own PowerShell scripts.
+        Place(36, TypeKeys.ScriptRunner, "Scripts", 600, 620, 400, 260);
+        Place(37, TypeKeys.LogView, "ScriptOutput", 1020, 620, 420, 260);
+        Ref(37, 36);
         return world;
     }
 

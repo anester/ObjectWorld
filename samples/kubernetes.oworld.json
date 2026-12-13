@@ -4,7 +4,7 @@
   "worldId": "0b8e5000-0000-4000-8000-000000000000",
   "rootId": "0b8e5000-0000-4000-8000-000000000001",
   "desktopId": "0b8e5000-0000-4000-8000-000000000002",
-  "revision": 26,
+  "revision": 29,
   "savedAt": "1970-01-01T00:00:00+00:00",
   "requires": [
     {
@@ -79,9 +79,11 @@
         "0b8e5000-0000-4000-8000-000000000032",
         "0b8e5000-0000-4000-8000-000000000033",
         "0b8e5000-0000-4000-8000-000000000034",
-        "0b8e5000-0000-4000-8000-000000000035"
+        "0b8e5000-0000-4000-8000-000000000035",
+        "0b8e5000-0000-4000-8000-000000000036",
+        "0b8e5000-0000-4000-8000-000000000037"
       ],
-      "revision": 8,
+      "revision": 10,
       "properties": {
         "height": {
           "kind": "double",
@@ -581,6 +583,130 @@
         }
       },
       "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b8e5000-0000-4000-8000-000000000036",
+      "type": "scriptrunner",
+      "typeVersion": 1,
+      "name": "Scripts",
+      "parentId": "0b8e5000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "folder": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 600
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b8e5000-0000-4000-8000-000000000037",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "ScriptOutput",
+      "parentId": "0b8e5000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 1020
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {
+        "source": "0b8e5000-0000-4000-8000-000000000036"
+      },
       "behaviors": {}
     },
     {

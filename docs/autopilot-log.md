@@ -851,3 +851,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Sample grid offers "Delete pod". Checked in the real app against the test namespace (made-up values): delete and
   save both ask; no value reached the activity log or the world file. Test objects removed.
 - Next: 19.5 script runner.
+
+## 2026-12-13: Spec 19.5 (script runner) and 19.6 done; Spec 19 complete
+
+- Built-in `scriptrunner` (a log source), help topic, README, architecture; the Kubernetes sample has one with an empty
+  folder. Checked in the real app with a script written under %TEMP%.
+- Choices: `-ExecutionPolicy RemoteSigned`; parameters named like secrets are masked and left out of the log;
+  securestring parameters are not supported.
+- Next: Spec 20.
