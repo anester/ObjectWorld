@@ -104,6 +104,12 @@ public sealed class ObjectTypeDefinition
     private readonly ImmutableArray<ReferenceSlotDefinition> _referenceSlots = [];
 
     /// <summary>
+    /// The runtime companion is created as soon as the object exists, not only when something first
+    /// asks for it: for objects that work on their own, such as watching something (SDK 1.8).
+    /// </summary>
+    public bool StartsWithWorld { get; init; }
+
+    /// <summary>
     /// A world (or app) holds at most one object of this type (SDK 1.8).
     /// </summary>
     public bool OnePerWorld { get; init; }

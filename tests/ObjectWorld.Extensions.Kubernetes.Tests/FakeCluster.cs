@@ -33,6 +33,18 @@ public sealed class FakeCluster : IKubeApi
         }
     }
 
+    public List<string> Forwards { get; } = [];
+
+    /// <summary>The far end of a forward answers with this.</summary>
+    public string ForwardReply { get; set; } = "hello";
+
+    public Task<Stream> ForwardAsync(string @namespace, string pod, int port, CancellationToken cancellationToken)
+    {
+        lock (Forwards)
+            Forwards.Add($"{@namespace}/{pod}:{port}");
+        return Task.FromResult<Stream>(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(ForwardReply)));
+    }
+
     public void Dispose() => Disposed = true;
 
     public const string Pods = """

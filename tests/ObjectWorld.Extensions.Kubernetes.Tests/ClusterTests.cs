@@ -128,6 +128,29 @@ public sealed class ClusterTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task PortForward_ListensLocally_AndReachesAReadyPodOfTheService()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/services/shop"] = """{ "spec": { "selector": { "app": "shop" }, "ports": [ { "port": 80, "targetPort": "web" } ] } }""";
+        _fake.Responses["/api/v1/namespaces/demo/pods?labelSelector=app%3Dshop"] = """
+            { "items": [ { "metadata": { "name": "shop-1" }, "spec": { "containers": [ { "ports": [ { "name": "web", "containerPort": 8080 } ] } ] },
+              "status": { "phase": "Running", "containerStatuses": [ { "ready": true } ] } } ] }
+            """;
+        Create();
+        var id = _world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.PortForwardType, "Web")).ObjectId!.Value;
+        _dispatcher.RunPending();
+        var forward = new PortForwardObject(_world, id) { Namespace = "demo", Service = "shop", Port = 80 };
+        Assert.True(_dispatcher.RunUntil(() => forward.Address.Length > 0, TimeSpan.FromSeconds(30)));
+        var address = new Uri(forward.Address);
+        Assert.Equal("127.0.0.1", address.Host);
+
+        using var client = new System.Net.Sockets.TcpClient();
+        await client.ConnectAsync(address.Host, address.Port);
+        using var reader = new StreamReader(client.GetStream());
+        Assert.Equal("hello", await reader.ReadToEndAsync());
+        Assert.Equal(["demo/shop-1:8080"], _fake.Forwards);
+    }
+
+    [Fact]
     public void Paths_NameTheNamespaceAndLabels()
     {
         Assert.Equal("/api/v1/nodes", KubePaths.List("nodes", "demo"));

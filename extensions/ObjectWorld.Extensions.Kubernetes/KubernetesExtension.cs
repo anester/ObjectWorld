@@ -87,6 +87,7 @@ public sealed class KubernetesExtension : IObjectWorldExtension
             },
         ])
     {
+        StartsWithWorld = true,
         Category = "Kubernetes",
         Icon = "TextBulletList",
         Capabilities = [BuiltInTypes.LogSourceCapability],
@@ -101,6 +102,7 @@ public sealed class KubernetesExtension : IObjectWorldExtension
             new PropertyDefinition("events", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "Its events, newest first." },
         ])
     {
+        StartsWithWorld = true,
         Category = "Kubernetes",
         Icon = "Document",
     };
@@ -124,12 +126,36 @@ public sealed class KubernetesExtension : IObjectWorldExtension
             new PropertyDefinition("reasons", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "One line per problem." },
         ])
     {
+        StartsWithWorld = true,
         Category = "Kubernetes",
         Icon = "ShieldCheckmark",
     };
 
+    public const string PortForwardType = "k8s.portforward";
+
+    private static PropertyDefinition PortSetting(string name, string description) =>
+        new(name, ValueKind.Int, WorldValue.Of(0L), validator: v => v is IntValue { Value: >= 0 and <= 65535 } ? null : "A port number, 0 to 65535.") { Description = description };
+
+    public static readonly ObjectTypeDefinition PortForward = new(PortForwardType, "Port-forward", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("namespace", "The service's namespace."),
+            Setting("service", "The service to reach; or leave empty and name a pod."),
+            Setting("pod", "The pod to reach, if no service."),
+            PortSetting("port", "The service's (or pod's) port."),
+            PortSetting("localPort", "The local port; 0 picks a free one."),
+            new PropertyDefinition("address", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The local address; bind an endpoint's baseUrl or a browser's url to it." },
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "Kubernetes",
+        Icon = "PlugConnected",
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(PortForward)
+            .WithHandle((world, id) => new PortForwardObject(world, id))
+            .WithRuntime(context => new PortForwardRuntime(context));
         builder.AddType(Health)
             .WithHandle((world, id) => new HealthObject(world, id))
             .WithRuntime(context => new HealthRuntime(context));

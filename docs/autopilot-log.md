@@ -816,3 +816,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `k8s.health` with a mode per rule; pure rule evaluation tested with made-up data. Suite green.
 - Choices: polls every 15 s; restarts and warning events stay listed for 10 minutes; a `namespace` setting.
 - Next: 18.5, port-forward.
+
+## 2026-12-13: Spec 18.5 (port-forward) done
+
+- `k8s.portforward`. Found while testing it: runtimes were only created when asked for, so health, details and
+  port-forward would not have started in the app. SDK flag `StartsWithWorld` fixes that. Suite green.
+- Next: 18.6, sample, help and cluster checks.

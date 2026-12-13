@@ -6,6 +6,6 @@
   "sdk": "1.8",
   "assembly": "ObjectWorld.Extensions.Kubernetes.dll",
   "description": "Watch a Kubernetes cluster: a Cluster object with typed queries over pods, deployments, services, events and nodes.",
-  "types": ["k8s.cluster", "k8s.resources", "k8s.logs", "k8s.details", "k8s.health"],
+  "types": ["k8s.cluster", "k8s.resources", "k8s.logs", "k8s.details", "k8s.health", "k8s.portforward"],
   "uses": ["network"]
 }

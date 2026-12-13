@@ -46,6 +46,23 @@ public sealed class ObjectRuntimeManager : IObjectRuntimeProvider
         _disposeTimeout = disposeTimeout ?? TimeSpan.FromSeconds(2);
         _world.RuntimeProvider = this;
         _world.Changed += OnWorldChanged;
+        foreach (var obj in _world.CaptureSnapshot().Objects.Values)
+            Start(obj.Id);
+    }
+
+    private void Start(ObjectId id)
+    {
+        if (_shutDown || _world.IsClosed || _world.TryGetSnapshot(id) is not { } snapshot ||
+            !_world.Types.TryGet(snapshot.TypeKey, out var type) || !type.StartsWithWorld)
+            return;
+        try
+        {
+            GetRuntime(id);
+        }
+        catch (WorldException)
+        {
+            // Already in diagnostics; asking for the runtime later tries again.
+        }
     }
 
     /// <summary>Companions that have been created and not yet disposed.</summary>
@@ -93,6 +110,12 @@ public sealed class ObjectRuntimeManager : IObjectRuntimeProvider
         {
             if (_runtimes.TryRemove(change.ObjectId, out var removed) && removed.IsValueCreated && removed.Value is { } runtime)
                 _ = DisposeOneAsync(change.ObjectId, runtime);
+            return;
+        }
+
+        if (change.Kind == WorldChangeKind.Created)
+        {
+            Start(change.ObjectId);
             return;
         }
 

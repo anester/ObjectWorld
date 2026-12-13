@@ -14,6 +14,9 @@ public interface IKubeApi : IDisposable
 
     /// <summary>The text at a path, line by line as it arrives (watches and followed logs).</summary>
     IAsyncEnumerable<string> LinesAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>A stream to a port of a pod, for one connection.</summary>
+    Task<Stream> ForwardAsync(string @namespace, string pod, int port, CancellationToken cancellationToken);
 }
 
 /// <summary>The real API, through the official client's kubeconfig, certificates and sign-in.</summary>
@@ -55,6 +58,49 @@ public sealed class KubeApi : IKubeApi
         using var reader = new StreamReader(stream);
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
             yield return line;
+    }
+
+    public async Task<Stream> ForwardAsync(string @namespace, string pod, int port, CancellationToken cancellationToken)
+    {
+        var socket = await _client.WebSocketNamespacedPodPortForwardAsync(pod, @namespace, [port], "v4.channel.k8s.io", cancellationToken: cancellationToken).ConfigureAwait(false);
+        var demuxer = new StreamDemuxer(socket, StreamType.PortForward);
+        demuxer.Start();
+        return new ForwardedStream(demuxer.GetStream((byte?)0, (byte?)0), demuxer);
+    }
+
+    // Closes the demultiplexer (and its socket) with the data stream.
+    private sealed class ForwardedStream(Stream inner, StreamDemuxer demuxer) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => inner.Flush();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+
+        // The demultiplexer's stream blocks, so read off the caller's thread; disposing ends it.
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var bytes = new byte[buffer.Length];
+            var read = await Task.Run(() => inner.Read(bytes, 0, bytes.Length), cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
+            bytes.AsMemory(0, read).CopyTo(buffer);
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+                demuxer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
     }
 
     private async Task<HttpResponseMessage> SendAsync(string path, CancellationToken cancellationToken)

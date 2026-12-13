@@ -605,6 +605,7 @@ it changes nothing in it.
   YAML (secret values hidden) and events for bound text boxes.
 - **Cluster health** turns problems (crash loops, image pulls, replicas, nodes, pending pods, warning
   events, Argo CD) into a colour and alerts; each rule is popup, list or off.
+- **Port-forward** gives a service a `127.0.0.1` address for HTTP endpoints and browsers.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
 ## Dashboard sample
