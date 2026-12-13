@@ -589,6 +589,25 @@ it, as `<name>.data`).
 true/false, lists, records; 1 MB in all) per app, shared by its instances and kept in the same data
 folder. The world's own scripts have a store too. Deleting the app deletes its store.
 
+## Bindings
+
+A property can follow other objects without a script. In the inspector press **fx** (Bind…) next to it,
+or call `label.Bind("text", "Pods of {Namespace.selected}")`.
+
+| Bound to | Means |
+|---|---|
+| `{Namespace.selected}` | another object's property, keeping its type |
+| `Pods of {Namespace.selected}` | text around `{…}` makes text (`{{` is a brace) |
+| `{Orders.status}` | a column of a data source; also `{Orders.rowCount}`, `{Orders.sum("total")}` |
+| `{Orders.sum("total") > 100 ? "red" : "green"}` | any C# expression, including shared code |
+
+A map property (such as a query's `parameters`) can be bound entry by entry. Expressions only read: no
+assignment, `++` or `await`. A bound property is read-only in the inspector until **Remove binding**.
+A mistake shows under the property and in Diagnostics, and the last good value stays. Cycles are
+refused, renaming an object renames it in bindings, and only names that are C# identifiers can be used.
+Untrusted worlds apply no bindings; expression bindings that arrive by paste or app import are switched
+off, like behaviors. Bindings never cross between a world and an app.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

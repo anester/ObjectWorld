@@ -121,6 +121,53 @@ public sealed class InspectorViewModel : ObservableObject
 
     public void RequestRename() => RenameRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Why a binding of an object last failed; installed by the scripting layer.</summary>
+    public Func<ObjectId, string, string?>? BindingErrorProvider { get; set; }
+
+    /// <summary>A binding started or stopped failing.</summary>
+    public void RefreshBindingErrors()
+    {
+        if (_snapshot is not null)
+            Refresh();
+    }
+
+    /// <summary>
+    /// Asks for a binding of the row's property and makes it. For a map property the entry is asked
+    /// first; with none given the whole map is bound. Returns false when cancelled or refused.
+    /// </summary>
+    public async Task<bool> BindAsync(PropertyRow row, IDialogService dialogs)
+    {
+        if (_snapshot is not { } obj)
+            return false;
+        var key = row.Key;
+        if (row.Kind == ValueKind.Map)
+        {
+            var entry = await dialogs.PromptTextAsync($"Bind {row.Label}", "Entry to bind (empty for the whole value):", "");
+            if (entry is null)
+                return false;
+            if (entry.Trim().Length > 0)
+                key = $"{row.Key}.{entry.Trim()}";
+        }
+        var current = obj.Bindings.TryGetValue(key, out var existing) ? existing.Text : "";
+        var text = await dialogs.PromptTextAsync($"Bind {row.Label}", "A value from other objects, e.g. {Namespace.selected}:", current);
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+        return SetBinding(row, obj.Id, key, text);
+    }
+
+    /// <summary>Switches a binding that arrived switched off back on.</summary>
+    public bool EnableBinding(PropertyRow row, string key) =>
+        _snapshot is { } obj && obj.Bindings.TryGetValue(key, out var binding) && SetBinding(row, obj.Id, key, binding.Text);
+
+    public bool RemoveBinding(PropertyRow row, string key) => _snapshot is { } obj && SetBinding(row, obj.Id, key, null);
+
+    private bool SetBinding(PropertyRow row, ObjectId id, string key, string? text)
+    {
+        var result = _shell.Run(new SetBindingCommand(id, key, text));
+        row.BindError = result.Succeeded ? null : result.Error;
+        return result.Succeeded;
+    }
+
     private void Load()
     {
         _snapshot = _shell.SelectedSnapshot;
@@ -199,7 +246,12 @@ public sealed class InspectorViewModel : ObservableObject
         if (_snapshot is { } obj)
         {
             foreach (var row in Properties)
+            {
+                row.Bindings = [.. obj.Bindings
+                    .Where(b => b.Key == row.Key || b.Key.StartsWith(row.Key + ".", StringComparison.Ordinal))
+                    .Select(b => new BindingInfo(b.Key, b.Value.Text, b.Value.Enabled, BindingErrorProvider?.Invoke(obj.Id, b.Key)))];
                 row.Refresh(obj.GetProperty(row.Key));
+            }
             if (Properties.FirstOrDefault(r => r.Key == PropertyKeys.Dock) is { } dockRow)
                 dockRow.Note = HasNoRoom(obj) ? Extensibility.Avalonia.DockLayout.NoRoomMessage : null;
             if (IsWorld && Properties.FirstOrDefault(r => r.Key == PropertyKeys.RunScale) is { } runScale)
@@ -429,6 +481,40 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     /// <summary>Which inspector section the row belongs to (<see cref="InspectorSections"/>).</summary>
     public string Section { get; init; } = InspectorSections.Content;
     public bool IsEditable { get; } = ValueText.IsEditable(kind);
+
+    private IReadOnlyList<BindingInfo> _bindings = [];
+
+    /// <summary>The bindings of this property, or of entries of it.</summary>
+    public IReadOnlyList<BindingInfo> Bindings
+    {
+        get => _bindings;
+        internal set
+        {
+            if (_bindings.SequenceEqual(value))
+                return;
+            _bindings = value;
+            // A value a binding wrote replaces whatever was being typed.
+            if (IsBound)
+            {
+                Error = null;
+                _loaded = false;
+            }
+            OnPropertyChanged(nameof(Bindings));
+            OnPropertyChanged(nameof(IsBound));
+        }
+    }
+
+    /// <summary>The whole property follows a binding, so it can't be typed over.</summary>
+    public bool IsBound => _bindings.Any(b => b.Key == Key);
+
+    private string? _bindError;
+
+    /// <summary>Why the last Bind… was refused.</summary>
+    public string? BindError
+    {
+        get => _bindError;
+        internal set => SetField(ref _bindError, value);
+    }
     public WorldValue Value => _value;
 
     /// <summary>The entry editor for List and Map properties; null for other kinds.</summary>
@@ -452,7 +538,7 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     internal void Refresh(WorldValue value)
     {
         // Keep a pending edit, or a rejected one the user is still correcting.
-        var wasDirty = _loaded && IsDirty;
+        var wasDirty = _loaded && IsDirty && !IsBound;
         _value = value;
         _loaded = true;
         OnPropertyChanged(nameof(Value));
@@ -464,6 +550,8 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     /// <summary>Applies a whole value (e.g. from the collection editor). On failure the error is shown.</summary>
     public bool CommitValue(WorldValue value)
     {
+        if (IsBound)
+            return false;
         var result = commit(value);
         Error = result.Succeeded ? null : result.Error;
         return result.Succeeded;
@@ -472,7 +560,7 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     /// <summary>Parses and applies the edit buffer. On failure the runtime value is unchanged and the error is shown.</summary>
     public bool Commit()
     {
-        if (!IsEditable)
+        if (!IsEditable || IsBound)
             return false;
         if (!IsDirty)
         {
@@ -503,6 +591,9 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
         Text = ValueText.Format(_value);
     }
 }
+
+/// <summary>One binding shown under a property: its key, its text and whether it works.</summary>
+public sealed record BindingInfo(string Key, string Text, bool Enabled, string? Error);
 
 public sealed record LinkRow(string Label, ObjectId Target, string Display, Action Navigate);
 

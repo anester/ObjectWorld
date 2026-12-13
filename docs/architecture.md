@@ -175,6 +175,19 @@ that resolves those assemblies from their extension contexts.
 Compiled scripts and libraries are shared by the world and every app instance, so `StaticStateCheck`
 makes mutable statics a compile error (`OW0001`) in both.
 
+## Bindings (Spec 17)
+
+- `ObjectSnapshot.Bindings` maps a property (or `property.entry`) to a template. `SetBindingCommand`
+  parses it (`BindingTemplate`, with a small C# lexer to find names) and refuses cycles; `Rename`
+  rewrites templates in the same command. World format 5.
+- `BindingEngine` (one per `ScriptingSession`, so one per world and per app instance) evaluates on the
+  dispatcher. Plain paths are read directly; expressions are compiled like scripts, with each named
+  object a read-only `dynamic` view over one snapshot, and run on the pool.
+- Results are written with `SetBoundValuesCommand`, which never marks the world dirty and never goes on
+  the undo stack.
+- The engine runs only in trusted worlds outside safe mode. Expression bindings count as authored code
+  (trust hash, disabled on foreign paste and app import).
+
 ## Message bus (Spec 14)
 
 `MessageBus` belongs to the host world: its queues are the world's Queue objects, found by name. The

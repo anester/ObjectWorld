@@ -59,6 +59,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.CancellableEventRaiser = (target, slot) => Session.Behaviors.RaiseCancellableAsync(target, slot);
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
+        shell.Inspector.BindingErrorProvider = (id, key) => Session.Bindings.ErrorFor(id, key);
         shell.Inspector.LanguageProvider = () => Language;
         shell.SharedCode.Compiled = () => Session.SharedCode;
         shell.Inspector.CompletionContextProvider = CompletionContext;
@@ -289,6 +290,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         world.Diagnostics.Redactor = _redact;
         var session = new ScriptingSession(world, _compiler, trusted, _time, secrets: _secrets) { SafeMode = _safeMode, Help = _help };
         session.Clocks.Ticked += _shell.PublishClockTick;
+        session.Bindings.ErrorsChanged += _ => world.Dispatcher.Post(_shell.Inspector.RefreshBindingErrors);
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
         var services = new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets) { Trusted = () => session.Trusted && !_safeMode };
         _services = services;

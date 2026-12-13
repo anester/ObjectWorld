@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -194,19 +195,59 @@ public sealed class InspectorView : ScrollViewer
             : Editor(row, _dialogs);
         var hint = Help("");
         hint.FontStyle = FontStyle.Italic;
+        var bindings = new StackPanel { Spacing = 2 };
         void Sync()
         {
-            editor.IsEnabled = row.DisabledHint is null;
+            editor.IsEnabled = row.DisabledHint is null && !row.IsBound;
             hint.Text = row.DisabledHint ?? row.Note ?? "";
             hint.IsVisible = hint.Text.Length > 0;
         }
         row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(PropertyRow.DisabledHint) or nameof(PropertyRow.Note))
+            if (e.PropertyName is nameof(PropertyRow.DisabledHint) or nameof(PropertyRow.Note) or nameof(PropertyRow.IsBound))
                 Sync();
+            if (e.PropertyName is nameof(PropertyRow.Bindings) or nameof(PropertyRow.BindError))
+                ShowBindings(row, bindings);
         };
         Sync();
-        return new StackPanel { Children = { editor, hint } };
+        ShowBindings(row, bindings);
+        var panel = new StackPanel { Children = { editor, hint, bindings } };
+        if (row.IsRuntimeOnly || _dialogs is not { } dialogs)
+            return panel;
+
+        var bind = new Button { Content = "fx", FontSize = 10, Padding = new Thickness(4, 0), Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+        ToolTip.SetTip(bind, "Bind…");
+        AutomationProperties.SetName(bind, $"Bind {row.Label}");
+        bind.Click += async (_, _) => await _inspector.BindAsync(row, dialogs);
+        DockPanel.SetDock(bind, Dock.Right);
+        return new DockPanel { Children = { bind, panel } };
+    }
+
+    /// <summary>Under a bound property: what it follows, any mistake, and Remove binding.</summary>
+    private void ShowBindings(PropertyRow row, StackPanel panel)
+    {
+        panel.Children.Clear();
+        foreach (var binding in row.Bindings)
+        {
+            var target = binding.Key == row.Key ? "Bound to" : $"{binding.Key[(row.Key.Length + 1)..]} bound to";
+            panel.Children.Add(Help($"{target} {binding.Text}{(binding.Enabled ? "" : " (switched off)")}"));
+            if (binding.Error is { } error)
+                panel.Children.Add(new TextBlock { Text = error, Foreground = ErrorBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            if (!binding.Enabled)
+            {
+                var enable = new Button { Content = "Enable binding", FontSize = 11 };
+                enable.Click += (_, _) => _inspector.EnableBinding(row, binding.Key);
+                buttons.Children.Add(enable);
+            }
+            var remove = new Button { Content = "Remove binding", FontSize = 11 };
+            AutomationProperties.SetName(remove, $"Remove binding {binding.Key}");
+            remove.Click += (_, _) => _inspector.RemoveBinding(row, binding.Key);
+            buttons.Children.Add(remove);
+            panel.Children.Add(buttons);
+        }
+        if (row.BindError is { } refused)
+            panel.Children.Add(new TextBlock { Text = refused, Foreground = ErrorBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap });
     }
 
     /// <summary>Puts the cursor in the name box, e.g. after the explorer's Rename.</summary>

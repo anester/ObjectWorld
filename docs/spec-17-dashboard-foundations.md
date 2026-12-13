@@ -6,7 +6,7 @@ scripts, live data streams in, and problems make themselves known.
 
 | Task | State |
 |---|---|
-| 17.1 Bindings | In progress |
+| 17.1 Bindings | Done |
 | 17.2 Live data: sources that push changes | Not started |
 | 17.3 Data grid: filtering, status colours, selected row | Not started |
 | 17.4 Log viewer | Not started |

@@ -708,3 +708,19 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `docs/SPECS-DONE.md` renamed to `docs/specs-13-16-summary.md`, so scheduled runs start again.
 - `scripts/autopilot-prompt.md` updated, with stricter rules for the cluster.
 - Next: 17.1, bindings.
+
+## 2026-12-13: Spec 17.1 (bindings) done
+
+- Commits 827444f (model, parser, cycles, rename, format 5), 3cc0f25 (engine), and the inspector commit after them.
+- Full suite green, 0 warnings.
+- Choices where the spec was open:
+  - Only objects whose names are C# identifiers can be named in a binding; renaming to a non-identifier
+    leaves the old text (which then shows an error).
+  - A name shared by two objects is an error in a binding, and renaming one of them rewrites nothing.
+  - A data source member is a column first, then a property; before the first result the binding waits.
+  - Scripts may still set a bound property; the next change of a source overwrites it.
+  - Expression bindings are treated like behaviors for trust (switched off on foreign paste and app
+    import); plain paths are not.
+  - World format bumped to 5 (samples regenerated).
+- Not yet checked in the real app (planned with 17.8's UI Automation check).
+- Next: 17.2, live data sources that push changes.
