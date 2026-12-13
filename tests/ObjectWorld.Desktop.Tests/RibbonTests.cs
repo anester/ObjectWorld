@@ -73,7 +73,7 @@ public class RibbonTests
         Assert.Equal(["+ Clock", "+ Counter", "+ Queue", "+ Variable"], Labels(s.Ribbon, "Time & logic"));
         Assert.Equal(["+ Alerts list", "+ Demo chart", "+ List", "+ Log viewer", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
-        Assert.Equal(["+ Demo query"], Labels(s.Ribbon, "Queries"));
+        Assert.Equal(["+ Demo query", "+ Text table"], Labels(s.Ribbon, "Queries"));
         Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));
         Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));
@@ -172,7 +172,7 @@ public class RibbonTests
         var view = s.Window.GetLogicalDescendants().OfType<RibbonView>().Single();
 
         var items = view.MenuItems(s.Ribbon.Groups.Single(g => g.Name == "Queries").Commands);
-        var star = ((Grid)Assert.Single(items).Header!).Children.OfType<Button>().Single();
+        var star = ((Grid)items.First().Header!).Children.OfType<Button>().Single();
         Assert.Equal("☆", star.Content);
         star.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("★", star.Content);

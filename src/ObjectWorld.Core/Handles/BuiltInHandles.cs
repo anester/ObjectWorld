@@ -588,6 +588,19 @@ public sealed class AlertListObject : VisualObject
     }
 }
 
+/// <summary>A data source holding its own rows as CSV text.</summary>
+public sealed class TextTableObject : ObjectHandle
+{
+    public TextTableObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>A header line, then one line per row, comma-separated.</summary>
+    public string Csv
+    {
+        get => GetString("csv");
+        set => Set("csv", WorldValue.Of(value));
+    }
+}
+
 /// <summary>A round light in a colour with a text beside it.</summary>
 public sealed class StatusLightObject : VisualObject
 {

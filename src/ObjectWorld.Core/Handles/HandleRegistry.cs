@@ -63,6 +63,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.DatePicker, (w, id) => new DatePickerObject(w, id));
         registry.Register(TypeKeys.StatTile, (w, id) => new StatTileObject(w, id));
         registry.Register(TypeKeys.List, (w, id) => new ListObject(w, id));
+        registry.Register(TypeKeys.TextTable, (w, id) => new TextTableObject(w, id));
         registry.Register(TypeKeys.StatusLight, (w, id) => new StatusLightObject(w, id));
         registry.Register(TypeKeys.AlertList, (w, id) => new AlertListObject(w, id));
         registry.Register(TypeKeys.LogView, (w, id) => new LogViewObject(w, id));

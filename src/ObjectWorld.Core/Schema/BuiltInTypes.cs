@@ -29,6 +29,7 @@ public static class TypeKeys
     public const string LogView = "logview";
     public const string AlertList = "alertlist";
     public const string StatusLight = "statuslight";
+    public const string TextTable = "texttable";
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
@@ -643,6 +644,14 @@ public static class BuiltInTypes
             Category = DataCategory,
             Icon = "TextBulletList",
             ReferenceSlots = [new("source") { Description = "The log to follow, e.g. a pod's. Without one, scripts append lines.", TargetCapability = LogSourceCapability }],
+        };
+
+        yield return new(TypeKeys.TextTable, "Text table", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [new("csv", ValueKind.String, WorldValue.Of(""), validator: MaxLength(200_000)) { Multiline = true, Description = "A header line, then one line per row, comma-separated." }])
+        {
+            Category = DataCategory,
+            Icon = "TextBulletList",
+            Capabilities = [DataSourceCapability],
         };
 
         yield return new(TypeKeys.AlertList, "Alerts list", isVisual: true, isUserCreatable: true, ContainmentKind.None,

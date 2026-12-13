@@ -1,0 +1,783 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "da5b0a4d-0000-4000-8000-000000000000",
+  "rootId": "da5b0a4d-0000-4000-8000-000000000001",
+  "desktopId": "da5b0a4d-0000-4000-8000-000000000002",
+  "revision": 24,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.charts",
+      "version": "1.1.0",
+      "types": [
+        "charts.chart"
+      ]
+    },
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "da5b0a4d-0000-4000-8000-000000000002",
+        "da5b0a4d-0000-4000-8000-000000000010",
+        "da5b0a4d-0000-4000-8000-000000000011"
+      ],
+      "revision": 5,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Dashboard sample"
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Started": {
+          "source": "var log = World.Find\u003CLogViewObject\u003E(\u0022Activity\u0022);\nlog.Append(\u002210:00:00 INFO dashboard opened\u0022);\nlog.Append(\u002210:00:01 WARN billing-job-1 is waiting for a node\u0022);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000001",
+      "children": [
+        "da5b0a4d-0000-4000-8000-000000000020",
+        "da5b0a4d-0000-4000-8000-000000000021",
+        "da5b0a4d-0000-4000-8000-000000000030",
+        "da5b0a4d-0000-4000-8000-000000000031",
+        "da5b0a4d-0000-4000-8000-000000000032",
+        "da5b0a4d-0000-4000-8000-000000000033",
+        "da5b0a4d-0000-4000-8000-000000000040",
+        "da5b0a4d-0000-4000-8000-000000000041",
+        "da5b0a4d-0000-4000-8000-000000000042"
+      ],
+      "revision": 10,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000020",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Find",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "Filter pods"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": "Type to filter the grid"
+        },
+        "width": {
+          "kind": "double",
+          "value": 200
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000021",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "PodGrid",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "status = Failed -\u003E red\nstatus = Pending -\u003E orange"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 220
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {
+        "source": "da5b0a4d-0000-4000-8000-000000000010"
+      },
+      "behaviors": {},
+      "bindings": {
+        "filter": {
+          "text": "{Find.text}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000030",
+      "type": "statuslight",
+      "typeVersion": 1,
+      "name": "Health",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "color": {
+          "kind": "string",
+          "value": "gray"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Status"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 460
+        },
+        "x": {
+          "kind": "double",
+          "value": 480
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "color": {
+          "text": "{PodGrid.row == null ? \u0022gray\u0022 : PodGrid.row.status == \u0022Running\u0022 ? \u0022green\u0022 : \u0022red\u0022}",
+          "enabled": true
+        },
+        "text": {
+          "text": "{PodGrid.row == null ? \u0022Select a pod\u0022 : $\u0022{PodGrid.row.name}: {PodGrid.row.status}\u0022}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000031",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Restart",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Restart pod"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": "Select a pod first"
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 480
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var pod = World.Find\u003CStatusLightObject\u003E(\u0022Health\u0022).Text;\nif (await Confirm($\u0022Pretend to restart {pod}?\u0022, \u0022Restart\u0022))\n{\n    World.Find\u003CLogViewObject\u003E(\u0022Activity\u0022).Append($\u0022{DateTime.Now:HH:mm:ss} INFO restart requested for {pod}\u0022);\n    Notify($\u0022Restart requested for {pod}\u0022, \u0022Dashboard\u0022);\n}",
+          "enabled": true
+        }
+      },
+      "bindings": {
+        "enabled": {
+          "text": "{PodGrid.row != null}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000032",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Raise alert",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Raise alert"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 630
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "Alerts.Raise(AlertSeverity.Critical, \u0022mail-worker is failing\u0022, \u00226 restarts in the last hour\u0022, key: \u0022mail\u0022);\nWorld.Find\u003CLogViewObject\u003E(\u0022Activity\u0022).Append($\u0022{DateTime.Now:HH:mm:ss} ERROR mail-worker is failing\u0022);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000033",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Resolve",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Resolve"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 780
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "Alerts.Clear(\u0022mail\u0022);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000040",
+      "type": "alertlist",
+      "typeVersion": 1,
+      "name": "Problems",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 180
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Alerts"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 460
+        },
+        "x": {
+          "kind": "double",
+          "value": 480
+        },
+        "y": {
+          "kind": "double",
+          "value": 100
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "AlertSelected": {
+          "source": "World.Find\u003CTextBoxObject\u003E(\u0022Find\u0022).Text = \u0022mail\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000041",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Cpu",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "kind": {
+          "kind": "string",
+          "value": "time"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": "service"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "CPU % by service"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "y": {
+          "kind": "double",
+          "value": 300
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {
+        "source": "da5b0a4d-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000042",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "Activity",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 460
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 480
+        },
+        "y": {
+          "kind": "double",
+          "value": 300
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000010",
+      "type": "texttable",
+      "typeVersion": 1,
+      "name": "Pods",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "csv": {
+          "kind": "string",
+          "value": "name,status,restarts\nshop-web-1,Running,0\nshop-web-2,Running,1\nshop-api-1,Running,0\nmail-worker-1,Failed,6\nbilling-job-1,Pending,0"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da5b0a4d-0000-4000-8000-000000000011",
+      "type": "texttable",
+      "typeVersion": 1,
+      "name": "Load",
+      "parentId": "da5b0a4d-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "csv": {
+          "kind": "string",
+          "value": "at,service,cpu\n2026-01-05T10:00:00Z,shop,20\n2026-01-05T10:00:00Z,mail,10\n2026-01-05T10:05:00Z,shop,24\n2026-01-05T10:05:00Z,mail,25\n2026-01-05T10:10:00Z,shop,28\n2026-01-05T10:10:00Z,mail,23\n2026-01-05T10:15:00Z,shop,32\n2026-01-05T10:15:00Z,mail,21\n2026-01-05T10:20:00Z,shop,36\n2026-01-05T10:20:00Z,mail,19\n2026-01-05T10:25:00Z,shop,40\n2026-01-05T10:25:00Z,mail,17\n2026-01-05T10:30:00Z,shop,44\n2026-01-05T10:30:00Z,mail,15\n2026-01-05T10:35:00Z,shop,48\n2026-01-05T10:35:00Z,mail,13\n2026-01-05T10:40:00Z,shop,21\n2026-01-05T10:40:00Z,mail,11\n2026-01-05T10:45:00Z,shop,25\n2026-01-05T10:45:00Z,mail,26\n2026-01-05T10:50:00Z,shop,29\n2026-01-05T10:50:00Z,mail,24\n2026-01-05T10:55:00Z,shop,33\n2026-01-05T10:55:00Z,mail,22"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}
