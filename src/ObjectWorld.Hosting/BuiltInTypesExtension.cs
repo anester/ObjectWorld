@@ -36,6 +36,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.DatePicker]).WithHandle((w, id) => new DatePickerObject(w, id));
         builder.AddType(types[TypeKeys.StatTile]).WithHandle((w, id) => new StatTileObject(w, id));
         builder.AddType(types[TypeKeys.List]).WithHandle((w, id) => new ListObject(w, id));
+        builder.AddType(types[TypeKeys.StatusLight]).WithHandle((w, id) => new StatusLightObject(w, id));
         builder.AddType(types[TypeKeys.AlertList]).WithHandle((w, id) => new AlertListObject(w, id));
         builder.AddType(types[TypeKeys.LogView]).WithHandle((w, id) => new LogViewObject(w, id)).WithRuntime(context => new LogViewRuntime(context));
         builder.AddType(types[TypeKeys.Image]).WithHandle((w, id) => new ImageObject(w, id));

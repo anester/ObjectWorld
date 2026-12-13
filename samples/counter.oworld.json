@@ -97,6 +97,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 150
@@ -112,6 +116,10 @@
         "text": {
           "kind": "string",
           "value": "Welcome to ObjectWorld.\n\n1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and click Increment.\n3. Back in design mode, select Increment and edit its Click behavior in the inspector.\n4. Type in the text box to see a Changed behavior."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -138,9 +146,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -161,6 +181,10 @@
         "text": {
           "kind": "string",
           "value": "0"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -187,9 +211,21 @@
       "children": [],
       "revision": 4,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -206,6 +242,10 @@
         "text": {
           "kind": "string",
           "value": "Increment"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -240,9 +280,21 @@
       "children": [],
       "revision": 4,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -259,6 +311,10 @@
         "text": {
           "kind": "string",
           "value": "Reset"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -300,6 +356,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 130
@@ -323,6 +383,10 @@
         "title": {
           "kind": "string",
           "value": "Clock"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -353,6 +417,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "format": {
           "kind": "string",
           "value": "HH:mm:ss"
@@ -376,6 +444,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -410,9 +482,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -433,6 +517,10 @@
         "text": {
           "kind": "string",
           "value": "Ticks will count here once trusted."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -467,6 +555,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 32
@@ -492,6 +584,10 @@
           "value": 0
         },
         "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
           "kind": "string",
           "value": ""
         },
@@ -527,9 +623,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -550,6 +658,10 @@
         "text": {
           "kind": "string",
           "value": "Type your name above."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",

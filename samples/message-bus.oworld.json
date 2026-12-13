@@ -102,6 +102,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 150
@@ -117,6 +121,10 @@
         "text": {
           "kind": "string",
           "value": "1. If a yellow banner is showing, trust this world (untrusted worlds send and receive nothing).\n2. Switch on Interact mode, press Place order, then open the order desk app with its launcher. Orders wait in the standard queue until the desk is open, and each goes to one subscriber.\n3. Open the Bus tab (developer tools) to see the queues, who sends and receives, and the messages."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -143,9 +151,21 @@
       "children": [],
       "revision": 2,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -162,6 +182,10 @@
         "text": {
           "kind": "string",
           "value": "Place order"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -193,9 +217,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -216,6 +252,10 @@
         "text": {
           "kind": "string",
           "value": "(no announcement yet)"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -246,6 +286,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 90
@@ -257,6 +301,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -519,9 +567,21 @@
             "children": [],
             "revision": 1,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "fontSize": {
                 "kind": "double",
@@ -542,6 +602,10 @@
               "text": {
                 "kind": "string",
                 "value": "Waiting for orders\u2026"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -568,9 +632,21 @@
             "children": [],
             "revision": 2,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "height": {
                 "kind": "double",
@@ -587,6 +663,10 @@
               "text": {
                 "kind": "string",
                 "value": "Announce"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",

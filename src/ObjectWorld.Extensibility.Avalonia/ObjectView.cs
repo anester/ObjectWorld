@@ -23,6 +23,8 @@ public abstract class ObjectView : Border, IDisposable
     private readonly Grid _layers = new();
     private readonly Border _resizeThumb;
     private GeometryEditSession? _session;
+    private bool _enabled = true;
+    private string? _tip;
     private Point _pointerStart;
     private (double X, double Y) _valueStart;
 
@@ -109,6 +111,11 @@ public abstract class ObjectView : Border, IDisposable
         if (!IsDocked)
             Place(new DockRect(DockInfo.X, DockInfo.Y, DockInfo.Width, DockInfo.Height));
         PlaceResizeThumb();
+        _enabled = !snapshot.Properties.TryGetValue(PropertyKeys.Enabled, out var enabled) || enabled is not BoolValue { Value: false };
+        var tip = snapshot.Properties.TryGetValue(PropertyKeys.Tooltip, out var text) && text is StringValue { Value.Length: > 0 } shown ? shown.Value : null;
+        // Only when it changes, so a view's own tooltip on this control is left alone.
+        if (tip is not null || _tip is not null)
+            ToolTip.SetTip(this, _tip = tip);
         Update(snapshot);
         UpdateChrome();
     }
@@ -156,6 +163,7 @@ public abstract class ObjectView : Border, IDisposable
         {
             interactive.IsHitTestVisible = !design;
             interactive.Focusable = !design;
+            interactive.IsEnabled = design || _enabled;
         }
     }
 

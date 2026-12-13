@@ -32,6 +32,7 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.DatePicker, (c, id) => new DatePickerView(c, id))
         .AddRenderer(TypeKeys.StatTile, (c, id) => new StatTileView(c, id))
         .AddRenderer(TypeKeys.List, (c, id) => new DataListView(c, id))
+        .AddRenderer(TypeKeys.StatusLight, (c, id) => new StatusLightView(c, id))
         .AddRenderer(TypeKeys.AlertList, (c, id) => new AlertListView(c, id))
         .AddRenderer(TypeKeys.LogView, (c, id) => new LogViewerView(c, id))
         .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))

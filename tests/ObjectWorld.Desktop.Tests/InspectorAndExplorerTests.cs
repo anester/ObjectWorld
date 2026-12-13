@@ -23,7 +23,7 @@ public class InspectorTests
         Assert.Equal(TypeKeys.Label, inspector.TypeKey);
         Assert.Equal(label.Id.ToString(), inspector.Id);
         Assert.Equal("L", inspector.NameRow!.Text);
-        Assert.Equal(["dock", "fontSize", "height", "margin", "text", "width", "x", "y"], inspector.Properties.Select(r => r.Key));
+        Assert.Equal(["background", "color", "dock", "enabled", "fontSize", "height", "margin", "text", "tooltip", "width", "x", "y"], inspector.Properties.Select(r => r.Key));
         Assert.Equal("Label", Row(PropertyKeys.Text).Text);
         Assert.Equal("parent", inspector.Parent!.Label);
     }

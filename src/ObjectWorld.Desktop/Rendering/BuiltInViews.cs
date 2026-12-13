@@ -23,6 +23,8 @@ public sealed class LabelView : ObjectView
     protected override void Update(ObjectSnapshot snapshot)
     {
         _text.Text = snapshot.GetProperty(PropertyKeys.Text).AsString();
+        ControlViews.SetBrush(_text, TextBlock.ForegroundProperty, snapshot, PropertyKeys.Color);
+        ControlViews.SetBrush(_text, TextBlock.BackgroundProperty, snapshot, PropertyKeys.Background);
         _text.FontSize = snapshot.GetProperty(PropertyKeys.FontSize).AsDouble();
     }
 }
@@ -50,17 +52,34 @@ public sealed class ButtonView : ObjectView
     /// <summary>Fires the Click slot; only reachable in interact mode because the button is not hit-testable in design mode.</summary>
     public void Click()
     {
-        if (Context.Mode == CanvasMode.Interact)
+        if (Context.Mode == CanvasMode.Interact && _button.IsEnabled)
             Context.RaiseObjectEvent(Id, SlotNames.Click);
     }
 
-    protected override void Update(ObjectSnapshot snapshot) =>
+    protected override void Update(ObjectSnapshot snapshot)
+    {
         _button.Content = snapshot.GetProperty(PropertyKeys.Text).AsString();
+        ControlViews.SetBrush(_button, Button.ForegroundProperty, snapshot, PropertyKeys.Color);
+        ControlViews.SetBrush(_button, Button.BackgroundProperty, snapshot, PropertyKeys.Background);
+    }
 }
 
 /// <summary>Helpers shared by the built-in control views.</summary>
 public static class ControlViews
 {
+    /// <summary>The brush for a colour name or #RRGGBB; null for empty or unknown text.</summary>
+    public static IBrush? Brush(string text) =>
+        Color.TryParse(text.Trim(), out var color) ? new SolidColorBrush(color) : null;
+
+    /// <summary>Applies an object's colour property to a control, or leaves the theme's colour.</summary>
+    public static void SetBrush(Control control, Avalonia.AvaloniaProperty property, ObjectSnapshot snapshot, string key)
+    {
+        if (snapshot.Properties.TryGetValue(key, out var value) && Brush(value.AsString()) is { } brush)
+            control.SetValue(property, brush);
+        else
+            control.ClearValue(property);
+    }
+
     /// <summary>
     /// Gives a control the automation name screen readers and UI Automation checks use: its visible
     /// text or label when it has one, otherwise the object's name.

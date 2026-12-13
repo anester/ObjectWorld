@@ -11,6 +11,20 @@ public abstract class VisualObject : ObjectHandle
 {
     protected VisualObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>While false, the object is greyed out and takes no input.</summary>
+    public bool Enabled
+    {
+        get => GetBool(PropertyKeys.Enabled);
+        set => Set(PropertyKeys.Enabled, WorldValue.Of(value));
+    }
+
+    /// <summary>Shown when the pointer rests on the object.</summary>
+    public string Tooltip
+    {
+        get => GetString(PropertyKeys.Tooltip);
+        set => Set(PropertyKeys.Tooltip, WorldValue.Of(value));
+    }
+
     /// <summary>Distance from the left edge of the desktop or the containing panel, in pixels.</summary>
     public double X
     {
@@ -189,6 +203,20 @@ public sealed class LabelObject : VisualObject
         get => GetDouble(PropertyKeys.FontSize);
         set => Set(PropertyKeys.FontSize, WorldValue.Of(value));
     }
+
+    /// <summary>A colour name or #RRGGBB; empty for the usual one.</summary>
+    public string Color
+    {
+        get => GetString(PropertyKeys.Color);
+        set => Set(PropertyKeys.Color, WorldValue.Of(value));
+    }
+
+    /// <summary>The colour behind it: a name or #RRGGBB; empty for the usual one.</summary>
+    public string Background
+    {
+        get => GetString(PropertyKeys.Background);
+        set => Set(PropertyKeys.Background, WorldValue.Of(value));
+    }
 }
 
 public sealed class ButtonObject : VisualObject
@@ -200,6 +228,20 @@ public sealed class ButtonObject : VisualObject
     {
         get => GetString(PropertyKeys.Text);
         set => Set(PropertyKeys.Text, WorldValue.Of(value));
+    }
+
+    /// <summary>A colour name or #RRGGBB; empty for the usual one.</summary>
+    public string Color
+    {
+        get => GetString(PropertyKeys.Color);
+        set => Set(PropertyKeys.Color, WorldValue.Of(value));
+    }
+
+    /// <summary>The colour behind it: a name or #RRGGBB; empty for the usual one.</summary>
+    public string Background
+    {
+        get => GetString(PropertyKeys.Background);
+        set => Set(PropertyKeys.Background, WorldValue.Of(value));
     }
 }
 
@@ -489,6 +531,20 @@ public sealed class StatTileObject : VisualObject
 
     /// <summary>The data source summarized, or null.</summary>
     public ObjectId? Source => TryGetReference("source");
+
+    /// <summary>A colour name or #RRGGBB; empty for the usual one.</summary>
+    public string Color
+    {
+        get => GetString(PropertyKeys.Color);
+        set => Set(PropertyKeys.Color, WorldValue.Of(value));
+    }
+
+    /// <summary>The colour behind it: a name or #RRGGBB; empty for the usual one.</summary>
+    public string Background
+    {
+        get => GetString(PropertyKeys.Background);
+        set => Set(PropertyKeys.Background, WorldValue.Of(value));
+    }
 }
 
 /// <summary>A one-column list of its <c>source</c>'s values; the user's pick raises SelectionChanged.</summary>
@@ -529,6 +585,26 @@ public sealed class AlertListObject : VisualObject
     {
         get => GetString("title");
         set => Set("title", Values.WorldValue.Of(value));
+    }
+}
+
+/// <summary>A round light in a colour with a text beside it.</summary>
+public sealed class StatusLightObject : VisualObject
+{
+    public StatusLightObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The text beside the light.</summary>
+    public string Text
+    {
+        get => GetString(PropertyKeys.Text);
+        set => Set(PropertyKeys.Text, WorldValue.Of(value));
+    }
+
+    /// <summary>The light's colour: a name such as green or red, or #RRGGBB.</summary>
+    public string Color
+    {
+        get => GetString(PropertyKeys.Color);
+        set => Set(PropertyKeys.Color, WorldValue.Of(value));
     }
 }
 

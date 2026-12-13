@@ -12,7 +12,7 @@ scripts, live data streams in, and problems make themselves known.
 | 17.4 Log viewer | Done |
 | 17.5 Time-series chart | Done |
 | 17.6 Alerts, pop-up messages and confirm dialogs | Done |
-| 17.7 `enabled`, `tooltip` and colours; Status light | Not started |
+| 17.7 `enabled`, `tooltip` and colours; Status light | Done |
 | 17.8 Sample, help, UI Automation check | Not started |
 
 ## 1. Bindings

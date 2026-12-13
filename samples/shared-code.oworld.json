@@ -100,6 +100,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 120
@@ -115,6 +119,10 @@
         "text": {
           "kind": "string",
           "value": "1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and press Add 2.50. The Price variable changes, and its Changed behavior shows it with Money.Format from the shared code.\n3. Open the Shared code tab (developer tools) to see and edit the code."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -141,9 +149,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -164,6 +184,10 @@
         "text": {
           "kind": "string",
           "value": "$10.00"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -190,9 +214,21 @@
       "children": [],
       "revision": 2,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -209,6 +245,10 @@
         "text": {
           "kind": "string",
           "value": "Add 2.50"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -244,6 +284,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 90
@@ -255,6 +299,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -442,9 +490,21 @@
             "children": [],
             "revision": 1,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "fontSize": {
                 "kind": "double",
@@ -465,6 +525,10 @@
               "text": {
                 "kind": "string",
                 "value": "-"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -491,9 +555,21 @@
             "children": [],
             "revision": 2,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "height": {
                 "kind": "double",
@@ -510,6 +586,10 @@
               "text": {
                 "kind": "string",
                 "value": "Show 1234.5"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",

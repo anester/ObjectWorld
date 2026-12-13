@@ -28,6 +28,7 @@ public static class TypeKeys
     public const string List = "list";
     public const string LogView = "logview";
     public const string AlertList = "alertlist";
+    public const string StatusLight = "statuslight";
     public const string Tabs = "tabs";
     public const string Window = "window";
     public const string App = "app";
@@ -50,6 +51,10 @@ public static class PropertyKeys
     public const string Height = "height";
     public const string Text = "text";
     public const string Title = "title";
+    public const string Enabled = "enabled";
+    public const string Tooltip = "tooltip";
+    public const string Color = "color";
+    public const string Background = "background";
     public const string FontSize = "fontSize";
     public const string Value = "value";
     public const string Kind = "kind";
@@ -484,11 +489,17 @@ public static class BuiltInTypes
             [SlotNames.SelectionChanged]) { Category = ControlsCategory, Icon = "Tabs", NormalizeProperties = SelectedPageExists };
 
         yield return new(TypeKeys.Label, "Label", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200)) { Description = "Text size in points, 1 to 200." }]) { Category = ControlsCategory, Icon = "TextT" };
+            [.. Geometry(120, 24), Text(PropertyKeys.Text, "Label"), new(PropertyKeys.FontSize, ValueKind.Double, WorldValue.Of(14.0), validator: Range(1, 200)) { Description = "Text size in points, 1 to 200." },
+                Colour(PropertyKeys.Color, "", "Text colour. " + ColourHelp), Colour(PropertyKeys.Background, "", "Colour behind the text. " + ColourHelp)]) { Category = ControlsCategory, Icon = "TextT" };
 
         yield return new(TypeKeys.Button, "Button", isVisual: true, isUserCreatable: true, ContainmentKind.None,
-            [.. Geometry(100, 32), Text(PropertyKeys.Text, "Button")],
+            [.. Geometry(100, 32), Text(PropertyKeys.Text, "Button"),
+                Colour(PropertyKeys.Color, "", "Text colour. " + ColourHelp), Colour(PropertyKeys.Background, "", "Button colour. " + ColourHelp)],
             [SlotNames.Click]) { Category = ControlsCategory, Icon = "Button" };
+
+        yield return new(TypeKeys.StatusLight, "Status light", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [.. Geometry(140, 28), Text(PropertyKeys.Text, "Status"), new(PropertyKeys.Color, ValueKind.String, WorldValue.Of("gray"), validator: MaxLength(30)) { Description = "The light's colour: green, orange, red, gray, another name or #RRGGBB." }],
+            [SlotNames.Click]) { Category = ControlsCategory, Icon = "Circle" };
 
         yield return new(TypeKeys.TextBox, "Text box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
@@ -593,6 +604,8 @@ public static class BuiltInTypes
         yield return new(TypeKeys.StatTile, "Stat tile", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [
                 .. Geometry(180, 96),
+                Colour(PropertyKeys.Color, "", "Colour of the number. " + ColourHelp),
+                Colour(PropertyKeys.Background, "", "Colour of the tile. " + ColourHelp),
                 Text(PropertyKeys.Label, "Total", 200, "Shown above the number."),
                 Text(PropertyKeys.Column, "", 200, "The column to summarize. Empty uses the first numeric column (any column for first and count)."),
                 new(PropertyKeys.Aggregate, ValueKind.String, WorldValue.Of(StatAggregates.Sum), validator: OneOf(StatAggregates.All))
@@ -847,7 +860,22 @@ public static class BuiltInTypes
             Description = "Space kept around the object while it is docked, in pixels.",
             Section = "Layout",
         },
+        new(PropertyKeys.Enabled, ValueKind.Bool, WorldValue.Of(true))
+        {
+            Description = "While false, the object is greyed out and takes no input.",
+            Section = "Appearance",
+        },
+        new(PropertyKeys.Tooltip, ValueKind.String, WorldValue.Of(""), validator: MaxLength(1000))
+        {
+            Description = "Shown when the pointer rests on the object.",
+            Section = "Appearance",
+        },
     ];
+
+    private static PropertyDefinition Colour(string key, string initial, string description) =>
+        new(key, ValueKind.String, WorldValue.Of(initial), validator: MaxLength(30)) { Description = description, Section = "Appearance" };
+
+    private const string ColourHelp = "A colour name such as red or green, or #RRGGBB. Empty or unknown keeps the usual one.";
 
     /// <summary>Most padding or margin, in pixels.</summary>
     public const double MaxPadding = 1000;

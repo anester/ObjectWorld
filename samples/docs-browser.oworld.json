@@ -95,9 +95,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "bottom"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -118,6 +130,10 @@
         "text": {
           "kind": "string",
           "value": "Trust this world to load pages. Pick a bookmark in interact or run mode."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -147,6 +163,10 @@
         "dock": {
           "kind": "string",
           "value": "left"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -184,6 +204,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -223,6 +247,10 @@
           "kind": "string",
           "value": "fill"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 480
@@ -246,6 +274,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "url": {
           "kind": "string",

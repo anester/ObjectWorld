@@ -93,6 +93,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 120
@@ -108,6 +112,10 @@
         "text": {
           "kind": "string",
           "value": "1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and double-click an icon. Open Counter twice: each one counts on its own.\n3. In design mode, double-click an app in the explorer to edit it."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -138,6 +146,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 90
@@ -149,6 +161,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -181,6 +197,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 90
@@ -192,6 +212,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -354,9 +378,21 @@
             "children": [],
             "revision": 1,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "fontSize": {
                 "kind": "double",
@@ -377,6 +413,10 @@
               "text": {
                 "kind": "string",
                 "value": "0"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -403,9 +443,21 @@
             "children": [],
             "revision": 2,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "height": {
                 "kind": "double",
@@ -422,6 +474,10 @@
               "text": {
                 "kind": "string",
                 "value": "\u002B"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -453,9 +509,21 @@
             "children": [],
             "revision": 2,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "height": {
                 "kind": "double",
@@ -472,6 +540,10 @@
               "text": {
                 "kind": "string",
                 "value": "\u2212"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -644,6 +716,10 @@
                 "kind": "string",
                 "value": "none"
               },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
               "format": {
                 "kind": "string",
                 "value": "HH:mm:ss"
@@ -667,6 +743,10 @@
               "tab": {
                 "kind": "int",
                 "value": 0
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",
@@ -698,9 +778,21 @@
             "children": [],
             "revision": 1,
             "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
               "dock": {
                 "kind": "string",
                 "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
               },
               "fontSize": {
                 "kind": "double",
@@ -721,6 +813,10 @@
               "text": {
                 "kind": "string",
                 "value": "0 s"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
               },
               "width": {
                 "kind": "double",

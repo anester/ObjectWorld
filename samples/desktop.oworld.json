@@ -117,6 +117,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 280
@@ -167,6 +171,10 @@
           "kind": "string",
           "value": "Notes"
         },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
         "visible": {
           "kind": "bool",
           "value": true
@@ -208,6 +216,10 @@
           "kind": "string",
           "value": "fill"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 32
@@ -235,6 +247,10 @@
         "text": {
           "kind": "string",
           "value": "Drag a title bar to move a window, its edges to resize it.\nDouble-click a title bar to maximize; minimize puts a window on the desktop as an icon."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -291,6 +307,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 260
@@ -341,6 +361,10 @@
           "kind": "string",
           "value": "Orders"
         },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
         "visible": {
           "kind": "bool",
           "value": true
@@ -378,6 +402,10 @@
           "kind": "string",
           "value": "fill"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 150
@@ -393,6 +421,10 @@
         "text": {
           "kind": "string",
           "value": "1001  Ada Lovelace     3 items   42.50\n1002  Alan Turing      1 item    12.00\n1003  Grace Hopper     5 items   87.25"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -449,6 +481,10 @@
           "kind": "string",
           "value": "none"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 140
@@ -499,6 +535,10 @@
           "kind": "string",
           "value": "Clock"
         },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
         "visible": {
           "kind": "bool",
           "value": true
@@ -536,6 +576,10 @@
           "kind": "string",
           "value": "center"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "format": {
           "kind": "string",
           "value": "HH:mm:ss"
@@ -559,6 +603,10 @@
         "tab": {
           "kind": "int",
           "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",

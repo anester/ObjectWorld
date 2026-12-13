@@ -591,6 +591,13 @@ it, as `<name>.data`).
 true/false, lists, records; 1 MB in all) per app, shared by its instances and kept in the same data
 folder. The world's own scripts have a store too. Deleting the app deletes its store.
 
+## Appearance
+
+Every object on the canvas has `enabled` (greyed out and taking no input when false) and `tooltip`.
+Labels, buttons and stat tiles have `color` and `background` (a colour name or `#RRGGBB`), and a
+**Status light** shows a coloured light with a text. All of them can be bound, e.g.
+`color` to `{Shop.restarts > 3 ? "red" : "green"}`.
+
 ## Bindings
 
 A property can follow other objects without a script. In the inspector press **fx** (Bind…) next to it,

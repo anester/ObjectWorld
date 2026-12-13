@@ -739,12 +739,13 @@ public static class InspectorSections
     public const string Data = "Data";
     public const string Behaviors = "Behaviors";
     public const string Status = "Status";
+    public const string Appearance = "Appearance";
     public const string Layout = "Layout";
     public const string Advanced = "Advanced";
 
     /// <summary>Order of the sections, and whether each starts collapsed.</summary>
     public static IReadOnlyList<(string Name, bool Collapsed)> All { get; } =
-        [(Content, false), (Data, false), (Behaviors, false), (Status, true), (Layout, true), (Advanced, true)];
+        [(Content, false), (Data, false), (Behaviors, false), (Status, true), (Appearance, true), (Layout, true), (Advanced, true)];
 
     public static string For(PropertyDefinition property) =>
         property.Section is { Length: > 0 } explicitSection ? explicitSection

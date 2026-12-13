@@ -93,9 +93,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "top"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -116,6 +128,10 @@
         "text": {
           "kind": "string",
           "value": "App layout"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -142,9 +158,21 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "bottom"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "fontSize": {
           "kind": "double",
@@ -165,6 +193,10 @@
         "text": {
           "kind": "string",
           "value": "Resize the window: docked objects follow it."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -194,6 +226,10 @@
         "dock": {
           "kind": "string",
           "value": "left"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
         },
         "height": {
           "kind": "double",
@@ -236,6 +272,10 @@
           "kind": "int",
           "value": 0
         },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
         "width": {
           "kind": "double",
           "value": 200
@@ -267,6 +307,10 @@
           "kind": "string",
           "value": "fill"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 200
@@ -290,6 +334,10 @@
         "title": {
           "kind": "string",
           "value": "Content"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",
@@ -320,6 +368,10 @@
           "kind": "string",
           "value": "center"
         },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
         "height": {
           "kind": "double",
           "value": 120
@@ -335,6 +387,10 @@
         "text": {
           "kind": "string",
           "value": "Every object here is docked: select one and look at Dock in the inspector\u0027s Layout section. The desktop stretches to the window (World settings: Desktop size)."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
         },
         "width": {
           "kind": "double",

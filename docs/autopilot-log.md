@@ -773,3 +773,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   behavior's time limit. Extensions raise through `Context.World.Alerts`.
 - To check by hand: that the Windows notification appears (the UIA check can't see it).
 - Next: 17.7, `enabled`, `tooltip`, colours and Status light.
+
+## 2026-12-13: Spec 17.7 (enabled, tooltip, colours, status light) done
+
+- `enabled` and `tooltip` on every object with geometry (extensions get them too), `color`/`background` on
+  label, button and stat tile, built-in `statuslight`, inspector "Appearance" section. Samples
+  regenerated. Suite green.
+- Choices: colours are names or `#RRGGBB`, unknown text keeps the theme colour; `enabled` doesn't apply
+  in design mode.
+- Next: 17.8, sample, help and the UI Automation check.
