@@ -4,7 +4,7 @@
   "worldId": "0b8e5000-0000-4000-8000-000000000000",
   "rootId": "0b8e5000-0000-4000-8000-000000000001",
   "desktopId": "0b8e5000-0000-4000-8000-000000000002",
-  "revision": 24,
+  "revision": 26,
   "savedAt": "1970-01-01T00:00:00+00:00",
   "requires": [
     {
@@ -22,7 +22,8 @@
         "k8s.details",
         "k8s.health",
         "k8s.logs",
-        "k8s.resources"
+        "k8s.resources",
+        "k8s.secretform"
       ]
     }
   ],
@@ -77,9 +78,10 @@
         "0b8e5000-0000-4000-8000-000000000031",
         "0b8e5000-0000-4000-8000-000000000032",
         "0b8e5000-0000-4000-8000-000000000033",
-        "0b8e5000-0000-4000-8000-000000000034"
+        "0b8e5000-0000-4000-8000-000000000034",
+        "0b8e5000-0000-4000-8000-000000000035"
       ],
-      "revision": 7,
+      "revision": 8,
       "properties": {
         "height": {
           "kind": "double",
@@ -181,7 +183,7 @@
       "name": "PodGrid",
       "parentId": "0b8e5000-0000-4000-8000-000000000002",
       "children": [],
-      "revision": 2,
+      "revision": 3,
       "properties": {
         "colorRules": {
           "kind": "string",
@@ -225,7 +227,7 @@
         },
         "rowActions": {
           "kind": "string",
-          "value": ""
+          "value": "Delete pod"
         },
         "sortColumn": {
           "kind": "string",
@@ -259,7 +261,12 @@
       "references": {
         "source": "0b8e5000-0000-4000-8000-000000000011"
       },
-      "behaviors": {}
+      "behaviors": {
+        "RowAction": {
+          "source": "var data = (MapValue)Event.Data!;\nvar row = (MapValue)data.Entries[\u0022row\u0022];\nvar ns = World.Find\u003CTextBoxObject\u003E(\u0022Namespace\u0022).Text;\nawait World.Find\u003CClusterObject\u003E(\u0022Cluster\u0022).DeleteAsync(\u0022pods\u0022, ns, row.Entries[\u0022name\u0022].ToString()!);",
+          "enabled": true
+        }
+      }
     },
     {
       "id": "0b8e5000-0000-4000-8000-000000000031",
@@ -526,6 +533,55 @@
           "enabled": true
         }
       }
+    },
+    {
+      "id": "0b8e5000-0000-4000-8000-000000000035",
+      "type": "k8s.secretform",
+      "typeVersion": 1,
+      "name": "Secret",
+      "parentId": "0b8e5000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {},
+      "behaviors": {}
     },
     {
       "id": "0b8e5000-0000-4000-8000-000000000010",

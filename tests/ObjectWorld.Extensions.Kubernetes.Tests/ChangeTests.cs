@@ -100,6 +100,24 @@ public sealed class ChangeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Secrets_ShowKeyNamesOnly_AndSendTheValues()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/secrets?fieldSelector=metadata.name%3Dshop"] =
+            """{ "items": [ { "apiVersion": "v1", "kind": "Secret", "metadata": { "name": "shop", "resourceVersion": "3" }, "data": { "old": "eA==", "keep": "eQ==", "user": "YQ==" } } ] }""";
+        _cluster.ReadOnly = false;
+        var values = new Dictionary<string, string?> { ["keep"] = null, ["user"] = "made-up-user", ["token"] = "made-up-token" };
+
+        Assert.True(await _cluster.SetSecretAsync("demo", "shop", values));
+
+        Assert.Contains("Add: token\nChange: user\nRemove: old", Assert.Single(_questions));
+        var sent = Assert.Single(_fake.Changes);
+        Assert.StartsWith("PUT /api/v1/namespaces/demo/secrets/shop ", sent);
+        Assert.Contains("\"keep\":\"eQ==\"", sent);
+        var shown = _questions[0] + string.Join(" ", _world.Activity.Entries);
+        Assert.DoesNotContain("made-up", shown);
+    }
+
+    [Fact]
     public async Task ConfirmByName_NeedsTheNameTyped()
     {
         _cluster.ReadOnly = false;

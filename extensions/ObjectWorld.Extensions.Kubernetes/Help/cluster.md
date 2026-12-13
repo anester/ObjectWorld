@@ -26,3 +26,33 @@ foreach (var pod in bad)
 
 `PodsAsync`, `DeploymentsAsync`, `ServicesAsync` and `EventsAsync` take a namespace (empty for all);
 `NodesAsync` lists the nodes.
+
+## Changing things
+
+A cluster is read-only until you turn `readOnly` off. Every change then asks first, naming the cluster,
+namespace and object; with `confirmByName` on (for production) you also type the cluster's name (its
+title). Each change is recorded in `activity.log` in the data folder.
+
+```csharp
+await cluster.RestartAsync("demo", "shop");
+await cluster.ScaleAsync("demo", "shop", 3);
+await cluster.DeleteAsync("pods", "demo", "shop-1");
+await cluster.ApplyAsync(@"C:\work\shop.yaml", "demo");   // or a folder; shows the differences first
+```
+
+## From a row's menu
+
+Give a grid over Resources `rowActions` such as `Restart, Scale, Delete`, and on **RowAction**:
+
+```csharp
+var data = (MapValue)Event.Data!;
+var row = (MapValue)data.Entries["row"];
+var name = row.Entries["name"].ToString()!;
+var cluster = World.Find<ClusterObject>("Cluster");
+switch (data.Entries["action"].ToString())
+{
+    case "Restart": await cluster.RestartAsync("demo", name); break;                  // a deployment
+    case "Scale": await cluster.ScaleAsync("demo", name, int.Parse(await Alerts.PromptAsync("Replicas?") ?? "1")); break;
+    case "Delete": await cluster.DeleteAsync("deployments", "demo", name); break;
+}
+```

@@ -5,6 +5,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Extensibility.Help;
 
@@ -161,8 +162,21 @@ public sealed class KubernetesExtension : IObjectWorldExtension
         Icon = "PlugConnected",
     };
 
+    public const string SecretFormType = "k8s.secretform";
+
+    public static readonly ObjectTypeDefinition SecretForm = new(SecretFormType, "Secret form", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+        [.. BuiltInTypes.GeometryProperties(420, 260)])
+    {
+        Category = "Kubernetes",
+        Icon = "Key",
+        StartsWithWorld = true,
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(SecretForm)
+            .WithRuntime(context => new SecretFormRuntime(context));
+        builder.AddRenderer(SecretFormType, (context, id) => new SecretFormView(context, id));
         builder.AddType(PortForward)
             .WithHandle((world, id) => new PortForwardObject(world, id))
             .WithRuntime(context => new PortForwardRuntime(context));
@@ -205,6 +219,8 @@ public sealed class ClusterRuntime : ObjectRuntime
     public event Action? Reset;
 
     public bool IsTrusted => Context.Services.IsTrusted;
+
+    public ObjectId ClusterId => Context.Id;
 
     /// <summary>The world's one cluster.</summary>
     public static ClusterRuntime Of(WorldRuntime world) =>

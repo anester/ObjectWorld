@@ -62,7 +62,14 @@ public class KubernetesSampleTests
         Add(14, "k8s.health", "Health", ("namespace", "demo"));
         Bind(14, "namespace", "{Namespace.text}");
 
-        Place(30, "grid.datagrid", "PodGrid", 20, 60, 560, 260, ("colorRules", "status = CrashLoopBackOff -> red\nstatus = Pending -> orange"));
+        Place(30, "grid.datagrid", "PodGrid", 20, 60, 560, 260, ("colorRules", "status = CrashLoopBackOff -> red\nstatus = Pending -> orange"), ("rowActions", "Delete pod"));
+        // Refused, and says why, until the cluster's readOnly is turned off; asks before deleting.
+        world.ExecuteOrThrow(new BindBehaviorCommand(Id(30), "RowAction", """
+            var data = (MapValue)Event.Data!;
+            var row = (MapValue)data.Entries["row"];
+            var ns = World.Find<TextBoxObject>("Namespace").Text;
+            await World.Find<ClusterObject>("Cluster").DeleteAsync("pods", ns, row.Entries["name"].ToString()!);
+            """.ReplaceLineEndings("\n")));
         Ref(30, 11);
         Bind(12, "pod", "{" + row + "}");
         Bind(13, "objectName", "{" + row + "}");
@@ -75,6 +82,7 @@ public class KubernetesSampleTests
         Ref(33, 12);
         Place(34, TypeKeys.TextBox, "Yaml", 600, 340, 400, 260, (PropertyKeys.Multiline, true), (PropertyKeys.ReadOnly, true), (PropertyKeys.Placeholder, "Select a pod to see its YAML"));
         Bind(34, PropertyKeys.Text, "{Details.yaml}");
+        Place(35, "k8s.secretform", "Secret", 20, 620, 560, 260);
         return world;
     }
 

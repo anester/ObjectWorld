@@ -844,3 +844,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `PreviewAsync`/`ApplyAsync` for a file or folder: server-side dry run, line diff in the confirmation, Argo CD
   warning. Kinds limited to the ones the extension knows (namespaced). Suite green.
 - Next: 19.2 secret form.
+
+## 2026-12-13: Spec 19.2 (secret form) and 19.4 (row actions) done
+
+- `k8s.secretform`: masked keys, values typed or from the secret store, preview of key names, confirmed and logged.
+- Sample grid offers "Delete pod". Checked in the real app against the test namespace (made-up values): delete and
+  save both ask; no value reached the activity log or the world file. Test objects removed.
+- Next: 19.5 script runner.
