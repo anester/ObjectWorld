@@ -8,7 +8,7 @@ before it happens.
 |---|---|
 | 19.1 Writable clusters and confirmations | Done |
 | 19.2 Secret form | Not started |
-| 19.3 Apply YAML with a preview | Not started |
+| 19.3 Apply YAML with a preview | Done |
 | 19.4 Restart, scale, delete | In progress |
 | 19.5 Script runner | Not started |
 | 19.6 Activity log, sample, help | Not started |

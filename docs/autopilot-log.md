@@ -838,3 +838,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `RestartAsync`, `ScaleAsync`, `DeleteAsync` (19.4; row menu comes with the sample). Waiting for the user no
   longer counts against a behavior, whoever asks. Suite green.
 - Next: 19.3 apply YAML.
+
+## 2026-12-13: Spec 19.3 (apply YAML) done
+
+- `PreviewAsync`/`ApplyAsync` for a file or folder: server-side dry run, line diff in the confirmation, Argo CD
+  warning. Kinds limited to the ones the extension knows (namespaced). Suite green.
+- Next: 19.2 secret form.

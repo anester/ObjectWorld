@@ -74,6 +74,32 @@ public sealed class ChangeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Apply_ShowsTheDifferences_ThenApplies()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"ow-apply-{Guid.NewGuid():N}.yaml");
+        File.WriteAllText(file, "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: shop\ndata:\n  colour: blue\n");
+        const string path = "/api/v1/namespaces/demo/configmaps";
+        _fake.Responses[$"{path}?fieldSelector=metadata.name%3Dshop"] =
+            """{ "items": [ { "metadata": { "name": "shop", "annotations": { "argocd.argoproj.io/tracking-id": "x" } }, "data": { "colour": "red" } } ] }""";
+        _fake.Responses[$"PATCH {path}/shop?fieldManager=objectworld&dryRun=All"] =
+            """{ "metadata": { "name": "shop", "annotations": { "argocd.argoproj.io/tracking-id": "x" } }, "data": { "colour": "blue" } }""";
+        _cluster.ReadOnly = false;
+
+        try
+        {
+            Assert.True(await _cluster.ApplyAsync(file, "demo"));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        Assert.Contains("-   colour: red\n+   colour: blue", Assert.Single(_questions));
+        Assert.Contains("Argo CD", _questions[0]);
+        Assert.StartsWith($"PATCH {path}/shop?fieldManager=objectworld ", _fake.Changes[^1]);
+    }
+
+    [Fact]
     public async Task ConfirmByName_NeedsTheNameTyped()
     {
         _cluster.ReadOnly = false;
