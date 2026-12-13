@@ -110,6 +110,8 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
         core.Settings.AreHostObjectsAllowed = false;
         core.Settings.IsWebMessageEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
+        // The browser offers to save sign-ins, encrypted for this Windows account (never in a private session).
+        core.Settings.IsPasswordAutosaveEnabled = true;
     }
 
     /// <summary>Clears cookies, cache and history of every browser using this profile.</summary>
@@ -175,8 +177,14 @@ public sealed class WebView2Window : IWebViewHost, IDisposable
         if (region == _region)
             return;
         _region = region;
+        SetRegion(Handle, region);
+    }
+
+    /// <summary>Limits any window to part of its client area, in pixels; null removes the limit.</summary>
+    public static void SetRegion(IntPtr window, (int Left, int Top, int Right, int Bottom)? region)
+    {
         var handle = region is { } r ? CreateRectRgn(r.Left, r.Top, r.Right, r.Bottom) : IntPtr.Zero;
-        SetWindowRgn(Handle, handle, true); // the system owns the region from here on
+        SetWindowRgn(window, handle, true); // the system owns the region from here on
     }
 
     private void Resize()

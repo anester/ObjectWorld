@@ -66,7 +66,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 - A world file given on the command line is imported into the library (untrusted) and opened.
 - `--library <dir>` uses another world library instead of `Documents\ObjectWorld`, e.g. for experiments.
 - `--settings <file>` keeps favorites and window layout in that file instead of your own settings.
-- `--browser-data <folder>` keeps the Browser's profile (cookies, sign-ins, cache) in that folder.
+- `--browser-data <folder>` keeps the Browser's profile (cookies, sign-ins, saved passwords, cache) in that folder.
   Without it the profile is `%LOCALAPPDATA%\ObjectWorld\Browser`, or, with a `--settings` file other
   than the default, `<settings name>.browser` next to that file.
 

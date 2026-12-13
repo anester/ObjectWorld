@@ -59,7 +59,8 @@ loopback `HttpListener` page and a user-data folder under `%TEMP%`. All checks p
 - **Clipping is not done by Avalonia:** a browser scrolled partly or fully out of its viewport still
   draws over the rest of the window. The view clips the HWND with `SetWindowRgn` to the visible part
   (the intersection of its ancestors that clip), recomputed whenever the position changes; a fully
-  clipped browser is hidden.
+  clipped browser is hidden. Avalonia's own holder window around the HWND needs the same region,
+  or it paints black where the page was cut away.
 - **Hiding:** the HWND is hidden when the control or an ancestor is hidden.
 - **Tabs:** switching tabs detaches the control and Avalonia calls `DestroyNativeControlCore`. To keep
   the page (and its history) the view **parks** the HWND under a hidden window instead of destroying
@@ -134,7 +135,8 @@ inspector action copies it.
 - **Profile:** one WebView2 user-data folder for the app, under
   `%LOCALAPPDATA%\ObjectWorld\Browser`, so sign-ins persist across worlds. `privateSession` uses an
   InPrivate profile that's dropped when the control closes. **Clear browsing data** clears the
-  shared profile after confirming.
+  shared profile after confirming. The browser offers to save passwords in that profile (not in a
+  private session).
 - **`--browser-data <dir>`** on the command line moves the user-data folder, like `--settings`
   moves the settings file. Without it, a `--settings` file outside the default location puts the
   folder next to that file (`<settings name>.browser`), so a test instance never shares the user's

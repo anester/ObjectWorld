@@ -14,6 +14,8 @@ namespace ObjectWorld.Extensions.Browser;
 internal sealed class BrowserHost(Func<IntPtr, WebView2Window> create, Func<BrowserController?> controller) : NativeControlHost
 {
     private double _scale = 1.0;
+    private IntPtr _holder;
+    private (int Left, int Top, int Right, int Bottom)? _holderRegion;
 
     public WebView2Window? Window { get; private set; }
 
@@ -23,6 +25,9 @@ internal sealed class BrowserHost(Func<IntPtr, WebView2Window> create, Func<Brow
             Window = create(parent.Handle);
         else
             Window.AttachTo(parent.Handle);
+        // Avalonia's window around ours, new each time and not yet clipped.
+        _holder = parent.Handle;
+        _holderRegion = null;
         return new PlatformHandle(Window.Handle, "HWND");
     }
 
@@ -67,9 +72,16 @@ internal sealed class BrowserHost(Func<IntPtr, WebView2Window> create, Func<Brow
                 visible = visible.Intersect(new Rect(ancestor.Bounds.Size).TransformToAABB(at));
         }
         var pixels = top.RenderScaling;
-        window.Clip(visible == shown ? null
+        (int Left, int Top, int Right, int Bottom)? region = visible == shown ? null
             : visible.Width <= 0 || visible.Height <= 0 ? (0, 0, 0, 0)
             : ((int)Math.Floor((visible.X - shown.X) * pixels), (int)Math.Floor((visible.Y - shown.Y) * pixels),
-               (int)Math.Ceiling((visible.Right - shown.X) * pixels), (int)Math.Ceiling((visible.Bottom - shown.Y) * pixels)));
+               (int)Math.Ceiling((visible.Right - shown.X) * pixels), (int)Math.Ceiling((visible.Bottom - shown.Y) * pixels));
+        window.Clip(region);
+        // The holder too: clipping only the page leaves the holder painting black where it was cut away.
+        if (region != _holderRegion && _holder != IntPtr.Zero)
+        {
+            _holderRegion = region;
+            WebView2Window.SetRegion(_holder, region);
+        }
     }
 }

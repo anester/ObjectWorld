@@ -181,7 +181,7 @@ public sealed class BrowserView : ObjectView
         return new MenuFlyout { Items = { open, copy, zoom, new Separator(), clear } };
     }
 
-    public const string ClearQuestion = "Clear cookies, sign-ins, cache and history for every browser in ObjectWorld? Private sessions are not affected.";
+    public const string ClearQuestion = "Clear cookies, sign-ins, saved passwords, cache and history for every browser in ObjectWorld? Private sessions are not affected.";
 
     /// <summary>Asks first (Spec 11 §4): the profile is shared by all worlds.</summary>
     private void ConfirmClear()
