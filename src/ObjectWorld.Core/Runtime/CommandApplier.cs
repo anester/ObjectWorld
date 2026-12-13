@@ -41,6 +41,8 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 SetAppDocumentCommand c => SetAppDocument(tx, c),
                 RestoreObjectsCommand c => Restore(tx, c),
                 SetCodeFilesCommand c => SetCodeFiles(tx, c),
+                SetBindingCommand c => SetBinding(tx, c),
+                SetBoundValuesCommand c => SetProperties(tx, c.Target, c.Values, derived: true),
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
             };
@@ -149,7 +151,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         return null;
     }
 
-    private string? SetProperties(Transaction tx, ObjectId target, IReadOnlyDictionary<string, WorldValue> values)
+    private string? SetProperties(Transaction tx, ObjectId target, IReadOnlyDictionary<string, WorldValue> values, bool derived = false)
     {
         if (!tx.TryGet(target, out var obj))
             return NotFound(target);
@@ -205,7 +207,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         // Runtime-only properties (Persisted = false) change the world but not what would be saved.
         if (changed.Count > 0)
             tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed,
-                persistent: changed.Any(k => type.Properties[k].Persisted));
+                persistent: !derived && changed.Any(k => type.Properties[k].Persisted));
         return null;
     }
 
@@ -216,7 +218,10 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         if (ValidateName(c.NewName, out var name) is { } error)
             return error;
         if (name != obj.Name)
+        {
+            RenameInBindings(tx, c.Target, obj.Name, name);
             tx.Update(c.Target, o => o with { Name = name }, WorldChangeKind.Renamed, ["name"]);
+        }
         return null;
     }
 
@@ -383,6 +388,101 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         if (!tx.Get(rootId).Code.SequenceEqual(c.Files))
             tx.Update(rootId, o => o with { Code = [.. c.Files] }, WorldChangeKind.CodeChanged);
         return null;
+    }
+
+    private string? SetBinding(Transaction tx, SetBindingCommand c)
+    {
+        if (!tx.TryGet(c.Target, out var obj))
+            return NotFound(c.Target);
+        var type = registry.Get(obj.TypeKey);
+        if (c.Text is null)
+        {
+            if (obj.Bindings.ContainsKey(c.Key))
+                tx.Update(c.Target, o => o with { Bindings = o.Bindings.Remove(c.Key) }, WorldChangeKind.BindingsChanged, [c.Key]);
+            return null;
+        }
+
+        var dot = c.Key.IndexOf('.');
+        var property = dot < 0 ? c.Key : c.Key[..dot];
+        if (!type.Properties.TryGetValue(property, out var definition))
+            return $"Type '{type.Key}' has no property '{property}'.";
+        if (!definition.Persisted)
+            return $"'{property}' is a status of the object and can't be bound.";
+        if (dot >= 0 && (definition.Kind != ValueKind.Map || dot == c.Key.Length - 1 || c.Key.Length - dot - 1 > ValueLimits.MaxMapKeyLength))
+            return $"'{c.Key}' isn't a property or an entry of a map property.";
+        if (obj.Bindings.Keys.FirstOrDefault(k => k != c.Key && (k == property || (dot < 0 && k.StartsWith(property + ".", StringComparison.Ordinal)))) is { } other)
+            return $"'{other}' is already bound; remove that binding first.";
+        if (BindingTemplate.Parse(c.Text, out var error) is not { } template)
+            return error;
+        if (FindCycle(tx, obj, c.Key, template) is { } cycle)
+            return cycle;
+
+        var record = new BindingRecord(c.Text, c.Enabled);
+        if (!obj.Bindings.TryGetValue(c.Key, out var existing) || existing != record)
+            tx.Update(c.Target, o => o with { Bindings = o.Bindings.SetItem(c.Key, record) }, WorldChangeKind.BindingsChanged, [c.Key]);
+        return null;
+    }
+
+    /// <summary>Follows what the new binding reads through other bindings, looking for its own target.</summary>
+    private string? FindCycle(Transaction tx, ObjectSnapshot target, string key, BindingTemplate template)
+    {
+        var byName = tx.Objects.Values.Where(o => o.Name is not null).ToLookup(o => o.Name!, StringComparer.Ordinal);
+        var targetPath = key.Split('.');
+        var visited = new HashSet<(ObjectId, string)>();
+        var pending = new Stack<BindingReference>(template.References);
+        while (pending.TryPop(out var reference))
+        {
+            foreach (var source in byName[reference.Name])
+            {
+                // A data source's columns come from whatever its own bound settings make it fetch.
+                var whole = reference.Path.Count == 0 ||
+                    (registry.Get(source.TypeKey) is { } type && type.Capabilities.Contains(BuiltInTypes.DataSourceCapability) &&
+                     !type.Properties.ContainsKey(reference.Path[0]));
+                bool Reads(string bound) => whole || bound.Split('.').Zip(reference.Path).All(p => p.First == p.Second);
+
+                if (source.Id == target.Id && (whole || targetPath.Zip(reference.Path).All(p => p.First == p.Second)))
+                    return $"That would make a cycle: '{key}' would depend on itself through {reference.Name}.";
+                foreach (var (bound, record) in source.Bindings)
+                {
+                    if (source.Id == target.Id && bound == key)
+                        continue;
+                    if (Reads(bound) && visited.Add((source.Id, bound)) && BindingTemplate.Parse(record.Text, out _) is { } next)
+                    {
+                        foreach (var r in next.References)
+                            pending.Push(r);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Bindings name objects, so renaming one rewrites them. Only when the old name meant exactly this
+    /// object, and the new one can be written in a binding.
+    /// </summary>
+    private static void RenameInBindings(Transaction tx, ObjectId target, string? oldName, string? newName)
+    {
+        if (!BindingTemplate.CanName(oldName) || !BindingTemplate.CanName(newName) ||
+            tx.Objects.Values.Any(o => o.Id != target && o.Name == oldName))
+            return;
+        foreach (var obj in tx.Objects.Values.Where(o => !o.Bindings.IsEmpty).ToList())
+        {
+            var bindings = obj.Bindings;
+            var changed = new List<string>();
+            foreach (var (key, record) in obj.Bindings)
+            {
+                if (BindingTemplate.Parse(record.Text, out _) is not { } template)
+                    continue;
+                var text = template.Rename(oldName!, newName!);
+                if (text == record.Text)
+                    continue;
+                bindings = bindings.SetItem(key, record with { Text = text });
+                changed.Add(key);
+            }
+            if (changed.Count > 0)
+                tx.Update(obj.Id, o => o with { Bindings = bindings }, WorldChangeKind.BindingsChanged, changed);
+        }
     }
 
     private string? ValidateSlot(ObjectSnapshot obj, string slot) =>

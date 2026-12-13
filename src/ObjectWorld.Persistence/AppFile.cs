@@ -176,11 +176,10 @@ public static partial class AppFiles
     public static string ContentHash(ObjectSnapshot app)
     {
         var document = app.App ?? throw new ArgumentException("Not an app.", nameof(app));
-        var objects = document.World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value with
+        var objects = document.World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value.WithCodeEnabled(true) with
         {
             Revision = 0,
             Code = o.Key == document.World.RootId ? [] : o.Value.Code,
-            Behaviors = o.Value.Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = true }, StringComparer.Ordinal),
         });
         var world = document.World with { WorldId = Guid.Empty, Revision = 0, Objects = objects };
         var bytes = WorldDocumentSerializer.Serialize(world, new WorldMetadata(document.WorkspaceText), FixedDate);
@@ -216,6 +215,7 @@ public static partial class AppFiles
     }
 
     private static IEnumerable<string> Sources(AppDocument document) =>
-        document.World.Objects.Values.SelectMany(o => o.Behaviors.Values.Select(b => b.Source).Concat(o.Code.Select(c => c.Source)))
+        document.World.Objects.Values.SelectMany(o => o.Behaviors.Values.Select(b => b.Source)
+                .Concat(o.Bindings.Values.Select(b => b.Text)).Concat(o.Code.Select(c => c.Source)))
             .Append(document.WorkspaceText);
 }

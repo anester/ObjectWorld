@@ -309,7 +309,7 @@ public sealed class WorldLibrary
     /// <summary>
     /// SHA-256 over every behavior's object, slot and source, in a stable order, including the
     /// behaviors inside apps (Spec 12 §7): trusting a world trusts its apps. Shared code files count
-    /// too (Spec 13 §8); a world without any hashes as it always did.
+    /// too (Spec 13 §8), and so do expression bindings (Spec 17 §1); a world without any hashes as it always did.
     /// </summary>
     public static string BehaviorHash(WorldSnapshot snapshot)
     {
@@ -326,6 +326,8 @@ public sealed class WorldLibrary
                 text.Append(scope).Append(obj.Id).Append('\u0004').Append(file.Name).Append('\u0004').Append(file.Source).Append('\u0002');
             foreach (var (slot, record) in obj.Behaviors)
                 text.Append(scope).Append(obj.Id).Append('\u0001').Append(slot).Append('\u0001').Append(record.Source).Append('\u0002');
+            foreach (var (key, binding) in obj.ExpressionBindings)
+                text.Append(scope).Append(obj.Id).Append('\u0005').Append(key).Append('\u0005').Append(binding.Text).Append('\u0002');
             // Object IDs repeat between apps, so the app's own ID is part of each of its entries.
             if (obj.App is { } app)
                 AppendBehaviors(text, app.World, $"{scope}{obj.Id}\u0003");

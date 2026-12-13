@@ -49,18 +49,15 @@ public sealed record AppDocument(WorldSnapshot World, string WorkspaceText = "")
         return new AppDocument(new WorldSnapshot(Guid.NewGuid(), rootId, desktopId, 1, objects));
     }
 
-    /// <summary>Whether anything in the app has a behavior.</summary>
-    public bool HasBehaviors => World.Objects.Values.Any(o => !o.Behaviors.IsEmpty);
+    /// <summary>Whether anything in the app has a behavior or an expression binding.</summary>
+    public bool HasBehaviors => World.Objects.Values.Any(o => o.CodeCount > 0);
 
     /// <summary>The same app with every behavior switched off, e.g. when it arrives from another world.</summary>
     public AppDocument WithBehaviorsDisabled() => this with
     {
         World = World with
         {
-            Objects = World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value with
-            {
-                Behaviors = o.Value.Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = false }, StringComparer.Ordinal),
-            }),
+            Objects = World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value.WithCodeEnabled(false)),
         },
     };
 

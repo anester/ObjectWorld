@@ -1,0 +1,277 @@
+using System.Text;
+
+namespace ObjectWorld.Core.Runtime;
+
+/// <summary>
+/// Persisted binding of one property (or one entry of a map property) to a template such as
+/// <c>Pods of {Namespace.selected}</c> (Spec 17 §1). Only the text is stored.
+/// </summary>
+public sealed record BindingRecord(string Text, bool Enabled = true);
+
+/// <summary>A name a binding uses, with the members read from it, e.g. <c>PodGrid</c> and <c>row, name</c>.</summary>
+/// <param name="Start">Where the name starts in the template text.</param>
+public sealed record BindingReference(string Name, int Start, IReadOnlyList<string> Path);
+
+/// <param name="Text">For a literal, the text; for a hole, the C# between the braces.</param>
+/// <param name="Start">Where <paramref name="Text"/> starts in the template.</param>
+public sealed record BindingPart(bool IsHole, string Text, int Start);
+
+/// <summary>
+/// A parsed binding template: literal text and <c>{…}</c> holes of C#. <c>{{</c> and <c>}}</c> are
+/// literal braces.
+/// </summary>
+public sealed class BindingTemplate
+{
+    public const int MaxLength = 10_000;
+
+    private BindingTemplate(string text, IReadOnlyList<BindingPart> parts, IReadOnlyList<BindingReference> references)
+    {
+        Text = text;
+        Parts = parts;
+        References = references;
+    }
+
+    public string Text { get; }
+    public IReadOnlyList<BindingPart> Parts { get; }
+
+    /// <summary>Every name the holes use that isn't itself a member, in order.</summary>
+    public IReadOnlyList<BindingReference> References { get; }
+
+    /// <summary>A lone <c>{…}</c> keeps its value's type; anything else makes text.</summary>
+    public bool IsSingleHole => Parts is [{ IsHole: true }];
+
+    /// <summary>Whether any hole is more than a plain <c>Object.property</c> path, so it must be compiled as C#.</summary>
+    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null);
+
+    /// <summary>The names of a plain path such as <c>PodGrid.row.name</c>; null when the code is more than that.</summary>
+    public static IReadOnlyList<string>? PathOf(string code)
+    {
+        var names = code.Split('.').Select(n => n.Trim()).ToArray();
+        return names.Length >= 2 && names.All(IsIdentifier) ? names : null;
+    }
+
+    private static bool IsIdentifier(string name) =>
+        name.Length > 0 && (char.IsLetter(name[0]) || name[0] == '_') && name.All(c => char.IsLetterOrDigit(c) || c == '_');
+
+    public static BindingTemplate? Parse(string? text, out string? error)
+    {
+        error = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            error = "A binding needs some text with at least one {…}.";
+            return null;
+        }
+        if (text.Length > MaxLength)
+        {
+            error = $"A binding can be at most {MaxLength} characters.";
+            return null;
+        }
+
+        var parts = new List<BindingPart>();
+        var references = new List<BindingReference>();
+        var literal = new StringBuilder();
+        var literalStart = 0;
+        void EndLiteral()
+        {
+            if (literal.Length > 0)
+                parts.Add(new BindingPart(false, literal.ToString(), literalStart));
+            literal.Clear();
+        }
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is '{' or '}' && i + 1 < text.Length && text[i + 1] == c)
+            {
+                literal.Append(c);
+                i++;
+                continue;
+            }
+            if (c == '}')
+            {
+                error = "A '}' has no matching '{'. Write '}}' for a brace in the text.";
+                return null;
+            }
+            if (c != '{')
+            {
+                if (literal.Length == 0)
+                    literalStart = i;
+                literal.Append(c);
+                continue;
+            }
+
+            var names = new List<(int Start, int Length)>();
+            var end = CodeScanner.Scan(text, i + 1, names);
+            if (end >= text.Length)
+            {
+                error = "A '{' is not closed. Write '{{' for a brace in the text.";
+                return null;
+            }
+            var code = text[(i + 1)..end];
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                error = "There is nothing between '{' and '}'.";
+                return null;
+            }
+            EndLiteral();
+            parts.Add(new BindingPart(true, code, i + 1));
+            foreach (var (start, length) in names)
+            {
+                if (!CodeScanner.IsMember(text, start))
+                    references.Add(new BindingReference(text.Substring(start, length), start, CodeScanner.MembersAfter(text, start + length)));
+            }
+            i = end;
+        }
+        EndLiteral();
+
+        if (!parts.Any(p => p.IsHole))
+        {
+            error = "A binding needs at least one {…}.";
+            return null;
+        }
+        return new BindingTemplate(text, parts, references);
+    }
+
+    /// <summary>The template with every use of the object name <paramref name="oldName"/> replaced.</summary>
+    public string Rename(string oldName, string newName)
+    {
+        var result = new StringBuilder(Text);
+        foreach (var reference in References.Where(r => r.Name == oldName).OrderByDescending(r => r.Start))
+            result.Remove(reference.Start, oldName.Length).Insert(reference.Start, newName);
+        return result.ToString();
+    }
+
+    /// <summary>Whether an object with this name can be named in a binding.</summary>
+    public static bool CanName(string? name) => name is not null && IsIdentifier(name);
+}
+
+/// <summary>Just enough of a C# lexer to find a hole's end and the identifiers in it.</summary>
+internal static class CodeScanner
+{
+    /// <summary>
+    /// Scans code from <paramref name="i"/> until a '}' that closes it, returning its index, or the
+    /// text's length when there is none. Adds the identifiers passed over.
+    /// </summary>
+    public static int Scan(string s, int i, List<(int Start, int Length)> identifiers)
+    {
+        var depth = 0;
+        while (i < s.Length)
+        {
+            var c = s[i];
+            if (c == '{')
+                depth++;
+            else if (c == '}')
+            {
+                if (depth-- == 0)
+                    return i;
+            }
+            else if (c == '"' || (c is '$' or '@' && StartsString(s, i)))
+            {
+                i = SkipString(s, i, identifiers);
+                continue;
+            }
+            else if (c == '\'')
+            {
+                i = SkipChar(s, i);
+                continue;
+            }
+            else if (c == '/' && i + 1 < s.Length && s[i + 1] == '*')
+            {
+                var close = s.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = close < 0 ? s.Length : close + 2;
+                continue;
+            }
+            else if (char.IsLetterOrDigit(c) || c == '_')
+            {
+                var start = i;
+                while (i < s.Length && (char.IsLetterOrDigit(s[i]) || s[i] == '_'))
+                    i++;
+                if (!char.IsDigit(c))
+                    identifiers.Add((start, i - start));
+                continue;
+            }
+            i++;
+        }
+        return s.Length;
+    }
+
+    private static bool StartsString(string s, int i)
+    {
+        while (i < s.Length && s[i] is '$' or '@')
+            i++;
+        return i < s.Length && s[i] == '"';
+    }
+
+    private static int SkipString(string s, int i, List<(int Start, int Length)> identifiers)
+    {
+        var interpolated = false;
+        var verbatim = false;
+        for (; s[i] != '"'; i++)
+        {
+            interpolated |= s[i] == '$';
+            verbatim |= s[i] == '@';
+        }
+        for (i++; i < s.Length; i++)
+        {
+            if (!verbatim && s[i] == '\\')
+                i++;
+            else if (s[i] == '"')
+            {
+                if (verbatim && i + 1 < s.Length && s[i + 1] == '"')
+                    i++;
+                else
+                    return i + 1;
+            }
+            else if (interpolated && s[i] == '{')
+            {
+                if (i + 1 < s.Length && s[i + 1] == '{')
+                    i++;
+                else
+                    i = Scan(s, i + 1, identifiers);
+            }
+        }
+        return s.Length;
+    }
+
+    private static int SkipChar(string s, int i)
+    {
+        for (i++; i < s.Length; i++)
+        {
+            if (s[i] == '\\')
+                i++;
+            else if (s[i] == '\'')
+                return i + 1;
+        }
+        return s.Length;
+    }
+
+    /// <summary>Whether the identifier at <paramref name="start"/> follows a '.', so it names a member.</summary>
+    public static bool IsMember(string s, int start)
+    {
+        var i = start - 1;
+        while (i >= 0 && char.IsWhiteSpace(s[i]))
+            i--;
+        // ".." is a range, not a member access.
+        return i >= 0 && s[i] == '.' && (i == 0 || s[i - 1] != '.');
+    }
+
+    /// <summary>The member names that follow, through <c>.</c>, <c>?.</c> and <c>!.</c>.</summary>
+    public static IReadOnlyList<string> MembersAfter(string s, int i)
+    {
+        var members = new List<string>();
+        while (true)
+        {
+            while (i < s.Length && (char.IsWhiteSpace(s[i]) || s[i] is '?' or '!'))
+                i++;
+            if (i >= s.Length || s[i] != '.')
+                return members;
+            for (i++; i < s.Length && char.IsWhiteSpace(s[i]); i++) { }
+            var start = i;
+            while (i < s.Length && (char.IsLetterOrDigit(s[i]) || s[i] == '_'))
+                i++;
+            if (i == start)
+                return members;
+            members.Add(s[start..i]);
+        }
+    }
+}

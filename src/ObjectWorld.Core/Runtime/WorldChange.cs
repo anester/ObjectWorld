@@ -18,6 +18,9 @@ public enum WorldChangeKind
 
     /// <summary>The world's shared code files changed (Spec 13).</summary>
     CodeChanged,
+
+    /// <summary>A binding was set or removed (Spec 17); the keys are the targets.</summary>
+    BindingsChanged,
 }
 
 /// <summary>Published after a command has been applied, in application order.</summary>

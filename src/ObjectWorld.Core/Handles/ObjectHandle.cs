@@ -78,6 +78,18 @@ public class ObjectHandle : IEquatable<ObjectHandle>
 
     public void SetBehaviorEnabled(string slot, bool enabled) => Run(new SetBehaviorEnabledCommand(Id, slot, enabled));
 
+    // ---- Bindings (Spec 17) ----
+
+    /// <summary>
+    /// Makes a property, or a map entry such as <c>parameters.namespace</c>, follow a template such as
+    /// <c>Pods of {Namespace.selected}</c>. A mistake in the template or a cycle throws.
+    /// </summary>
+    public void Bind(string key, string template) => Run(new SetBindingCommand(Id, key, template));
+
+    public void Unbind(string key) => Run(new SetBindingCommand(Id, key, null));
+
+    public string? GetBinding(string key) => Snapshot.Bindings.TryGetValue(key, out var binding) ? binding.Text : null;
+
     // ---- Typed accessors for subclasses ----
 
     protected string GetString(string key) => GetProperty(key).AsString();

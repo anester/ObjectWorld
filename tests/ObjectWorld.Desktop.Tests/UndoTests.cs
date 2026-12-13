@@ -34,6 +34,19 @@ public class UndoTests
     }
 
     [Fact]
+    public void Binding_UndoAndRedo()
+    {
+        var label = _shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value;
+        _shell.Run(new SetBindingCommand(label, PropertyKeys.Text, "{Other.text}"));
+        Assert.Equal("Bind text of label", History.UndoDescription);
+
+        History.Undo();
+        Assert.Empty(_shell.World.GetSnapshot(label).Bindings);
+        History.Redo();
+        Assert.Equal("{Other.text}", _shell.World.GetSnapshot(label).Bindings[PropertyKeys.Text].Text);
+    }
+
+    [Fact]
     public void Create_IsUndone_AndRedoneWithTheSameId()
     {
         var label = _shell.CreateFromPalette(TypeKeys.Label).ObjectId!.Value;

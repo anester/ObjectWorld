@@ -268,6 +268,16 @@ public sealed class UndoManager : ObservableObject
                 return Step($"Set {PropertyDefinition.Humanize(c.Name).ToLowerInvariant()} of {Name(holder)}",
                     [new SetReferenceCommand(c.Target, c.Name, old)], [new SetReferenceCommand(c.Target, c.Name, next)]);
 
+            case SetBindingCommand c when before.Objects.TryGetValue(c.Target, out var bound):
+                var previous = bound.Bindings.GetValueOrDefault(c.Key);
+                var property = c.Key.Split('.')[0];
+                List<WorldCommand> restore = [new SetBindingCommand(c.Target, c.Key, previous?.Text, previous?.Enabled ?? true)];
+                // Removing a new binding also puts back the value the property had before it took over.
+                if (previous is null && bound.Properties.TryGetValue(property, out var value))
+                    restore.Add(new SetPropertiesCommand(c.Target, new Dictionary<string, WorldValue> { [property] = value }));
+                return Step($"{(c.Text is null ? "Remove the binding of" : "Bind")} {PropertyDefinition.Humanize(c.Key).ToLowerInvariant()} of {Name(bound)}",
+                    restore, [c]);
+
             case SetAppDocumentCommand c when before.Objects.TryGetValue(c.Target, out var appBefore) && appBefore.App is { } docBefore
                 && after.Objects.TryGetValue(c.Target, out var appAfter) && appAfter.App is { } docAfter:
                 return Step($"Replace the contents of {Name(appBefore)}",

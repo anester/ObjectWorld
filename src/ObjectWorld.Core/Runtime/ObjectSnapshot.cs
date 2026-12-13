@@ -34,6 +34,35 @@ public sealed record ObjectSnapshot(
     /// <summary>The shared code files (Spec 13) of a world root; empty for every other object.</summary>
     public ImmutableArray<CodeFile> Code { get; init; } = [];
 
+    /// <summary>
+    /// Bindings (Spec 17 §1) by target: a property name, or <c>property.entry</c> for one entry of a map.
+    /// </summary>
+    public ImmutableSortedDictionary<string, BindingRecord> Bindings { get; init; } =
+        ImmutableSortedDictionary.Create<string, BindingRecord>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The bindings that are C# rather than plain <c>Object.property</c> paths: authored code, like a
+    /// behavior, so it is part of what trusting a world trusts.
+    /// </summary>
+    public IEnumerable<KeyValuePair<string, BindingRecord>> ExpressionBindings =>
+        Bindings.Where(b => BindingTemplate.Parse(b.Value.Text, out _)?.HasExpressions != false);
+
+    /// <summary>Behaviors and expression bindings: how much authored code is on the object.</summary>
+    public int CodeCount => Behaviors.Count + ExpressionBindings.Count();
+
+    /// <summary>The object with its behaviors and expression bindings switched off, or all switched on.</summary>
+    public ObjectSnapshot WithCodeEnabled(bool enabled)
+    {
+        var bindings = Bindings;
+        foreach (var (key, binding) in ExpressionBindings)
+            bindings = bindings.SetItem(key, binding with { Enabled = enabled });
+        return this with
+        {
+            Behaviors = Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = enabled }, StringComparer.Ordinal),
+            Bindings = bindings,
+        };
+    }
+
     public WorldValue GetProperty(string key) =>
         Properties.TryGetValue(key, out var value)
             ? value

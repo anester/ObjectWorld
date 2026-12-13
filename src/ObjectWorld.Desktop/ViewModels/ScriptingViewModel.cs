@@ -396,7 +396,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     /// <summary>Number of behaviors bound in the current world, including those inside its apps.</summary>
     public int BehaviorCount => _shell.World.CaptureSnapshot().Objects.Values.Sum(o =>
-        o.Behaviors.Count + (o.App?.World.Objects.Values.Sum(inner => inner.Behaviors.Count) ?? 0));
+        o.CodeCount + (o.App?.World.Objects.Values.Sum(inner => inner.CodeCount) ?? 0));
 
     private void OnObjectEvent(object? sender, ObjectEvent e)
     {

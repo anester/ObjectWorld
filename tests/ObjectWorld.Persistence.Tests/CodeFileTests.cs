@@ -30,6 +30,20 @@ public class CodeFileTests
     }
 
     [Fact]
+    public void Bindings_round_trip()
+    {
+        var world = NewWorld();
+        var label = world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.Label, "A")).ObjectId!.Value;
+        world.ExecuteOrThrow(new SetBindingCommand(label, "text", "{Other.text}"));
+        world.ExecuteOrThrow(new SetBindingCommand(label, "width", "{Other.width * 2}", Enabled: false));
+
+        var loaded = RoundTrip(world.CaptureSnapshot()).Snapshot.Objects[label];
+
+        Assert.Equal(new BindingRecord("{Other.text}"), loaded.Bindings["text"]);
+        Assert.Equal(new BindingRecord("{Other.width * 2}", false), loaded.Bindings["width"]);
+    }
+
+    [Fact]
     public void Code_files_round_trip_in_order_in_the_world_and_in_apps()
     {
         var world = NewWorld();
@@ -52,7 +66,7 @@ public class CodeFileTests
     {
         var bytes = WorldDocumentSerializer.Serialize(NewWorld().CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch);
         var json = JsonNode.Parse(bytes)!;
-        Assert.Equal(4, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(WorldFormat.CurrentVersion, json["formatVersion"]!.GetValue<int>());
         Assert.All(json["objects"]!.AsArray(), o => Assert.Null(o!["code"]));
 
         json["formatVersion"] = 3;

@@ -38,6 +38,18 @@ public sealed record BindBehaviorCommand(ObjectId Target, string Slot, string So
 
 public sealed record UnbindBehaviorCommand(ObjectId Target, string Slot) : WorldCommand;
 
+/// <summary>
+/// Binds a property, or a map entry written <c>property.entry</c>, to a template (Spec 17 §1).
+/// A null <paramref name="Text"/> removes the binding. A binding that would make a cycle is refused.
+/// </summary>
+public sealed record SetBindingCommand(ObjectId Target, string Key, string? Text, bool Enabled = true) : WorldCommand;
+
+/// <summary>
+/// Sets properties to values computed from bindings. Like <see cref="SetPropertiesCommand"/>, but the
+/// change never marks the world as having unsaved changes: the values follow from saved state.
+/// </summary>
+public sealed record SetBoundValuesCommand(ObjectId Target, IReadOnlyDictionary<string, WorldValue> Values) : WorldCommand;
+
 /// <summary>Replaces an App's app document (Spec 12), e.g. after editing it in the app editor.</summary>
 public sealed record SetAppDocumentCommand(ObjectId Target, AppDocument Document) : WorldCommand;
 

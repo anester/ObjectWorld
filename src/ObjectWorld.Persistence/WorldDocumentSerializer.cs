@@ -33,6 +33,8 @@ namespace ObjectWorld.Persistence;
 /// written like the world's own. Version 2 files load unchanged.
 /// Version 4 (Spec 13) adds an optional <c>"code"</c> member to the world root's record (in the world
 /// and in app documents): the shared code files, <c>[ { "name", "source" } ]</c>.
+/// Version 5 (Spec 17) adds an optional <c>"bindings"</c> member to a record:
+/// <c>{ "text" or "parameters.entry": { "text": "{Other.selected}", "enabled": true } }</c>.
 /// </remarks>
 public static class WorldDocumentSerializer
 {
@@ -49,6 +51,8 @@ public static class WorldDocumentSerializer
         [2] = _ => { },
         // v3 → v4: no code files existed before.
         [3] = _ => { },
+        // v4 → v5: no bindings existed before.
+        [4] = _ => { },
     };
 
     // ---------------- Writing ----------------
@@ -163,6 +167,19 @@ public static class WorldDocumentSerializer
             w.WriteEndObject();
         }
         w.WriteEndObject();
+
+        if (!obj.Bindings.IsEmpty)
+        {
+            w.WriteStartObject("bindings");
+            foreach (var (key, binding) in obj.Bindings)
+            {
+                w.WriteStartObject(key);
+                w.WriteString("text", binding.Text);
+                w.WriteBoolean("enabled", binding.Enabled);
+                w.WriteEndObject();
+            }
+            w.WriteEndObject();
+        }
 
         if (!obj.Code.IsEmpty)
         {
@@ -488,12 +505,20 @@ public static class WorldDocumentSerializer
                     behavior["enabled"]?.GetValue<bool>() ?? true);
             }
 
+            var bindings = ImmutableSortedDictionary.CreateBuilder<string, BindingRecord>(StringComparer.Ordinal);
+            foreach (var (key, value) in node["bindings"] as JsonObject ?? [])
+            {
+                var binding = value as JsonObject ?? throw Malformed($"Object {id} binding '{key}' must be an object.");
+                bindings[key] = new BindingRecord(Str(binding, "text")!, binding["enabled"]?.GetValue<bool>() ?? true);
+            }
+
             return new ObjectSnapshot(
                 id, typeKey, Str(node, "name", required: false), parent, children,
                 properties.ToImmutable(), references.ToImmutable(), behaviors.ToImmutable(),
                 node["revision"] is null ? 1 : Int(node, "revision"))
             {
                 TypeVersion = node["typeVersion"] is null ? 1 : checked((int)Int(node, "typeVersion")),
+                Bindings = bindings.ToImmutable(),
                 Code = node["code"] switch
                 {
                     null => [],

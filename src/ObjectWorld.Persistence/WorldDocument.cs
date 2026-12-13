@@ -19,7 +19,7 @@ public sealed record LoadedWorld(
     int FormatVersion,
     IReadOnlyList<string> Warnings)
 {
-    public int BehaviorCount => Snapshot.Objects.Values.Sum(o => o.Behaviors.Count);
+    public int BehaviorCount => Snapshot.Objects.Values.Sum(o => o.CodeCount);
 }
 
 /// <summary>The document could not be loaded. Nothing was opened and the file was not modified.</summary>
@@ -35,7 +35,7 @@ public static class WorldFormat
     public const string FormatName = "objectworld";
 
     /// <summary>The version this build writes. Older versions are migrated on load; newer ones are rejected.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public const string FileExtension = ".oworld.json";
 

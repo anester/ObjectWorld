@@ -162,16 +162,13 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
                 if (properties.ContainsKey(PropertyKeys.Tab) && world.TryGetSnapshot(targetParent) is { TypeKey: TypeKeys.Tabs } tabs)
                     properties = properties.SetItem(PropertyKeys.Tab, tabs.GetProperty(PropertyKeys.SelectedIndex));
             }
-            objects.Add(obj with
+            objects.Add((foreign ? obj.WithCodeEnabled(false) : obj) with
             {
                 Id = newId,
                 ParentId = oldId == fragment.Root ? targetParent : newIds[obj.ParentId!.Value],
                 Children = [.. obj.Children.Select(c => newIds[c])],
                 References = references,
                 Properties = properties,
-                Behaviors = foreign
-                    ? obj.Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = false }, StringComparer.Ordinal)
-                    : obj.Behaviors,
                 App = foreign ? obj.App?.WithBehaviorsDisabled() : obj.App,
                 Revision = 0,
             });
@@ -183,7 +180,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             return null;
         var pasted = newIds[fragment.Root];
         shell.SelectedId = pasted;
-        if (foreign && objects.Any(o => !o.Behaviors.IsEmpty || o.App?.HasBehaviors == true))
+        if (foreign && objects.Any(o => o.CodeCount > 0 || o.App?.HasBehaviors == true))
             shell.ShowStatus("Pasted from another world: its behaviors are disabled until you enable them in the inspector.");
         return pasted;
     }
