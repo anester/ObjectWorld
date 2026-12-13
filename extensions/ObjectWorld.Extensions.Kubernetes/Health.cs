@@ -56,7 +56,8 @@ public static class HealthRules
             var rose = seen && pod.Restarts > before.Count ? now : before.Rose;
             restarts[id] = (pod.Restarts, rose);
 
-            if (pod.Reason == "CrashLoopBackOff")
+            // Between restarts such a pod shows Error or OOMKilled; it is still looping, and its alert must not come and go.
+            if (pod.Reason == "CrashLoopBackOff" || (!pod.Ready && pod.Restarts >= 3 && pod.Reason is "Error" or "OOMKilled"))
                 Add(CrashLoop, id, $"{pod.Name} is crash-looping", $"{id}: {pod.Restarts} restarts");
             else if (pod.Reason is "ImagePullBackOff" or "ErrImagePull" or "InvalidImageName")
                 Add(ImagePull, id, $"{pod.Name} can't pull its image", $"{id}: {pod.Reason}");

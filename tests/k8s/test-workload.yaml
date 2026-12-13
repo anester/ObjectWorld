@@ -1,0 +1,41 @@
+# A made-up workload for the Kubernetes extension's live checks (scripts/k8s-test-workload.ps1).
+# Applied only in the objectworld-test namespace; small and short-lived.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ow-web
+  labels: { app: ow-web, part-of: ow-workload }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ow-web } }
+  template:
+    metadata: { labels: { app: ow-web, part-of: ow-workload } }
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: web
+          image: busybox:1.37
+          command: ["sh", "-c", "mkdir -p /www && echo hello from ow-web > /www/index.html && echo web started && httpd -f -p 8080 -h /www"]
+          ports: [ { name: http, containerPort: 8080 } ]
+          resources: { requests: { cpu: 10m, memory: 8Mi }, limits: { cpu: 100m, memory: 32Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ow-web
+  labels: { part-of: ow-workload }
+spec:
+  selector: { app: ow-web }
+  ports: [ { port: 80, targetPort: http } ]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ow-crasher
+  labels: { part-of: ow-workload }
+spec:
+  containers:
+    - name: crash
+      image: busybox:1.37
+      command: ["sh", "-c", "echo failing on purpose; exit 1"]
+      resources: { requests: { cpu: 10m, memory: 8Mi }, limits: { cpu: 50m, memory: 16Mi } }
