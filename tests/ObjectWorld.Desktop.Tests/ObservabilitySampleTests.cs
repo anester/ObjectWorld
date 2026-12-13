@@ -47,7 +47,6 @@ public class ObservabilitySampleTests
         void Place(int id, string type, string name, double x, double y, double width, double height, params (string Key, object Value)[] props) =>
             Add(id, type, name, [(PropertyKeys.X, x), (PropertyKeys.Y, y), (PropertyKeys.Width, width), (PropertyKeys.Height, height), .. props]);
         void Ref(int from, int to) => world.ExecuteOrThrow(new SetReferenceCommand(Id(from), "source", Id(to)));
-        void Bind(int on, string property, string template) => world.ExecuteOrThrow(new SetBindingCommand(Id(on), property, template));
 
         world.ExecuteOrThrow(new SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of("Observability sample")));
         Add(10, "obs.rabbitmq", "Queues", ("address", "http://127.0.0.1:15672"), ("authSecret", "rabbitmq"), ("thresholds", "orders > 1000 for 5"));
@@ -56,7 +55,7 @@ public class ObservabilitySampleTests
         Add(13, "obs.loki", "ShopLog", ("address", "http://127.0.0.1:3100"), ("query", "{app=\"shop\"}"));
         Place(20, "grid.datagrid", "QueueGrid", 20, 20, 600, 240);
         Ref(20, 10);
-        Place(21, "chart.chart", "RateChart", 640, 20, 480, 240, ("kind", "time"), ("seriesColumn", "series"));
+        Place(21, "charts.chart", "RateChart", 640, 20, 480, 240, ("kind", "time"), ("seriesColumn", "series"));
         Ref(21, 11);
         Place(22, TypeKeys.LogView, "Log", 20, 280, 600, 280);
         Ref(22, 13);

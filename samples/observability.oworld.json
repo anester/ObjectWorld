@@ -1,0 +1,570 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "0b5e7000-0000-4000-8000-000000000000",
+  "rootId": "0b5e7000-0000-4000-8000-000000000001",
+  "desktopId": "0b5e7000-0000-4000-8000-000000000002",
+  "revision": 13,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.charts",
+      "version": "1.1.0",
+      "types": [
+        "charts.chart"
+      ]
+    },
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.observability",
+      "version": "1.0.0",
+      "types": [
+        "obs.loki",
+        "obs.promalerts",
+        "obs.prometheus",
+        "obs.rabbitmq"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0b5e7000-0000-4000-8000-000000000002",
+        "0b5e7000-0000-4000-8000-000000000010",
+        "0b5e7000-0000-4000-8000-000000000011",
+        "0b5e7000-0000-4000-8000-000000000012",
+        "0b5e7000-0000-4000-8000-000000000013"
+      ],
+      "revision": 6,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Observability sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0b5e7000-0000-4000-8000-000000000001",
+      "children": [
+        "0b5e7000-0000-4000-8000-000000000020",
+        "0b5e7000-0000-4000-8000-000000000021",
+        "0b5e7000-0000-4000-8000-000000000022",
+        "0b5e7000-0000-4000-8000-000000000023"
+      ],
+      "revision": 5,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000020",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "QueueGrid",
+      "parentId": "0b5e7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 240
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 600
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {
+        "source": "0b5e7000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000021",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "RateChart",
+      "parentId": "0b5e7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 240
+        },
+        "kind": {
+          "kind": "string",
+          "value": "time"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": "series"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 640
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {
+        "source": "0b5e7000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000022",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "Log",
+      "parentId": "0b5e7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 600
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 280
+        }
+      },
+      "references": {
+        "source": "0b5e7000-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000023",
+      "type": "alertlist",
+      "typeVersion": 1,
+      "name": "Problems",
+      "parentId": "0b5e7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Alerts"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "x": {
+          "kind": "double",
+          "value": 640
+        },
+        "y": {
+          "kind": "double",
+          "value": 280
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000010",
+      "type": "obs.rabbitmq",
+      "typeVersion": 1,
+      "name": "Queues",
+      "parentId": "0b5e7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "address": {
+          "kind": "string",
+          "value": "http://127.0.0.1:15672"
+        },
+        "authSecret": {
+          "kind": "string",
+          "value": "rabbitmq"
+        },
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 5
+        },
+        "thresholdAlert": {
+          "kind": "string",
+          "value": "list"
+        },
+        "thresholds": {
+          "kind": "string",
+          "value": "orders \u003E 1000 for 5"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000011",
+      "type": "obs.prometheus",
+      "typeVersion": 1,
+      "name": "Rate",
+      "parentId": "0b5e7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "address": {
+          "kind": "string",
+          "value": "http://127.0.0.1:9090"
+        },
+        "authSecret": {
+          "kind": "string",
+          "value": ""
+        },
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "forMinutes": {
+          "kind": "int",
+          "value": 0
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 15
+        },
+        "minutes": {
+          "kind": "int",
+          "value": 60
+        },
+        "mode": {
+          "kind": "string",
+          "value": "range"
+        },
+        "query": {
+          "kind": "string",
+          "value": "sum by (job) (rate(http_requests_total[5m]))"
+        },
+        "threshold": {
+          "kind": "string",
+          "value": ""
+        },
+        "thresholdAlert": {
+          "kind": "string",
+          "value": "list"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000012",
+      "type": "obs.promalerts",
+      "typeVersion": 1,
+      "name": "ServerAlerts",
+      "parentId": "0b5e7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "address": {
+          "kind": "string",
+          "value": "http://127.0.0.1:9090"
+        },
+        "authSecret": {
+          "kind": "string",
+          "value": ""
+        },
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "critical": {
+          "kind": "string",
+          "value": "popup"
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 15
+        },
+        "others": {
+          "kind": "string",
+          "value": "list"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0b5e7000-0000-4000-8000-000000000013",
+      "type": "obs.loki",
+      "typeVersion": 1,
+      "name": "ShopLog",
+      "parentId": "0b5e7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "address": {
+          "kind": "string",
+          "value": "http://127.0.0.1:3100"
+        },
+        "authSecret": {
+          "kind": "string",
+          "value": ""
+        },
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 2
+        },
+        "minutes": {
+          "kind": "int",
+          "value": 15
+        },
+        "query": {
+          "kind": "string",
+          "value": "{app=\u0022shop\u0022}"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}
