@@ -83,6 +83,24 @@ public sealed class ClusterTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Resources_ListThenFollowTheWatch()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/pods"] = """{ "metadata": { "resourceVersion": "5" }, "items": [ { "metadata": { "uid": "a", "name": "shop-1", "namespace": "demo" } } ] }""";
+        _fake.Responses["/api/v1/namespaces/demo/pods?watch=true&allowWatchBookmarks=true&resourceVersion=5"] =
+            """{"type":"ADDED","object":{"metadata":{"uid":"b","name":"mail-1","namespace":"demo","resourceVersion":"6"}}}""" + "\n" +
+            """{"type":"DELETED","object":{"metadata":{"uid":"a","name":"shop-1","namespace":"demo","resourceVersion":"7"}}}""";
+        Create();
+        var id = _world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.ResourcesType, "Pods")).ObjectId!.Value;
+        _world.ExecuteOrThrow(new SetPropertyCommand(id, "namespace", Core.Values.WorldValue.Of("demo")));
+        _dispatcher.RunPending();
+        var pods = new ResourcesObject(_world, id);
+
+        _world.GetRuntime<ResourcesRuntime>(id).Connect();
+
+        Assert.True(_dispatcher.RunUntil(() => pods.Result is { RowCount: 1 } r && r.GetValue(0, 0).AsString() == "mail-1", TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
     public void Paths_NameTheNamespaceAndLabels()
     {
         Assert.Equal("/api/v1/nodes", KubePaths.List("nodes", "demo"));

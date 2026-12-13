@@ -5,6 +5,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Extensibility.Help;
 
 namespace ObjectWorld.Extensions.Kubernetes;
@@ -44,8 +45,35 @@ public sealed class KubernetesExtension : IObjectWorldExtension
         NamesWindow = true,
     };
 
+    public const string ResourcesType = "k8s.resources";
+
+    public static readonly ObjectTypeDefinition Resources = new(ResourcesType, "Resources", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("kind", ValueKind.String, WorldValue.Of("pods"), validator: PropertyDefinition.MaxLength(40))
+            {
+                Description = "pods, deployments, services, events, nodes, configmaps, secrets (key names only), statefulsets, daemonsets, jobs, ingresses or applications (Argo CD).",
+            },
+            new PropertyDefinition("namespace", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(100))
+            {
+                Description = "Empty for all namespaces.",
+            },
+            new PropertyDefinition("labels", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(500))
+            {
+                Description = "A label filter such as app=shop.",
+            },
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "Kubernetes",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Resources)
+            .WithHandle((world, id) => new ResourcesObject(world, id))
+            .WithRuntime(context => new ResourcesRuntime(context));
         builder.AddType(Cluster)
             .WithHandle((world, id) => new ClusterObject(world, id))
             .WithRuntime(context => new ClusterRuntime(context, _connect))
@@ -73,6 +101,12 @@ public sealed class ClusterRuntime : ObjectRuntime
     public event Action? Reset;
 
     public bool IsTrusted => Context.Services.IsTrusted;
+
+    /// <summary>The world's one cluster.</summary>
+    public static ClusterRuntime Of(WorldRuntime world) =>
+        world.CaptureSnapshot().Objects.Values.FirstOrDefault(o => o.TypeKey == KubernetesExtension.ClusterType) is { } cluster
+            ? world.GetRuntime<ClusterRuntime>(cluster.Id)
+            : throw new InvalidOperationException("Add a Cluster object first.");
 
     public IKubeApi Api
     {

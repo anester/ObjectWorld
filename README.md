@@ -599,6 +599,8 @@ it changes nothing in it.
 - A world or app has at most one **Cluster**: a kubeconfig context (the file `KUBECONFIG` names, else
   the usual one), with a `title` and `color` shown in the window's title and as a band, so test and
   production don't look alike. It connects only in trusted worlds.
+- **Resources** is a live table of one kind (pods, deployments, events, …) by namespace and label, for a
+  data grid or chart. Secrets show key names only.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
 ## Dashboard sample

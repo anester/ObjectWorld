@@ -11,7 +11,7 @@ SDK, not special-cased for Kubernetes.
 | Task | State |
 |---|---|
 | 18.1 Cluster object and typed queries | Done |
-| 18.2 Resources: live tables | Not started |
+| 18.2 Resources: live tables | Done |
 | 18.3 Logs and details | Not started |
 | 18.4 Health and alerts, including Argo CD status | Not started |
 | 18.5 Port-forward | Not started |

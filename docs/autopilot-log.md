@@ -800,3 +800,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: the extension only issues GETs; API calls go through the client's HttpClient as JSON.
 - No cluster was contacted yet.
 - Next: 18.2, live resource tables (`LiveDataSourceRuntime`, list then watch).
+
+## 2026-12-13: Spec 18.2 (live resource tables) done
+
+- `k8s.resources`: list then watch, key names only for secrets/config maps, tests with the fake cluster. Suite green.
+- Next: 18.3, pod logs and details.
