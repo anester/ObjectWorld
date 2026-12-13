@@ -180,6 +180,60 @@ public class DataGridExtensionTests
         Assert.Equal(WorldValue.Of("second"), ((MapValue)e.Data!).Entries["value"]);
     }
 
+    [AvaloniaFact]
+    public void SelectedRow_IsBindable_StaysByKey_AndRunsRowActions()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.source");
+        var grid = world.Create("grid.datagrid", "Grid");
+        grid.SetReference("source", source);
+        grid.SetProperty("keyColumn", "value");
+        grid.SetProperty("rowActions", "Open, Retry");
+        var label = world.Create<LabelObject>("Picked");
+        label.Bind("text", "{Grid.row.value}");
+        var runtime = world.GetRuntime<DataSourceBindingTests.FakeSourceRuntime>(source.Id);
+        runtime.PublishRows("first", "second");
+        Flush(s.Shell);
+        var raised = new List<ObjectEvent>();
+        s.Shell.ObjectEventRaised += (_, e) => raised.Add(e);
+        s.Shell.Mode = CanvasMode.Interact;
+        var view = s.Host.Views[grid.Id];
+        var list = FindListBox(view);
+        var saved = world.PersistentRevision;
+
+        list.SelectedIndex = 1;
+        void Settle()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                Flush(s.Shell);
+                s.Shell.PumpUntil(() => !s.Scripting.Session.Bindings.Busy);
+            }
+        }
+        Settle();
+        Assert.Equal("second", label.Text);
+        Assert.Equal(saved, world.PersistentRevision); // the selection is not saved
+
+        runtime.PublishRows("new", "first", "second");
+        Settle();
+        Assert.Equal(2, list.SelectedIndex);
+
+        view.GetType().GetMethod("RunAction")!.Invoke(view, ["Retry"]);
+        var action = (MapValue)raised.Last(e => e.Slot == "RowAction").Data!;
+        Assert.Equal(WorldValue.Of("Retry"), action.Entries["action"]);
+        Assert.Equal(WorldValue.Of("second"), ((MapValue)action.Entries["row"]).Entries["value"]);
+
+        runtime.PublishRows("first");
+        Settle();
+        Assert.True(grid.GetProperty("row").IsNull);
+        Assert.Equal("", label.Text);
+
+        grid.SetProperty("filter", "zzz");
+        Settle();
+        Assert.Equal(0, Rows(view));
+    }
+
     private static Avalonia.Controls.ListBox FindListBox(Avalonia.Visual root) =>
         Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<Avalonia.Controls.ListBox>().First();
 }

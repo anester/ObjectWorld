@@ -12,10 +12,16 @@ namespace ObjectWorld.Extensions.DataGrid;
 public sealed class GridModel
 {
     private readonly int[] _columnIndexes;
+    private readonly IReadOnlyList<ColorRule> _rules = [];
 
-    public GridModel(DataResult? result, string columns, string sortColumn, bool sortDescending)
+    /// <param name="filter">Keeps rows where some visible cell matches (see <see cref="Matches"/>).</param>
+    /// <param name="columnFilters">By column name: keeps rows where that column's cell matches.</param>
+    /// <param name="colorRules">One rule per line, see <see cref="ColorRule"/>.</param>
+    public GridModel(DataResult? result, string columns, string sortColumn, bool sortDescending,
+        string filter = "", IReadOnlyDictionary<string, string>? columnFilters = null, string colorRules = "")
     {
         Result = result;
+        _rules = ColorRule.Parse(colorRules);
         if (result is null)
         {
             _columnIndexes = [];
@@ -29,7 +35,15 @@ public sealed class GridModel
             : [.. requested.Select(name => IndexOf(result, name)).Where(i => i >= 0)];
         MissingColumns = [.. requested.Where(name => IndexOf(result, name) < 0)];
 
-        var order = Enumerable.Range(0, result.RowCount).ToArray();
+        var perColumn = (columnFilters ?? new Dictionary<string, string>())
+            .Select(f => (Index: IndexOf(result, f.Key), Text: f.Value))
+            .Where(f => f.Index >= 0 && f.Text.Length > 0)
+            .ToList();
+        var order = Enumerable.Range(0, result.RowCount)
+            .Where(r => perColumn.All(f => Matches(Format(result.GetValue(r, f.Index)), f.Text)))
+            .Where(r => filter.Length == 0 || MatchesRow(result, r, filter))
+            .ToArray();
+        IsFiltered = perColumn.Count > 0 || filter.Length > 0;
         var sortIndex = sortColumn.Length > 0 ? IndexOf(result, sortColumn) : -1;
         if (sortIndex >= 0)
         {
@@ -50,6 +64,69 @@ public sealed class GridModel
     }
 
     public DataResult? Result { get; }
+
+    public bool IsFiltered { get; }
+
+    private bool MatchesRow(DataResult result, int row, string filter)
+    {
+        var cells = _columnIndexes.Select(c => Format(result.GetValue(row, c)));
+        // "Not containing" must hold for every cell, the others for any.
+        return filter.StartsWith('!') ? cells.All(c => Matches(c, filter)) : cells.Any(c => Matches(c, filter));
+    }
+
+    /// <summary>
+    /// Whether a cell passes a filter: it contains the text, ignoring case; <c>=text</c> is the whole
+    /// cell and <c>!text</c> means it doesn't contain it.
+    /// </summary>
+    public static bool Matches(string cell, string filter) => filter switch
+    {
+        ['=', .. var whole] => string.Equals(cell, whole, StringComparison.CurrentCultureIgnoreCase),
+        ['!', .. var part] => part.Length == 0 || !cell.Contains(part, StringComparison.CurrentCultureIgnoreCase),
+        _ => cell.Contains(filter, StringComparison.CurrentCultureIgnoreCase),
+    };
+
+    /// <summary>The colour of the first rule the row matches, or null.</summary>
+    public string? RowColor(int displayRow)
+    {
+        var row = RowOrder[displayRow];
+        foreach (var rule in _rules)
+        {
+            var column = IndexOf(Result!, rule.Column);
+            if (column >= 0 && rule.Applies(Result!.GetValue(row, column)))
+                return rule.Color;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The column that identifies a row from one result to the next: the one asked for, else
+    /// <c>id</c>, else <c>name</c>, else the first.
+    /// </summary>
+    public string? KeyColumn(string requested)
+    {
+        if (Result is null || Result.Columns.Count == 0)
+            return null;
+        foreach (var name in new[] { requested, "id", "name" })
+        {
+            if (name.Length > 0 && IndexOf(Result, name) is var i and >= 0)
+                return Result.Columns[i].Name;
+        }
+        return Result.Columns[0].Name;
+    }
+
+    /// <summary>The row's value in the key column.</summary>
+    public WorldValue KeyOf(int displayRow, string keyColumn) => Result!.GetValue(RowOrder[displayRow], IndexOf(Result!, keyColumn));
+
+    /// <summary>The display row with that key, or -1.</summary>
+    public int FindRow(string keyColumn, WorldValue key)
+    {
+        for (var r = 0; r < RowOrder.Count; r++)
+        {
+            if (KeyOf(r, keyColumn).Equals(key))
+                return r;
+        }
+        return -1;
+    }
 
     /// <summary>Row indexes into <see cref="Result"/>, in display order.</summary>
     public IReadOnlyList<int> RowOrder { get; }
@@ -86,7 +163,8 @@ public sealed class GridModel
     {
         if (Result is null)
             return "No data. Set this grid's source to a query or other data source, then run it.";
-        var rows = $"{Result.RowCount:N0} row{(Result.RowCount == 1 ? "" : "s")}";
+        var shown = IsFiltered ? $"{RowOrder.Count:N0} of " : "";
+        var rows = $"{shown}{Result.RowCount:N0} row{(Result.RowCount == 1 ? "" : "s")}";
         var truncated = Result.Truncated ? " (truncated: the source has more)" : "";
         var missing = MissingColumns.Count > 0 ? $" · unknown columns: {string.Join(", ", MissingColumns)}" : "";
         return $"{rows}{truncated} · updated {Result.ProducedAt.ToLocalTime():HH:mm:ss}{missing}";

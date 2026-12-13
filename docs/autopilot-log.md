@@ -733,3 +733,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   retry after 1, 2, 5, 10, then every 30 s. No built-in live type yet: the first users are the views
   and Kubernetes (Spec 18).
 - Next: 17.3, data grid: filtering, status colours, selected row.
+
+## 2026-12-13: Spec 17.3 (data grid) done
+
+- Filter box and per-column filters (saved properties `filter`, `columnFilters`, so bindings can set them),
+  `colorRules`, `keyColumn`, runtime-only `row`, `rowActions` with the `RowAction` slot, live-source state in
+  the footer. Data grid extension 1.1.0, needs SDK 1.8. Orders sample regenerated. Suite green.
+- Choices: rule syntax `column = value -> colour` (tinted row); key column defaults to `id`, `name`, first;
+  `row` follows the grid's view, so it needs the grid to exist on screen (it does, hidden pages included).
+- Next: 17.4, log viewer.

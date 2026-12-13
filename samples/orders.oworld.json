@@ -9,7 +9,7 @@
   "requires": [
     {
       "extension": "objectworld.datagrid",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "types": [
         "grid.datagrid"
       ]
@@ -152,6 +152,14 @@
       "children": [],
       "revision": 2,
       "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
         "columnWidth": {
           "kind": "double",
           "value": 120
@@ -164,13 +172,25 @@
           "kind": "string",
           "value": "none"
         },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
         "height": {
           "kind": "double",
           "value": 300
         },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
         "margin": {
           "kind": "double",
           "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
         },
         "sortColumn": {
           "kind": "string",

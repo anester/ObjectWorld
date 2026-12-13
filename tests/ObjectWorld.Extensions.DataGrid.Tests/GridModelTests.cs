@@ -19,6 +19,44 @@ public class GridModelTests
         Enumerable.Range(0, model.RowOrder.Count).Select(r => model.CellText(r, column));
 
     [Fact]
+    public void Filters_ByAnyCell_ByColumn_AndTogether()
+    {
+        Assert.Equal(["ada"], Column(new GridModel(Orders(), "", "", false, "AD"), 1));
+        Assert.Equal(["Bob"], Column(new GridModel(Orders(), "", "", false, "", new Dictionary<string, string> { ["customer"] = "=bob" }), 1));
+        Assert.Equal(["Cleo", "Bob", "Dee"], Column(new GridModel(Orders(), "", "", false, "!ada"), 1));
+        var both = new GridModel(Orders(), "", "", false, "e", new Dictionary<string, string> { ["total"] = "99" });
+        Assert.Equal(["Dee"], Column(both, 1));
+        Assert.StartsWith("1 of 4 rows", both.Footer());
+    }
+
+    [Theory]
+    [InlineData("customer = bob -> red", "Bob")]
+    [InlineData("total > 30 -> red", "Cleo,Dee")]
+    [InlineData("total <= 30.5 → red", "Cleo,Bob")]
+    [InlineData("customer != bob -> red", "Cleo,ada,Dee")]
+    [InlineData("customer ~ d -> red", "ada,Dee")]
+    [InlineData("nonsense\nid = 2 -> red", "ada")]
+    [InlineData("customer > 3 -> red", "")]
+    public void ColorRules_PickRows(string rules, string expected)
+    {
+        var model = new GridModel(Orders(), "", "", false, colorRules: rules);
+
+        Assert.Equal(expected, string.Join(',', Enumerable.Range(0, 4).Where(r => model.RowColor(r) == "red").Select(r => model.CellText(r, 1))));
+    }
+
+    [Fact]
+    public void Rows_AreFoundByKey_AfterSorting()
+    {
+        var model = new GridModel(Orders(), "", "", false);
+        Assert.Equal("id", model.KeyColumn(""));
+        Assert.Equal("customer", model.KeyColumn("Customer"));
+        var key = model.KeyOf(1, "id");
+
+        // Row 1 is id 2; sorted by total it is last (no total).
+        Assert.Equal(3, new GridModel(Orders(), "", "total", false).FindRow("id", key));
+    }
+
+    [Fact]
     public void ShowsAllColumns_InSourceOrder_ByDefault()
     {
         var model = new GridModel(Orders(), "", "", false);

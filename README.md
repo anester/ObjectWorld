@@ -614,6 +614,13 @@ A data source may push results as they happen instead of on an interval. Its `st
 **live**, **stale** (connection lost, the last result still shown) or **failed**, with the reason in
 `problem`; it reconnects by itself. Extensions get this from `LiveDataSourceRuntime` (SDK 1.8).
 
+## Data grid
+
+In interact mode the grid has a filter box and a filter per column (`=text` whole cell, `!text` leaves
+out). `colorRules` tints rows (`status = Failed -> red`). The selected row is `row`, so other objects can
+be bound to it (`{Pods.row.name}`); it stays selected, by `keyColumn`, when the data changes.
+`rowActions` (e.g. `Logs, Restart`) adds buttons and a right-click menu that run **RowAction** with the row.
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC
