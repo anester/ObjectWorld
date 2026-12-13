@@ -39,7 +39,7 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
     public void Notify(string message, string title = "") => Alerts.Notify(message, title);
 
     /// <summary>Asks the user a yes/no question: <c>if (await Confirm("Delete it?")) …</c>.</summary>
-    public Task<bool> Confirm(string message, string title = "") => ScriptGlobalDefaults.ConfirmAsync(Alerts, message, title, CancellationToken);
+    public Task<bool> Confirm(string message, string title = "") => Alerts.ConfirmAsync(message, title, CancellationToken);
 }
 
 /// <summary>Globals visible to behavior source. A fresh instance is created per invocation.</summary>
@@ -77,24 +77,10 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
     /// <summary>Shows a message in the corner and as a Windows notification.</summary>
     public void Notify(string message, string title = "") => Alerts.Notify(message, title);
 
-    /// <summary>Set by the engine: true while the script waits for the user, so the wait doesn't count against its time.</summary>
-    internal Action<bool>? WaitingForUser { get; set; }
-
     /// <summary>Asks the user a yes/no question: <c>if (await Confirm("Delete it?")) …</c>.</summary>
-    public async Task<bool> Confirm(string message, string title = "")
-    {
-        CancellationToken.ThrowIfCancellationRequested();
-        WaitingForUser?.Invoke(true);
-        try
-        {
-            return await ScriptGlobalDefaults.ConfirmAsync(Alerts, message, title, CancellationToken);
-        }
-        finally
-        {
-            WaitingForUser?.Invoke(false);
-        }
-    }
+    public Task<bool> Confirm(string message, string title = "") => Alerts.ConfirmAsync(message, title, CancellationToken);
 }
+
 
 /// <summary>Immutable description of the event that triggered a behavior.</summary>
 /// <param name="Slot">Click, Changed or Tick.</param>
@@ -116,10 +102,6 @@ internal static class ScriptGlobalDefaults
 {
     public static readonly ScriptSecrets NoSecrets = new(new EmptySecretStore(), () => false);
 
-    public static Task<bool> ConfirmAsync(AlertCenter alerts, string message, string title, CancellationToken cancellationToken) =>
-        alerts.Confirmer is { } confirm
-            ? confirm(title, message, cancellationToken).WaitAsync(cancellationToken)
-            : throw new InvalidOperationException("Confirm needs a window to ask in.");
 
     private sealed class EmptySecretStore : Extensibility.ISecretStore
     {

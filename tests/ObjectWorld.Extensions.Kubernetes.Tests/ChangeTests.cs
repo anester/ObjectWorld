@@ -1,0 +1,87 @@
+using ObjectWorld.Core;
+using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Runtime;
+using ObjectWorld.Core.Threading;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Hosting;
+
+namespace ObjectWorld.Extensions.Kubernetes.Tests;
+
+/// <summary>Spec 19.1 and 19.4: the rules every change follows.</summary>
+public sealed class ChangeTests : IAsyncDisposable
+{
+    private readonly FakeCluster _fake = new();
+    private readonly WorldRuntime _world;
+    private readonly ObjectRuntimeManager _runtimes;
+    private readonly ClusterObject _cluster;
+    private readonly List<string> _questions = [];
+    private bool _answer = true;
+    private string _typed = "";
+
+    private sealed class NoEvents : IObjectEventSink
+    {
+        public void Raise(ObjectId source, string slot, Core.Values.WorldValue? data = null) { }
+    }
+
+    public ChangeTests()
+    {
+        var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source,
+            new ExtensionSource("objectworld.kubernetes", new KubernetesExtension(_ => _fake))]);
+        _world = WorldRuntime.CreateNew(new ManualDispatcher(), catalog.CreateTypeRegistry());
+        _runtimes = new ObjectRuntimeManager(_world, catalog, new NoEvents(), new ExtensionServices(_world.Diagnostics, TimeProvider.System, new InMemorySecretStore()));
+        var id = _world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.ClusterType, "Cluster")).ObjectId!.Value;
+        _cluster = new ClusterObject(_world, id) { Title = "TEST" };
+        _world.Alerts.Confirmer = (_, message, _) =>
+        {
+            _questions.Add(message);
+            return Task.FromResult(_answer);
+        };
+        _world.Alerts.Prompter = (_, _, _) => Task.FromResult<string?>(_typed);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _world.Close();
+        await _runtimes.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task AReadOnlyCluster_ChangesNothing()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _cluster.RestartAsync("demo", "shop"));
+        Assert.Empty(_questions);
+        Assert.Empty(_fake.Changes);
+    }
+
+    [Fact]
+    public async Task EachChange_IsConfirmed_AndRecorded()
+    {
+        _cluster.ReadOnly = false;
+        _answer = false;
+        Assert.False(await _cluster.DeleteAsync("pods", "demo", "shop-1"));
+        Assert.Empty(_fake.Changes);
+
+        _answer = true;
+        Assert.True(await _cluster.ScaleAsync("demo", "shop", 3));
+        Assert.Equal("Scale to 3 deployments demo/shop in cluster TEST?", _questions[^1]);
+        Assert.Equal("PATCH /apis/apps/v1/namespaces/demo/deployments/shop/scale {\"spec\":{\"replicas\":3}}", Assert.Single(_fake.Changes));
+        var entry = Assert.Single(_world.Activity.Entries);
+        Assert.True(entry.Succeeded);
+        Assert.Equal(("Scale to 3 deployments demo/shop", "TEST"), (entry.What, entry.Where));
+
+        Assert.True(await _cluster.RestartAsync("demo", "shop"));
+        Assert.Contains("restartedAt", _fake.Changes[^1]);
+    }
+
+    [Fact]
+    public async Task ConfirmByName_NeedsTheNameTyped()
+    {
+        _cluster.ReadOnly = false;
+        _cluster.ConfirmByName = true;
+        _typed = "test";
+        Assert.False(await _cluster.DeleteAsync("pods", "demo", "shop-1"));
+        _typed = "TEST";
+        Assert.True(await _cluster.DeleteAsync("pods", "demo", "shop-1"));
+        Assert.Single(_fake.Changes);
+    }
+}

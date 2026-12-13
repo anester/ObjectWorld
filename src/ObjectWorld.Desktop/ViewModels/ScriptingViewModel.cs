@@ -308,8 +308,34 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     /// <summary>Asks the user a yes/no question (title, message); set by the window. Called on any thread.</summary>
     public Func<string, string, CancellationToken, Task<bool>>? Confirmer { get; set; }
 
+    /// <summary>Asks the user for a line of text (title, message); set by the window. Called on any thread.</summary>
+    public Func<string, string, CancellationToken, Task<string?>>? Prompter { get; set; }
+
+    // One line of JSON per change, in the data folder.
+    private void WriteActivity(ActivityEntry entry)
+    {
+        if (_dataFolder is not { } folder)
+            return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            lock (_activityGate)
+                File.AppendAllText(Path.Combine(folder, "activity.log"), System.Text.Json.JsonSerializer.Serialize(entry) + "\n");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _shell.World.Diagnostics.Log(Core.Diagnostics.DiagnosticSeverity.Warning, "activity", $"The activity log could not be written: {ex.Message}", _shell.World.WorldId);
+        }
+    }
+
+    private readonly object _activityGate = new();
+
     private void ConnectAlerts(WorldRuntime world)
     {
+        world.Activity.Recorded += WriteActivity;
+        world.Alerts.Prompter = (title, message, cancellationToken) => Prompter is { } prompt
+            ? prompt(title, message, cancellationToken)
+            : Task.FromException<string?>(new InvalidOperationException("Confirm needs a window to ask in."));
         world.Alerts.Popup += message => PopupRequested?.Invoke(message);
         world.Alerts.Confirmer = (title, message, cancellationToken) => Confirmer is { } confirm
             ? confirm(title, message, cancellationToken)

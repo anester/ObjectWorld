@@ -540,9 +540,17 @@
           "kind": "string",
           "value": "green"
         },
+        "confirmByName": {
+          "kind": "bool",
+          "value": false
+        },
         "context": {
           "kind": "string",
           "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
         },
         "title": {
           "kind": "string",

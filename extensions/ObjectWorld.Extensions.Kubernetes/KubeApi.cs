@@ -3,7 +3,7 @@ using k8s;
 
 namespace ObjectWorld.Extensions.Kubernetes;
 
-/// <summary>Read access to one cluster's API: only GET. Tests use a fake one.</summary>
+/// <summary>Access to one cluster's API. Tests use a fake one.</summary>
 public interface IKubeApi : IDisposable
 {
     /// <summary>The kubeconfig context in use.</summary>
@@ -14,6 +14,9 @@ public interface IKubeApi : IDisposable
 
     /// <summary>The text at a path, line by line as it arrives (watches and followed logs).</summary>
     IAsyncEnumerable<string> LinesAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>Changes something: POST, PUT, PATCH or DELETE. Only <see cref="ClusterObject"/>'s confirmed changes use it.</summary>
+    Task<JsonDocument> SendAsync(HttpMethod method, string path, string? body, string contentType, CancellationToken cancellationToken);
 
     /// <summary>A stream to a port of a pod, for one connection.</summary>
     Task<Stream> ForwardAsync(string @namespace, string pod, int port, CancellationToken cancellationToken);
@@ -60,6 +63,14 @@ public sealed class KubeApi : IKubeApi
             yield return line;
     }
 
+    public async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? body, string contentType, CancellationToken cancellationToken)
+    {
+        using var content = body is null ? null : new StringContent(body, System.Text.Encoding.UTF8, contentType);
+        using var response = await SendAsync(path, cancellationToken, method, content).ConfigureAwait(false);
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        return await JsonDocument.ParseAsync(stream, default, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Stream> ForwardAsync(string @namespace, string pod, int port, CancellationToken cancellationToken)
     {
         var socket = await _client.WebSocketNamespacedPodPortForwardAsync(pod, @namespace, [port], "v4.channel.k8s.io", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -103,9 +114,9 @@ public sealed class KubeApi : IKubeApi
         }
     }
 
-    private async Task<HttpResponseMessage> SendAsync(string path, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(string path, CancellationToken cancellationToken, HttpMethod? method = null, HttpContent? content = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_client.BaseUri, path.TrimStart('/')));
+        using var request = new HttpRequestMessage(method ?? HttpMethod.Get, new Uri(_client.BaseUri, path.TrimStart('/'))) { Content = content };
         // HTTP/1.1 keeps a long watch from sharing a connection's limits with everything else.
         request.Version = System.Net.HttpVersion.Version11;
         if (_client.Credentials is { } credentials)

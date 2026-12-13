@@ -225,13 +225,11 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 _world, _world.Get(target), evt,
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
                 budget.Token, Secrets, Help, App,
-                new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth))
-            {
-                WaitingForUser = waiting => budget.CancelAfter(waiting ? Timeout.InfiniteTimeSpan : _options.CancelAfter),
-            };
+                new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth));
 
             try
             {
+                AlertCenter.OnUserWait(waiting => budget.CancelAfter(waiting ? Timeout.InfiniteTimeSpan : _options.CancelAfter));
                 using (WorldRuntime.BeginOrigin(invocation))
                     await compiled.Runner!(globals, budget.Token).ConfigureAwait(false);
                 _failures.TryRemove((target, evt.Slot), out _);

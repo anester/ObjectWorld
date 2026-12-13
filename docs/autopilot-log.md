@@ -831,3 +831,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Found and fixed: the extension lacked its assembly attribute; crash-loop alerts flapped.
 - Not checked against a real cluster: node and Argo CD rules (fake data only, as required).
 - Next: Spec 19.1.
+
+## 2026-12-13: Spec 19.1 (writable clusters, confirmations) done
+
+- `readOnly` (default on), `confirmByName`, one `ChangeAsync` path, `ActivityLog` written to `--data`/activity.log.
+  `RestartAsync`, `ScaleAsync`, `DeleteAsync` (19.4; row menu comes with the sample). Waiting for the user no
+  longer counts against a behavior, whoever asks. Suite green.
+- Next: 19.3 apply YAML.

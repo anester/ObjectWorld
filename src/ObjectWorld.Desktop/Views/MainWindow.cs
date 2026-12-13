@@ -49,6 +49,8 @@ public sealed class MainWindow : Window
         _scripting.PopupRequested += message => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowPopup(message));
         _scripting.Confirmer = (title, message, cancellationToken) =>
             Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskAsync(title, message, cancellationToken));
+        _scripting.Prompter = (title, message, cancellationToken) =>
+            Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskTextAsync(title, message, cancellationToken));
         Document = document ?? new DocumentViewModel(shell, scripting,
             library ?? new WorldLibrary(Path.Combine(Path.GetTempPath(), "ObjectWorld", "ScratchLibrary"), registryFactory: environment.Catalog.CreateTypeRegistry),
             Dialogs, environment: environment);
@@ -448,6 +450,22 @@ public sealed class MainWindow : Window
         var critical = message.Severity == AlertSeverity.Critical;
         ShowToast(text, critical ? Color.FromRgb(0x8C, 0x00, 0x1A) : Color.FromRgb(0x33, 0x33, 0x33), TimeSpan.FromSeconds(critical ? 12 : 6));
         SystemNotify(message);
+    }
+
+    private async Task<string?> AskTextAsync(string title, string message, CancellationToken cancellationToken)
+    {
+        await _asking.WaitAsync(cancellationToken);
+        try
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+            return await Dialogs.PromptTextAsync(title.Length > 0 ? title : "ObjectWorld", message, "");
+        }
+        finally
+        {
+            _asking.Release();
+        }
     }
 
     // A script's Confirm: one question at a time, with the window brought back to ask it.

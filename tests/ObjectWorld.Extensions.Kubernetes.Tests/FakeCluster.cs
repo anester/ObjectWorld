@@ -45,6 +45,16 @@ public sealed class FakeCluster : IKubeApi
         return Task.FromResult<Stream>(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(ForwardReply)));
     }
 
+    /// <summary>Changes asked for, as "METHOD path body".</summary>
+    public List<string> Changes { get; } = [];
+
+    public Task<JsonDocument> SendAsync(HttpMethod method, string path, string? body, string contentType, CancellationToken cancellationToken)
+    {
+        lock (Changes)
+            Changes.Add($"{method} {path} {body}");
+        return Task.FromResult(JsonDocument.Parse(Responses.GetValueOrDefault($"{method} {path}", "{}")));
+    }
+
     public void Dispose() => Disposed = true;
 
     public const string Pods = """

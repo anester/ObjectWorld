@@ -39,6 +39,42 @@ public sealed class AlertCenter
     /// <summary>How the host asks the user a yes/no question (title, message); null without a window.</summary>
     public Func<string, string, CancellationToken, Task<bool>>? Confirmer { get; set; }
 
+    /// <summary>How the host asks for a line of text (title, message); null without a window.</summary>
+    public Func<string, string, CancellationToken, Task<string?>>? Prompter { get; set; }
+
+    private static readonly AsyncLocal<Action<bool>?> Waiting = new();
+
+    /// <summary>
+    /// While set (by the behavior engine, for one behavior), told true when its code starts waiting for
+    /// the user and false when the wait ends, so that doesn't count against the behavior's time.
+    /// </summary>
+    public static void OnUserWait(Action<bool>? waiting) => Waiting.Value = waiting;
+
+    /// <summary>Asks the user a yes/no question.</summary>
+    public Task<bool> ConfirmAsync(string message, string title = "", CancellationToken cancellationToken = default) => AskAsync<bool>(
+        Confirmer is { } confirm ? () => confirm(title, message, cancellationToken) : null, cancellationToken);
+
+    /// <summary>Asks the user for a line of text; null when cancelled.</summary>
+    public Task<string?> PromptAsync(string message, string title = "", CancellationToken cancellationToken = default) => AskAsync<string?>(
+        Prompter is { } prompt ? () => prompt(title, message, cancellationToken) : null, cancellationToken);
+
+    private static async Task<T> AskAsync<T>(Func<Task<T>>? ask, CancellationToken cancellationToken)
+    {
+        if (ask is null)
+            throw new InvalidOperationException("Confirm needs a window to ask in.");
+        cancellationToken.ThrowIfCancellationRequested();
+        var waiting = Waiting.Value;
+        waiting?.Invoke(true);
+        try
+        {
+            return await ask().WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            waiting?.Invoke(false);
+        }
+    }
+
     /// <summary>The current alerts: the most severe first, then the newest.</summary>
     public IReadOnlyList<Alert> All
     {

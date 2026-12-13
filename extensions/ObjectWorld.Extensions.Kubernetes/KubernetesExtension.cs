@@ -39,6 +39,14 @@ public sealed class KubernetesExtension : IObjectWorldExtension
             {
                 Description = "The colour of the band under the toolbar, so clusters don't look alike.",
             },
+            new PropertyDefinition("readOnly", ValueKind.Bool, WorldValue.Of(true))
+            {
+                Description = "While on, nothing in the cluster can be changed.",
+            },
+            new PropertyDefinition("confirmByName", ValueKind.Bool, WorldValue.Of(false))
+            {
+                Description = "Also ask for the cluster's name to be typed before each change (for production).",
+            },
         ])
     {
         Category = "Kubernetes",
@@ -256,8 +264,8 @@ public sealed class ClusterRuntime : ObjectRuntime
     }
 }
 
-/// <summary>The world's cluster. It can only read: nothing here changes anything in it.</summary>
-public sealed class ClusterObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
+/// <summary>The world's cluster. It changes nothing while <see cref="ReadOnly"/>, and asks before every change.</summary>
+public sealed partial class ClusterObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
 {
     /// <summary>The kubeconfig context; empty for the file's current one.</summary>
     public string Context
@@ -278,6 +286,20 @@ public sealed class ClusterObject(WorldRuntime world, ObjectId id) : ObjectHandl
     {
         get => GetString("color");
         set => Set("color", WorldValue.Of(value));
+    }
+
+    /// <summary>While on, nothing in the cluster can be changed.</summary>
+    public bool ReadOnly
+    {
+        get => GetBool("readOnly");
+        set => Set("readOnly", WorldValue.Of(value));
+    }
+
+    /// <summary>Also ask for the cluster's name before each change.</summary>
+    public bool ConfirmByName
+    {
+        get => GetBool("confirmByName");
+        set => Set("confirmByName", WorldValue.Of(value));
     }
 
     /// <summary>The server's version, e.g. to check that the cluster answers.</summary>
