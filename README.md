@@ -608,6 +608,12 @@ refused, renaming an object renames it in bindings, and only names that are C# i
 Untrusted worlds apply no bindings; expression bindings that arrive by paste or app import are switched
 off, like behaviors. Bindings never cross between a world and an app.
 
+## Live data
+
+A data source may push results as they happen instead of on an interval. Its `state` is **connecting**,
+**live**, **stale** (connection lost, the last result still shown) or **failed**, with the reason in
+`problem`; it reconnects by itself. Extensions get this from `LiveDataSourceRuntime` (SDK 1.8).
+
 ## Scripting rules
 
 - Behavior source is C# statements with globals `World`, `Self`, `Event` (slot, source ID, UTC

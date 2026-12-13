@@ -42,6 +42,29 @@ public static class DataSources
         },
     ];
 
+    public const string StateProperty = "state";
+    public const string ProblemProperty = "problem";
+
+    /// <summary>
+    /// For a type whose runtime is a <see cref="LiveDataSourceRuntime"/> (SDK 1.8): whether it connects
+    /// by itself, and its <c>state</c> and <c>problem</c> while the world runs.
+    /// </summary>
+    public static IReadOnlyList<PropertyDefinition> LiveProperties { get; } =
+    [
+        new(AutoRunProperty, ValueKind.Bool, WorldValue.Of(true))
+        {
+            Description = "Connect when the world opens and again whenever its settings change. Trusted worlds only.",
+        },
+        new(StateProperty, ValueKind.String, WorldValue.Of("off"), persisted: false)
+        {
+            Description = "off, connecting, live, stale or failed.",
+        },
+        new(ProblemProperty, ValueKind.String, WorldValue.Of(""), persisted: false)
+        {
+            Description = "Why it is stale or failed.",
+        },
+    ];
+
     /// <summary>The conventional <c>source</c> reference slot of a data viewer.</summary>
     public static ReferenceSlotDefinition SourceSlot => BuiltInTypes.DataSourceSlot;
 }

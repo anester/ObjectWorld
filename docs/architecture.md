@@ -566,6 +566,16 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   setting and clearing references, typed map entries, error reporting, following script changes,
   nested values in lists, multi-line text, and a headless view check.
 
+## Live data (SDK 1.8, Spec 17 §2)
+
+- A live type declares the `data-source` capability and `DataSources.LiveProperties` (`autoRun`, plus
+  runtime-only `state` and `problem`) and derives its runtime from `LiveDataSourceRuntime`, which only
+  implements `StreamAsync`.
+- `DataRefreshScheduler` starts it like any auto-running source (trusted worlds only) and restarts it
+  when a saved setting or reference changes, including one set by a binding.
+- The base reconnects after 1, 2, 5, 10 and then every 30 s, publishes at most every 250 ms (the newest
+  result wins), stops when trust is lost, and reports `connecting`, `live`, `stale` or `failed`.
+
 ## Auto-refresh (SDK 1.1)
 
 - **Opting in.** A data source type opts in by declaring the `data-source` capability, adding

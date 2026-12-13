@@ -9,7 +9,8 @@ namespace ObjectWorld.Hosting;
 /// <summary>
 /// Runs data sources on their own: once when enabled (world opened and trusted), again shortly after
 /// their inputs change (<c>autoRun</c>), and on an interval (<c>refreshSec</c>). Applies to objects whose
-/// type declares <see cref="DataSources.Capability"/> and the <see cref="DataSources.AutoRefreshProperties"/>,
+/// type declares <see cref="DataSources.Capability"/> and the <see cref="DataSources.AutoRefreshProperties"/> or
+/// <see cref="DataSources.LiveProperties"/>,
 /// and whose runtime implements <see cref="IRefreshable"/>.
 /// </summary>
 /// <remarks>
@@ -90,10 +91,10 @@ public sealed class DataRefreshScheduler : IDisposable
     {
         if (!_world.Types.TryGet(obj.TypeKey, out var type) || type.IsPlaceholder || !type.Capabilities.Contains(DataSources.Capability))
             return null;
-        if (!obj.Properties.TryGetValue(DataSources.AutoRunProperty, out var autoRun) ||
-            !obj.Properties.TryGetValue(DataSources.RefreshSecProperty, out var interval))
+        if (!obj.Properties.TryGetValue(DataSources.AutoRunProperty, out var autoRun))
             return null;
-        return (autoRun.AsBool(), interval.AsInt());
+        // Live data sources have no interval.
+        return (autoRun.AsBool(), obj.Properties.TryGetValue(DataSources.RefreshSecProperty, out var interval) ? interval.AsInt() : 0);
     }
 
     // On the dispatcher.

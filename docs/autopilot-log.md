@@ -724,3 +724,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   - World format bumped to 5 (samples regenerated).
 - Not yet checked in the real app (planned with 17.8's UI Automation check).
 - Next: 17.2, live data sources that push changes.
+
+## 2026-12-13: Spec 17.2 (live data) done
+
+- `LiveDataSourceRuntime`, `ILiveDataSource`, `DataSources.LiveProperties`; SDK 1.8. Full suite green.
+- Choices: live sources are started by the existing `DataRefreshScheduler` through `IRefreshable`
+  (autoRun is on by default for them); a state `off` when not running; at most one result per 250 ms;
+  retry after 1, 2, 5, 10, then every 30 s. No built-in live type yet: the first users are the views
+  and Kubernetes (Spec 18).
+- Next: 17.3, data grid: filtering, status colours, selected row.

@@ -12,8 +12,9 @@ public static class ExtensionSdk
     /// 1.5 added <c>IRenderContext.BrowserDataFolder</c>, <c>IsTrusted</c> and <c>IsSafeMode</c> (ObjectWorld.Extensibility.Avalonia).
     /// 1.6 added <c>ObjectView.CoversNativeSurfaces</c> and <c>Activate</c> (ObjectWorld.Extensibility.Avalonia).
     /// 1.7 added code library extensions: a manifest with <c>"kind": "library"</c> and <c>"imports"</c> (Spec 13 §9).
+    /// 1.8 added live data sources: <c>LiveDataSourceRuntime</c> and <c>DataSources.LiveProperties</c> (Spec 17 §2).
     /// </summary>
-    public static readonly Version Version = new(1, 7);
+    public static readonly Version Version = new(1, 8);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);
