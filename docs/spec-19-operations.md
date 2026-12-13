@@ -1,6 +1,6 @@
 # Spec 19: Operations (changing things)
 
-**Status:** draft 2026-12-13. Not agreed. Depends on Specs 17 and 18.
+**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole. Depends on Specs 17 and 18.
 **Idea:** do the everyday changes from the dashboard instead of a terminal, with the change shown
 before it happens.
 
@@ -17,6 +17,7 @@ before it happens.
 
 - The Cluster is **read-only** until its `readOnly` is turned off.
 - Each change asks for confirmation, naming the cluster, namespace and object.
+- With the Cluster's `confirmByName` on (for production), you also type the cluster's name.
 - Each is recorded in an activity log: when, what, where, and whether it worked. Never secret values.
 
 ## 2. Secret form
@@ -36,11 +37,6 @@ From a row's menu in Resources.
 
 ## 5. Script runner
 
-Point it at a folder of PowerShell or bash scripts. It lists them, makes fields from their
+Point it at a folder of PowerShell scripts (bash is Spec 21). It lists them, makes fields from their
 parameters, runs one and streams its output into a log viewer. Scripts run with your full
 permissions, so it only works in a trusted world, and it shows the full command before running.
-
-## 6. Questions
-
-- Should some clusters (e.g. production) ask you to type their name to confirm?
-- Is bash needed, or only PowerShell to start with?
