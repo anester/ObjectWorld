@@ -601,6 +601,8 @@ it changes nothing in it.
   production don't look alike. It connects only in trusted worlds.
 - **Resources** is a live table of one kind (pods, deployments, events, …) by namespace and label, for a
   data grid or chart. Secrets show key names only.
+- **Pod logs** feed a log viewer (one pod or a whole deployment); **Resource details** give an object's
+  YAML (secret values hidden) and events for bound text boxes.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
 ## Dashboard sample

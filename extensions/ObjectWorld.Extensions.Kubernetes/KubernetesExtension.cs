@@ -69,8 +69,50 @@ public sealed class KubernetesExtension : IObjectWorldExtension
         Capabilities = [DataSources.Capability],
     };
 
+    public const string LogsType = "k8s.logs";
+    public const string DetailsType = "k8s.details";
+
+    private static PropertyDefinition Setting(string name, string description, string initial = "") =>
+        new(name, ValueKind.String, WorldValue.Of(initial), validator: PropertyDefinition.MaxLength(300)) { Description = description };
+
+    public static readonly ObjectTypeDefinition Logs = new(LogsType, "Pod logs", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("namespace", "The pod's namespace."),
+            Setting("pod", "One pod; or leave empty and name a deployment."),
+            Setting("deployment", "Follow every pod of this deployment."),
+            Setting("container", "Needed only for pods with several containers."),
+            new PropertyDefinition("tail", ValueKind.Int, WorldValue.Of(200L), validator: v => v is IntValue { Value: >= 0 and <= 5000 } ? null : "Between 0 and 5000.")
+            {
+                Description = "How many earlier lines to start with.",
+            },
+        ])
+    {
+        Category = "Kubernetes",
+        Icon = "TextBulletList",
+        Capabilities = [BuiltInTypes.LogSourceCapability],
+    };
+
+    public static readonly ObjectTypeDefinition Details = new(DetailsType, "Resource details", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("kind", "pods, deployments, services, …", "pods"),
+            Setting("namespace", "The object's namespace."),
+            Setting("objectName", "The object to show; bind it to a grid's row."),
+            new PropertyDefinition("yaml", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The object as YAML; secret values are hidden." },
+            new PropertyDefinition("events", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "Its events, newest first." },
+        ])
+    {
+        Category = "Kubernetes",
+        Icon = "Document",
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Logs)
+            .WithHandle((world, id) => new PodLogsObject(world, id))
+            .WithRuntime(context => new PodLogsRuntime(context));
+        builder.AddType(Details)
+            .WithHandle((world, id) => new DetailsObject(world, id))
+            .WithRuntime(context => new DetailsRuntime(context));
         builder.AddType(Resources)
             .WithHandle((world, id) => new ResourcesObject(world, id))
             .WithRuntime(context => new ResourcesRuntime(context));

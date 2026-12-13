@@ -101,6 +101,33 @@ public sealed class ClusterTests : IAsyncDisposable
     }
 
     [Fact]
+    public void PodLogs_FollowEveryPodOfADeployment()
+    {
+        _fake.Responses["/apis/apps/v1/namespaces/demo/deployments/shop"] = """{ "spec": { "selector": { "matchLabels": { "app": "shop" } } } }""";
+        _fake.Responses["/api/v1/namespaces/demo/pods?labelSelector=app%3Dshop"] = """{ "items": [ { "metadata": { "name": "shop-1" } } ] }""";
+        _fake.Responses["/api/v1/namespaces/demo/pods/shop-1/log?follow=true&tailLines=200"] = "started\nready";
+        Create();
+        var id = _world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.LogsType, "Logs")).ObjectId!.Value;
+        _dispatcher.RunPending();
+        var logs = new PodLogsObject(_world, id) { Namespace = "demo", Deployment = "shop" };
+
+        Assert.True(_dispatcher.RunUntil(() => logs.Lines.Count >= 2, TimeSpan.FromSeconds(30)));
+        Assert.Equal(["[shop-1] started", "[shop-1] ready"], logs.Lines.Take(2));
+    }
+
+    [Fact]
+    public void Yaml_HidesSecretValues()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            { "metadata": { "name": "shop", "annotations": { "copy": "bm90LXJlYWw=" }, "managedFields": [] }, "data": { "password": "bm90LXJlYWw=" } }
+            """);
+        var yaml = DetailsRuntime.ToYaml(json.RootElement, secret: true);
+        Assert.Contains("password: (hidden)", yaml);
+        Assert.DoesNotContain("bm90", yaml);
+        Assert.DoesNotContain("managedFields", yaml);
+    }
+
+    [Fact]
     public void Paths_NameTheNamespaceAndLabels()
     {
         Assert.Equal("/api/v1/nodes", KubePaths.List("nodes", "demo"));

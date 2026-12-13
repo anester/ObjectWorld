@@ -805,3 +805,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - `k8s.resources`: list then watch, key names only for secrets/config maps, tests with the fake cluster. Suite green.
 - Next: 18.3, pod logs and details.
+
+## 2026-12-13: Spec 18.3 (pod logs, details) done
+
+- `k8s.logs` (log-source) and `k8s.details` (yaml, events). Secret values and annotations hidden. Suite green.
+- Next: 18.4, health and alerts.
