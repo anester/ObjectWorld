@@ -133,6 +133,6 @@ public class OrdersSampleTests
         // Without the extensions the world still opens, explaining what it needs.
         var bare = WorldDocumentSerializer.Deserialize(File.ReadAllBytes(SamplePath()));
         Assert.Contains(bare.Warnings, w => w.Contains("need extension 'objectworld.postgres' 1.0.0"));
-        Assert.Contains(bare.Warnings, w => w.Contains("need extension 'objectworld.datagrid' 1.0.0"));
+        Assert.Contains(bare.Warnings, w => w.Contains("need extension 'objectworld.datagrid' 1.1.0"));
     }
 }
