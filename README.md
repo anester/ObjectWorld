@@ -608,6 +608,9 @@ it changes nothing in it.
 - **Port-forward** gives a service a `127.0.0.1` address for HTTP endpoints and browsers.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
+`samples/k8s-dashboard.oworld.json` is a ready-made dashboard of whatever cluster `kubectl` is using,
+with nothing to fill in: health and alerts, pods with logs and YAML, events and nodes.
+
 `samples/kubernetes.oworld.json` puts these together for a made-up namespace `demo`; change the
 Namespace box to yours. It needs the Kubernetes and Data grid extensions.
 

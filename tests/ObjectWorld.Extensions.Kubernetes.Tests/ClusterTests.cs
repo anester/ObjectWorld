@@ -154,6 +154,7 @@ public sealed class ClusterTests : IAsyncDisposable
     public void Paths_NameTheNamespaceAndLabels()
     {
         Assert.Equal("/api/v1/nodes", KubePaths.List("nodes", "demo"));
+        Assert.Equal("/api/v1/namespaces", KubePaths.List("namespaces", "demo"));
         Assert.Equal("/apis/apps/v1/namespaces/demo/deployments?labelSelector=app%3Dshop", KubePaths.List("Deployments", "demo", "app=shop"));
         Assert.Throws<ArgumentException>(() => KubePaths.List("gadgets"));
     }

@@ -93,6 +93,7 @@ public static class KubePaths
         ["configmaps"] = ("/api/v1", true),
         ["secrets"] = ("/api/v1", true),
         ["nodes"] = ("/api/v1", false),
+        ["namespaces"] = ("/api/v1", false),
         ["deployments"] = ("/apis/apps/v1", true),
         ["statefulsets"] = ("/apis/apps/v1", true),
         ["daemonsets"] = ("/apis/apps/v1", true),

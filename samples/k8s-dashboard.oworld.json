@@ -1,0 +1,1840 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "c1d5b0a4-0000-4000-8000-000000000000",
+  "rootId": "c1d5b0a4-0000-4000-8000-000000000001",
+  "desktopId": "c1d5b0a4-0000-4000-8000-000000000002",
+  "revision": 53,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.kubernetes",
+      "version": "1.0.0",
+      "types": [
+        "k8s.cluster",
+        "k8s.details",
+        "k8s.health",
+        "k8s.logs",
+        "k8s.resources"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "c1d5b0a4-0000-4000-8000-000000000002",
+        "c1d5b0a4-0000-4000-8000-000000000010",
+        "c1d5b0a4-0000-4000-8000-000000000011",
+        "c1d5b0a4-0000-4000-8000-000000000012",
+        "c1d5b0a4-0000-4000-8000-000000000013",
+        "c1d5b0a4-0000-4000-8000-000000000014",
+        "c1d5b0a4-0000-4000-8000-000000000015",
+        "c1d5b0a4-0000-4000-8000-000000000016",
+        "c1d5b0a4-0000-4000-8000-000000000017",
+        "c1d5b0a4-0000-4000-8000-000000000018"
+      ],
+      "revision": 12,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Cluster dashboard"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [
+        "c1d5b0a4-0000-4000-8000-000000000020",
+        "c1d5b0a4-0000-4000-8000-000000000030"
+      ],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000020",
+      "type": "panel",
+      "typeVersion": 1,
+      "name": "Bar",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000002",
+      "children": [
+        "c1d5b0a4-0000-4000-8000-000000000021",
+        "c1d5b0a4-0000-4000-8000-000000000022",
+        "c1d5b0a4-0000-4000-8000-000000000023"
+      ],
+      "revision": 4,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "top"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 84
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Namespace and health"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 84
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000021",
+      "type": "dropdown",
+      "typeVersion": 1,
+      "name": "Namespace",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000020",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "items": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "Option 1"
+            },
+            {
+              "kind": "string",
+              "value": "Option 2"
+            },
+            {
+              "kind": "string",
+              "value": "Option 3"
+            }
+          ]
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "All namespaces"
+        },
+        "selected": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 260
+        },
+        "x": {
+          "kind": "double",
+          "value": 12
+        },
+        "y": {
+          "kind": "double",
+          "value": 12
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "items": {
+          "text": "{Namespaces.name}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000022",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "AllNamespaces",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000020",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 36
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "All namespaces"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 130
+        },
+        "x": {
+          "kind": "double",
+          "value": 284
+        },
+        "y": {
+          "kind": "double",
+          "value": 10
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "World.Find\u003CDropdownObject\u003E(\u0022Namespace\u0022).Selected = \u0022\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000023",
+      "type": "statuslight",
+      "typeVersion": 1,
+      "name": "Light",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000020",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "color": {
+          "kind": "string",
+          "value": "gray"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 28
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Status"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 440
+        },
+        "y": {
+          "kind": "double",
+          "value": 14
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "color": {
+          "text": "{Health.color}",
+          "enabled": true
+        },
+        "text": {
+          "text": "{Health.color == \u0022green\u0022 ? \u0022All well\u0022 : Health.color == \u0022red\u0022 ? \u0022Problems: see Alerts\u0022 : Health.color == \u0022orange\u0022 ? \u0022Warnings: see Alerts\u0022 : \u0022Checking\u2026\u0022}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000030",
+      "type": "tabs",
+      "typeVersion": 1,
+      "name": "Views",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000002",
+      "children": [
+        "c1d5b0a4-0000-4000-8000-000000000031",
+        "c1d5b0a4-0000-4000-8000-000000000036",
+        "c1d5b0a4-0000-4000-8000-000000000037",
+        "c1d5b0a4-0000-4000-8000-000000000040",
+        "c1d5b0a4-0000-4000-8000-000000000041",
+        "c1d5b0a4-0000-4000-8000-000000000042",
+        "c1d5b0a4-0000-4000-8000-000000000043",
+        "c1d5b0a4-0000-4000-8000-000000000050",
+        "c1d5b0a4-0000-4000-8000-000000000060"
+      ],
+      "revision": 10,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 400
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "selectedIndex": {
+          "kind": "int",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tabs": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "Overview"
+            },
+            {
+              "kind": "string",
+              "value": "Pods"
+            },
+            {
+              "kind": "string",
+              "value": "Events"
+            },
+            {
+              "kind": "string",
+              "value": "Nodes"
+            }
+          ]
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000031",
+      "type": "panel",
+      "typeVersion": 1,
+      "name": "Totals",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [
+        "c1d5b0a4-0000-4000-8000-000000000032",
+        "c1d5b0a4-0000-4000-8000-000000000033",
+        "c1d5b0a4-0000-4000-8000-000000000034",
+        "c1d5b0a4-0000-4000-8000-000000000035"
+      ],
+      "revision": 5,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "top"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 148
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Totals"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 148
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000032",
+      "type": "stattile",
+      "typeVersion": 1,
+      "name": "PodCount",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000031",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "count"
+        },
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "column": {
+          "kind": "string",
+          "value": ""
+        },
+        "decimals": {
+          "kind": "int",
+          "value": 0
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "format": {
+          "kind": "string",
+          "value": "number"
+        },
+        "height": {
+          "kind": "double",
+          "value": 96
+        },
+        "label": {
+          "kind": "string",
+          "value": "Pods"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "value": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 180
+        },
+        "x": {
+          "kind": "double",
+          "value": 12
+        },
+        "y": {
+          "kind": "double",
+          "value": 12
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000012"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000033",
+      "type": "stattile",
+      "typeVersion": 1,
+      "name": "RestartCount",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000031",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "sum"
+        },
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "column": {
+          "kind": "string",
+          "value": "restarts"
+        },
+        "decimals": {
+          "kind": "int",
+          "value": 0
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "format": {
+          "kind": "string",
+          "value": "number"
+        },
+        "height": {
+          "kind": "double",
+          "value": 96
+        },
+        "label": {
+          "kind": "string",
+          "value": "Restarts"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "value": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 180
+        },
+        "x": {
+          "kind": "double",
+          "value": 204
+        },
+        "y": {
+          "kind": "double",
+          "value": 12
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000012"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000034",
+      "type": "stattile",
+      "typeVersion": 1,
+      "name": "DeploymentCount",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000031",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "count"
+        },
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "column": {
+          "kind": "string",
+          "value": ""
+        },
+        "decimals": {
+          "kind": "int",
+          "value": 0
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "format": {
+          "kind": "string",
+          "value": "number"
+        },
+        "height": {
+          "kind": "double",
+          "value": 96
+        },
+        "label": {
+          "kind": "string",
+          "value": "Deployments"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "value": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 180
+        },
+        "x": {
+          "kind": "double",
+          "value": 396
+        },
+        "y": {
+          "kind": "double",
+          "value": 12
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000035",
+      "type": "stattile",
+      "typeVersion": 1,
+      "name": "NodeCount",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000031",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "count"
+        },
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "column": {
+          "kind": "string",
+          "value": ""
+        },
+        "decimals": {
+          "kind": "int",
+          "value": 0
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "format": {
+          "kind": "string",
+          "value": "number"
+        },
+        "height": {
+          "kind": "double",
+          "value": 96
+        },
+        "label": {
+          "kind": "string",
+          "value": "Nodes"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "value": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 180
+        },
+        "x": {
+          "kind": "double",
+          "value": 588
+        },
+        "y": {
+          "kind": "double",
+          "value": 12
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000015"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000036",
+      "type": "alertlist",
+      "typeVersion": 1,
+      "name": "Problems",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "left"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 480
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Alerts"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000037",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "DeploymentGrid",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "ready = false -\u003E red"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000040",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "PodGrid",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "status = CrashLoopBackOff -\u003E red\nstatus = ImagePullBackOff -\u003E red\nstatus = ErrImagePull -\u003E red\nstatus = Error -\u003E red\nstatus = Pending -\u003E orange"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "top"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 320
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": "name"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 1
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000012"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000041",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "Log",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "left"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 720
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 1
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 720
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000017"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000042",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "PodEvents",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "top"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 110
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": true
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "The selected pod\u0027s events"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 1
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 110
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "{Details.events}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000043",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Yaml",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": true
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "Select a pod to see its YAML and logs"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 1
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "{Details.yaml}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000050",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "EventGrid",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "type = Warning -\u003E orange"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 2
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000014"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000060",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "NodeGrid",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "ready = false -\u003E red"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 3
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {
+        "source": "c1d5b0a4-0000-4000-8000-000000000015"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000010",
+      "type": "k8s.cluster",
+      "typeVersion": 1,
+      "name": "Cluster",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "color": {
+          "kind": "string",
+          "value": "#2F60C0"
+        },
+        "confirmByName": {
+          "kind": "bool",
+          "value": false
+        },
+        "context": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "title": {
+          "kind": "string",
+          "value": "Cluster"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000011",
+      "type": "k8s.resources",
+      "typeVersion": 1,
+      "name": "Namespaces",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "kind": {
+          "kind": "string",
+          "value": "namespaces"
+        },
+        "labels": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000012",
+      "type": "k8s.resources",
+      "typeVersion": 1,
+      "name": "Pods",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "kind": {
+          "kind": "string",
+          "value": "pods"
+        },
+        "labels": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{Namespace.selected}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000013",
+      "type": "k8s.resources",
+      "typeVersion": 1,
+      "name": "Deployments",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "kind": {
+          "kind": "string",
+          "value": "deployments"
+        },
+        "labels": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{Namespace.selected}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000014",
+      "type": "k8s.resources",
+      "typeVersion": 1,
+      "name": "Events",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "kind": {
+          "kind": "string",
+          "value": "events"
+        },
+        "labels": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{Namespace.selected}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000015",
+      "type": "k8s.resources",
+      "typeVersion": 1,
+      "name": "Nodes",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "kind": {
+          "kind": "string",
+          "value": "nodes"
+        },
+        "labels": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000016",
+      "type": "k8s.health",
+      "typeVersion": 1,
+      "name": "Health",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "argoCd": {
+          "kind": "string",
+          "value": "list"
+        },
+        "crashLooping": {
+          "kind": "string",
+          "value": "popup"
+        },
+        "ignoredNamespaces": {
+          "kind": "string",
+          "value": ""
+        },
+        "imagePull": {
+          "kind": "string",
+          "value": "popup"
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        },
+        "noReadyReplicas": {
+          "kind": "string",
+          "value": "popup"
+        },
+        "nodeNotReady": {
+          "kind": "string",
+          "value": "popup"
+        },
+        "partlyReady": {
+          "kind": "string",
+          "value": "list"
+        },
+        "pendingMinutes": {
+          "kind": "int",
+          "value": 5
+        },
+        "podPending": {
+          "kind": "string",
+          "value": "list"
+        },
+        "podRestarted": {
+          "kind": "string",
+          "value": "list"
+        },
+        "warningEvents": {
+          "kind": "string",
+          "value": "list"
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{Namespace.selected}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000017",
+      "type": "k8s.logs",
+      "typeVersion": 1,
+      "name": "Logs",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "container": {
+          "kind": "string",
+          "value": ""
+        },
+        "deployment": {
+          "kind": "string",
+          "value": ""
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        },
+        "pod": {
+          "kind": "string",
+          "value": ""
+        },
+        "tail": {
+          "kind": "int",
+          "value": 200
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{PodGrid.row == null ? \u0022\u0022 : PodGrid.row.@namespace}",
+          "enabled": true
+        },
+        "pod": {
+          "text": "{PodGrid.row == null ? \u0022\u0022 : PodGrid.row.name}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "c1d5b0a4-0000-4000-8000-000000000018",
+      "type": "k8s.details",
+      "typeVersion": 1,
+      "name": "Details",
+      "parentId": "c1d5b0a4-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "kind": {
+          "kind": "string",
+          "value": "pods"
+        },
+        "namespace": {
+          "kind": "string",
+          "value": ""
+        },
+        "objectName": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "namespace": {
+          "text": "{PodGrid.row == null ? \u0022\u0022 : PodGrid.row.@namespace}",
+          "enabled": true
+        },
+        "objectName": {
+          "text": "{PodGrid.row == null ? \u0022\u0022 : PodGrid.row.name}",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

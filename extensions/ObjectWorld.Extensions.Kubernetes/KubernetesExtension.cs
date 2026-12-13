@@ -106,7 +106,7 @@ public sealed class KubernetesExtension : IObjectWorldExtension
 
     public static readonly ObjectTypeDefinition Details = new(DetailsType, "Resource details", isVisual: false, isUserCreatable: true, ContainmentKind.None,
         [
-            Setting("kind", "pods, deployments, services, …", "pods"),
+            Setting("kind", "pods, deployments, services, namespaces, …", "pods"),
             Setting("namespace", "The object's namespace."),
             Setting("objectName", "The object to show; bind it to a grid's row."),
             new PropertyDefinition("yaml", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The object as YAML; secret values are hidden." },

@@ -11,7 +11,7 @@ A live table of one `kind` of resource in the world's **Cluster**, optionally in
 filtered by `labels` (such as `app=shop`). Point a data grid, chart or list at it with `source`. It
 follows changes as the cluster reports them; `state` shows off, connecting, live, stale or failed.
 
-Kinds: `pods`, `deployments`, `services`, `events`, `nodes`, `configmaps`, `secrets`, `statefulsets`,
+Kinds: `pods`, `deployments`, `services`, `events`, `nodes`, `namespaces`, `configmaps`, `secrets`, `statefulsets`,
 `daemonsets`, `jobs`, `ingresses` and `applications` (Argo CD). For secrets and config maps only the
 key names are shown, never values.
 
