@@ -866,3 +866,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: Loki follow is polling, not the WebSocket tail; thresholds are text such as "> 1000" (RabbitMQ: one line per
   queue with "for N" minutes).
 - Next: check against test servers in the test namespace, then SPECS-DONE.
+
+## 2026-12-13: Spec 20.4 done
+
+- The sample was checked in the real app against a loopback fake with made-up answers.
+- Not done: test servers for Prometheus, Loki and RabbitMQ. Pulling their images needs a disk space check first, and
+  that means reading node statistics, which this run may not do. So the three were never run against real servers.
+- Noted: the app reads secret key names from the user's secret store (`--data` does not move it); the secret-form check
+  will have done so. Nothing was written or printed.

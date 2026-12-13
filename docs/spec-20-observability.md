@@ -9,7 +9,7 @@ app with a Browser.
 | 20.1 Prometheus queries and alerts | Done |
 | 20.2 Loki log queries and tail | Done |
 | 20.3 RabbitMQ queues | Done |
-| 20.4 Sample, help, checks | In progress |
+| 20.4 Sample, help, checks | Done |
 
 ## 1. Prometheus
 

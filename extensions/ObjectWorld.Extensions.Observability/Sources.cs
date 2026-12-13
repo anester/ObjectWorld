@@ -47,7 +47,10 @@ public sealed class PrometheusRuntime(ObjectRuntimeContext context, Func<HttpMes
     {
         var query = Text(settings, "query");
         if (query.Length == 0)
+        {
+            Alert([]);
             return false;
+        }
         var range = Text(settings, "mode").Equals("range", StringComparison.OrdinalIgnoreCase);
         var path = "/api/v1/query?query=" + Uri.EscapeDataString(query);
         if (range)
@@ -160,6 +163,8 @@ public sealed class LokiRuntime(ObjectRuntimeContext context, Func<HttpMessageHa
         {
             (_asked, _next) = (asked, 0);
             _rows.Clear();
+            if (Log.Count > 0)
+                Log.Append("> new query");
         }
         var end = Now.ToUnixTimeMilliseconds() * 1_000_000;
         var start = _next > 0 ? _next : end - (minutes * 60_000_000_000L);
@@ -228,7 +233,7 @@ public sealed partial class RabbitMqRuntime(ObjectRuntimeContext context, Func<H
             ]);
             var key = $"{vhost}/{name}";
             if (mode != "off" && (thresholds.GetValueOrDefault(name) ?? thresholds.GetValueOrDefault("*")) is { } threshold && Holds(key, threshold, depth))
-                findings.Add(new(key, $"Queue {name}: {depth.ToString(CultureInfo.InvariantCulture)} messages", $"{key} is {threshold}", mode == "popup"));
+                findings.Add(new(key, $"Queue {name}: {depth.ToString(CultureInfo.InvariantCulture)} messages", $"{(vhost == "/" ? name : key)} is {threshold}", mode == "popup"));
         }
         cancellationToken.ThrowIfCancellationRequested();
         Alert(findings);
