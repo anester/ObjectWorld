@@ -15,7 +15,7 @@ SDK, not special-cased for Kubernetes.
 | 18.3 Logs and details | Done |
 | 18.4 Health and alerts, including Argo CD status | Done |
 | 18.5 Port-forward | Done |
-| 18.6 Sample, help, checks | Not started |
+| 18.6 Sample, help, checks | Done |
 
 ## 1. One cluster per world or app
 

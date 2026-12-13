@@ -608,6 +608,9 @@ it changes nothing in it.
 - **Port-forward** gives a service a `127.0.0.1` address for HTTP endpoints and browsers.
 - Scripts query it: `await cluster.PodsAsync("demo")`, and likewise deployments, services, events and nodes.
 
+`samples/kubernetes.oworld.json` puts these together for a made-up namespace `demo`; change the
+Namespace box to yours. It needs the Kubernetes and Data grid extensions.
+
 ## Dashboard sample
 
 `samples/dashboard.oworld.json` shows Spec 17 together with made-up services: a grid with a bound

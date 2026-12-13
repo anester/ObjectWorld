@@ -822,3 +822,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `k8s.portforward`. Found while testing it: runtimes were only created when asked for, so health, details and
   port-forward would not have started in the app. SDK flag `StartsWithWorld` fixes that. Suite green.
 - Next: 18.6, sample, help and cluster checks.
+
+## 2026-12-13: Spec 18.6 done, so Spec 18 is complete
+
+- Sample `samples/kubernetes.oworld.json`; live test (`OBJECTWORLD_K8S_LIVE=1`) and a real-app UIA run against
+  objectworld-test with `scripts/k8s-test-workload.ps1` (taken down afterwards). The cluster check passed.
+  Grid, title, logs, YAML, health and alerts were seen working; port-forward passed in the live test.
+- Found and fixed: the extension lacked its assembly attribute; crash-loop alerts flapped.
+- Not checked against a real cluster: node and Argo CD rules (fake data only, as required).
+- Next: Spec 19.1.

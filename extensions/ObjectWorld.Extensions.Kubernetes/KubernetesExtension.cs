@@ -8,6 +8,8 @@ using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Extensibility.Help;
 
+[assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Kubernetes.KubernetesExtension))]
+
 namespace ObjectWorld.Extensions.Kubernetes;
 
 public sealed class KubernetesExtension : IObjectWorldExtension
