@@ -67,6 +67,32 @@ public class DataViewTests
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     }
 
+    [AvaloniaFact]
+    public void Bindings_ReadDataSourceColumnsAndTotals()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.table", "Orders");
+        var dropdown = world.Create<DropdownObject>("Status");
+        var total = world.Create<LabelObject>("Total");
+        dropdown.Bind("items", "{Orders.status}");
+        total.Bind("text", "{Orders.rowCount} orders, {Orders.sum(\"total\")} in all");
+        s.Shell.PumpUntil(() => !s.Scripting.Session.Bindings.Busy);
+        // Nothing has run yet: no error, and the values stay.
+        Assert.Equal("Label", total.Text);
+        Assert.Null(s.Scripting.Session.Bindings.ErrorFor(total.Id, "text"));
+
+        Publish(s, source, Orders());
+        s.Shell.PumpUntil(() => total.Text != "Label");
+
+        Assert.Equal("3 orders, 12900.5 in all", total.Text);
+        Assert.Equal(["open", "closed", "open"], dropdown.Items);
+
+        Publish(s, source, DataResult.FromRows([Row(("status", WorldValue.Of("new")), ("total", WorldValue.Of(1.0)))], DateTimeOffset.UnixEpoch));
+        s.Shell.PumpUntil(() => total.Text == "1 orders, 1 in all");
+        Assert.Equal(["new"], dropdown.Items);
+    }
+
     [Fact]
     public void StatModel_Aggregates()
     {

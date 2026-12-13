@@ -33,6 +33,7 @@ public sealed class ScriptingSession : IDisposable
         Workspace = new ScriptWorkspace(world, compiler, Scheduler);
         SharedCode = new SharedCode(world, compiler);
         Behaviors.SharedCode = Workspace.SharedCode = SharedCode;
+        Bindings = new BindingEngine(world, SharedCode, time);
 
         world.BehaviorValidator = SharedCode;
         if (secrets is not null)
@@ -72,6 +73,9 @@ public sealed class ScriptingSession : IDisposable
 
     /// <summary>The world's shared code, which its behaviors and workspace compile against.</summary>
     public SharedCode SharedCode { get; }
+
+    /// <summary>Keeps bound properties up to date (Spec 17).</summary>
+    public BindingEngine Bindings { get; }
 
     /// <summary>
     /// Whether the user has trusted this world for the session. Worlds created in this session are
@@ -126,6 +130,7 @@ public sealed class ScriptingSession : IDisposable
         SharedCode.Trusted = _trusted;
         Behaviors.ExecutionEnabled = _trusted && !_safeMode;
         Clocks.Paused = _safeMode;
+        Bindings.Enabled = _trusted && !_safeMode;
         TryStart();
     }
 
@@ -138,6 +143,7 @@ public sealed class ScriptingSession : IDisposable
     {
         Behaviors.Dispose();
         Clocks.Dispose();
+        Bindings.Dispose();
         Bus?.Dispose();
         SharedCode.Dispose();
         if (ReferenceEquals(World.BehaviorValidator, SharedCode))

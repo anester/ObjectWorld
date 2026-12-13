@@ -71,7 +71,8 @@ public sealed class ScriptCompiler : IBehaviorValidator
             _assemblyLoader.RegisterDependency(assembly);
 
         _options = ScriptOptions.Default
-            .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly, typeof(Extensibility.Data.DataResult).Assembly)
+            .AddReferences(typeof(ObjectHandle).Assembly, typeof(ScriptCompiler).Assembly, typeof(Enumerable).Assembly, typeof(Extensibility.Data.DataResult).Assembly,
+                typeof(Microsoft.CSharp.RuntimeBinder.CSharpArgumentInfo).Assembly)
             .AddReferences(extensions)
             .WithImports([.. DefaultImports, .. extensionImports ?? []]);
     }

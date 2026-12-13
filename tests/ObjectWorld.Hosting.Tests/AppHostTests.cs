@@ -73,6 +73,36 @@ public sealed class AppHostTests : IDisposable
 
     private WorkspaceResult Run(ScriptingSession session, string code) => Wait(session.Workspace.RunAsync(code, null, _ => { }, default));
 
+    /// <summary>Spec 17 and Spec 12 §6: a binding in an app reads the app's own objects, never the world's, and the other way round.</summary>
+    [Fact]
+    public void Bindings_DoNotCrossBetweenTheWorldAndAnApp()
+    {
+        var hostSource = _world.Create<LabelObject>("HostOnly");
+        hostSource.Text = "host secret";
+        var hostReader = _world.Create<LabelObject>("HostReader");
+        ObjectId reader = default, local = default;
+        EditApp(inner =>
+        {
+            var label = inner.Create<LabelObject>("Reader");
+            var own = inner.Create<LabelObject>("AppOnly");
+            own.Text = "app value";
+            label.Bind("text", "{HostOnly.text}");
+            var second = inner.Create<LabelObject>("Local");
+            second.Bind("text", "{AppOnly.text}");
+            (reader, local) = (label.Id, second.Id);
+        });
+        hostReader.Bind("text", "{AppOnly.text}");
+
+        var instance = _apps.LaunchInstance(_app);
+        string InApp(ObjectId id) => instance.World.GetSnapshot(id).GetProperty(PropertyKeys.Text).AsString();
+        Pump(() => InApp(local) == "app value" && !instance.Session.Bindings.Busy && !_session.Bindings.Busy);
+
+        Assert.Equal("Label", InApp(reader));
+        Assert.NotNull(instance.Session.Bindings.ErrorFor(reader, "text"));
+        Assert.Equal("Label", hostReader.Text);
+        Assert.NotNull(_session.Bindings.ErrorFor(hostReader.Id, "text"));
+    }
+
     /// <summary>Spec 13 §5: instances use the world's code, which only acts on what they pass it.</summary>
     [Fact]
     public void Instances_UseTheWorldsSharedCode_OnTheirOwnObjects()
