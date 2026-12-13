@@ -700,3 +700,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   fingerprint ignores revisions, behavior on/off and the app's own code files. Extensions an app needs are listed in the
   file; a missing one is reported (insert may fail with a message naming it).
 - `docs/SPECS-DONE.md` written; this ends the scheduled runs.
+
+## 2026-12-13: new batch, Specs 17 to 20 (set up by hand, not an autopilot run)
+
+- Specs 17 (dashboard foundations), 18 (Kubernetes), 19 (operations) and 20 (observability) agreed.
+  Spec 21 (bash) is a draft and not part of this batch.
+- `docs/SPECS-DONE.md` renamed to `docs/specs-13-16-summary.md`, so scheduled runs start again.
+- `scripts/autopilot-prompt.md` updated, with stricter rules for the cluster.
+- Next: 17.1, bindings.

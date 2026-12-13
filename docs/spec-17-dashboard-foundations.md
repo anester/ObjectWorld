@@ -1,6 +1,6 @@
 # Spec 17: Dashboard foundations
 
-**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole.
+**Status:** agreed 2026-12-13.
 **Idea:** make ObjectWorld a good place to watch systems: controls wire to each other without glue
 scripts, live data streams in, and problems make themselves known.
 

@@ -1,6 +1,6 @@
 # Spec 20: Prometheus, Loki and RabbitMQ
 
-**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole. Depends on Spec 17.
+**Status:** agreed 2026-12-13. Depends on Spec 17.
 **Idea:** native controls for numbers, logs and queues. Until then, each tool's web page works in an
 app with a Browser.
 

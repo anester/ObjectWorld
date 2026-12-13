@@ -1,6 +1,6 @@
 # Spec 19: Operations (changing things)
 
-**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole. Depends on Specs 17 and 18.
+**Status:** agreed 2026-12-13. Depends on Specs 17 and 18.
 **Idea:** do the everyday changes from the dashboard instead of a terminal, with the change shown
 before it happens.
 

@@ -1,6 +1,6 @@
 # Spec 18: Kubernetes (watching)
 
-**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole. Depends on Spec 17.
+**Status:** agreed 2026-12-13. Depends on Spec 17.
 **Idea:** build the Kubernetes views you want, instead of using a generic tool. This spec only
 watches; changing things is Spec 19.
 
