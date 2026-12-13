@@ -1,6 +1,6 @@
 # Spec 17: Dashboard foundations
 
-**Status:** draft 2026-12-13. Not agreed.
+**Status:** draft 2026-12-13. Main decisions made; not yet agreed as a whole.
 **Idea:** make ObjectWorld a good place to watch systems: controls wire to each other without glue
 scripts, live data streams in, and problems make themselves known.
 
@@ -30,6 +30,20 @@ object instead of a script:
 - One direction only. A bound property is read-only in the inspector, which has **Bind…** and
   **Remove binding**.
 - Text around `{…}` makes text; a lone `{…}` keeps the value's type.
+
+**Expressions.** What's inside `{…}` is C#, so the same syntax covers the harder cases:
+
+| Target | Bound to |
+|---|---|
+| `Restart.enabled` | `{PodGrid.row != null && !Cluster.readOnly}` |
+| `Restarts.color` | `{PodGrid.row.restarts > 3 ? "red" : "green"}` |
+| `Total.text` | `{Money.Format(Orders.sum("total"))}` (shared code, Spec 13) |
+
+- A plain `{Object.property}` is read directly; anything else is compiled like a script.
+- An expression only reads: it can't change objects, await, or publish.
+- It updates when anything it names changes. A mistake shows on the property and in diagnostics,
+  and the last good value stays.
+
 - Stored on the target (Spec 2 §6), undoable, renamed along with the object it names.
 - A cycle is refused when it is made. Untrusted worlds don't apply bindings.
 
@@ -60,11 +74,6 @@ A chart kind with a real time axis: several series, a fixed or sliding window, h
 - **Alerts list:** a control that collects alerts from any source or script
   (`Alerts.Raise(severity, title, detail)`), one per key, cleared when resolved. Clicking one runs a
   behavior, e.g. to open the pod's logs.
-- **Pop-up:** new critical alerts show a message in the corner, and optionally a Windows
-  notification.
+- **Pop-up:** a new critical alert shows a message in the corner and a Windows notification, also
+  when ObjectWorld is minimized. No sound.
 - **Scripts:** `Notify(…)` and `await Confirm(…)`.
-
-## 7. Questions
-
-- Are bindings `{Name.property}` text enough, or should they allow small C# expressions?
-- Should alerts make a sound, or show when ObjectWorld is minimized?
