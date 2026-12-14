@@ -58,8 +58,50 @@ public sealed class DockerExtension : IObjectWorldExtension
         Capabilities = [DataSources.Capability],
     };
 
+    public const string LogsType = "docker.logs";
+    public const string DetailsType = "docker.details";
+
+    private static PropertyDefinition ContainerName() => new("container", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
+    {
+        Description = "The container's name or id; bind it to a grid's row.",
+    };
+
+    public static readonly ObjectTypeDefinition Logs = new(LogsType, "Container logs", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            ContainerName(),
+            new PropertyDefinition("tail", ValueKind.Int, WorldValue.Of(200L), validator: v => v is IntValue { Value: >= 0 and <= 5000 } ? null : "Between 0 and 5000.")
+            {
+                Description = "How many earlier lines to start with.",
+            },
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "Docker",
+        Icon = "TextBulletList",
+        Capabilities = [BuiltInTypes.LogSourceCapability],
+    };
+
+    public static readonly ObjectTypeDefinition Details = new(DetailsType, "Container details", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            ContainerName(),
+            new PropertyDefinition("details", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "Settings, ports and mounts; environment values are hidden." },
+            new PropertyDefinition("cpu", ValueKind.Double, WorldValue.Of(0.0), persisted: false) { Description = "Percent of one processor." },
+            new PropertyDefinition("memory", ValueKind.Double, WorldValue.Of(0.0), persisted: false) { Description = "Megabytes in use." },
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "Docker",
+        Icon = "Document",
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Logs)
+            .WithHandle((world, id) => new ContainerLogsObject(world, id))
+            .WithRuntime(context => new ContainerLogsRuntime(context));
+        builder.AddType(Details)
+            .WithHandle((world, id) => new ContainerDetailsObject(world, id))
+            .WithRuntime(context => new ContainerDetailsRuntime(context));
         builder.AddType(Containers)
             .WithHandle((world, id) => new ContainersObject(world, id))
             .WithRuntime(context => new ContainersRuntime(context));
