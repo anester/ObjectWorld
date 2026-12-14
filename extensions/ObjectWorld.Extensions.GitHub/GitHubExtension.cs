@@ -81,8 +81,25 @@ public sealed class GitHubExtension : IObjectWorldExtension
         Capabilities = [DataSources.Capability],
     };
 
+    public const string JobLogType = "github.joblog";
+
+    public static readonly ObjectTypeDefinition JobLog = new(JobLogType, "Job log", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("repository", "owner/name."),
+            Setting("job", "The job's number; bind it to a jobs grid's row. Needs a token."),
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "GitHub",
+        Icon = "TextBulletList",
+        Capabilities = [BuiltInTypes.LogSourceCapability],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(JobLog)
+            .WithHandle((world, id) => new JobLogObject(world, id))
+            .WithRuntime(context => new JobLogRuntime(context));
         builder.AddType(Runs)
             .WithHandle((world, id) => new RunsObject(world, id))
             .WithRuntime(context => new RunsRuntime(context));

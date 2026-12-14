@@ -6,6 +6,6 @@
   "sdk": "1.9",
   "assembly": "ObjectWorld.Extensions.GitHub.dll",
   "description": "See which GitHub Actions runs pass or fail, and why.",
-  "types": ["github.connection", "github.runs", "github.jobs"],
+  "types": ["github.connection", "github.runs", "github.jobs", "github.joblog"],
   "uses": ["network"]
 }

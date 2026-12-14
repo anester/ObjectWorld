@@ -9,7 +9,7 @@ An extension, `objectworld.github`, on GitHub's REST API. No new package.
 |---|---|
 | 25.1 Connection, token and rate limit | Done |
 | 25.2 Runs and jobs | Done |
-| 25.3 Logs and downloads | Not started |
+| 25.3 Logs and downloads | Done |
 | 25.4 Re-run and cancel | Not started |
 | 25.5 Alerts | Not started |
 | 25.6 Sample, help, checks | Not started |
