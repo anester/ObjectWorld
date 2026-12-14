@@ -4,6 +4,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.GitHub.GitHubExtension))]
@@ -41,8 +42,53 @@ public sealed class GitHubExtension : IObjectWorldExtension
         OnePerWorld = true,
     };
 
+    public const string RunsType = "github.runs";
+    public const string JobsType = "github.jobs";
+
+    private static PropertyDefinition Setting(string name, string description, string initial = "", int length = 300) =>
+        new(name, ValueKind.String, WorldValue.Of(initial), validator: PropertyDefinition.MaxLength(length)) { Description = description };
+
+    private static PropertyDefinition Number(string name, string description, long initial, long min, long max) =>
+        new(name, ValueKind.Int, WorldValue.Of(initial), validator: v => v is IntValue i && i.Value >= min && i.Value <= max ? null : $"Between {min} and {max}.")
+        {
+            Description = description,
+        };
+
+    public static readonly ObjectTypeDefinition Runs = new(RunsType, "Workflow runs", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("repositories", "owner/name, several separated by commas.", length: 2000),
+            Setting("branch", "Only this branch's runs; empty for all."),
+            Number("perRepository", "How many runs to show of each repository.", 20, 1, 100),
+            Number("intervalSeconds", "How often to ask GitHub; longer when the rate limit gets low.", 60, GitHubPollingRuntime.MinInterval, 86400),
+            new PropertyDefinition("rateLimit", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "What is left of GitHub's rate limit." },
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "GitHub",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
+    public static readonly ObjectTypeDefinition Jobs = new(JobsType, "Jobs", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("repository", "owner/name."),
+            Setting("run", "The run's number; bind it to a grid's row."),
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "GitHub",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Runs)
+            .WithHandle((world, id) => new RunsObject(world, id))
+            .WithRuntime(context => new RunsRuntime(context));
+        builder.AddType(Jobs)
+            .WithHandle((world, id) => new JobsObject(world, id))
+            .WithRuntime(context => new JobsRuntime(context));
         builder.AddType(Connection)
             .WithHandle((world, id) => new GitHubObject(world, id))
             .WithRuntime(context => new ConnectionRuntime(context, _address))
