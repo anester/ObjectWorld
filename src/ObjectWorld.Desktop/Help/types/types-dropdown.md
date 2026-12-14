@@ -11,6 +11,11 @@ A list of choices. `items` is the list of text choices, and `selected` is the ch
 `placeholder` shows while nothing is chosen. Setting new items clears the selection if it's no
 longer among them.
 
+A dropdown can also take its choices from a data source. Set its `source`, the `column` holding the
+values (empty uses the first) and, when what is shown differs, `labelColumn`. Each value is listed
+once and `selected` holds the value, so a query parameter can be bound to `{Status.selected}`. New
+data keeps the selection, and clears it only when the result no longer has it.
+
 **Changed** fires when the user picks an item, with the item in `Event.Data`. A script setting
 `Selected` doesn't fire it.
 

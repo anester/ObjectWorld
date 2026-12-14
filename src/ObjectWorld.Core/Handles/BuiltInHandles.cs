@@ -374,6 +374,72 @@ public sealed class DropdownObject : ChoiceObject
     public ObjectId? Source => TryGetReference("source");
 }
 
+/// <summary>
+/// A text box that suggests as you type. A script setting <see cref="Selected"/> also puts it in the box,
+/// and raises no event.
+/// </summary>
+public sealed class AutoCompleteObject : VisualObject
+{
+    public AutoCompleteObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>What is in the box.</summary>
+    public string Text
+    {
+        get => GetString(PropertyKeys.Text);
+        set => Set(PropertyKeys.Text, WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>What was picked, or "" when nothing was.</summary>
+    public string Selected
+    {
+        get => GetString(PropertyKeys.Selected);
+        set
+        {
+            Text = value;
+            Set(PropertyKeys.Selected, WorldValue.Of(value ?? ""));
+        }
+    }
+
+    /// <summary>The suggestions when there is no source.</summary>
+    public IReadOnlyList<string> Items
+    {
+        get => BuiltInTypes.ItemTexts(GetProperty(PropertyKeys.Items));
+        set => Set(PropertyKeys.Items, WorldValue.List(value.Select(WorldValue.Of)));
+    }
+
+    /// <summary>With a source: the column that gives the suggestions; empty uses the first.</summary>
+    public string Column
+    {
+        get => GetString(PropertyKeys.Column);
+        set => Set(PropertyKeys.Column, WorldValue.Of(value));
+    }
+
+    /// <summary>Shown while the box is empty.</summary>
+    public string Placeholder
+    {
+        get => GetString(PropertyKeys.Placeholder);
+        set => Set(PropertyKeys.Placeholder, WorldValue.Of(value));
+    }
+
+    /// <summary>"contains" or "startsWith".</summary>
+    public string Match
+    {
+        get => GetString("match");
+        set => Set("match", WorldValue.Of(value));
+    }
+
+    /// <summary>Whether text that matches no suggestion may be entered.</summary>
+    public bool AllowFreeText
+    {
+        get => GetProperty("allowFreeText").AsBool();
+        set => Set("allowFreeText", WorldValue.Of(value));
+    }
+
+    /// <summary>The data source giving the suggestions, or null when they are <see cref="Items"/>.</summary>
+    public ObjectId? Source => TryGetReference("source");
+}
+
+/// <inheritdoc/>
 public sealed class RadioGroupObject : ChoiceObject
 {
     public RadioGroupObject(WorldRuntime world, ObjectId id) : base(world, id) { }

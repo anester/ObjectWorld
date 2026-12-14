@@ -16,6 +16,7 @@ public static class TypeKeys
     public const string Clock = "clock";
     public const string CheckBox = "checkbox";
     public const string Dropdown = "dropdown";
+    public const string AutoComplete = "autocomplete";
     public const string RadioGroup = "radiogroup";
     public const string NumberBox = "numberbox";
     public const string Slider = "slider";
@@ -224,6 +225,14 @@ public static class NumberFormats
     public const string Currency = "currency";
     public const string Percent = "percent";
     public static readonly string[] All = [Number, Currency, Percent];
+}
+
+/// <summary>How an Autocomplete box matches what is typed (Spec 22 §3).</summary>
+public static class AutoCompleteMatches
+{
+    public const string Contains = "contains";
+    public const string StartsWith = "startsWith";
+    public static readonly string[] All = [Contains, StartsWith];
 }
 
 public static class CheckBoxStyles
@@ -560,6 +569,25 @@ public static class BuiltInTypes
             NormalizeUnlessReference = DataSourceSlot.Name,
             ReferenceSlots = [DataSourceSlot],
         };
+
+        yield return new(TypeKeys.AutoComplete, "Autocomplete box", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(200, 32),
+                ChoiceItems(),
+                Text(PropertyKeys.Column, "", 200, "With a source: the column that gives the suggestions. Empty uses the first column."),
+                Text(PropertyKeys.Text, "", 1000, "What is in the box; it changes as you type."),
+                Text(PropertyKeys.Selected, "", 1000, "What was picked, or entered with Enter."),
+                Text(PropertyKeys.Placeholder, "Search…", 200, "Shown while the box is empty."),
+                new("match", ValueKind.String, WorldValue.Of(AutoCompleteMatches.Contains), validator: OneOf(AutoCompleteMatches.All))
+                {
+                    Description = "contains: suggest what has the typed text anywhere in it. startsWith: only what begins with it. Case doesn't matter.",
+                },
+                new("allowFreeText", ValueKind.Bool, WorldValue.Of(true))
+                {
+                    Description = "Any text may be entered. Off: leaving the box with no matching suggestion puts the last choice back.",
+                },
+            ],
+            [SlotNames.Changed, SlotNames.SelectionChanged]) { Category = ControlsCategory, Icon = "Search", ReferenceSlots = [DataSourceSlot] };
 
         yield return new(TypeKeys.RadioGroup, "Radio group", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

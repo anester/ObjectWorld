@@ -899,3 +899,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: the view clears a missing selection (also in design mode, outside undo); a bound `selected` is left alone;
   empty values are not listed; at most 1000 choices; `SelectedIndex` still refers to `items`.
 - Next: 22.3 autocomplete box.
+
+## 2026-12-14: Spec 22.3 (autocomplete box) done
+
+- New `autocomplete` type, view, script handle and help topic.
+- Choices: no `labelColumn`; new data never clears `selected` (a server search would lose it on each keystroke); at most
+  50 suggestions shown; a script setting `Selected` also fills the box.
+- Fixed on the way (a real bug, shown by `HttpEndToEndTests.Cancellation_AndTimeout_StopSlowCalls` failing in full
+  runs): a compile cancelled part-way was cached with its exception, so the same script could not be compiled again.
+  The 22.2 commit (c322bc4) went in during that failure because the commit did not depend on the test result; commits
+  now do.
+- Next: 22.4 source editor.

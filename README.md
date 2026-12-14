@@ -410,6 +410,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     values (empty uses the first) and, when what is shown differs, `labelColumn`. Each value is listed
     once and `selected` holds the value. New data keeps the selection and clears it only when the result
     no longer has it, without raising Changed.
+  - **Autocomplete box** (`AutoCompleteObject`): a text box that suggests from `items`, or from a
+    `source`'s `column`, as you type (`match` = `contains` or `startsWith`). `text` follows the typing
+    and raises Changed; picking a suggestion or pressing Enter sets `selected` and raises
+    SelectionChanged. With `allowFreeText` off, leaving the box with no match restores the last choice.
+    For a search on the server, bind a query's parameter to `{Box.text}` and make that query the source.
   - **Number box** (`NumberBoxObject`), **Slider** (`SliderObject`) and **Progress bar**
     (`ProgressBarObject`) hold a `value` between `min` and `max`. A script setting `value` outside the
     range gets an error; moving `min` or `max` past the value clamps it. Use `SetRange(min, max)` to
