@@ -40,4 +40,14 @@ public class CompilerTests
     [Fact]
     public void RuntimeInternals_AreNotImportedByDefault() =>
         Assert.False(_compiler.Compile<WorkspaceGlobals>("var c = new CreateObjectCommand(\"label\");").Succeeded);
+
+    [Fact]
+    public void ACancelledCompile_IsNotRemembered()
+    {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() => _compiler.Compile<BehaviorGlobals>("var later = 1;", cancelled.Token));
+
+        Assert.True(_compiler.Compile<BehaviorGlobals>("var later = 1;").Succeeded);
+    }
 }

@@ -97,7 +97,19 @@ public sealed class ScriptCompiler : IBehaviorValidator
             return LibraryResult.Empty;
         var hash = SharedLibraryBuilder.HashOf(files);
         var lazy = _libraries.GetOrAdd(hash, _ => new Lazy<LibraryResult>(() => CompileLibraryUncached(files, hash, cancellationToken)));
-        var result = lazy.Value;
+        LibraryResult result;
+        try
+        {
+            result = lazy.Value;
+        }
+        catch (Exception ex)
+        {
+            // A Lazy keeps its exception: don't leave it for the next caller.
+            _libraries.TryRemove(new(hash, lazy));
+            if (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+                return CompileLibrary(files, cancellationToken); // someone else's cancellation
+            throw;
+        }
         if (!result.Succeeded)
             _libraries.TryRemove(new(hash, lazy));
         return result;
@@ -137,7 +149,19 @@ public sealed class ScriptCompiler : IBehaviorValidator
         var key = (typeof(TGlobals), source, library?.Hash ?? "");
         var lazy = _cache.GetOrAdd(key,
             _ => new Lazy<CompileResult>(() => CompileUncached(source, typeof(TGlobals), library, cancellationToken)));
-        var result = lazy.Value;
+        CompileResult result;
+        try
+        {
+            result = lazy.Value;
+        }
+        catch (Exception ex)
+        {
+            // A Lazy keeps its exception: a cancelled compile must not stop this source for good.
+            _cache.TryRemove(new(key, lazy));
+            if (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+                return Compile<TGlobals>(source, cancellationToken, library); // someone else's cancellation
+            throw;
+        }
         // Do not keep failures: the next attempt after a fix uses different source anyway.
         if (!result.Succeeded)
             _cache.TryRemove(new(key, lazy));
