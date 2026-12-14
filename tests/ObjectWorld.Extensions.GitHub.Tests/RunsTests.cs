@@ -75,6 +75,7 @@ public sealed class RunsTests : IAsyncDisposable
         Assert.Equal(minute, Pace(5000));
         Assert.Equal(TimeSpan.FromMinutes(6), Pace(10));
         Assert.Equal(TimeSpan.FromSeconds(1801), Pace(1));
+        Assert.Equal(TimeSpan.FromSeconds(3601), GitHubPollingRuntime.Pace(new(0, 60, Now.AddYears(70)), Now, minute, 2));
         Assert.Equal(minute, GitHubPollingRuntime.Pace(null, Now, minute, 2));
         Assert.Equal(minute, GitHubPollingRuntime.Pace(new(0, 60, Now.AddSeconds(-1)), Now, minute, 2));
     }

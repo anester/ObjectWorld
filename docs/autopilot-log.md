@@ -952,3 +952,17 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   automatic restarts and still restarting or started in the last 10 minutes; `ignored` leaves containers out. Row actions
   are a data grid's `rowActions` with a script, as in the Kubernetes sample. Remove never forces or deletes volumes.
 - Next: Spec 25.1 (GitHub Actions).
+
+## 2026-12-14: Spec 25 (GitHub Actions) done
+
+- Commits `e29e915`, `8dd72f7`, `10f5b12`, `e5821cc`, `13ee52c` and this one. Nothing was ever sent to GitHub: tests
+  and the app check used a fake server on `127.0.0.1`.
+- UIA check of `samples/github.oworld.json`: runs, failure alert, jobs and steps of the selected run, the log's "needs a
+  token" line, readOnly off, Re-run failed with confirmation and activity log. Passed. A job log with a token was only
+  tested against the fake in unit tests.
+- Found by that check and fixed: a far-off rate-limit reset gave a pause too long for `Task.Delay`, so polling retried
+  in a loop; the wait is now at most an hour.
+- Choices: one GitHub object per world; at most 20 repositories; alerts look only at the runs listed, and cancelled or
+  skipped runs don't change them; artifacts are saved as zips by a script call (`DownloadArtifactsAsync`), prefixed
+  `artifact-`, never over an existing file.
+- Next: Spec 24.1 (Git).

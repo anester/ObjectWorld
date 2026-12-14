@@ -14,6 +14,9 @@ public abstract class GitHubPollingRuntime(ObjectRuntimeContext context) : LiveD
 
     private ConnectionRuntime? _connection;
 
+    // GitHub renews the limit within the hour; a longer wait means a clock is wrong.
+    private static readonly TimeSpan MaxWait = TimeSpan.FromHours(1);
+
     protected DateTimeOffset Now => Context.Services.Time.GetUtcNow();
 
     /// <summary>Asks once and publishes. Returns how many requests that was.</summary>
@@ -27,10 +30,11 @@ public abstract class GitHubPollingRuntime(ObjectRuntimeContext context) : LiveD
     {
         if (limit is null || requests <= 0 || limit.Reset <= now)
             return interval;
-        var left = limit.Reset - now;
+        var left = limit.Reset - now < MaxWait ? limit.Reset - now : MaxWait;
         if (limit.Remaining < requests)
             return left + TimeSpan.FromSeconds(1);
         var spread = left * requests / limit.Remaining;
+        // The interval asked for may itself be longer than that.
         return spread > interval ? spread : interval;
     }
 

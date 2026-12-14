@@ -12,7 +12,7 @@ An extension, `objectworld.github`, on GitHub's REST API. No new package.
 | 25.3 Logs and downloads | Done |
 | 25.4 Re-run and cancel | Done |
 | 25.5 Alerts | Done |
-| 25.6 Sample, help, checks | Not started |
+| 25.6 Sample, help, checks | Done |
 
 ## 1. Objects
 
