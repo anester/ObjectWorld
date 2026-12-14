@@ -286,10 +286,12 @@ public sealed class ExplorerView : DockPanel
         {
             Text = (node.Name ?? node.TypeName) + node.CountSuffix,
             FontStyle = node.Name is null ? FontStyle.Italic : FontStyle.Normal,
-            Foreground = node.Name is null ? Brushes.Gray : null,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        // Only when unnamed: setting a null Foreground would draw the name with no colour at all.
+        if (node.Name is null)
+            name.Foreground = Brushes.Gray;
         var type = new TextBlock
         {
             Text = node.Name is null || node.CodeFile is not null ? "" : node.TypeName,

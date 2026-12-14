@@ -41,6 +41,18 @@ public sealed class ExplorerViewTests
     }
 
     [AvaloniaFact]
+    public void NamedRows_DrawTheirName()
+    {
+        var (shell, window, list) = Open();
+        shell.World.Create<LabelObject>("Greeting");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var name = list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Greeting");
+        Assert.NotNull(name.Foreground);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ChevronButton_CollapsesTheRow()
     {
         var (shell, window, list) = Open();
