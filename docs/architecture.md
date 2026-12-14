@@ -944,6 +944,15 @@ The script runner is built in: `ScriptRunnerRuntime` (Hosting) is an `IScriptRun
 source. It reads parameters with PowerShell's parser without running the script, passes values as
 separate process arguments, and refuses in an untrusted world.
 
+## Docker (Spec 23)
+
+`objectworld.docker` speaks the Engine API with a plain `HttpClient` whose connect callback opens the
+named pipe (or Unix or TCP socket) that `DOCKER_HOST` names; the address is never a world property. One
+`EngineRuntime` per world holds the connection and everything else finds it in its own world, so
+connections don't cross islands. The Containers table follows `/events` and lists again on each one;
+logs undo the engine's stdout/stderr framing. All changes go through one method that refuses while
+read-only, asks, and records. Tests use a fake `IDockerApi`, plus a fake named pipe for the transport.
+
 ## Observability (Spec 20)
 
 Each source is a `PollingRuntime`, a `LiveDataSourceRuntime` that asks over HTTP (GET only) at its

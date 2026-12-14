@@ -639,6 +639,30 @@ The built-in **Script runner** lists the PowerShell scripts of a folder, makes f
 parameters and runs one after showing the command, in a trusted world only; a **Log viewer** whose
 `source` is the runner shows the output.
 
+## Docker
+
+The **Docker** extension (`objectworld.docker`) watches and handles the local Docker engine, talking to
+its API directly over the named pipe, or at the address in `DOCKER_HOST` (`npipe://`, `unix://` or
+`tcp://`; no contexts, TLS or SSH).
+
+- **Docker**: the connection; one per world or app, read-only until you turn `readOnly` off.
+- **Containers**: a live table of containers (with their Compose project), images or volumes, filtered
+  by label.
+- **Container logs** (for the log viewer) and **Container details** (ports, mounts, CPU and memory;
+  environment values are hidden).
+- **Docker health**: a container that exited with an error or keeps restarting pops up; an unhealthy one
+  is listed.
+
+Containers are started, stopped, restarted and removed from a grid row's menu through a short script;
+each change is confirmed and written to the activity log. Nothing connects while the world isn't
+trusted.
+
+`samples/docker.oworld.json` puts these together; it needs the Docker and Data grid extensions. Type a
+label such as `com.docker.compose.project=shop` in its box to see only those containers.
+
+Its tests use a fake engine. One more, against the local engine, runs only with
+`OBJECTWORLD_DOCKER_LIVE=1`: it creates and removes one `alpine:3` container named `ow-test-…`.
+
 ## Observability
 
 The **Observability** extension (`objectworld.observability`) watches, and changes nothing:
