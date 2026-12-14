@@ -878,3 +878,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-13: all four specs done
 
 - Added the island test for cluster connections and `docs/SPECS-DONE.md`. The temporary kubeconfig was deleted.
+
+## 2026-12-14: Specs 22 to 26 agreed
+
+- `docs/SPECS-DONE.md` renamed to `docs/specs-17-20-summary.md`, so scheduled runs start again.
+- Next: Spec 22.1, completion when adding a binding.

@@ -31,6 +31,8 @@ echo %STAMP% started. Log: %LOG% >> "%LOGDIR%\history.log"
 rem Headless run. bypassPermissions lets it build, test, commit and run its checks without anyone
 rem to approve them; the prompt's safety rules are what keep it inside this repository.
 rem --max-budget-usd caps each run's spending; adjust to taste.
+rem Git may only use local folders during a run, so nothing can be pushed to GitHub or fetched from it.
+set "GIT_ALLOW_PROTOCOL=file"
 type "scripts\autopilot-prompt.md" | claude -p --permission-mode bypassPermissions --max-budget-usd 20 > "%LOG%" 2>&1
 set "RESULT=%ERRORLEVEL%"
 
