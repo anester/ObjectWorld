@@ -40,6 +40,19 @@ public sealed class RepositoriesRuntime(ObjectRuntimeContext context) : GitPolli
         new("behind", ValueKind.Int), new("upstream", ValueKind.String), new("problem", ValueKind.String), new("path", ValueKind.String),
     ];
 
+    public bool IsTrusted => Context.Services.IsTrusted;
+
+    /// <summary>Looks again now, if the table is being kept.</summary>
+    public void Refresh()
+    {
+        if (State != LiveState.Off)
+            Connect();
+    }
+
+    /// <summary>What a repository is called in the table: its path from the folder.</summary>
+    public static string Name(string folder, string path) =>
+        (Path.GetRelativePath(folder, path) is var relative && relative != "." ? relative : Path.GetFileName(path)).Replace('\\', '/');
+
     /// <summary>
     /// The repositories under a folder, itself included. Links aren't followed, and nothing inside a
     /// repository is looked at.
@@ -93,10 +106,9 @@ public sealed class RepositoriesRuntime(ObjectRuntimeContext context) : GitPolli
                 {
                     problem = ex.Message;
                 }
-                var name = Path.GetRelativePath(folder, path) is var relative && relative != "." ? relative : Path.GetFileName(path);
                 if (!builder.AddRow(
                 [
-                    WorldValue.Of(name.Replace('\\', '/')), WorldValue.Of(status?.Branch ?? ""), WorldValue.Of((long)(status?.Changes.Count ?? 0)),
+                    WorldValue.Of(Name(folder, path)), WorldValue.Of(status?.Branch ?? ""), WorldValue.Of((long)(status?.Changes.Count ?? 0)),
                     WorldValue.Of((long)(status?.Ahead ?? 0)), WorldValue.Of((long)(status?.Behind ?? 0)), WorldValue.Of(status?.Upstream ?? ""),
                     WorldValue.Of(problem), WorldValue.Of(path),
                 ]))

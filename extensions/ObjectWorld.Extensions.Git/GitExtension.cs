@@ -34,8 +34,47 @@ public sealed class GitExtension : IObjectWorldExtension
         Capabilities = [DataSources.Capability],
     };
 
+    public const string HistoryType = "git.history";
+    public const string ChangesType = "git.changes";
+
+    public static readonly ObjectTypeDefinition History = new(HistoryType, "Git history", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("repository", "The repository's folder, as a full path; bind it to a grid's row."),
+            new PropertyDefinition("count", ValueKind.Int, WorldValue.Of(100L), validator: v => v is IntValue { Value: >= 1 and <= 1000 } ? null : "Between 1 and 1000.")
+            {
+                Description = "How many commits to list.",
+            },
+            Interval(60),
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "Git",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
+    public static readonly ObjectTypeDefinition Changes = new(ChangesType, "Git changes", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("repository", "The repository's folder, as a full path; bind it to a grid's row."),
+            Setting("file", "The changed file whose diff to show."),
+            new PropertyDefinition("diff", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The chosen file's diff." },
+            Interval(15),
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "Git",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(History)
+            .WithHandle((world, id) => new HistoryObject(world, id))
+            .WithRuntime(context => new HistoryRuntime(context));
+        builder.AddType(Changes)
+            .WithHandle((world, id) => new ChangesObject(world, id))
+            .WithRuntime(context => new ChangesRuntime(context));
         builder.AddType(Repositories)
             .WithHandle((world, id) => new RepositoriesObject(world, id))
             .WithRuntime(context => new RepositoriesRuntime(context));

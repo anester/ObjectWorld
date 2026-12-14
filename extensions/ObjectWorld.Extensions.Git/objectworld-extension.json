@@ -6,6 +6,6 @@
   "sdk": "1.9",
   "assembly": "ObjectWorld.Extensions.Git.dll",
   "description": "See what is uncommitted, unpushed or behind across the repositories in a folder.",
-  "types": ["git.repositories"],
+  "types": ["git.repositories", "git.history", "git.changes"],
   "uses": ["filesystem", "process", "network"]
 }
