@@ -663,6 +663,27 @@ label such as `com.docker.compose.project=shop` in its box to see only those con
 Its tests use a fake engine. One more, against the local engine, runs only with
 `OBJECTWORLD_DOCKER_LIVE=1`: it creates and removes one `alpine:3` container named `ow-test-…`.
 
+## GitHub Actions
+
+The **GitHub Actions** extension (`objectworld.github`, on GitHub's REST API) shows which builds pass or
+fail, and why.
+
+- **GitHub**: the connection; its token is a secret, and it is read-only until you turn `readOnly` off.
+  Public repositories work without a token, within GitHub's low limit.
+- **Workflow runs**: a live table across the repositories you list, which alerts when a run fails on a
+  watched branch, and asks less often when the rate limit gets low.
+- **Jobs** (with their steps) and **Job log** (for the log viewer). Logs and artifact downloads need a
+  token.
+
+Runs are re-run or cancelled from a grid row's menu through a short script; each change is confirmed and
+written to the activity log.
+
+`samples/github.oworld.json` puts these together; type your repositories as `owner/name`. It needs the
+GitHub Actions and Data grid extensions.
+
+Its tests use a fake server on `127.0.0.1`, which `OBJECTWORLD_GITHUB_API` can name; no other address is
+accepted there.
+
 ## Observability
 
 The **Observability** extension (`objectworld.observability`) watches, and changes nothing:

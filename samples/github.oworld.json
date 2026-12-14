@@ -1,0 +1,680 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "0917b000-0000-4000-8000-000000000000",
+  "rootId": "0917b000-0000-4000-8000-000000000001",
+  "desktopId": "0917b000-0000-4000-8000-000000000002",
+  "revision": 22,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.github",
+      "version": "1.0.0",
+      "types": [
+        "github.connection",
+        "github.joblog",
+        "github.jobs",
+        "github.runs"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0917b000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0917b000-0000-4000-8000-000000000002",
+        "0917b000-0000-4000-8000-000000000010",
+        "0917b000-0000-4000-8000-000000000011",
+        "0917b000-0000-4000-8000-000000000012",
+        "0917b000-0000-4000-8000-000000000013"
+      ],
+      "revision": 6,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "GitHub sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0917b000-0000-4000-8000-000000000001",
+      "children": [
+        "0917b000-0000-4000-8000-000000000020",
+        "0917b000-0000-4000-8000-000000000030",
+        "0917b000-0000-4000-8000-000000000031",
+        "0917b000-0000-4000-8000-000000000032",
+        "0917b000-0000-4000-8000-000000000033",
+        "0917b000-0000-4000-8000-000000000034"
+      ],
+      "revision": 7,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000020",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Repositories",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "owner/name, owner/name"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": "The repositories to watch; press Enter"
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000030",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "RunGrid",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "result = failure -\u003E red\nresult = in_progress -\u003E orange\nresult = success -\u003E green"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": "Re-run failed, Re-run all, Cancel"
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 760
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {
+        "source": "0917b000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {
+        "RowAction": {
+          "source": "var data = (MapValue)Event.Data!;\nvar row = (MapValue)data.Entries[\u0022row\u0022];\nvar repository = row.Entries[\u0022repository\u0022].ToString()!;\nvar run = long.Parse(row.Entries[\u0022id\u0022].ToString()!);\nvar github = World.Find\u003CGitHubObject\u003E(\u0022GitHub\u0022);\nswitch (data.Entries[\u0022action\u0022].ToString())\n{\n    case \u0022Re-run failed\u0022: await github.RerunFailedAsync(repository, run); break;\n    case \u0022Re-run all\u0022: await github.RerunAsync(repository, run); break;\n    case \u0022Cancel\u0022: await github.CancelAsync(repository, run); break;\n}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000031",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "JobGrid",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "result = failure -\u003E red"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {
+        "source": "0917b000-0000-4000-8000-000000000012"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000032",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Limit",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 600
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "{Runs.rateLimit}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000033",
+      "type": "alertlist",
+      "typeVersion": 1,
+      "name": "Problems",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Alerts"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 300
+        },
+        "x": {
+          "kind": "double",
+          "value": 800
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000034",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "Log",
+      "parentId": "0917b000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 500
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 600
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {
+        "source": "0917b000-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000010",
+      "type": "github.connection",
+      "typeVersion": 1,
+      "name": "GitHub",
+      "parentId": "0917b000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tokenSecret": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000011",
+      "type": "github.runs",
+      "typeVersion": 1,
+      "name": "Runs",
+      "parentId": "0917b000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "branch": {
+          "kind": "string",
+          "value": ""
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 60
+        },
+        "perRepository": {
+          "kind": "int",
+          "value": 20
+        },
+        "repositories": {
+          "kind": "string",
+          "value": ""
+        },
+        "watchedBranches": {
+          "kind": "string",
+          "value": "main, master"
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "repositories": {
+          "text": "{Repositories.text}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000012",
+      "type": "github.jobs",
+      "typeVersion": 1,
+      "name": "Jobs",
+      "parentId": "0917b000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "repository": {
+          "kind": "string",
+          "value": ""
+        },
+        "run": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "repository": {
+          "text": "{RunGrid.row == null ? \u0022\u0022 : RunGrid.row.repository}",
+          "enabled": true
+        },
+        "run": {
+          "text": "{RunGrid.row == null ? \u0022\u0022 : RunGrid.row.id}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0917b000-0000-4000-8000-000000000013",
+      "type": "github.joblog",
+      "typeVersion": 1,
+      "name": "JobLog",
+      "parentId": "0917b000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "job": {
+          "kind": "string",
+          "value": ""
+        },
+        "repository": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "job": {
+          "text": "{JobGrid.row == null ? \u0022\u0022 : JobGrid.row.jobId}",
+          "enabled": true
+        },
+        "repository": {
+          "text": "{RunGrid.row == null ? \u0022\u0022 : RunGrid.row.repository}",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

@@ -953,6 +953,15 @@ connections don't cross islands. The Containers table follows `/events` and list
 logs undo the engine's stdout/stderr framing. All changes go through one method that refuses while
 read-only, asks, and records. Tests use a fake `IDockerApi`, plus a fake named pipe for the transport.
 
+## GitHub Actions (Spec 25)
+
+`objectworld.github` calls the REST API with its own small client. The token is read from the secret
+store per request and sent only to the API's address: redirects aren't followed automatically, and log
+and artifact downloads are fetched from where GitHub points without it. The address is GitHub's, or a
+loopback one from `OBJECTWORLD_GITHUB_API` for tests; it is never a world property. ETags keep unchanged
+answers from counting against the rate limit, and polling spreads what is left over the time until it is
+renewed.
+
 ## Observability (Spec 20)
 
 Each source is a `PollingRuntime`, a `LiveDataSourceRuntime` that asks over HTTP (GET only) at its
