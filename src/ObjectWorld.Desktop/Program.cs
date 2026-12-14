@@ -25,6 +25,7 @@ namespace ObjectWorld.Desktop;
 /// Without it, a <c>--settings</c> file other than the default puts it next to that file.</item>
 /// <item><c>--data &lt;dir&gt;</c>: keep durable queue messages and app storage (Spec 14) in this folder instead of
 /// <c>%LOCALAPPDATA%\ObjectWorld\Data</c>. A <c>--settings</c> file other than the default puts it beside that file.</item>
+/// <item><c>--secrets &lt;file&gt;</c>: keep secrets in this file instead of the user's own, e.g. for a test run.</item>
 /// <item><c>--run &lt;world&gt;</c>: start in run mode (Spec 3) with a library world, given by title or ID,
 /// or a world file, which is imported into the library first.</item>
 /// <item><c>--trust</c>: trust the world given with <c>--run</c> (ignored without it).</item>
@@ -56,7 +57,8 @@ public sealed record StartupOptions(
     bool Locked = false,
     bool FullScreen = false,
     string? BrowserDataPath = null,
-    string? DataPath = null)
+    string? DataPath = null,
+    string? SecretsPath = null)
 {
     /// <summary>
     /// The browser's profile folder (Spec 11 §4): <c>--browser-data</c>; else, for a <c>--settings</c>
@@ -92,7 +94,7 @@ public sealed record StartupOptions(
         bool safeMode = false, noExtensions = false;
         var folders = new List<string>();
         var trusted = new List<string>();
-        string? library = null, settings = null, run = null, browserData = null, data = null;
+        string? library = null, settings = null, run = null, browserData = null, data = null, secretsFile = null;
         bool trust = false, locked = false, fullScreen = false;
         for (var i = 0; i < args.Count; i++)
         {
@@ -109,6 +111,7 @@ public sealed record StartupOptions(
                 case "--run": run = i + 1 < args.Count && !string.IsNullOrWhiteSpace(args[i + 1]) ? args[++i] : throw new ArgumentException($"{arg} needs a world: a library title or ID, or a file."); break;
                 case "--browser-data": browserData = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 case "--data": data = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
+                case "--secrets": secretsFile = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a file."); break;
                 case "--trust": trust = true; break;
                 case "--locked": locked = true; break;
                 case "--fullscreen": fullScreen = true; break;
@@ -120,7 +123,7 @@ public sealed record StartupOptions(
         }
         // --trust, --locked and --fullscreen only mean something for the world given with --run.
         return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run,
-            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData, data);
+            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData, data, secretsFile);
     }
 
     /// <summary>
@@ -208,7 +211,7 @@ public sealed class App : Application
         {
             UrlLauncher = uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
         };
-        var (secrets, redact) = CreateSecretStore();
+        var (secrets, redact) = CreateSecretStore(startup.SecretsPath);
         var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact,
             dataFolder: startup.DataFolder(UserSettingsStore.DefaultPath, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
         {
@@ -240,11 +243,11 @@ public sealed class App : Application
     }
 
     /// <summary>DPAPI-encrypted secrets on Windows (the supported platform); an in-memory store elsewhere.</summary>
-    private static (Extensibility.ISecretStore Store, Func<string, string> Redact) CreateSecretStore()
+    private static (Extensibility.ISecretStore Store, Func<string, string> Redact) CreateSecretStore(string? path)
     {
         if (OperatingSystem.IsWindows())
         {
-            var store = new DpapiSecretStore(DpapiSecretStore.DefaultPath);
+            var store = new DpapiSecretStore(path ?? DpapiSecretStore.DefaultPath);
             return (store, SecretRedactor.For(store).Redact);
         }
         var memory = new InMemorySecretStore();

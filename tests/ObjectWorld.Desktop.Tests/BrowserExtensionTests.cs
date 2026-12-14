@@ -297,6 +297,9 @@ public class BrowserExtensionTests
             StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json")]).DataFolder(defaultSettings, local));
         Assert.Equal(Path.Combine(scratch, "d"),
             StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json"), "--data", Path.Combine(scratch, "d")]).DataFolder(defaultSettings, local));
+        // Secrets stay the user's own unless a file is named.
+        Assert.Null(StartupOptions.Parse(["--settings", Path.Combine(scratch, "check.json")]).SecretsPath);
+        Assert.Equal(Path.Combine(scratch, "s.json"), StartupOptions.Parse(["--secrets", Path.Combine(scratch, "s.json")]).SecretsPath);
     }
 
     private static WorldEnvironment SampleEnvironment() => new(new ManualDispatcher(), ExtensionCatalog.Build(

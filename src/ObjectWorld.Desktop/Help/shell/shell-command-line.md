@@ -23,3 +23,4 @@ ObjectWorld.Desktop [options] [world.oworld.json]
 | `--trust-extension-folder <dir>` | Loads extensions from this folder without asking (for your own builds). |
 | `--library <dir>` | Uses another library folder instead of `Documents\ObjectWorld`. |
 | `--settings <file>` | Keeps favorites and layout in this file instead of your own settings. |
+| `--secrets <file>` | Keeps secrets in this file instead of your own, e.g. for a test run. |
