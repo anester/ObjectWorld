@@ -6,6 +6,6 @@
   "sdk": "1.9",
   "assembly": "ObjectWorld.Extensions.Docker.dll",
   "description": "See and handle the containers, images and volumes of the local Docker engine.",
-  "types": ["docker.engine", "docker.containers", "docker.logs", "docker.details"],
+  "types": ["docker.engine", "docker.containers", "docker.logs", "docker.details", "docker.health"],
   "uses": ["network"]
 }

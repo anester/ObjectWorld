@@ -12,7 +12,7 @@ Windows, or a `DOCKER_HOST` address). No new package.
 | 23.2 Containers, images and volumes as live tables | Done |
 | 23.3 Container logs and details | Done |
 | 23.4 Start, stop, restart, remove | Done |
-| 23.5 Health and alerts | Not started |
+| 23.5 Health and alerts | Done |
 | 23.6 Sample, help, checks | Not started |
 
 ## 1. Objects

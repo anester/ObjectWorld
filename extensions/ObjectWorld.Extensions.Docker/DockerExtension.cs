@@ -94,8 +94,32 @@ public sealed class DockerExtension : IObjectWorldExtension
         Icon = "Document",
     };
 
+    public const string HealthType = "docker.health";
+
+    public static readonly ObjectTypeDefinition Health = new(HealthType, "Docker health", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("labels", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(500))
+            {
+                Description = "Only containers with these labels, such as app=shop; several are separated by commas.",
+            },
+            new PropertyDefinition("ignored", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(1000))
+            {
+                Description = "Container names to leave out, separated by commas.",
+            },
+            new PropertyDefinition("color", ValueKind.String, WorldValue.Of("gray"), persisted: false) { Description = "green, orange or red." },
+            new PropertyDefinition("reasons", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "One line per problem." },
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "Docker",
+        Icon = "ShieldCheckmark",
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Health)
+            .WithHandle((world, id) => new DockerHealthObject(world, id))
+            .WithRuntime(context => new DockerHealthRuntime(context));
         builder.AddType(Logs)
             .WithHandle((world, id) => new ContainerLogsObject(world, id))
             .WithRuntime(context => new ContainerLogsRuntime(context));
