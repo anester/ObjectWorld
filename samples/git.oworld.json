@@ -1,0 +1,753 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "0e17a000-0000-4000-8000-000000000000",
+  "rootId": "0e17a000-0000-4000-8000-000000000001",
+  "desktopId": "0e17a000-0000-4000-8000-000000000002",
+  "revision": 23,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.git",
+      "version": "1.0.0",
+      "types": [
+        "git.changes",
+        "git.history",
+        "git.repositories"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "0e17a000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "0e17a000-0000-4000-8000-000000000002",
+        "0e17a000-0000-4000-8000-000000000011",
+        "0e17a000-0000-4000-8000-000000000012",
+        "0e17a000-0000-4000-8000-000000000013"
+      ],
+      "revision": 5,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Git sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "0e17a000-0000-4000-8000-000000000001",
+      "children": [
+        "0e17a000-0000-4000-8000-000000000020",
+        "0e17a000-0000-4000-8000-000000000021",
+        "0e17a000-0000-4000-8000-000000000022",
+        "0e17a000-0000-4000-8000-000000000030",
+        "0e17a000-0000-4000-8000-000000000031",
+        "0e17a000-0000-4000-8000-000000000032",
+        "0e17a000-0000-4000-8000-000000000033"
+      ],
+      "revision": 8,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000020",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Folder",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "A folder holding your repositories"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": "A full path; press Enter"
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000021",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "FetchAll",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Fetch all"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 110
+        },
+        "x": {
+          "kind": "double",
+          "value": 470
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var failed = await World.Find\u003CRepositoriesObject\u003E(\u0022Repositories\u0022).FetchAllAsync();\nAlerts.Notify(failed.Count == 0 ? \u0022All done.\u0022 : string.Join(\u0022\\\\n\u0022, failed), \u0022Fetch all\u0022);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000022",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "PullAll",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Pull all"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 110
+        },
+        "x": {
+          "kind": "double",
+          "value": 590
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var failed = await World.Find\u003CRepositoriesObject\u003E(\u0022Repositories\u0022).PullAllAsync();\nAlerts.Notify(failed.Count == 0 ? \u0022All done.\u0022 : string.Join(\u0022\\\\n\u0022, failed), \u0022Pull all\u0022);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000030",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "RepositoryGrid",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "behind \u003E 0 -\u003E orange\nuncommitted \u003E 0 -\u003E yellow"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": "Fetch, Pull"
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 680
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {
+        "source": "0e17a000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {
+        "RowAction": {
+          "source": "var data = (MapValue)Event.Data!;\nvar path = ((MapValue)data.Entries[\u0022row\u0022]).Entries[\u0022path\u0022].ToString()!;\nvar repositories = World.Find\u003CRepositoriesObject\u003E(\u0022Repositories\u0022);\nif (data.Entries[\u0022action\u0022].ToString() == \u0022Pull\u0022)\n    await repositories.PullAsync(path);\nelse\n    await repositories.FetchAsync(path);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000031",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "HistoryGrid",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 680
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {
+        "source": "0e17a000-0000-4000-8000-000000000012"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000032",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "ChangeGrid",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 720
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {
+        "source": "0e17a000-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000033",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Diff",
+      "parentId": "0e17a000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 260
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": true
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "Select a changed file to see its diff"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 720
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "{Changes.diff}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000011",
+      "type": "git.repositories",
+      "typeVersion": 1,
+      "name": "Repositories",
+      "parentId": "0e17a000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "folder": {
+          "kind": "string",
+          "value": ""
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 30
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "folder": {
+          "text": "{Folder.text}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000012",
+      "type": "git.history",
+      "typeVersion": 1,
+      "name": "History",
+      "parentId": "0e17a000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "count": {
+          "kind": "int",
+          "value": 100
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 60
+        },
+        "repository": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "repository": {
+          "text": "{RepositoryGrid.row == null ? \u0022\u0022 : RepositoryGrid.row.path}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "0e17a000-0000-4000-8000-000000000013",
+      "type": "git.changes",
+      "typeVersion": 1,
+      "name": "Changes",
+      "parentId": "0e17a000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 15
+        },
+        "repository": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "file": {
+          "text": "{ChangeGrid.row == null ? \u0022\u0022 : ChangeGrid.row.file}",
+          "enabled": true
+        },
+        "repository": {
+          "text": "{RepositoryGrid.row == null ? \u0022\u0022 : RepositoryGrid.row.path}",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

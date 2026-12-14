@@ -44,18 +44,19 @@ public sealed class ChangesAndPullTests : IAsyncDisposable
         var shop = _files.Create("shop", _work);
         File.WriteAllText(Path.Combine(shop, "readme.txt"), "goodbye\n");
         File.WriteAllText(Path.Combine(shop, "new file.txt"), "one\ntwo\n");
-
-        Assert.Contains("-hello\n+goodbye", await ChangesRuntime.DiffAsync(shop, "readme.txt", CancellationToken.None));
-        Assert.Equal("(new file)\n+one\n+two", await ChangesRuntime.DiffAsync(shop, "new file.txt", CancellationToken.None));
-        // Only what git lists: nothing else can be read this way.
-        Assert.Equal("", await ChangesRuntime.DiffAsync(shop, "../../secret.txt", CancellationToken.None));
-
+        // The world is changed only before the first await, while still on the test's own thread.
         var id = _git.Add(GitExtension.ChangesType, "Changes", ("repository", shop));
         var changes = new ChangesObject(_git.World, id);
         _git.World.GetRuntime<ChangesRuntime>(id).Connect();
         Assert.True(_git.RunUntil(() => changes.Result is { RowCount: 2 }));
         changes.File = "readme.txt";
         Assert.True(_git.RunUntil(() => changes.Diff.Contains("+goodbye", StringComparison.Ordinal)));
+
+
+        Assert.Contains("-hello\n+goodbye", await ChangesRuntime.DiffAsync(shop, "readme.txt", CancellationToken.None));
+        Assert.Equal("(new file)\n+one\n+two", await ChangesRuntime.DiffAsync(shop, "new file.txt", CancellationToken.None));
+        // Only what git lists: nothing else can be read this way.
+        Assert.Equal("", await ChangesRuntime.DiffAsync(shop, "../../secret.txt", CancellationToken.None));
     }
 
     [Fact]

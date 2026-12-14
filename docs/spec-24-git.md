@@ -11,7 +11,7 @@ apply. No new package.
 | 24.1 Repositories table | Done |
 | 24.2 Changes, history and diffs | Done |
 | 24.3 Fetch and pull | Done |
-| 24.4 Sample, help, checks | Not started |
+| 24.4 Sample, help, checks | Done |
 
 ## 1. Objects
 

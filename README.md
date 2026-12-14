@@ -684,6 +684,20 @@ GitHub Actions and Data grid extensions.
 Its tests use a fake server on `127.0.0.1`, which `OBJECTWORLD_GITHUB_API` can name; no other address is
 accepted there.
 
+## Git repositories
+
+The **Git** extension (`objectworld.git`) gives one view of the repositories under a folder, using your
+installed `git` with your own credentials and settings.
+
+- **Repositories**: branch, uncommitted files, ahead and behind, for every repository under `folder`.
+- **Git history** and **Git changes**: a repository's commits, changed files and a file's diff.
+- Fetch, and pull by fast-forward only, one at a time or all, from a short script. Pull is refused with
+  uncommitted changes or diverged branches. Nothing commits, pushes, merges or throws work away.
+
+It runs only in a trusted world, never asks for a password, and writes each fetch and pull to the
+activity log. `samples/git.oworld.json` puts these together; type your folder's full path. It needs the
+Git and Data grid extensions.
+
 ## Observability
 
 The **Observability** extension (`objectworld.observability`) watches, and changes nothing:

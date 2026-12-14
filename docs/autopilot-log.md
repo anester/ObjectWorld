@@ -966,3 +966,20 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   skipped runs don't change them; artifacts are saved as zips by a script call (`DownloadArtifactsAsync`), prefixed
   `artifact-`, never over an existing file.
 - Next: Spec 24.1 (Git).
+
+## 2026-12-14: Spec 24 (Git) done
+
+- Commits `657746d`, `0abd490` and this one. Only repositories made under `%TEMP%` were used, with their own git settings.
+- UIA check of `samples/git.oworld.json`: the table (uncommitted, behind), history of the selected repository, a diff,
+  Pull all (one pulled, one refused for uncommitted changes), activity log. Passed.
+- Choices: repositories up to 4 folders down, at most 100, links not followed; untracked files count as uncommitted and
+  refuse a pull; pull is fetch then `merge --ff-only`; no confirmation for fetch or pull (the spec asks for none);
+  history and changes accept any repository folder; there is no connection object, so nothing to keep apart between
+  world and app (each object is its own world's).
+- Next: Spec 26.1 (SSH hosts).
+
+## 2026-12-14: note on a failed full test run
+
+- One full `dotnet test` run failed with many `OutOfMemoryException`s: another program on this computer held most of the
+  commit memory. Nothing was stopped or changed; `dotnet test ObjectWorld.sln -m:1` (one test project at a time) was
+  fully green. A real bug in one new Git test (changing the world after an `await`) was fixed in the same commit.

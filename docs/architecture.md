@@ -962,6 +962,15 @@ loopback one from `OBJECTWORLD_GITHUB_API` for tests; it is never a world proper
 answers from counting against the rate limit, and polling spreads what is left over the time until it is
 renewed.
 
+## Git repositories (Spec 24)
+
+`objectworld.git` runs the `git` found on `PATH` (never one in the current folder), with arguments passed
+as a list, prompts turned off and a time limit. Looking at a repository turns off its file-system
+monitor, outside diff programs and text conversions, so its settings can't start programs just by being
+listed; hooks can run on pull, and all of it needs a trusted world. Only repositories the table lists can
+be fetched or pulled. Tests make their repositories and remotes under the temp folder with their own git
+settings.
+
 ## Observability (Spec 20)
 
 Each source is a `PollingRuntime`, a `LiveDataSourceRuntime` that asks over HTTP (GET only) at its
