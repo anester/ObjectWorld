@@ -207,6 +207,21 @@ public sealed class BindingCompletionTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TextSetAsAWhole_PutsTheCaretAtTheEnd_AndOpensTheList()
+    {
+        Create(TypeKeys.Label, "Orders");
+        var view = Show(out var window);
+
+        view.Box.CaretIndex = 0;
+        view.Box.Text = "Total {";
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(view.Box.Text.Length, view.Box.CaretIndex);
+        Assert.True(view.IsOpen);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ArrowsMove_EscapeClosesTheListOnly_AndCtrlSpaceOpensIt()
     {
         Create(TypeKeys.Label, "Orders");

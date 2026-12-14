@@ -926,3 +926,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   typed `container` is the default for every pod it is set with.
 - Seen once: `ClusterTests.PodLogs_FollowEveryPodOfADeployment` timed out in a full run before this change.
 - Next: 22.6 sample, help, UI Automation check (needs `--secrets` first for the app check).
+
+## 2026-12-14: Spec 22.6 done, so Spec 22 is complete
+
+- `samples/inputs.oworld.json`, help for binding completion, `--secrets <file>`.
+- UIA check of the sample in the running app (no extensions, everything under %TEMP%): completion list and picking
+  from it, dropdown, autocomplete pick, typing in the source editor (saved to the world), read-only editor. Passed.
+- Found and fixed: the binding list didn't open for text set through UI Automation (caret stayed at the start).
+- Not checked in the app: Ctrl+Enter (needs a keystroke; headless test only) and the pod container list (fake cluster
+  only).
+- Noticed, not changed: explorer list items have their record's `ToString` as UI Automation name.
+- Next: Spec 23.1 (Docker).

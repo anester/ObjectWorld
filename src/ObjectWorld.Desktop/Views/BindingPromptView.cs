@@ -83,6 +83,10 @@ public sealed class BindingPromptView : UserControl
             _posted = false;
             var text = Box.Text ?? "";
             var caret = Math.Clamp(Box.CaretIndex, 0, text.Length);
+            // Text set as a whole (UI Automation, a screen reader) leaves the caret at the start; put it
+            // where typing would have. Deleting at the start leaves what was the end of the old text.
+            if (text != _text && caret == 0 && !_text.EndsWith(text, StringComparison.Ordinal))
+                Box.CaretIndex = caret = text.Length;
             var typed = text != _text && caret > 0 && text[caret - 1] is '{' or '.';
             _text = text;
             if (typed || IsOpen)
