@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.github",
+  "name": "GitHub Actions",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.9",
+  "assembly": "ObjectWorld.Extensions.GitHub.dll",
+  "description": "See which GitHub Actions runs pass or fail, and why.",
+  "types": ["github.connection"],
+  "uses": ["network"]
+}
