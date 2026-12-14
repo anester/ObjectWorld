@@ -132,6 +132,31 @@ public sealed class BindingTemplate
         return new BindingTemplate(text, parts, references);
     }
 
+    /// <summary>
+    /// The code from the <c>{</c> still open at <paramref name="caret"/> up to the caret, or null when
+    /// the caret is in the literal text. For completion while a template is being typed.
+    /// </summary>
+    public static string? OpenHole(string text, int caret)
+    {
+        var prefix = text[..caret];
+        for (var i = 0; i < prefix.Length; i++)
+        {
+            // Doubled braces in the literal part are text.
+            if (prefix[i] is '{' or '}' && i + 1 < prefix.Length && prefix[i + 1] == prefix[i])
+            {
+                i++;
+                continue;
+            }
+            if (prefix[i] != '{')
+                continue;
+            var end = CodeScanner.Scan(prefix, i + 1, []);
+            if (end >= prefix.Length)
+                return prefix[(i + 1)..];
+            i = end;
+        }
+        return null;
+    }
+
     /// <summary>The template with every use of the object name <paramref name="oldName"/> replaced.</summary>
     public string Rename(string oldName, string newName)
     {

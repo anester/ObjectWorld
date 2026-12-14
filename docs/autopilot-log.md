@@ -883,3 +883,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - `docs/SPECS-DONE.md` renamed to `docs/specs-17-20-summary.md`, so scheduled runs start again.
 - Next: Spec 22.1, completion when adding a binding.
+
+## 2026-12-14: Spec 22.1 (binding completion) done
+
+- `BindingCompletion` (Scripting) and `BindingPromptView` (the Bind… dialog). Suite green.
+- Choices: the world and desktop are named objects, so they are offered; `sum` etc. are written as `sum("")` with the
+  caret between the quotes (column names inside the quotes are not completed); names two objects share are not offered.
+- The user's published copy was running; it locks nothing.
+- Next: 22.2 dropdown fed by a source.

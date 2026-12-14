@@ -1,3 +1,5 @@
+using ObjectWorld.Scripting;
+
 namespace ObjectWorld.Desktop.ViewModels;
 
 /// <summary>User prompts needed by the document workflow; Avalonia in the app, scripted fakes in tests.</summary>
@@ -16,6 +18,10 @@ public interface IDialogService
 
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
+
+    /// <summary>Asks for a binding, offering what can be written at the caret (Spec 22 §1).</summary>
+    Task<string?> PromptBindingAsync(string title, string label, string initial, Func<string, int, BindingSuggestions?> suggest) =>
+        PromptTextAsync(title, label, initial);
 
     /// <summary>Picks any existing file, e.g. for a path property; <paramref name="filter"/> as in <c>PropertyDefinition.FileFilter</c>.</summary>
     Task<string?> PickFilePathAsync(string title, string? filter, string? startDirectory);

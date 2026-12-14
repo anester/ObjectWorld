@@ -4,6 +4,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Scripting;
 
 namespace ObjectWorld.Desktop.ViewModels;
 
@@ -149,7 +150,8 @@ public sealed class InspectorViewModel : ObservableObject
                 key = $"{row.Key}.{entry.Trim()}";
         }
         var current = obj.Bindings.TryGetValue(key, out var existing) ? existing.Text : "";
-        var text = await dialogs.PromptTextAsync($"Bind {row.Label}", "A value from other objects, e.g. {Namespace.selected}:", current);
+        var text = await dialogs.PromptBindingAsync($"Bind {row.Label}", "A value from other objects, e.g. {Namespace.selected}:", current,
+            (typed, caret) => BindingCompletion.At(_shell.World, typed, caret));
         if (string.IsNullOrWhiteSpace(text))
             return false;
         return SetBinding(row, obj.Id, key, text);

@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Persistence;
+using ObjectWorld.Scripting;
 
 namespace ObjectWorld.Desktop.Views;
 
@@ -114,9 +115,20 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         ShowChoiceAsync(title, message, [(confirmLabel, true), ("Cancel", false)], false);
 
-    public async Task<string?> PromptTextAsync(string title, string label, string initial)
+    public Task<string?> PromptTextAsync(string title, string label, string initial)
     {
         var box = new TextBox { Text = initial, MinWidth = 360 };
+        return PromptAsync(title, label, box, box);
+    }
+
+    public Task<string?> PromptBindingAsync(string title, string label, string initial, Func<string, int, BindingSuggestions?> suggest)
+    {
+        var view = new BindingPromptView(initial, suggest);
+        return PromptAsync(title, label, view, view.Box);
+    }
+
+    private async Task<string?> PromptAsync(string title, string label, Control input, TextBox box)
+    {
         var ok = new Button { Content = "OK", MinWidth = 90, IsDefault = true };
         var cancel = new Button { Content = "Cancel", MinWidth = 90, IsCancel = true };
         var dialog = new Window
@@ -133,7 +145,7 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
                 Children =
                 {
                     new TextBlock { Text = label },
-                    box,
+                    input,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok, cancel } },
                 },
             },

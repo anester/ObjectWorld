@@ -670,6 +670,11 @@ refused, renaming an object renames it in bindings, and only names that are C# i
 Untrusted worlds apply no bindings; expression bindings that arrive by paste or app import are switched
 off, like behaviors. Bindings never cross between a world and an app.
 
+While you type a binding, a list under the box suggests what can go there: object names, then after a
+`.` their properties (and, for a data source, its columns, `rowCount` and functions such as `sum`), and
+after `row.` a grid's columns. It opens on `{`, `.` or Ctrl+Space; Tab or Enter takes the highlighted
+entry and Escape closes it. A source that hasn't run has no columns to offer yet.
+
 ## Live data
 
 A data source may push results as they happen instead of on an interval. Its `state` is **connecting**,
