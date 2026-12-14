@@ -659,6 +659,12 @@ filter and colour rules, a status light and a button that follow the selected ro
 and alerts. It needs the Data grid and Charts extensions. Its rows come from two **Text table**
 objects: a data source holding CSV text, for small fixed lists and for trying things out.
 
+## Inputs sample
+
+`samples/inputs.oworld.json` shows Spec 22 with made-up data and no server: a dropdown fed by a text
+table, an autocomplete box of town names, and two source editors (SQL, where Ctrl+Enter runs the
+Submitted behavior, and read-only YAML). It needs no extension.
+
 ## Appearance
 
 Every object on the canvas has `enabled` (greyed out and taking no input when false) and `tooltip`.

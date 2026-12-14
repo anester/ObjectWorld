@@ -1,0 +1,774 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "1b9a7000-0000-4000-8000-000000000000",
+  "rootId": "1b9a7000-0000-4000-8000-000000000001",
+  "desktopId": "1b9a7000-0000-4000-8000-000000000002",
+  "revision": 17,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "1b9a7000-0000-4000-8000-000000000002",
+        "1b9a7000-0000-4000-8000-000000000010",
+        "1b9a7000-0000-4000-8000-000000000011"
+      ],
+      "revision": 4,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Inputs sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "1b9a7000-0000-4000-8000-000000000001",
+      "children": [
+        "1b9a7000-0000-4000-8000-000000000020",
+        "1b9a7000-0000-4000-8000-000000000021",
+        "1b9a7000-0000-4000-8000-000000000022",
+        "1b9a7000-0000-4000-8000-000000000023",
+        "1b9a7000-0000-4000-8000-000000000024",
+        "1b9a7000-0000-4000-8000-000000000030",
+        "1b9a7000-0000-4000-8000-000000000031",
+        "1b9a7000-0000-4000-8000-000000000032",
+        "1b9a7000-0000-4000-8000-000000000040"
+      ],
+      "revision": 10,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000020",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "CategoryLabel",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Category"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000021",
+      "type": "dropdown",
+      "typeVersion": 1,
+      "name": "Category",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "column": {
+          "kind": "string",
+          "value": "code"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "items": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "Option 1"
+            },
+            {
+              "kind": "string",
+              "value": "Option 2"
+            },
+            {
+              "kind": "string",
+              "value": "Option 3"
+            }
+          ]
+        },
+        "labelColumn": {
+          "kind": "string",
+          "value": "title"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "Choose\u2026"
+        },
+        "selected": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 220
+        },
+        "x": {
+          "kind": "double",
+          "value": 140
+        },
+        "y": {
+          "kind": "double",
+          "value": 16
+        }
+      },
+      "references": {
+        "source": "1b9a7000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000022",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "TownLabel",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Town"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 120
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 68
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000023",
+      "type": "autocomplete",
+      "typeVersion": 1,
+      "name": "Town",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "allowFreeText": {
+          "kind": "bool",
+          "value": false
+        },
+        "column": {
+          "kind": "string",
+          "value": "town"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "items": {
+          "kind": "list",
+          "value": [
+            {
+              "kind": "string",
+              "value": "Option 1"
+            },
+            {
+              "kind": "string",
+              "value": "Option 2"
+            },
+            {
+              "kind": "string",
+              "value": "Option 3"
+            }
+          ]
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "match": {
+          "kind": "string",
+          "value": "contains"
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "Type a town\u2026"
+        },
+        "selected": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 220
+        },
+        "x": {
+          "kind": "double",
+          "value": 140
+        },
+        "y": {
+          "kind": "double",
+          "value": 64
+        }
+      },
+      "references": {
+        "source": "1b9a7000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000024",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Chosen",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 112
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "Chosen: {Category.selected} in {Town.selected}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000030",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "QueryLabel",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "A query (Ctrl\u002BEnter submits it)"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 156
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000031",
+      "type": "sourceeditor",
+      "typeVersion": 1,
+      "name": "Query",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 160
+        },
+        "language": {
+          "kind": "string",
+          "value": "sql"
+        },
+        "lineNumbers": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "select name, price\nfrom products\nwhere category = \u0027TEA\u0027\norder by name"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 184
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Submitted": {
+          "source": "var lines = World.Find\u003CSourceEditorObject\u003E(\u0022Query\u0022).Text.Split(\u0027\\n\u0027).Length;\nWorld.Find\u003CLabelObject\u003E(\u0022Submitted\u0022).Text = $\u0022Submitted {lines} lines. No server is called.\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000032",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Submitted",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Nothing submitted yet."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 352
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000040",
+      "type": "sourceeditor",
+      "typeVersion": 1,
+      "name": "Settings",
+      "parentId": "1b9a7000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 160
+        },
+        "language": {
+          "kind": "string",
+          "value": "yaml"
+        },
+        "lineNumbers": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "# A made-up shop\nshop:\n  name: \u0022Corner shop\u0022\n  open: true\n  tills: 2"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 480
+        },
+        "y": {
+          "kind": "double",
+          "value": 184
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000010",
+      "type": "texttable",
+      "typeVersion": 1,
+      "name": "Categories",
+      "parentId": "1b9a7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "csv": {
+          "kind": "string",
+          "value": "code,title\nTEA,Tea\nCOF,Coffee\nCAK,Cakes"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "1b9a7000-0000-4000-8000-000000000011",
+      "type": "texttable",
+      "typeVersion": 1,
+      "name": "Towns",
+      "parentId": "1b9a7000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "csv": {
+          "kind": "string",
+          "value": "town\nAshford\nBrookfield\nCarbury\nDunmore\nEastby"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}
