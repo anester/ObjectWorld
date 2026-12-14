@@ -937,3 +937,18 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   only).
 - Noticed, not changed: explorer list items have their record's `ToString` as UI Automation name.
 - Next: Spec 23.1 (Docker).
+
+## 2026-12-14: Spec 23 (Docker) done
+
+- Commits `cc4d722` (connection), `2987014` (tables), `32ed428` (logs, details), `8e10e01` (changes), `9eeadfe` (health),
+  `2f37760` (sample, help, docs).
+- **The live checks didn't run: Docker wasn't running** (no engine pipe), so it was not started. `LiveEngineTests` has
+  never run against a real engine; run it with `OBJECTWORLD_DOCKER_LIVE=1`.
+- UIA check of `samples/docker.oworld.json` in the real app against a fake engine on `127.0.0.1`
+  (`DOCKER_HOST=tcp://...`): tables, health alert and light, selected container's log and details with environment values
+  hidden, readOnly turned off in the inspector, Stop from the row button, confirmation, activity log. Passed.
+- Choices: the engine address comes only from `DOCKER_HOST`, never a property; no Docker contexts, TLS or SSH. Health
+  rules are fixed (no per-rule modes); exit codes 137 and 143 don't count unless out of memory; "keeps restarting" is 3+
+  automatic restarts and still restarting or started in the last 10 minutes; `ignored` leaves containers out. Row actions
+  are a data grid's `rowActions` with a script, as in the Kubernetes sample. Remove never forces or deletes volumes.
+- Next: Spec 25.1 (GitHub Actions).
