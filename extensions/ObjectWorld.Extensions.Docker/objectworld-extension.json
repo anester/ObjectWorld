@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.docker",
+  "name": "Docker",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.9",
+  "assembly": "ObjectWorld.Extensions.Docker.dll",
+  "description": "See and handle the containers, images and volumes of the local Docker engine.",
+  "types": ["docker.engine"],
+  "uses": ["network"]
+}
