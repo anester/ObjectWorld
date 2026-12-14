@@ -6,6 +6,6 @@
   "sdk": "1.9",
   "assembly": "ObjectWorld.Extensions.Ssh.dll",
   "description": "Watch Linux servers over your own ssh, and run saved commands on them.",
-  "types": ["ssh.host", "ssh.status"],
+  "types": ["ssh.host", "ssh.status", "ssh.log", "ssh.command", "ssh.health"],
   "uses": ["process", "network"]
 }

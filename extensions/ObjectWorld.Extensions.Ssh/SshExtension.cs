@@ -63,8 +63,76 @@ public sealed class SshExtension : IObjectWorldExtension
         ReferenceSlots = [HostReference()],
     };
 
+    public const string LogType = "ssh.log";
+    public const string CommandType = "ssh.command";
+    public const string HealthType = "ssh.health";
+
+    private static PropertyDefinition Setting(string name, string description, string initial = "", int length = 1000) =>
+        new(name, ValueKind.String, WorldValue.Of(initial), validator: PropertyDefinition.MaxLength(length)) { Description = description };
+
+    private static PropertyDefinition Number(string name, string description, long initial, long min, long max) =>
+        new(name, ValueKind.Int, WorldValue.Of(initial), validator: v => v is IntValue i && i.Value >= min && i.Value <= max ? null : $"Between {min} and {max}.")
+        {
+            Description = description,
+        };
+
+    public static readonly ObjectTypeDefinition Log = new(LogType, "Host log", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("service", "A systemd service whose journal to follow; or leave empty and name a file."),
+            Setting("file", "A file on the host to follow, as a full path."),
+            Number("tail", "How many earlier lines to start with.", 200, 0, 5000),
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "SSH",
+        Icon = "TextBulletList",
+        Capabilities = [BuiltInTypes.LogSourceCapability],
+        ReferenceSlots = [HostReference()],
+    };
+
+    public static readonly ObjectTypeDefinition Command = new(CommandType, "SSH command", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("command", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(10_000))
+            {
+                Multiline = true,
+                Description = "Shell commands; a field is read as a variable, e.g. du -sh \"$folder\".",
+            },
+            new PropertyDefinition("values", ValueKind.Map, WorldValue.Map([])) { Description = "The fields (name → value), quoted for the remote shell." },
+            new PropertyDefinition("output", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "What the last run printed." },
+        ])
+    {
+        Category = "SSH",
+        Icon = "Send",
+        ReferenceSlots = [HostReference()],
+    };
+
+    public static readonly ObjectTypeDefinition Health = new(HealthType, "Host health", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            Setting("services", "Services that must be running, separated by commas."),
+            Number("diskPercent", "A disk this full is a problem.", 90, 1, 100),
+            Number("memoryPercent", "Memory this used is listed.", 90, 1, 100),
+            new PropertyDefinition("color", ValueKind.String, WorldValue.Of("gray"), persisted: false) { Description = "green, orange or red." },
+            new PropertyDefinition("reasons", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "One line per problem." },
+        ])
+    {
+        StartsWithWorld = true,
+        Category = "SSH",
+        Icon = "ShieldCheckmark",
+        ReferenceSlots = [HostReference()],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Log)
+            .WithHandle((world, id) => new HostLogObject(world, id))
+            .WithRuntime(context => new HostLogRuntime(context));
+        builder.AddType(Command)
+            .WithHandle((world, id) => new CommandObject(world, id))
+            .WithRuntime(context => new CommandRuntime(context))
+            .WithAction<CommandObject>("run", "Run", async (command, ct) => await command.RunAsync(cancellationToken: ct) ?? "Not run.");
+        builder.AddType(Health)
+            .WithHandle((world, id) => new HostHealthObject(world, id))
+            .WithRuntime(context => new HostHealthRuntime(context));
         builder.AddType(Host)
             .WithHandle((world, id) => new SshHostObject(world, id))
             .WithRuntime(context => new SshHostRuntime(context, _ssh))
