@@ -85,3 +85,23 @@ public interface ILogSource
 {
     LogBuffer Log { get; }
 }
+
+/// <summary>One of the logs a source can follow, e.g. one container of a pod.</summary>
+public sealed record LogChoice(string Key, string Label);
+
+/// <summary>
+/// A log source with several logs to pick from (SDK 1.9). A log viewer offers them when there is more
+/// than one. Picking changes nothing but what is followed.
+/// </summary>
+public interface ILogChoices : ILogSource
+{
+    IReadOnlyList<LogChoice> Choices { get; }
+
+    /// <summary>The key of the one being followed, or "" when not known.</summary>
+    string Chosen { get; }
+
+    void Choose(string key);
+
+    /// <summary>Raised on any thread when <see cref="Choices"/> or <see cref="Chosen"/> change.</summary>
+    event Action? ChoicesChanged;
+}

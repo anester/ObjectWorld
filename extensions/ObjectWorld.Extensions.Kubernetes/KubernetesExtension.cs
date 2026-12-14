@@ -91,7 +91,7 @@ public sealed class KubernetesExtension : IObjectWorldExtension
             Setting("namespace", "The pod's namespace."),
             Setting("pod", "One pod; or leave empty and name a deployment."),
             Setting("deployment", "Follow every pod of this deployment."),
-            Setting("container", "Needed only for pods with several containers."),
+            Setting("container", "Which container's log; empty for the pod's default, else its first."),
             new PropertyDefinition("tail", ValueKind.Int, WorldValue.Of(200L), validator: v => v is IntValue { Value: >= 0 and <= 5000 } ? null : "Between 0 and 5000.")
             {
                 Description = "How many earlier lines to start with.",

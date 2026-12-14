@@ -89,6 +89,9 @@ public sealed class LogViewerView : ObjectView
     private readonly ToggleButton _pause = Toggle("Pause");
     private readonly ToggleButton _wrap = Toggle("Wrap");
     private readonly Button _copy = new() { Content = "Copy", FontSize = 12, Padding = new Thickness(8, 1) };
+    private readonly ComboBox _choices = new() { FontSize = 12, MinHeight = 24, Padding = new Thickness(6, 1), MinWidth = 90, IsVisible = false };
+    private ILogChoices? _chooser;
+    private bool _listing;
     private readonly TextBlock _footer = new() { FontSize = 11, Foreground = Brushes.Gray, Margin = new Thickness(6, 2), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly DockPanel _content;
     private ObjectSnapshot? _snapshot;
@@ -118,6 +121,13 @@ public sealed class LogViewerView : ObjectView
         _list.KeyDown += OnKeyDown;
 
         AutomationProperties.SetName(_search, "Search log");
+        AutomationProperties.SetName(_choices, "Container");
+        _choices.DisplayMemberBinding = new Avalonia.Data.Binding(nameof(LogChoice.Label));
+        _choices.SelectionChanged += (_, _) =>
+        {
+            if (!_listing && Context.Mode == CanvasMode.Interact && _choices.SelectedItem is LogChoice choice)
+                _chooser?.Choose(choice.Key);
+        };
         _search.TextChanged += (_, _) => Write("search", WorldValue.Of(_search.Text ?? ""));
         _follow.IsCheckedChanged += (_, _) => Write("follow", WorldValue.Of(_follow.IsChecked == true));
         _pause.IsCheckedChanged += (_, _) => Write("paused", WorldValue.Of(_pause.IsChecked == true));
@@ -125,7 +135,7 @@ public sealed class LogViewerView : ObjectView
         _copy.Click += async (_, _) => await CopyAsync();
 
         var bar = new DockPanel { Margin = new Thickness(4) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(4, 0, 0, 0), Children = { _follow, _pause, _wrap, _copy } };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(4, 0, 0, 0), Children = { _choices, _follow, _pause, _wrap, _copy } };
         DockPanel.SetDock(buttons, Dock.Right);
         bar.Children.Add(buttons);
         bar.Children.Add(_search);
@@ -141,6 +151,12 @@ public sealed class LogViewerView : ObjectView
     public IReadOnlyList<LogLine> Lines => _shown;
 
     public string FooterText => _footer.Text ?? "";
+
+    /// <summary>The source's logs to pick from; empty when there is nothing to pick.</summary>
+    public IReadOnlyList<LogChoice> Choices => _choices.IsVisible ? _chooser!.Choices : [];
+
+    /// <summary>What picking one in the list does in interact mode.</summary>
+    public void Choose(string key) => _choices.SelectedItem = _chooser?.Choices.FirstOrDefault(c => c.Key == key);
 
     private static ToggleButton Toggle(string label) => new() { Content = label, FontSize = 12, Padding = new Thickness(8, 1) };
 
@@ -171,23 +187,49 @@ public sealed class LogViewerView : ObjectView
     private void Follow(ObjectSnapshot snapshot)
     {
         var target = snapshot.References.TryGetValue("source", out var source) ? source : Id;
-        LogBuffer? log = null;
+        ILogSource? runtime = null;
         try
         {
             if (!Context.World.IsClosed && Context.World.Contains(target) && Context.World.RuntimeProvider is not null)
-                log = Context.World.GetRuntime<ILogSource>(target).Log;
+                runtime = Context.World.GetRuntime<ILogSource>(target);
         }
         catch (WorldException)
         {
         }
+        var log = runtime?.Log;
         if (ReferenceEquals(log, _log))
             return;
+        if (_chooser is not null)
+            _chooser.ChoicesChanged -= OnChoicesChanged;
+        _chooser = runtime as ILogChoices;
+        if (_chooser is not null)
+            _chooser.ChoicesChanged += OnChoicesChanged;
+        ListChoices();
         if (_log is not null)
             _log.Changed -= OnLogChanged;
         _log = log;
         if (log is not null)
             log.Changed += OnLogChanged;
         Reset();
+    }
+
+    // Any thread.
+    private void OnChoicesChanged() => Dispatcher.UIThread.Post(ListChoices);
+
+    private void ListChoices()
+    {
+        if (_disposed)
+            return;
+        var choices = _chooser?.Choices ?? [];
+        _listing = true;
+        try
+        {
+            if (!choices.SequenceEqual(_choices.ItemsSource as IReadOnlyList<LogChoice> ?? []))
+                _choices.ItemsSource = choices;
+            _choices.SelectedItem = choices.FirstOrDefault(c => c.Key == _chooser!.Chosen);
+            _choices.IsVisible = choices.Count > 1;
+        }
+        finally { _listing = false; }
     }
 
     private void Reset()
@@ -297,6 +339,8 @@ public sealed class LogViewerView : ObjectView
     public override void Dispose()
     {
         _disposed = true;
+        if (_chooser is not null)
+            _chooser.ChoicesChanged -= OnChoicesChanged;
         if (_log is not null)
             _log.Changed -= OnLogChanged;
         base.Dispose();

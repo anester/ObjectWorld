@@ -119,7 +119,7 @@ public sealed class ExtensionHostTests : IDisposable
 
     [Theory]
     [InlineData("2.0", ExtensionState.IncompatibleSdk)]
-    [InlineData("1.9", ExtensionState.IncompatibleSdk)]
+    [InlineData("1.10", ExtensionState.IncompatibleSdk)]
     [InlineData("1.0", ExtensionState.AwaitingApproval)]
     [InlineData("1", ExtensionState.AwaitingApproval)]
     public void SdkVersion_IsChecked(string sdk, ExtensionState expected)

@@ -1,6 +1,9 @@
 using Avalonia.Headless.XUnit;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Handles;
+using ObjectWorld.Extensibility;
+using ObjectWorld.Core.Logs;
+using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Desktop.Rendering;
@@ -20,10 +23,69 @@ public sealed class LogViewerTests : IDisposable
     public LogViewerTests()
     {
         var environment = new WorldEnvironment(new ManualDispatcher(), ExtensionCatalog.Build(
-            [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]));
+            [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, new ExtensionSource("fake", new FakeLogExtension())]));
         _shell = new ShellViewModel(() => environment.CreateWorld());
         _scripting = new ScriptingViewModel(_shell, environment.CreateCompiler(), catalog: environment.Catalog);
         _host = new WorldViewHost(_shell, environment.CreateRenderers());
+    }
+
+    public sealed class FakeLogRuntime(ObjectRuntimeContext context) : ObjectRuntime(context), ILogChoices
+    {
+        public LogBuffer Log { get; } = new();
+        public IReadOnlyList<LogChoice> Choices { get; private set; } = [];
+        public string Chosen { get; private set; } = "";
+        public List<string> Picked { get; } = [];
+        public event Action? ChoicesChanged;
+
+        public void Offer(params string[] names)
+        {
+            Choices = [.. names.Select(n => new LogChoice(n, n))];
+            Chosen = names.FirstOrDefault() ?? "";
+            ChoicesChanged?.Invoke();
+        }
+
+        public void Choose(string key)
+        {
+            Picked.Add(key);
+            Chosen = key;
+            ChoicesChanged?.Invoke();
+        }
+    }
+
+    private sealed class FakeLogExtension : IObjectWorldExtension
+    {
+        public void Register(IExtensionBuilder builder) =>
+            builder.AddType(new ObjectTypeDefinition("fake.log", "Fake log", isVisual: false, isUserCreatable: true, ContainmentKind.None, [])
+                { Capabilities = [BuiltInTypes.LogSourceCapability] })
+                .WithRuntime(context => new FakeLogRuntime(context));
+    }
+
+    [AvaloniaFact]
+    public void ASourceWithSeveralLogs_GetsAList_ThatPicksOne()
+    {
+        var (log, view) = Create();
+        var source = _shell.World.Create("fake.log", "Pod");
+        _shell.World.ExecuteOrThrow(new SetReferenceCommand(log.Id, "source", source.Id));
+        Flush(view);
+        var runtime = _shell.World.GetRuntime<FakeLogRuntime>(source.Id);
+
+        runtime.Offer("web");
+        Flush(view);
+        Assert.Empty(view.Choices);
+
+        runtime.Offer("web", "proxy");
+        Flush(view);
+        Assert.Equal(["web", "proxy"], view.Choices.Select(c => c.Key));
+        Assert.Empty(runtime.Picked);
+
+        view.Choose("proxy"); // design mode: nothing
+        Assert.Empty(runtime.Picked);
+        runtime.Offer("web", "proxy");
+        Flush(view);
+
+        _shell.Mode = CanvasMode.Interact;
+        view.Choose("proxy");
+        Assert.Equal(["proxy"], runtime.Picked);
     }
 
     public void Dispose()

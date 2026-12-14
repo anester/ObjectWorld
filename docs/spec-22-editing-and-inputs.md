@@ -10,7 +10,7 @@ straight from a data source, and add a control for showing and editing source te
 | 22.2 Dropdown fed by a source | Done |
 | 22.3 Autocomplete box | Done |
 | 22.4 Source editor control | Done |
-| 22.5 Container picker for pod logs | Not started |
+| 22.5 Container picker for pod logs | Done |
 | 22.6 Sample, help, UI Automation check | Not started |
 
 ## 1. Completion when adding a binding

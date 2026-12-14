@@ -121,20 +121,71 @@ public abstract class ClusterWatcherRuntime : ObjectRuntime
 }
 
 /// <summary>Follows the logs of one pod, or of every pod of a deployment, into a log buffer.</summary>
-public sealed class PodLogsRuntime : ClusterWatcherRuntime, ILogSource
+public sealed class PodLogsRuntime : ClusterWatcherRuntime, ILogChoices
 {
     public static readonly string[] Settings = ["namespace", "pod", "deployment", "container", "tail"];
 
-    // Pod to the time its stream ended, or null while it is being followed.
-    private readonly ConcurrentDictionary<string, DateTimeOffset?> _pods = new();
+    /// <summary>The pod annotation naming the container meant when none is named.</summary>
+    public const string DefaultContainerAnnotation = "kubectl.kubernetes.io/default-container";
+
+    private readonly object _choiceGate = new();
+    private Following _following = new();
+    private string? _picked;
+
+    /// <summary>What one set of settings is following; replaced, not cleared, so a late stream can't disturb the next.</summary>
+    private sealed class Following
+    {
+        // Pod to the time its stream ended, or null while it is being followed.
+        public ConcurrentDictionary<string, DateTimeOffset?> Pods { get; } = new();
+
+        // The container asked for, once the pod has been looked at; "" leaves it to the server.
+        public string? Container { get; set; }
+    }
 
     public PodLogsRuntime(ObjectRuntimeContext context) : base(context, Settings) => Restart();
 
     public LogBuffer Log { get; } = new();
 
+    public IReadOnlyList<LogChoice> Choices { get; private set; } = [];
+
+    public string Chosen { get; private set; } = "";
+
+    public event Action? ChoicesChanged;
+
+    public void Choose(string key)
+    {
+        lock (_choiceGate)
+        {
+            if (key == Chosen || !Choices.Any(c => c.Key == key))
+                return;
+            _picked = Chosen = key;
+            _following = new();
+        }
+        Log.Clear();
+        Restart();
+        ChoicesChanged?.Invoke();
+    }
+
+    public override void OnPropertiesChanged(ObjectSnapshot snapshot, IReadOnlyList<string> keys)
+    {
+        // Another pod, or a typed container, goes back to the default.
+        if (keys.Any(k => k is "namespace" or "pod" or "deployment" or "container"))
+        {
+            lock (_choiceGate)
+            {
+                _picked = null;
+                Chosen = "";
+                Choices = [];
+            }
+            ChoicesChanged?.Invoke();
+        }
+        base.OnPropertiesChanged(snapshot, keys);
+    }
+
     protected override void OnSettingsChanged()
     {
-        _pods.Clear();
+        lock (_choiceGate)
+            _following = new();
         Log.Clear();
     }
 
@@ -147,22 +198,65 @@ public sealed class PodLogsRuntime : ClusterWatcherRuntime, ILogSource
         if (space.Length == 0 || (pod.Length == 0 && deployment.Length == 0))
             return pause;
 
+        Following following;
+        lock (_choiceGate)
+            following = _following;
         var pods = pod.Length > 0 ? [pod] : await PodsOfAsync(api, space, deployment, cancellationToken).ConfigureAwait(false);
+        var asked = following.Container ?? (pods.Count > 0 ? await ContainerAsync(api, space, pods[0], container, following, cancellationToken).ConfigureAwait(false) : container);
         foreach (var name in pods)
         {
-            var known = _pods.TryGetValue(name, out var ended);
+            var known = following.Pods.TryGetValue(name, out var ended);
             if (known && ended is null)
                 continue;
-            _pods[name] = null;
+            cancellationToken.ThrowIfCancellationRequested();
+            following.Pods[name] = null;
             var path = $"/api/v1/namespaces/{Uri.EscapeDataString(space)}/pods/{Uri.EscapeDataString(name)}/log?follow=true" +
                 (ended is { } since ? $"&sinceTime={Uri.EscapeDataString(since.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture))}" : $"&tailLines={tail}") +
-                (container.Length > 0 ? $"&container={Uri.EscapeDataString(container)}" : "");
-            _ = FollowAsync(api, path, name, pod.Length > 0 ? "" : $"[{name}] ", cancellationToken);
+                (asked.Length > 0 ? $"&container={Uri.EscapeDataString(asked)}" : "");
+            _ = FollowAsync(api, path, following, name, pod.Length > 0 ? "" : $"[{name}] ", cancellationToken);
         }
         return pause;
     }
 
-    private async Task FollowAsync(IKubeApi api, string path, string pod, string prefix, CancellationToken cancellationToken)
+    /// <summary>
+    /// Looks at the pod's containers and says which to ask for: the one picked in a viewer, else the
+    /// <c>container</c> setting, else the pod's default, else its first.
+    /// </summary>
+    private async Task<string> ContainerAsync(IKubeApi api, string space, string pod, string setting, Following following, CancellationToken cancellationToken)
+    {
+        List<string> main;
+        List<string> init;
+        string preferred;
+        try
+        {
+            using var found = await api.GetAsync($"{KubePaths.List("pods", space)}/{Uri.EscapeDataString(pod)}", cancellationToken).ConfigureAwait(false);
+            main = [.. KubeJson.Array(found.RootElement, "spec", "containers").Select(c => KubeJson.Text(c, "name"))];
+            init = [.. KubeJson.Array(found.RootElement, "spec", "initContainers").Select(c => KubeJson.Text(c, "name"))];
+            preferred = KubeJson.Text(found.RootElement, "metadata", "annotations", DefaultContainerAnnotation);
+        }
+        catch (HttpRequestException)
+        {
+            // Not readable now: leave it to the server, and look again next time.
+            return setting;
+        }
+
+        var asked = setting.Length > 0 ? setting : main.Contains(preferred) ? preferred : main.FirstOrDefault() ?? "";
+        lock (_choiceGate)
+        {
+            if (!ReferenceEquals(following, _following))
+                return asked;
+            Choices = [.. main.Select(n => new LogChoice(n, n)), .. init.Select(n => new LogChoice(n, $"{n} (init)"))];
+            if (_picked is { } picked && Choices.Any(c => c.Key == picked))
+                asked = picked;
+            Chosen = asked;
+            // A pod with one container needs none named.
+            following.Container = Choices.Count > 1 || setting.Length > 0 ? asked : "";
+        }
+        ChoicesChanged?.Invoke();
+        return following.Container ?? "";
+    }
+
+    private async Task FollowAsync(IKubeApi api, string path, Following following, string pod, string prefix, CancellationToken cancellationToken)
     {
         try
         {
@@ -179,7 +273,7 @@ public sealed class PodLogsRuntime : ClusterWatcherRuntime, ILogSource
                 Log.Append($"{prefix}(log stream ended: {ex.Message})");
         }
         if (!cancellationToken.IsCancellationRequested)
-            _pods[pod] = Context.Services.Time.GetUtcNow();
+            following.Pods[pod] = Context.Services.Time.GetUtcNow();
     }
 
     private static async Task<IReadOnlyList<string>> PodsOfAsync(IKubeApi api, string space, string deployment, CancellationToken cancellationToken)
@@ -272,6 +366,13 @@ public sealed class PodLogsObject(WorldRuntime world, ObjectId id) : ObjectHandl
     {
         get => GetString("deployment");
         set => Set("deployment", WorldValue.Of(value));
+    }
+
+    /// <summary>The container followed; empty for the pod's default, else its first.</summary>
+    public string Container
+    {
+        get => GetString("container");
+        set => Set("container", WorldValue.Of(value));
     }
 
     /// <summary>The latest lines.</summary>

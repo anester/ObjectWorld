@@ -15,7 +15,7 @@ public static class ExtensionSdk
     /// 1.8 added live data sources: <c>LiveDataSourceRuntime</c> and <c>DataSources.LiveProperties</c> (Spec 17 §2), and <c>LogBuffer</c> with
     /// <c>ILogSource</c> (in Core) for log viewers to follow.
     /// </summary>
-    public static readonly Version Version = new(1, 8);
+    public static readonly Version Version = new(1, 9);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);

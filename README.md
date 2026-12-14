@@ -695,6 +695,10 @@ A data source may push results as they happen instead of on an interval. Its `st
 **live**, **stale** (connection lost, the last result still shown) or **failed**, with the reason in
 `problem`; it reconnects by itself. Extensions get this from `LiveDataSourceRuntime` (SDK 1.8).
 
+A pod log follows the pod's default container unless `container` names another. When the pod has
+several, the log viewer showing it lists them (init containers marked); a log source offers such a
+list by implementing `ILogChoices` (SDK 1.9).
+
 ## Data grid
 
 In interact mode the grid has a filter box and a filter per column (`=text` whole cell, `!text` leaves

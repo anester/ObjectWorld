@@ -1,5 +1,6 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Logs;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Extensibility;
@@ -113,6 +114,85 @@ public sealed class ClusterTests : IAsyncDisposable
 
         Assert.True(_dispatcher.RunUntil(() => logs.Lines.Count >= 2, TimeSpan.FromSeconds(30)));
         Assert.Equal(["[shop-1] started", "[shop-1] ready"], logs.Lines.Take(2));
+    }
+
+    private const string TwoContainers = """
+        { "metadata": { "name": "shop-1", "annotations": { "kubectl.kubernetes.io/default-container": "web" } },
+          "spec": { "initContainers": [ { "name": "migrate" } ], "containers": [ { "name": "proxy" }, { "name": "web" } ] } }
+        """;
+
+    private static string LogPath(string pod, string? container = null) =>
+        $"/api/v1/namespaces/demo/pods/{pod}/log?follow=true&tailLines=200" + (container is null ? "" : $"&container={container}");
+
+    private PodLogsObject Logs(string pod)
+    {
+        Create();
+        var id = _world.ExecuteOrThrow(new CreateObjectCommand(KubernetesExtension.LogsType, "Logs")).ObjectId!.Value;
+        _dispatcher.RunPending();
+        return new PodLogsObject(_world, id) { Namespace = "demo", Pod = pod };
+    }
+
+    private void WaitForLine(PodLogsObject logs, string line) =>
+        Assert.True(_dispatcher.RunUntil(() => logs.Lines.Contains(line), TimeSpan.FromSeconds(30)), $"No '{line}' in: {string.Join(", ", logs.Lines)}");
+
+    [Fact]
+    public void PodLogs_OfSeveralContainers_FollowTheDefaultOne_AndAnotherWhenPicked()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/pods/shop-1"] = TwoContainers;
+        _fake.Responses[LogPath("shop-1", "web")] = "from web";
+        _fake.Responses[LogPath("shop-1", "migrate")] = "from migrate";
+        var logs = Logs("shop-1");
+        var source = _world.GetRuntime<ILogChoices>(logs.Id);
+
+        WaitForLine(logs, "from web");
+        Assert.Equal(["proxy", "web", "migrate (init)"], source.Choices.Select(c => c.Label));
+        Assert.Equal("web", source.Chosen);
+
+        source.Choose("migrate");
+        WaitForLine(logs, "from migrate");
+        Assert.Equal(["from migrate"], logs.Lines);
+        Assert.Equal("", logs.Container); // nothing of the object changed
+        Assert.Empty(_fake.Changes);
+    }
+
+    [Fact]
+    public void PodLogs_AnotherPod_GoesBackToItsDefault_AndASingleContainerNeedsNoName()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/pods/shop-1"] = TwoContainers;
+        _fake.Responses["/api/v1/namespaces/demo/pods/mail-1"] = """{ "spec": { "containers": [ { "name": "mail" } ] } }""";
+        _fake.Responses[LogPath("shop-1", "web")] = "from web";
+        _fake.Responses[LogPath("shop-1", "proxy")] = "from proxy";
+        _fake.Responses[LogPath("mail-1")] = "from mail";
+        var logs = Logs("shop-1");
+        var source = _world.GetRuntime<ILogChoices>(logs.Id);
+        WaitForLine(logs, "from web");
+        source.Choose("proxy");
+        WaitForLine(logs, "from proxy");
+
+        logs.Pod = "mail-1";
+        _dispatcher.RunPending();
+        WaitForLine(logs, "from mail");
+        Assert.Single(source.Choices);
+
+        logs.Pod = "shop-1";
+        _dispatcher.RunPending();
+        WaitForLine(logs, "from web");
+        Assert.Equal("web", source.Chosen);
+    }
+
+    [Fact]
+    public void PodLogs_WithoutADefault_FollowTheFirstContainer_AndATypedOneWins()
+    {
+        _fake.Responses["/api/v1/namespaces/demo/pods/shop-1"] = """{ "spec": { "containers": [ { "name": "proxy" }, { "name": "web" } ] } }""";
+        _fake.Responses[LogPath("shop-1", "proxy")] = "from proxy";
+        _fake.Responses[LogPath("shop-1", "web")] = "from web";
+        var logs = Logs("shop-1");
+        WaitForLine(logs, "from proxy");
+
+        logs.Container = "web";
+        _dispatcher.RunPending();
+        WaitForLine(logs, "from web");
+        Assert.Equal("web", _world.GetRuntime<ILogChoices>(logs.Id).Chosen);
     }
 
     [Fact]

@@ -917,3 +917,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Choices: typing is stored (not only announced) on the pause or on leaving; `text` up to 1,000,000 characters;
   `selectedText` is a runtime-only property; `Submitted` carries the whole text.
 - Next: 22.5 container picker for pod logs.
+
+## 2026-12-14: Spec 22.5 (pod log containers) done
+
+- `ILogChoices` (SDK 1.9), pod container lookup in `PodLogsRuntime`, a container list in the log viewer. Fake cluster
+  only; never run against a real one.
+- Choices: a pick is not saved and changes no property; for a deployment the containers are those of its first pod; a
+  typed `container` is the default for every pod it is set with.
+- Seen once: `ClusterTests.PodLogs_FollowEveryPodOfADeployment` timed out in a full run before this change.
+- Next: 22.6 sample, help, UI Automation check (needs `--secrets` first for the app check).
