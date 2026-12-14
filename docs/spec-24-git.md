@@ -8,7 +8,7 @@ apply. No new package.
 
 | Task | State |
 |---|---|
-| 24.1 Repositories table | Not started |
+| 24.1 Repositories table | Done |
 | 24.2 Changes, history and diffs | Not started |
 | 24.3 Fetch and pull | Not started |
 | 24.4 Sample, help, checks | Not started |

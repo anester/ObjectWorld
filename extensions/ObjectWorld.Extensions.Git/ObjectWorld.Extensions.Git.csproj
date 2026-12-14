@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ObjectWorldExtensionId>objectworld.git</ObjectWorldExtensionId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Help topics (spec 5): embedded Help/*.md. -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="Help.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Shared with the host at run time (see ExtensionLoadContext): referenced, never copied. -->
+    <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

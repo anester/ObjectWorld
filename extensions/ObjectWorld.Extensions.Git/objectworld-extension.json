@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.git",
+  "name": "Git",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.9",
+  "assembly": "ObjectWorld.Extensions.Git.dll",
+  "description": "See what is uncommitted, unpushed or behind across the repositories in a folder.",
+  "types": ["git.repositories"],
+  "uses": ["filesystem", "process", "network"]
+}
