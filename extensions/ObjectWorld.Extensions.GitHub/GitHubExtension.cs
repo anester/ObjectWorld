@@ -58,6 +58,7 @@ public sealed class GitHubExtension : IObjectWorldExtension
         [
             Setting("repositories", "owner/name, several separated by commas.", length: 2000),
             Setting("branch", "Only this branch's runs; empty for all."),
+            Setting("watchedBranches", "A run that fails on one of these branches pops up; empty for no alerts.", "main, master"),
             Number("perRepository", "How many runs to show of each repository.", 20, 1, 100),
             Number("intervalSeconds", "How often to ask GitHub; longer when the rate limit gets low.", 60, GitHubPollingRuntime.MinInterval, 86400),
             new PropertyDefinition("rateLimit", ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "What is left of GitHub's rate limit." },

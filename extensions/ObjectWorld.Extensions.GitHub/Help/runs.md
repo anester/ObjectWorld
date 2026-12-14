@@ -18,3 +18,10 @@ lasts until it is renewed; `rateLimit` says how things stand.
 
 **Jobs** lists one run's jobs, each followed by its steps (`number` 0 is the job itself). Give it the
 `repository` and the `run`, e.g. `{Grid.row.repository}` and `{Grid.row.id}` of a grid over the runs.
+
+## Alerts
+
+When the latest ended run of a workflow on one of the `watchedBranches` (`main, master` unless you say
+otherwise) has failed, it pops up, and the alert stays until a later run succeeds. Cancelled and skipped
+runs don't count. Only the runs listed are looked at, so on a busy repository set `branch` or raise
+`perRepository` if the watched branch's runs don't show.

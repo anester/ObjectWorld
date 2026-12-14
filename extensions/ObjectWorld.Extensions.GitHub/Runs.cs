@@ -46,6 +46,59 @@ public sealed class RunsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
             .Select(GitHubJson.RepositoryName).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxRepositories),
     ];
 
+    // Alert key to whether it is raised, for the runs of one set of settings.
+    private readonly HashSet<string> _raised = [];
+    private string _watching = "";
+
+    /// <summary>
+    /// The latest ended run of each workflow on each watched branch says how it stands: a failure pops
+    /// up and stays until a later one succeeds. Cancelled and skipped runs say nothing.
+    /// </summary>
+    private void Alert(IEnumerable<RunInfo> runs, IReadOnlySet<string> watched, string settings)
+    {
+        lock (_raised)
+        {
+            if (settings != _watching)
+            {
+                ClearRaised();
+                _watching = settings;
+            }
+            var latest = runs
+                .Where(r => r.Completed && watched.Contains(r.Branch) && r.Conclusion is "success" or "failure" or "timed_out" or "startup_failure")
+                .GroupBy(r => (r.Repository, r.Workflow, r.Branch))
+                .Select(g => g.MaxBy(r => r.Started)!);
+            foreach (var run in latest)
+            {
+                var key = $"github:{Context.Id}:{run.Repository}:{run.Workflow}:{run.Branch}";
+                if (run.Conclusion == "success")
+                {
+                    if (_raised.Remove(key))
+                        Context.World.Alerts.Clear(key);
+                    continue;
+                }
+                Context.World.Alerts.Raise(AlertSeverity.Critical, $"{run.Workflow} failed on {run.Branch}", $"{run.Repository}: {run.Title}", key, popup: true);
+                _raised.Add(key);
+            }
+        }
+    }
+
+    private void ClearRaised()
+    {
+        lock (_raised)
+        {
+            foreach (var key in _raised)
+                Context.World.Alerts.Clear(key);
+            _raised.Clear();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync().ConfigureAwait(false);
+        if (!Context.World.IsClosed)
+            ClearRaised();
+    }
+
     protected override async Task<int> PollAsync(GitHubApi api, ObjectSnapshot settings, ILiveStream stream, CancellationToken cancellationToken)
     {
         var repositories = Repositories(settings.GetProperty("repositories").AsString());
@@ -57,6 +110,11 @@ public sealed class RunsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
             using var json = await api.GetAsync($"/repos/{repository}{path}", cancellationToken).ConfigureAwait(false);
             runs.AddRange(GitHubJson.Items(json.RootElement, "workflow_runs").Select(r => RunInfo.From(repository, r, Now)));
         }
+
+        var watched = settings.GetProperty("watchedBranches").AsString();
+        cancellationToken.ThrowIfCancellationRequested();
+        Alert(runs, watched.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal),
+            string.Join('|', string.Join(',', repositories), branch, watched));
 
         var builder = new DataResultBuilder(Columns);
         foreach (var run in runs.OrderByDescending(r => r.Started))

@@ -17,3 +17,30 @@ trusted.
 - `readOnly`: on by default; while on, nothing can be re-run or cancelled.
 
 **Test connection** says how many requests are left.
+
+## Re-running and cancelling
+
+Turn `readOnly` off first; the token needs write access to *Actions*. Every change asks, naming the run
+and repository, and is recorded in `activity.log` in the data folder.
+
+```csharp
+var github = World.Find<GitHubObject>("GitHub");
+await github.RerunFailedAsync("example/shop", 123456);   // RerunAsync and CancelAsync too
+```
+
+From a grid over the runs, give it `rowActions` such as `Re-run failed, Re-run all, Cancel`, and on
+**RowAction**:
+
+```csharp
+var data = (MapValue)Event.Data!;
+var row = (MapValue)data.Entries["row"];
+var repository = row.Entries["repository"].ToString()!;
+var run = long.Parse(row.Entries["id"].ToString()!);
+var github = World.Find<GitHubObject>("GitHub");
+switch (data.Entries["action"].ToString())
+{
+    case "Re-run failed": await github.RerunFailedAsync(repository, run); break;
+    case "Re-run all": await github.RerunAsync(repository, run); break;
+    case "Cancel": await github.CancelAsync(repository, run); break;
+}
+```
