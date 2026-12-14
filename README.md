@@ -406,6 +406,10 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     of the items or empty. Changing the items so the selection disappears clears it without raising
     Changed. The dropdown has a `placeholder`; the radio group an `orientation` (`vertical` or
     `horizontal`).
+    A dropdown can also take its choices from a data source: set its `source`, the `column` holding the
+    values (empty uses the first) and, when what is shown differs, `labelColumn`. Each value is listed
+    once and `selected` holds the value. New data keeps the selection and clears it only when the result
+    no longer has it, without raising Changed.
   - **Number box** (`NumberBoxObject`), **Slider** (`SliderObject`) and **Progress bar**
     (`ProgressBarObject`) hold a `value` between `min` and `max`. A script setting `value` outside the
     range gets an error; moving `min` or `max` past the value clamps it. Use `SetRange(min, max)` to

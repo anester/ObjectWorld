@@ -355,6 +355,23 @@ public sealed class DropdownObject : ChoiceObject
         get => GetString(PropertyKeys.Placeholder);
         set => Set(PropertyKeys.Placeholder, WorldValue.Of(value));
     }
+
+    /// <summary>With a source: the column that gives the choices; empty uses the first.</summary>
+    public string Column
+    {
+        get => GetString(PropertyKeys.Column);
+        set => Set(PropertyKeys.Column, WorldValue.Of(value));
+    }
+
+    /// <summary>With a source: the column shown, when it differs from the value.</summary>
+    public string LabelColumn
+    {
+        get => GetString(PropertyKeys.LabelColumn);
+        set => Set(PropertyKeys.LabelColumn, WorldValue.Of(value));
+    }
+
+    /// <summary>The data source giving the choices, or null when they are <see cref="ChoiceObject.Items"/>.</summary>
+    public ObjectId? Source => TryGetReference("source");
 }
 
 public sealed class RadioGroupObject : ChoiceObject

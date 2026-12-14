@@ -7,7 +7,7 @@ straight from a data source, and add a control for showing and editing source te
 | Task | State |
 |---|---|
 | 22.1 Completion when adding a binding | Done |
-| 22.2 Dropdown fed by a source | Not started |
+| 22.2 Dropdown fed by a source | Done |
 | 22.3 Autocomplete box | Not started |
 | 22.4 Source editor control | Not started |
 | 22.5 Container picker for pod logs | Not started |

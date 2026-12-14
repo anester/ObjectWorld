@@ -9,6 +9,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Extensibility.Data;
 
 namespace ObjectWorld.Desktop.Rendering;
 
@@ -693,8 +694,9 @@ public sealed class CheckBoxView : ObjectView
 }
 
 /// <summary>
-/// A dropdown of text items. Choosing an item in interact mode stores <c>selected</c> and raises
-/// Changed with the chosen text; a script setting <c>selected</c> or <c>items</c> does not.
+/// A dropdown of text items, or of a column of its source (Spec 22 §2). Choosing an item in interact
+/// mode stores <c>selected</c> and raises Changed with the chosen value; a script setting
+/// <c>selected</c> or <c>items</c>, or new data, does not.
 /// </summary>
 public sealed class DropdownView : ObjectView
 {
@@ -703,12 +705,22 @@ public sealed class DropdownView : ObjectView
         HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
     };
+    private readonly DataSourceBinding _binding;
+    private DataResult? _result;
+    private ObjectSnapshot? _snapshot;
+    private IReadOnlyList<string> _values = [];
     private bool _applying;
 
     public DropdownView(IRenderContext context, ObjectId id) : base(context, id)
     {
         _combo.SelectionChanged += (_, _) => OnUserSelect();
         SetContent(_combo);
+        _binding = new DataSourceBinding(context, result =>
+        {
+            _result = result;
+            Render();
+            DropMissingSelection();
+        });
     }
 
     protected override Control InteractiveContent => _combo;
@@ -717,7 +729,7 @@ public sealed class DropdownView : ObjectView
     public string DisplayedSelection => _combo.SelectedItem as string ?? "";
     public string DisplayedPlaceholder => _combo.PlaceholderText ?? "";
 
-    /// <summary>What a user choosing an item does in interact mode; ignored in design mode.</summary>
+    /// <summary>What a user choosing an item, by what it shows, does in interact mode; ignored in design mode.</summary>
     public void Choose(string item)
     {
         if (Context.Mode == CanvasMode.Interact)
@@ -726,25 +738,71 @@ public sealed class DropdownView : ObjectView
 
     protected override void Update(ObjectSnapshot snapshot)
     {
-        var items = BuiltInTypes.ItemTexts(snapshot.GetProperty(PropertyKeys.Items));
+        _snapshot = snapshot;
+        _binding.Update(snapshot);
+        Render();
+    }
+
+    private void Render()
+    {
+        if (_snapshot is not { } snapshot)
+            return;
+        var placeholder = snapshot.GetProperty(PropertyKeys.Placeholder).AsString();
+        IReadOnlyList<string> labels;
+        if (_binding.SourceId is null)
+        {
+            labels = _values = BuiltInTypes.ItemTexts(snapshot.GetProperty(PropertyKeys.Items));
+        }
+        else
+        {
+            var choices = Choices.From(_result, snapshot.GetProperty(PropertyKeys.Column).AsString(), snapshot.GetProperty(PropertyKeys.LabelColumn).AsString());
+            (labels, _values) = (choices.Labels, choices.Values);
+            placeholder = choices.Problem ?? placeholder;
+        }
         var selected = snapshot.GetProperty(PropertyKeys.Selected).AsString();
         _applying = true;
         try
         {
-            if (!DisplayedItems.SequenceEqual(items))
-                _combo.ItemsSource = items.ToList();
-            _combo.SelectedItem = selected.Length == 0 ? null : selected;
-            _combo.PlaceholderText = snapshot.GetProperty(PropertyKeys.Placeholder).AsString();
+            if (!DisplayedItems.SequenceEqual(labels))
+                _combo.ItemsSource = labels.ToList();
+            // By position: two values may show the same label.
+            _combo.SelectedIndex = selected.Length == 0 ? -1 : _values.ToList().IndexOf(selected);
+            _combo.PlaceholderText = placeholder;
         }
         finally { _applying = false; }
         ControlViews.SetAutomationName(_combo, null, snapshot);
+    }
+
+    /// <summary>Clears a selection that new data no longer has, without raising Changed.</summary>
+    private void DropMissingSelection()
+    {
+        bool Missing() => !IsDisposed && _binding.SourceId is not null && _snapshot is { } s &&
+            !s.Bindings.ContainsKey(PropertyKeys.Selected) &&
+            Choices.Lacks(_result, s.GetProperty(PropertyKeys.Column).AsString(), s.GetProperty(PropertyKeys.Selected).AsString());
+
+        // Posted: this may run while the world is telling views about a change.
+        if (Missing())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (Missing())
+                    Context.Run(new SetPropertyCommand(Id, PropertyKeys.Selected, WorldValue.Of("")));
+            });
+        }
+    }
+
+    public override void Dispose()
+    {
+        _binding.Dispose();
+        base.Dispose();
     }
 
     private void OnUserSelect()
     {
         if (_applying || IsDisposed || Context.Mode != CanvasMode.Interact)
             return;
-        var value = DisplayedSelection;
+        var index = _combo.SelectedIndex;
+        var value = index >= 0 && index < _values.Count ? _values[index] : "";
         if (Context.Run(new SetPropertyCommand(Id, PropertyKeys.Selected, WorldValue.Of(value))).Succeeded)
             Context.RaiseObjectEvent(Id, SlotNames.Changed, WorldValue.Of(value));
     }

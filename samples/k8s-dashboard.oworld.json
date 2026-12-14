@@ -179,6 +179,10 @@
       "children": [],
       "revision": 2,
       "properties": {
+        "column": {
+          "kind": "string",
+          "value": ""
+        },
         "dock": {
           "kind": "string",
           "value": "none"
@@ -207,6 +211,10 @@
               "value": "Option 3"
             }
           ]
+        },
+        "labelColumn": {
+          "kind": "string",
+          "value": ""
         },
         "margin": {
           "kind": "double",

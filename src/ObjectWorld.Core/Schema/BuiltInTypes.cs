@@ -88,6 +88,7 @@ public static class PropertyKeys
     public const string ChangeOn = "changeOn";
     public const string Label = "label";
     public const string Column = "column";
+    public const string LabelColumn = "labelColumn";
     public const string Aggregate = "aggregate";
     public const string NumberFormat = "format";
     public const string Scroll = "scroll";
@@ -546,10 +547,19 @@ public static class BuiltInTypes
             [
                 .. Geometry(180, 32),
                 ChoiceItems(),
-                Text(PropertyKeys.Selected, "", 1000, "The chosen item, or empty. Must be one of the items."),
+                Text(PropertyKeys.Selected, "", 1000, "The chosen item, or empty. Without a source it must be one of the items; with one it is a value from column."),
                 Text(PropertyKeys.Placeholder, "Choose…", 200, "Shown while nothing is selected."),
+                Text(PropertyKeys.Column, "", 200, "With a source: the column that gives the choices. Empty uses the first column."),
+                Text(PropertyKeys.LabelColumn, "", 200, "With a source: the column shown for each choice, when it differs from the value."),
             ],
-            [SlotNames.Changed]) { Category = ControlsCategory, Icon = "ChevronDown", NormalizeProperties = SelectedMustBeAnItem };
+            [SlotNames.Changed])
+        {
+            Category = ControlsCategory,
+            Icon = "ChevronDown",
+            NormalizeProperties = SelectedMustBeAnItem,
+            NormalizeUnlessReference = DataSourceSlot.Name,
+            ReferenceSlots = [DataSourceSlot],
+        };
 
         yield return new(TypeKeys.RadioGroup, "Radio group", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

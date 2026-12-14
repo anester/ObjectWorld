@@ -891,3 +891,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   caret between the quotes (column names inside the quotes are not completed); names two objects share are not offered.
 - The user's published copy was running; it locks nothing.
 - Next: 22.2 dropdown fed by a source.
+
+## 2026-12-14: Spec 22.2 (dropdown fed by a source) done
+
+- `source`, `column`, `labelColumn`; `ObjectTypeDefinition.NormalizeUnlessReference` switches the items rule off while
+  a source is set. Kubernetes dashboard sample regenerated (two new default properties).
+- Choices: the view clears a missing selection (also in design mode, outside undo); a bound `selected` is left alone;
+  empty values are not listed; at most 1000 choices; `SelectedIndex` still refers to `items`.
+- Next: 22.3 autocomplete box.

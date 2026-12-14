@@ -176,7 +176,8 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             }
         }
 
-        if (type.NormalizeProperties is { } normalize && changed.Count > 0)
+        if (type.NormalizeProperties is { } normalize && changed.Count > 0 &&
+            !(type.NormalizeUnlessReference is { } slot && obj.References.ContainsKey(slot)))
         {
             var candidate = new Dictionary<string, WorldValue>(properties);
             if (normalize(candidate, new HashSet<string>(values.Keys)) is { } error)

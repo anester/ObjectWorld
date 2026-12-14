@@ -71,6 +71,12 @@ public sealed class ObjectTypeDefinition
     /// </summary>
     public Func<IDictionary<string, Values.WorldValue>, IReadOnlySet<string>, string?>? NormalizeProperties { get; init; }
 
+    /// <summary>
+    /// A reference slot that, while set, switches <see cref="NormalizeProperties"/> off: e.g. a dropdown
+    /// with a source takes its choices from the data, not from its <c>items</c>.
+    /// </summary>
+    public string? NormalizeUnlessReference { get; init; }
+
     /// <summary>One or two sentences on what the type is for, shown in the help reference.</summary>
     public string? Description { get; init; }
 
