@@ -8,8 +8,8 @@ keys and agent apply. ObjectWorld never reads or stores keys or passwords. No ne
 
 | Task | State |
 |---|---|
-| 26.1 Host object and connection test | Not started |
-| 26.2 Disk, memory, load and services | Not started |
+| 26.1 Host object and connection test | Done |
+| 26.2 Disk, memory, load and services | Done |
 | 26.3 Logs | Not started |
 | 26.4 Saved commands and service restart | Not started |
 | 26.5 Health and alerts | Not started |

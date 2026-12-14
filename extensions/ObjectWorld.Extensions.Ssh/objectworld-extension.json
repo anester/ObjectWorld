@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.ssh",
+  "name": "SSH hosts",
+  "version": "1.0.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.9",
+  "assembly": "ObjectWorld.Extensions.Ssh.dll",
+  "description": "Watch Linux servers over your own ssh, and run saved commands on them.",
+  "types": ["ssh.host", "ssh.status"],
+  "uses": ["process", "network"]
+}
