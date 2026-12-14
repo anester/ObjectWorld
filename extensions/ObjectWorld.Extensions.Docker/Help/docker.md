@@ -17,3 +17,30 @@ addresses aren't read. The address is never a property, so a world can't point i
 It connects only when the world is trusted. **Test connection** shows the engine's version.
 
 - `readOnly`: on by default; while on, nothing can be changed.
+
+## Changing containers
+
+Turn `readOnly` off first. Every change asks, naming the container, and is recorded in `activity.log`
+in the data folder. Removing is only for stopped containers, and leaves their volumes and image.
+
+```csharp
+var docker = World.Find<DockerObject>("Docker");
+await docker.RestartAsync("shop-web-1");   // StartAsync, StopAsync and RemoveAsync too
+```
+
+## From a row's menu
+
+Give a grid over Containers `rowActions` such as `Start, Stop, Restart, Remove`, and on **RowAction**:
+
+```csharp
+var data = (MapValue)Event.Data!;
+var name = ((MapValue)data.Entries["row"]).Entries["name"].ToString()!;
+var docker = World.Find<DockerObject>("Docker");
+switch (data.Entries["action"].ToString())
+{
+    case "Start": await docker.StartAsync(name); break;
+    case "Stop": await docker.StopAsync(name); break;
+    case "Restart": await docker.RestartAsync(name); break;
+    case "Remove": await docker.RemoveAsync(name); break;
+}
+```
