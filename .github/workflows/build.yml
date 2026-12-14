@@ -1,0 +1,57 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run still going.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Windows first: the app uses DPAPI and WebView2, and Linux and macOS are untested.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      # Fails if a packages.lock.json no longer matches its project.
+      - run: dotnet restore --locked-mode
+
+      - run: dotnet build -c Release --no-restore
+
+      # Tests that need a database server or a cluster skip themselves here.
+      - run: dotnet test -c Release --no-build --logger trx --results-directory TestResults
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
+
+      # The same script used locally, so the download matches a local publish.
+      - run: .\publish.bat
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ObjectWorld-windows
+          path: artifacts/publish
+          if-no-files-found: error
