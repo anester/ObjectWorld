@@ -17,6 +17,7 @@ public static class TypeKeys
     public const string CheckBox = "checkbox";
     public const string Dropdown = "dropdown";
     public const string AutoComplete = "autocomplete";
+    public const string SourceEditor = "sourceeditor";
     public const string RadioGroup = "radiogroup";
     public const string NumberBox = "numberbox";
     public const string Slider = "slider";
@@ -131,6 +132,9 @@ public static class SlotNames
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
 
+    /// <summary>Ctrl+Enter in a Source editor.</summary>
+    public const string Submitted = "Submitted";
+
     /// <summary>An alert was clicked in an Alerts list; <c>Event.Data</c> is the alert.</summary>
     public const string AlertSelected = "AlertSelected";
     public const string Resized = "Resized";
@@ -235,6 +239,24 @@ public static class AutoCompleteMatches
     public static readonly string[] All = [Contains, StartsWith];
 }
 
+/// <summary>A Source editor's <c>language</c> (Spec 22 §4).</summary>
+public static class SourceLanguages
+{
+    public const string Text = "text";
+    public const string CSharp = "csharp";
+    public const string Sql = "sql";
+    public const string Json = "json";
+    public const string Yaml = "yaml";
+    public const string Xml = "xml";
+    public const string Html = "html";
+    public const string Css = "css";
+    public const string JavaScript = "javascript";
+    public const string PowerShell = "powershell";
+    public const string Python = "python";
+    public const string Markdown = "markdown";
+    public static readonly string[] All = [Text, CSharp, Sql, Json, Yaml, Xml, Html, Css, JavaScript, PowerShell, Python, Markdown];
+}
+
 public static class CheckBoxStyles
 {
     public const string CheckBox = "checkbox";
@@ -280,6 +302,9 @@ public static class BuiltInTypes
 
     /// <summary>Most entries a choice control's <c>items</c> may hold.</summary>
     public const int MaxChoiceItems = 1000;
+
+    /// <summary>Longest text a Source editor holds.</summary>
+    public const int MaxSourceLength = 1_000_000;
 
     private const double MaxCoordinate = 1_000_000;
     private const double MaxSize = 100_000;
@@ -536,6 +561,21 @@ public static class BuiltInTypes
                     properties[PropertyKeys.ChangeOn] = WorldValue.Of(TextChangeModes.Keystroke);
             },
         };
+
+        yield return new(TypeKeys.SourceEditor, "Source editor", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(420, 260),
+                Text(PropertyKeys.Text, "", MaxSourceLength, "The source text."),
+                new("language", ValueKind.String, WorldValue.Of(SourceLanguages.Text), validator: OneOf(SourceLanguages.All))
+                {
+                    Description = "How it is highlighted: text, csharp, sql, json, yaml, xml, html, css, javascript, powershell, python or markdown.",
+                },
+                new(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false)) { Description = "The text can be selected and copied but not edited." },
+                new("lineNumbers", ValueKind.Bool, WorldValue.Of(true)) { Description = "Shows line numbers." },
+                new("wordWrap", ValueKind.Bool, WorldValue.Of(false)) { Description = "Wraps long lines instead of scrolling sideways." },
+                new("selectedText", ValueKind.String, WorldValue.Of(""), validator: MaxLength(MaxSourceLength), persisted: false) { Description = "What is selected in the editor." },
+            ],
+            [SlotNames.Changed, SlotNames.Submitted]) { Category = ControlsCategory, Icon = "Code" };
 
         yield return new(TypeKeys.Note, "Note", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [.. Geometry(200, 150), Text(PropertyKeys.Text, "")]) { Category = ControlsCategory, Icon = "Note" };

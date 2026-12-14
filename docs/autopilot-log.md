@@ -910,3 +910,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   The 22.2 commit (c322bc4) went in during that failure because the commit did not depend on the test result; commits
   now do.
 - Next: 22.4 source editor.
+
+## 2026-12-14: Spec 22.4 (source editor) done
+
+- New `sourceeditor` type, view, script handle, help topic and our own YAML highlighting.
+- Choices: typing is stored (not only announced) on the pause or on leaving; `text` up to 1,000,000 characters;
+  `selectedText` is a runtime-only property; `Submitted` carries the whole text.
+- Next: 22.5 container picker for pod logs.

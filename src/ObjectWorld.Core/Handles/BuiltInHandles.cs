@@ -374,6 +374,36 @@ public sealed class DropdownObject : ChoiceObject
     public ObjectId? Source => TryGetReference("source");
 }
 
+/// <summary>Source text with syntax highlighting. A script setting <see cref="Text"/> raises no event.</summary>
+public sealed class SourceEditorObject : VisualObject
+{
+    public SourceEditorObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The source text.</summary>
+    public string Text
+    {
+        get => GetString(PropertyKeys.Text);
+        set => Set(PropertyKeys.Text, WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>"text", "csharp", "sql", "json", "yaml", "xml", "html", "css", "javascript", "powershell", "python" or "markdown".</summary>
+    public string Language
+    {
+        get => GetString("language");
+        set => Set("language", WorldValue.Of(value));
+    }
+
+    /// <summary>Whether the text can only be read and selected.</summary>
+    public bool ReadOnly
+    {
+        get => GetProperty(PropertyKeys.ReadOnly).AsBool();
+        set => Set(PropertyKeys.ReadOnly, WorldValue.Of(value));
+    }
+
+    /// <summary>What is selected in the editor, or "".</summary>
+    public string SelectedText => GetString("selectedText");
+}
+
 /// <summary>
 /// A text box that suggests as you type. A script setting <see cref="Selected"/> also puts it in the box,
 /// and raises no event.

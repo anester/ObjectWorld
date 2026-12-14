@@ -415,6 +415,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     and raises Changed; picking a suggestion or pressing Enter sets `selected` and raises
     SelectionChanged. With `allowFreeText` off, leaving the box with no match restores the last choice.
     For a search on the server, bind a query's parameter to `{Box.text}` and make that query the source.
+  - **Source editor** (`SourceEditorObject`): source text with syntax highlighting (`language`: plain
+    text, C#, SQL, JSON, YAML, XML, HTML, CSS, JavaScript, PowerShell, Python or Markdown), with
+    `readOnly`, `lineNumbers` and `wordWrap`. Changed fires when typing pauses and on leaving it,
+    Ctrl+Enter fires Submitted, and scripts read `Text` and `SelectedText`. A bound `text` is
+    read-only.
   - **Number box** (`NumberBoxObject`), **Slider** (`SliderObject`) and **Progress bar**
     (`ProgressBarObject`) hold a `value` between `min` and `max`. A script setting `value` outside the
     range gets an error; moving `min` or `max` past the value clamps it. Use `SetRange(min, max)` to

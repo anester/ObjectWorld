@@ -155,7 +155,8 @@ public class HelpCatalogTests
             new HelpTopic("acme/kw", "Two", "nothing", Keywords: ["sql"], Order: 2),
             new HelpTopic("acme/tie2", "Three", "zebra", Order: 4),
             new HelpTopic("acme/tie1", "Four", "zebra", Order: 3))));
-        Assert.Equal(["acme/kw", "acme/body"], help.Search("sql").Select(h => h.Topic.Id));
+        // Built-in topics may mention SQL too; only the order of these matters.
+        Assert.Equal(["acme/kw", "acme/body"], help.Search("sql").Select(h => h.Topic.Id).Where(id => id.StartsWith("acme/", StringComparison.Ordinal)));
         Assert.Equal(["acme/tie1", "acme/tie2"], help.Search("zebra").Select(h => h.Topic.Id));
     }
 
