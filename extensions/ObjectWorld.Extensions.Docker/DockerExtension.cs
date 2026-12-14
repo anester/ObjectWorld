@@ -4,6 +4,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Data;
 using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Docker.DockerExtension))]
@@ -37,8 +38,31 @@ public sealed class DockerExtension : IObjectWorldExtension
         OnePerWorld = true,
     };
 
+    public const string ContainersType = "docker.containers";
+
+    public static readonly ObjectTypeDefinition Containers = new(ContainersType, "Containers", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("kind", ValueKind.String, WorldValue.Of(DockerTables.Containers), validator: PropertyDefinition.MaxLength(20))
+            {
+                Description = "containers (with their Compose project), images or volumes.",
+            },
+            new PropertyDefinition("labels", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(500))
+            {
+                Description = "Only what has these labels, such as app=shop; several are separated by commas.",
+            },
+            .. DataSources.LiveProperties,
+        ])
+    {
+        Category = "Docker",
+        Icon = "Table",
+        Capabilities = [DataSources.Capability],
+    };
+
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(Containers)
+            .WithHandle((world, id) => new ContainersObject(world, id))
+            .WithRuntime(context => new ContainersRuntime(context));
         builder.AddType(Engine)
             .WithHandle((world, id) => new DockerObject(world, id))
             .WithRuntime(context => new EngineRuntime(context, _connect))
