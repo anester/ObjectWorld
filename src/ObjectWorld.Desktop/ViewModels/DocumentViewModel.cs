@@ -88,6 +88,17 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _environment = environment ?? WorldEnvironment.BuiltIn(shell.Dispatcher);
         _scripting = scripting;
         Library = library;
+        // The world that is open owns its state file: it writes what is pending before a copy, and lets go before a delete.
+        library.StateAboutToBeCopied = id =>
+        {
+            if (id == _shell.DocumentWorld.WorldId)
+                _scripting.State.Checkpoint();
+        };
+        library.StateAboutToBeDeleted = id =>
+        {
+            if (id == _shell.DocumentWorld.WorldId)
+                _scripting.State.Close();
+        };
         _dialogs = dialogs;
         _options = options ?? new DocumentOptions();
         _autosaveTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(() => SaveNow()), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

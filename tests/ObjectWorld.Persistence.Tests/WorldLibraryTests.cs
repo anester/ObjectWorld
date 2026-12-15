@@ -241,4 +241,59 @@ public sealed class WorldLibraryTests : IDisposable
         Assert.False(entry.Trusted);
         Assert.Contains("rebuilt", rebuilt.IndexWarning);
     }
+
+    // ---- State (Spec 29 §1) ----
+
+    private static void WriteState(WorldLibrary library, Guid id, string text)
+    {
+        Directory.CreateDirectory(library.StateFolder);
+        File.WriteAllText(library.StatePath(id), text);
+    }
+
+    [Fact]
+    public void State_FollowsTheWorld_DuplicateCopiesIt_TrashKeepsIt_DeleteForeverRemovesIt()
+    {
+        var library = Library();
+        var world = World("Counter");
+        library.Add(world.CaptureSnapshot(), WorldMetadata.Empty, "created", true);
+        Assert.False(Directory.Exists(library.StateFolder)); // the library never makes it by itself
+
+        var plain = library.Duplicate(world.WorldId);
+        Assert.False(File.Exists(library.StatePath(plain.Id))); // no state: the copy has none
+
+        WriteState(library, world.WorldId, "state of the original");
+        var flushed = new List<Guid>();
+        library.StateAboutToBeCopied = flushed.Add;
+        var copy = library.Duplicate(world.WorldId);
+        Assert.Equal([world.WorldId], flushed);
+        Assert.Equal("state of the original", File.ReadAllText(library.StatePath(copy.Id)));
+
+        library.MoveToTrash(world.WorldId);
+        Assert.True(File.Exists(library.StatePath(world.WorldId)));
+        library.Restore(world.WorldId);
+        Assert.True(File.Exists(library.StatePath(world.WorldId)));
+
+        var released = new List<Guid>();
+        library.StateAboutToBeDeleted = released.Add;
+        library.MoveToTrash(world.WorldId);
+        library.EmptyTrash();
+        Assert.False(File.Exists(library.StatePath(world.WorldId)));
+        Assert.Equal([world.WorldId], released);
+        Assert.True(File.Exists(library.StatePath(copy.Id))); // the copy's own file is its own
+    }
+
+    [Fact]
+    public void ImportedWorlds_StartWithNoState()
+    {
+        var library = Library();
+        var world = World("Shared");
+        library.Add(world.CaptureSnapshot(), WorldMetadata.Empty, "created", true);
+        WriteState(library, world.WorldId, "x");
+        var file = Path.Combine(_root, "export", "shared.oworld");
+        library.Export(world.WorldId, file);
+
+        var imported = library.Import(file); // same ID in the library: it gets a new one
+        Assert.NotEqual(world.WorldId, imported.Id);
+        Assert.False(File.Exists(library.StatePath(imported.Id)));
+    }
 }

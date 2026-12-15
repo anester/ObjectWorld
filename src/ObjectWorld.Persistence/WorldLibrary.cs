@@ -71,6 +71,22 @@ public sealed class WorldLibrary
     private string HistoryDirectory => Path.Combine(Root, "History");
     private string IndexPath => Path.Combine(Root, "library.json");
 
+    /// <summary>Where each world's state database lives (Spec 29): <c>state/&lt;world id&gt;.db</c>. Created on first use, not by the library.</summary>
+    public string StateFolder => Path.Combine(Root, "state");
+
+    public string StatePath(Guid id) => Path.Combine(StateFolder, $"{id:D}.db");
+
+    /// <summary>
+    /// Called with a world's ID before its state file is copied, so a world that has it open can write
+    /// what is pending into the file (a checkpoint).
+    /// </summary>
+    public Action<Guid>? StateAboutToBeCopied { get; set; }
+
+    /// <summary>
+    /// Called with a world's ID before its state file is deleted, so a world that has it open lets go of it.
+    /// </summary>
+    public Action<Guid>? StateAboutToBeDeleted { get; set; }
+
     /// <summary>Set when the index had to be rebuilt from the world files (trust was reset).</summary>
     public string? IndexWarning { get; private set; }
 
@@ -166,7 +182,9 @@ public sealed class WorldLibrary
         var loaded = Read(PathOf(id));
         var original = _entries[id];
         var copy = WithTitle(loaded.Snapshot with { WorldId = Guid.NewGuid() }, $"{TitleOf(loaded.Snapshot)} copy");
-        return Add(copy, loaded.Metadata, "duplicate", original.Trusted && IsTrusted(id, loaded.Snapshot), loaded.Registry);
+        var entry = Add(copy, loaded.Metadata, "duplicate", original.Trusted && IsTrusted(id, loaded.Snapshot), loaded.Registry);
+        CopyState(id, entry.Id);
+        return entry;
     }
 
     // ---- Trash ----
@@ -193,6 +211,24 @@ public sealed class WorldLibrary
         SaveIndex();
     }
 
+    /// <summary>The copy of a world has its state too (Spec 29 §1). A world with none gets none.</summary>
+    private void CopyState(Guid from, Guid to)
+    {
+        var source = StatePath(from);
+        if (!File.Exists(source))
+            return;
+        StateAboutToBeCopied?.Invoke(from);
+        try
+        {
+            Directory.CreateDirectory(StateFolder);
+            File.Copy(source, StatePath(to), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The copy still works, without its state.
+        }
+    }
+
     /// <summary>Removes the world, its history and its index entry for good.</summary>
     public void DeletePermanently(Guid id)
     {
@@ -200,6 +236,12 @@ public sealed class WorldLibrary
             return;
         TryDelete(PathOf(id));
         TryDeleteDirectory(Path.Combine(HistoryDirectory, id.ToString("D")));
+        if (File.Exists(StatePath(id)))
+        {
+            StateAboutToBeDeleted?.Invoke(id);
+            foreach (var suffix in new[] { "", "-wal", "-shm" })
+                TryDelete(StatePath(id) + suffix);
+        }
         _entries.Remove(id);
         SaveIndex();
     }

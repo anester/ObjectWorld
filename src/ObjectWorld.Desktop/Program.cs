@@ -212,7 +212,9 @@ public sealed class App : Application
             UrlLauncher = uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
         };
         var (secrets, redact) = CreateSecretStore(startup.SecretsPath);
+        var libraryPath = startup.LibraryPath ?? WorldLibrary.DefaultRoot;
         var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact,
+            stateFolder: Path.Combine(Path.GetFullPath(libraryPath), "state"),
             dataFolder: startup.DataFolder(UserSettingsStore.DefaultPath, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
         {
             SafeMode = startup.SafeMode,
@@ -220,7 +222,7 @@ public sealed class App : Application
         };
         var extensions = new ExtensionsViewModel(loaded.Extensions, approvals, hostOptions);
         var settings = new UserSettingsStore(startup.SettingsPath ?? UserSettingsStore.DefaultPath, RibbonViewModel.DefaultFavorites);
-        var library = new WorldLibrary(startup.LibraryPath ?? WorldLibrary.DefaultRoot, registryFactory: environment.Catalog.CreateTypeRegistry);
+        var library = new WorldLibrary(libraryPath, registryFactory: environment.Catalog.CreateTypeRegistry);
         shell.BrowserDataFolder = startup.BrowserDataFolder(UserSettingsStore.DefaultPath,
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);

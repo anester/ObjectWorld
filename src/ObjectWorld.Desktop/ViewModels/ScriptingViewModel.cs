@@ -38,10 +38,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     /// <param name="secrets">The user's secret store; an empty in-memory one when omitted.</param>
     /// <param name="redact">Masks secret values in diagnostics and workspace output.</param>
     public ScriptingViewModel(ShellViewModel shell, ScriptCompiler compiler, TimeProvider? time = null, ExtensionCatalog? catalog = null,
-        ISecretStore? secrets = null, Func<string, string>? redact = null, string? dataFolder = null)
+        ISecretStore? secrets = null, Func<string, string>? redact = null, string? dataFolder = null, string? stateFolder = null)
     {
         _shell = shell;
         _dataFolder = dataFolder;
+        _stateFolder = stateFolder;
         _secrets = secrets ?? new InMemorySecretStore();
         _redact = redact ?? (s => s);
         _compiler = compiler;
@@ -271,6 +272,21 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
 
     private readonly string? _dataFolder;
     private MessageBus? _bus;
+    private readonly string? _stateFolder;
+    private SqliteWorldState? _state;
+
+    /// <summary>The open world's state database (Spec 29). Opens its file on first use, so a world that never uses state has none.</summary>
+    public IWorldState State => _state!;
+
+    /// <summary>The open world's state file, or null when the state lives in memory only (no library folder).</summary>
+    public string? StatePath => _state?.Path;
+
+    private void AttachState()
+    {
+        _state?.Dispose();
+        _state = new SqliteWorldState(_stateFolder is { } folder ? SqliteWorldState.FileFor(folder, _shell.World.WorldId) : null);
+        Session.State = _state;
+    }
 
     /// <summary>The Bus pane's state (Spec 14 §5).</summary>
     public BusViewModel BusPane { get; private set; } = null!;
@@ -283,6 +299,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
         Session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
+        AttachState();
         BusPane?.Refresh();
     }
 
@@ -415,6 +432,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         var stopped = StopSession();
         // Trust is per session and per open: an opened world starts untrusted every time.
         _bus?.Dispose();
+        _state?.Dispose();
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
         AttachBus();
         Apps = StartApps(_shell.World, Session);
@@ -621,6 +639,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         Apps?.Dispose();
         StopSession();
         _bus?.Dispose();
+        _state?.Dispose();
         if (_host is { } host)
         {
             (Session, Runtimes, Refresh, _host) = (host.Session, host.Runtimes, host.Refresh, null);

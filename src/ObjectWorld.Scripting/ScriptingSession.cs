@@ -36,6 +36,7 @@ public sealed class ScriptingSession : IDisposable
         Bindings = new BindingEngine(world, SharedCode, time);
 
         world.BehaviorValidator = SharedCode;
+        _secretStore = secrets;
         if (secrets is not null)
             Workspace.Secrets = Behaviors.Secrets = new ScriptSecrets(secrets, () => _trusted);
         Clocks.Ticked += (id, _) => Behaviors.Raise(id, SlotNames.Tick);
@@ -56,6 +57,28 @@ public sealed class ScriptingSession : IDisposable
         get => Behaviors.Bus;
         set => Workspace.Bus = Behaviors.Bus = value;
     }
+
+    private IWorldState? _state;
+    private Extensibility.ISecretStore? _secretStore;
+
+    /// <summary>
+    /// The world's state database (Spec 29), set by the host that owns it. Apps' sessions never get one:
+    /// state doesn't cross the island (Spec 12 §6).
+    /// </summary>
+    public IWorldState? State
+    {
+        get => _state;
+        set
+        {
+            _state = value;
+            Func<string, ScriptState>? factory = value is null ? null : scope => new ScriptState(value, scope, () => _trusted, IsSecretValue);
+            Workspace.StateFor = Behaviors.StateFor = factory;
+        }
+    }
+
+    // A value equal to any secret's is refused: secrets stay out of state (Spec 29 §6).
+    private bool IsSecretValue(string text) =>
+        _secretStore is { } store && store.Names.Any(name => store.TryGet(name, out var secret) && secret.Length >= 4 && secret == text);
 
     /// <summary>Set when the world is an app: the <c>App</c> global of its scripts.</summary>
     public ScriptApp? App
