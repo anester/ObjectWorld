@@ -3,21 +3,17 @@ Task Scheduler every 30 minutes. Nobody is watching. Work carefully, in small co
 
 ## Goal
 
-Finish the agreed specs, in this order. Each spec has a numbered task table at the top; work through
-the tasks in order, one or more commits per task, and update the table's State column as you go
-(`Not started` → `In progress` → `Done`, or `Deferred: <reason>`).
+Finish the agreed spec. Its numbered task table is at the top; work through the tasks in order, one or
+more commits per task, and update the table's State column as you go (`Not started` → `In progress` →
+`Done`, or `Deferred: <reason>`).
 
-1. `docs/spec-27-explorer-redesign.md`: explorer tabs (Objects, Queries, Other) and compact rows.
-2. `docs/spec-28-tools-and-ribbon.md`: Tools panel, swap with the explorer, configurable ribbon, menus.
-3. `docs/spec-29-state.md`: the per-world SQLite state store, script API, export and import.
-4. `docs/spec-30-context-menus.md`: right-click menus, window commands and control actions.
-5. `docs/spec-31-more-charts.md`: more chart kinds in the existing charts extension.
+1. `docs/spec-32-state-finish.md`: state bindings, a state table as a data source, export with
+   state, the state page, and the explorer's remembered state moving into state.
 
 `docs/spec-21-bash-scripts.md` is **not agreed**: don't build it.
 
-Specs 1 to 26 are done (the `docs/specs-*-summary.md` files); don't rework them unless a step needs
-it. Spec 27 (remembered explorer state) may keep it in settings until Spec 29 exists; after Spec 29,
-move it only if that is easy.
+Specs 1 to 31 are done (the `docs/specs-*-summary.md` files); don't rework them unless a step needs
+it. Spec 32 finishes what Spec 29 deferred; read `docs/specs-27-31-summary.md` and `docs/spec-29-state.md`.
 
 The island rule (Spec 12 §6) still holds. Only the message bus crosses between the world and an app;
 state, bindings and alerts lists don't, and need a test that they don't.
@@ -38,7 +34,7 @@ the final summary.
      finish that step (build and test green) and commit it, or
      `git stash push -m "autopilot leftovers <date>"` and note it in the log.
    - **Waiting on a build?** If the log says a spec was pushed and its build isn't confirmed green
-     yet, do the "Between specs" check below first, before any other work.
+     yet, do the "When the spec is done" check below first, before any other work.
 2. **Pick the next step.** One coherent piece. Prefer steps that fit in about 20 minutes.
 3. **Implement it** following the code style and patterns already in the repo. Built-in types live in
    `BuiltInTypes` and `BuiltInRenderersExtension`; handles go with the other script handles. Extension
@@ -61,9 +57,9 @@ the final summary.
    step. Commit the log with the step or right after it.
 8. **Continue** with the next step while time and budget allow. Stop at a clean, committed point.
 
-## Between specs: commit, push, wait for a green build
+## When the spec is done, and at a good halfway point: commit, push, wait for a green build
 
-When the last task of a spec is Done, and before starting the next spec:
+After task 32.3 is Done, and again when the last task is Done:
 
 1. Make sure the tree is clean and everything is committed, with a green local build and tests.
 2. `git push origin master`. Plain push only: **never** force, never `--no-verify`, never push another
@@ -83,13 +79,12 @@ When the last task of a spec is Done, and before starting the next spec:
      `dotnet test -c Release -m:1`). Fix the cause, commit, push, and wait again. After **two**
      failed fix attempts in a row for the same failure, stop: write what you know in the log, commit
      it (don't push it), and end the run; the user will look.
-5. Only after a green build for the spec, move to the next one. Never stack several specs' work on a
-   red build.
+5. Only after a green build, carry on. Never stack more work on a red build.
 
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When **all five** specs (27 to 31) are done, pushed and their builds green, create
+When **the spec** (32) is done, pushed and their builds green, create
 `docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, any deviations from
 the specs, and what the user should check by hand (everything only tested against fakes, and every
 visual change), and commit and push it. Wait for that build too. That file ends the scheduled runs, so
@@ -116,16 +111,14 @@ Reading build tools and SDKs that the build itself uses is fine.
   specs need no new package. If one turns out to be unavoidable, it must be MIT, Apache-2.0 or BSD:
   pin it in `Directory.Packages.props`, update lock files and add it to `THIRD-PARTY-NOTICES.md`.
 
-## Extension commands (Spec 30) and the other extensions
+## Other extensions
 
-- Docker, Kubernetes, GitHub, Git and SSH commands added to menus are tested against the fake
-  engines, clusters and servers the extensions already have. No real Docker, cluster, GitHub or SSH
-  use this round. Set `KUBECONFIG` to a made-up file under `%TEMP%` for every app and test you start,
+- No real Docker, cluster, GitHub or SSH use this round. Set `KUBECONFIG` to a made-up file under `%TEMP%` for every app and test you start,
   and never run `kubectl`, `docker` or `ssh`.
 - Tests that use git do it only with repositories you create under `%TEMP%`, with
   `GIT_CONFIG_GLOBAL` set to a file there and `GIT_TERMINAL_PROMPT=0`.
 
-## State (Spec 29)
+## State (Specs 29 and 32)
 
 State files live in the library's `state` folder. In every test and real-app check, the library is a
 folder under `%TEMP%`. Never read or write `Documents\ObjectWorld`. Never put secrets in state.
