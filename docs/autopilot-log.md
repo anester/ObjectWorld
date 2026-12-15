@@ -1022,3 +1022,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   15 checks passed (counts, collapse, Other tab switch on creating a counter, tab saved). The published copy was left alone.
 - Not done: a 500-object timing test (the list is virtualized; no timing assertion, per the CI rule).
 - Next: push Spec 27, wait for the build, then Spec 28.
+
+- Spec 27 pushed at f0e346a, build not confirmed yet.
