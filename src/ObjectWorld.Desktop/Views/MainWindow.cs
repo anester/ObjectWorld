@@ -125,6 +125,9 @@ public sealed class MainWindow : Window
         Panes = new PaneLayoutViewModel(shell, settings);
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
         Edits = new EditOperations(shell, () => Clipboard is { } clipboard ? new AvaloniaClipboard(clipboard) : null);
+        ObjectMenu = new ObjectMenu(shell, Edits, Dialogs, () => Clipboard is { } board ? new AvaloniaClipboard(board) : null,
+            id => ViewHost.Views.TryGetValue(id, out var view) && view is Rendering.WindowView window ? window.CloseAsync() : Task.FromResult(false));
+        ViewHost.ObjectMenu = ObjectMenu;
         shell.SnapToGrid = Panes.Layout.SnapToGrid;
         shell.PropertyChanged += (_, e) =>
         {
@@ -133,7 +136,7 @@ public sealed class MainWindow : Window
             Panes.SetSnapToGrid(shell.SnapToGrid);
             ShowGrid();
         };
-        var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs }, _toolsHost);
+        var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs, ObjectMenu = ObjectMenu }, _toolsHost);
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
         // The bar takes its height from the desktop (Spec 15 §1): the scroller, and so a stretching desktop, is just what is left.
@@ -715,6 +718,8 @@ public sealed class MainWindow : Window
     public HostToolsViewModel Tools { get; }
     public RibbonViewModel Ribbon { get; }
     public PaneLayoutViewModel Panes { get; }
+    public ObjectMenu ObjectMenu { get; }
+
     public EditOperations Edits { get; }
 
     private IBrush? _plainCanvas;

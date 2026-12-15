@@ -35,6 +35,24 @@ public class WindowViewTests
     private static WindowView View(MainWindow window, ObjectHandle obj) => (WindowView)window.ViewHost.Views[obj.Id];
 
     [AvaloniaFact]
+    public void TitleBarButtons_WorkInDesignMode_AndTheCanvasMenuIsShared()
+    {
+        var main = Open(out var shell);
+        var w = shell.World.Create<WindowObject>("Orders");
+        Pump(main);
+        Assert.Equal(CanvasMode.Design, shell.Mode);
+        Assert.NotNull(main.ViewHost.ObjectMenu);
+        var view = View(main, w);
+        view.MaximizeButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Assert.Equal(WindowStates.Maximized, shell.World.GetSnapshot(w.Id).GetProperty(PropertyKeys.WindowState).AsString());
+        view.MinimizeButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Assert.Equal(WindowStates.Minimized, shell.World.GetSnapshot(w.Id).GetProperty(PropertyKeys.WindowState).AsString());
+        Assert.Contains(main.ViewHost.ObjectMenu!.For(w.Id), e => e.Header == "Restore");
+        Assert.NotNull(view.TitleBar.ContextMenu);
+        main.CloseAndFlush();
+    }
+
+    [AvaloniaFact]
     public void TheView_HasATitleBar_ButtonsPerCanFlags_AndAClientArea()
     {
         var main = Open(out var shell);

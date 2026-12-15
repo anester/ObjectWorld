@@ -72,9 +72,17 @@ public sealed class WindowView : ObjectView
             }
         };
         SetContent(IconTile);
-        MinimizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) SetState(WindowStates.Minimized); };
-        MaximizeButton.Click += (_, _) => { if (Context.Mode == CanvasMode.Interact) ToggleMaximize(); };
-        CloseButton.Click += async (_, _) => { if (Context.Mode == CanvasMode.Interact) await CloseAsync(); };
+        MinimizeButton.Click += (_, _) => SetState(WindowStates.Minimized);
+        MaximizeButton.Click += (_, _) => ToggleMaximize();
+        CloseButton.Click += async (_, _) => await CloseAsync();
+        // Spec 30 §2: right-click on the title bar opens the window commands in interact mode; design mode uses the canvas menu.
+        var titleMenu = new ContextMenu();
+        titleMenu.Opening += (_, e) =>
+        {
+            e.Cancel = Context.Mode != CanvasMode.Interact;
+            titleMenu.ItemsSource = WindowMenu().ItemsSource;
+        };
+        _titleBar.ContextMenu = titleMenu;
         Context.PropertyChanged += OnModeChanged;
         AddHandler(PointerPressedEvent, OnIconPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnInteractPressed, RoutingStrategies.Tunnel);

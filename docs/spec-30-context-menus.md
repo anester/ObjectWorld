@@ -5,11 +5,11 @@
 
 | Task | State |
 |---|---|
-| 30.1 One menu for every object on the canvas | Not started |
-| 30.2 Window commands: minimize, maximize, restore, close | Not started |
-| 30.3 Control actions (click, toggle, set value…) | Not started |
-| 30.4 Extension commands | Not started |
-| 30.5 Explorer and Tools panel menus use the same list | Not started |
+| 30.1 One menu for every object on the canvas | Done in design mode (interact mode keeps each control's own menu; no Properties item; no Menu-key handling beyond Avalonia's default) |
+| 30.2 Window commands: minimize, maximize, restore, close | Done (title-bar buttons and a title-bar menu work in every mode) |
+| 30.3 Control actions (click, toggle, set value…) | Done for button, check box, text box/note, slider/number box; Deferred: dropdown, chart, grid, browser, timer |
+| 30.4 Extension commands | Deferred: needs an extension command API; only the built-in list exists |
+| 30.5 Explorer and Tools panel menus use the same list | Done for the Explorer; Deferred: Tools panel rows (Create here) |
 
 ## 1. The menu
 

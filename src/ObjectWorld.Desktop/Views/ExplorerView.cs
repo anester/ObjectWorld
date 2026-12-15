@@ -398,6 +398,9 @@ public sealed class ExplorerView : DockPanel
         return row;
     }
 
+    /// <summary>The shared object menu (Spec 30 §5); without it the Explorer keeps its own short list.</summary>
+    public ObjectMenu? ObjectMenu { get; set; }
+
     private ContextMenu BuildContextMenu()
     {
         MenuItem Item(string header, Action action)
@@ -430,6 +433,7 @@ public sealed class ExplorerView : DockPanel
             menu.ItemsSource = null;
             menu.ItemsSource = node switch
             {
+                { IsObject: true } when ObjectMenu is { } shared && node.Id is { } nodeId => MenuEntryItems.Create(shared.For(nodeId)),
                 { IsObject: true } => items,
                 { CodeFile: not null } => [renameFile, deleteFile, new Separator(), newFile],
                 _ => new List<object> { newFile },

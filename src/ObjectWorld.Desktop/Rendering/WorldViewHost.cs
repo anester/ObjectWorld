@@ -44,6 +44,9 @@ public sealed class WorldViewHost : IDisposable
 
     public Canvas DesktopCanvas { get; }
 
+    /// <summary>The shared right-click menu of objects (Spec 30); set by the window once editing is wired.</summary>
+    public ObjectMenu? ObjectMenu { get; set; }
+
     public IReadOnlyDictionary<ObjectId, ObjectView> Views => _views;
 
     /// <summary>
@@ -90,6 +93,15 @@ public sealed class WorldViewHost : IDisposable
             e.Cancel = current is null;
             foreach (var item in items)
                 item.IsChecked = (string)item.Tag! == current;
+            // Spec 30: the object's own commands first, then the Dock choice that was always here.
+            if (!e.Cancel && ObjectMenu is { } objectMenu && _shell.SelectedId is { } id)
+            {
+                var entries = ObjectWorld.Desktop.Views.MenuEntryItems.Create(objectMenu.For(id));
+                if (entries.Count > 0)
+                    entries.Add(new Separator());
+                entries.Add(dock);
+                menu.ItemsSource = entries;
+            }
         };
         return menu;
     }

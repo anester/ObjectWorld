@@ -1072,3 +1072,16 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Spec 29 pushed at bc7448f0ede7703b738e233f10212f8b4b79867b, build not confirmed yet.
 - Spec 29 build green (bc7448f).
+
+## 2026-12-15: Spec 30 (partly)
+
+- One shared `ObjectMenu` (Do part, Object part) shown by the canvas (design mode) and the Explorer; window commands in design mode; title-bar buttons and title-bar menu work in every mode.
+- Deferred: extension commands (30.4, no extension command API yet), actions for dropdown/chart/grid/browser/timer, Tools panel row menu, interact-mode canvas menu (controls keep their own menus), Properties item.
+- Not done: the "caused by menu" label in the Activity log (events are raised exactly like interact mode).
+- Next: full test run, push Spec 30, wait for build, then Spec 31.
+
+## 2026-12-15: Spec 31 (partly)
+
+- Charts extension: kinds `area`, `stackedColumn`, `stackedBar`, `stackedArea`, `pie`, `donut`, drawn by hand in `ChartPlot` (no new package); pie folds slices after the 11th into "Other", refuses negatives and all-zero data with a message on the chart; hover/click work for slices; stacked axis covers the totals. Model tests plus a view test that switching `kind` keeps the source.
+- Deferred, to stay small: scatter, bubble, histogram, gauge, stat; the new properties (`sizeColumn`, `bins`, `min`, `max`, `warnAt`, `dangerAt`, `trendColumn`, `showLegend`, `showValues`) since only deferred kinds need them; Tools panel shortcuts per kind; charts sample world; chart right-click actions; image comparison tests. Drawing of the new kinds **needs a hand check** (headless tests don't render).
+- Next: full tests, push 30+31 together (31 is not a separate push gate if green), wait for the build, write SPECS-DONE.
