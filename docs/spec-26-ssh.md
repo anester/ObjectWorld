@@ -13,7 +13,7 @@ keys and agent apply. ObjectWorld never reads or stores keys or passwords. No ne
 | 26.3 Logs | Done |
 | 26.4 Saved commands and service restart | Done |
 | 26.5 Health and alerts | Done |
-| 26.6 Sample, help, checks | Not started |
+| 26.6 Sample, help, checks | Done |
 
 ## 1. Objects
 

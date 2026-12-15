@@ -1,0 +1,926 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "055b0000-0000-4000-8000-000000000000",
+  "rootId": "055b0000-0000-4000-8000-000000000001",
+  "desktopId": "055b0000-0000-4000-8000-000000000002",
+  "revision": 32,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.ssh",
+      "version": "1.0.0",
+      "types": [
+        "ssh.command",
+        "ssh.health",
+        "ssh.host",
+        "ssh.log",
+        "ssh.status"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "055b0000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "055b0000-0000-4000-8000-000000000002",
+        "055b0000-0000-4000-8000-000000000010",
+        "055b0000-0000-4000-8000-000000000011",
+        "055b0000-0000-4000-8000-000000000012",
+        "055b0000-0000-4000-8000-000000000013",
+        "055b0000-0000-4000-8000-000000000014",
+        "055b0000-0000-4000-8000-000000000015"
+      ],
+      "revision": 8,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "SSH sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [
+        "055b0000-0000-4000-8000-000000000020",
+        "055b0000-0000-4000-8000-000000000030",
+        "055b0000-0000-4000-8000-000000000031",
+        "055b0000-0000-4000-8000-000000000032",
+        "055b0000-0000-4000-8000-000000000033",
+        "055b0000-0000-4000-8000-000000000034",
+        "055b0000-0000-4000-8000-000000000040",
+        "055b0000-0000-4000-8000-000000000041",
+        "055b0000-0000-4000-8000-000000000042"
+      ],
+      "revision": 10,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000020",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Address",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": "A name from your SSH config, or user@host"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": "The server; press Enter"
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000030",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "DiskGrid",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "percent \u003E= 90 -\u003E red"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 200
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {
+        "source": "055b0000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000031",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "ServiceGrid",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": "active = failed -\u003E red"
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 320
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": "Restart"
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 280
+        }
+      },
+      "references": {
+        "source": "055b0000-0000-4000-8000-000000000012"
+      },
+      "behaviors": {
+        "RowAction": {
+          "source": "var data = (MapValue)Event.Data!;\nvar unit = ((MapValue)data.Entries[\u0022row\u0022]).Entries[\u0022unit\u0022].ToString()!;\nawait World.Find\u003CSshHostObject\u003E(\u0022Server\u0022).RestartServiceAsync(unit);",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000032",
+      "type": "statuslight",
+      "typeVersion": 1,
+      "name": "Light",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "color": {
+          "kind": "string",
+          "value": "gray"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Status"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 500
+        },
+        "x": {
+          "kind": "double",
+          "value": 360
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "color": {
+          "text": "{Health.color}",
+          "enabled": true
+        },
+        "text": {
+          "text": "{Health.reasons}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000033",
+      "type": "alertlist",
+      "typeVersion": 1,
+      "name": "Problems",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 200
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Alerts"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 520
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000034",
+      "type": "logview",
+      "typeVersion": 1,
+      "name": "Log",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "follow": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 320
+        },
+        "highlight": {
+          "kind": "string",
+          "value": ""
+        },
+        "levelColors": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "search": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "wrap": {
+          "kind": "bool",
+          "value": false
+        },
+        "x": {
+          "kind": "double",
+          "value": 520
+        },
+        "y": {
+          "kind": "double",
+          "value": 280
+        }
+      },
+      "references": {
+        "source": "055b0000-0000-4000-8000-000000000013"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000040",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Folder",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": false
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "/var/log"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000041",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Measure",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Measure folder"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 360
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var folder = World.Find\u003CTextBoxObject\u003E(\u0022Folder\u0022).Text;\nawait World.Find\u003CCommandObject\u003E(\u0022DiskUse\u0022).RunAsync(new Dictionary\u003Cstring, string\u003E { [\u0022folder\u0022] = folder });",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000042",
+      "type": "textbox",
+      "typeVersion": 2,
+      "name": "Result",
+      "parentId": "055b0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "changeOn": {
+          "kind": "string",
+          "value": "commit"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 120
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "multiline": {
+          "kind": "bool",
+          "value": true
+        },
+        "placeholder": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": ""
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 520
+        },
+        "y": {
+          "kind": "double",
+          "value": 620
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "{DiskUse.output}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000010",
+      "type": "ssh.host",
+      "typeVersion": 1,
+      "name": "Server",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "host": {
+          "kind": "string",
+          "value": ""
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "host": {
+          "text": "{Address.text}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000011",
+      "type": "ssh.status",
+      "typeVersion": 1,
+      "name": "Disks",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 30
+        },
+        "kind": {
+          "kind": "string",
+          "value": "disks"
+        }
+      },
+      "references": {
+        "host": "055b0000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000012",
+      "type": "ssh.status",
+      "typeVersion": 1,
+      "name": "Services",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "autoRun": {
+          "kind": "bool",
+          "value": true
+        },
+        "intervalSeconds": {
+          "kind": "int",
+          "value": 30
+        },
+        "kind": {
+          "kind": "string",
+          "value": "services"
+        }
+      },
+      "references": {
+        "host": "055b0000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000013",
+      "type": "ssh.log",
+      "typeVersion": 1,
+      "name": "Journal",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
+        "service": {
+          "kind": "string",
+          "value": ""
+        },
+        "tail": {
+          "kind": "int",
+          "value": 200
+        }
+      },
+      "references": {
+        "host": "055b0000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {},
+      "bindings": {
+        "service": {
+          "text": "{ServiceGrid.row == null ? \u0022\u0022 : ServiceGrid.row.unit}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000014",
+      "type": "ssh.health",
+      "typeVersion": 1,
+      "name": "Health",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "diskPercent": {
+          "kind": "int",
+          "value": 90
+        },
+        "memoryPercent": {
+          "kind": "int",
+          "value": 90
+        },
+        "services": {
+          "kind": "string",
+          "value": ""
+        }
+      },
+      "references": {
+        "host": "055b0000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "055b0000-0000-4000-8000-000000000015",
+      "type": "ssh.command",
+      "typeVersion": 1,
+      "name": "DiskUse",
+      "parentId": "055b0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "command": {
+          "kind": "string",
+          "value": "du -sh -- \u0022$folder\u0022"
+        },
+        "values": {
+          "kind": "map",
+          "value": {}
+        }
+      },
+      "references": {
+        "host": "055b0000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    }
+  ]
+}

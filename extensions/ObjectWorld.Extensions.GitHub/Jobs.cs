@@ -13,7 +13,7 @@ public sealed class JobsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
     private static readonly DataColumn[] Columns =
     [
         new("job", ValueKind.String), new("number", ValueKind.Int), new("step", ValueKind.String), new("result", ValueKind.String),
-        new("seconds", ValueKind.Int), new("jobId", ValueKind.Int),
+        new("seconds", ValueKind.Int), new("jobId", ValueKind.String),
     ];
 
     protected override async Task<int> PollAsync(GitHubApi api, ObjectSnapshot settings, ILiveStream stream, CancellationToken cancellationToken)
@@ -32,7 +32,8 @@ public sealed class JobsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
         foreach (var job in GitHubJson.Items(json.RootElement, "jobs"))
         {
             var name = WorldValue.Of(GitHubJson.Text(job, "name"));
-            var id = WorldValue.Of(GitHubJson.Number(job, "id"));
+            // Text, so a grid doesn't write an id with thousands separators.
+            var id = WorldValue.Of(GitHubJson.Number(job, "id").ToString(System.Globalization.CultureInfo.InvariantCulture));
             WorldValue[] Row(long number, string step, System.Text.Json.JsonElement of)
             {
                 var status = GitHubJson.Text(of, "status");

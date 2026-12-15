@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.SqlTools\ObjectWorld.Extensions.SqlTools.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Charts\ObjectWorld.Extensions.Charts.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Docker\ObjectWorld.Extensions.Docker.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Ssh\ObjectWorld.Extensions.Ssh.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Git\ObjectWorld.Extensions.Git.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.GitHub\ObjectWorld.Extensions.GitHub.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Kubernetes\ObjectWorld.Extensions.Kubernetes.csproj" ReferenceOutputAssembly="false" Private="false" />

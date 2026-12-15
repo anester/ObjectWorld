@@ -698,6 +698,23 @@ It runs only in a trusted world, never asks for a password, and writes each fetc
 activity log. `samples/git.oworld.json` puts these together; type your folder's full path. It needs the
 Git and Data grid extensions.
 
+## SSH hosts
+
+The **SSH hosts** extension (`objectworld.ssh`) watches Linux servers and runs your usual commands on
+them, with your installed OpenSSH `ssh`, so your own config, keys and agent apply. ObjectWorld never
+reads or stores keys or passwords.
+
+- **SSH host**: a name from your SSH config, or `user@host`; read-only until you turn `readOnly` off.
+- **Host status** (disks, memory and load, systemd services), **Host log** (for the log viewer) and
+  **Host health** (alerts).
+- **SSH command**: a saved command with fields, shown in full before it runs. Service restart too.
+
+It connects only in a trusted world, nothing prompts, and an unknown host key is refused.
+`samples/ssh.oworld.json` puts these together; type your host. It needs the SSH hosts and Data grid
+extensions.
+
+Its tests use a fake. `OBJECTWORLD_SSH` names another program to run instead of `ssh`.
+
 ## Observability
 
 The **Observability** extension (`objectworld.observability`) watches, and changes nothing:

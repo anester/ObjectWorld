@@ -36,7 +36,7 @@ public sealed class RunsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
     private static readonly DataColumn[] Columns =
     [
         new("repository", ValueKind.String), new("workflow", ValueKind.String), new("branch", ValueKind.String), new("result", ValueKind.String),
-        new("title", ValueKind.String), new("event", ValueKind.String), new("seconds", ValueKind.Int), new("started", ValueKind.DateTime), new("id", ValueKind.Int),
+        new("title", ValueKind.String), new("event", ValueKind.String), new("seconds", ValueKind.Int), new("started", ValueKind.DateTime), new("id", ValueKind.String),
     ];
 
     /// <summary>Repositories as written: separated by commas or new lines.</summary>
@@ -122,7 +122,7 @@ public sealed class RunsRuntime(ObjectRuntimeContext context) : GitHubPollingRun
             if (!builder.AddRow(
             [
                 WorldValue.Of(run.Repository), WorldValue.Of(run.Workflow), WorldValue.Of(run.Branch), WorldValue.Of(run.Result), WorldValue.Of(run.Title),
-                WorldValue.Of(run.Event), WorldValue.Of(run.Seconds), run.Started is { } started ? WorldValue.Of(started) : WorldValue.Null, WorldValue.Of(run.Id),
+                WorldValue.Of(run.Event), WorldValue.Of(run.Seconds), run.Started is { } started ? WorldValue.Of(started) : WorldValue.Null, WorldValue.Of(run.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             ]))
                 break;
         }

@@ -971,6 +971,14 @@ listed; hooks can run on pull, and all of it needs a trusted world. Only reposit
 be fetched or pulled. Tests make their repositories and remotes under the temp folder with their own git
 settings.
 
+## SSH hosts (Spec 26)
+
+`objectworld.ssh` runs `ssh` with `BatchMode`, strict host key checking and no forwarding, and sends the
+script to the host's `sh` on standard input, so nothing of it is on a local command line. The host name
+is checked so it can't be an option. Fields are set as quoted shell variables ahead of the command.
+Dependent objects refer to an SSH host object in their own world. Changes go through one method that
+refuses while read-only, shows the script, and records.
+
 ## Observability (Spec 20)
 
 Each source is a `PollingRuntime`, a `LiveDataSourceRuntime` that asks over HTTP (GET only) at its

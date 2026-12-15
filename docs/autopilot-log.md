@@ -983,3 +983,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - One full `dotnet test` run failed with many `OutOfMemoryException`s: another program on this computer held most of the
   commit memory. Nothing was stopped or changed; `dotnet test ObjectWorld.sln -m:1` (one test project at a time) was
   fully green. A real bug in one new Git test (changing the world after an `await`) was fixed in the same commit.
+
+## 2026-12-14: Spec 26 (SSH hosts) done
+
+- Commits `f41b202`, `fbe4c92` and this one. The real `ssh` was never run and `~/.ssh` never read: tests use a fake, and the
+  app check set `OBJECTWORLD_SSH` to a script under `%TEMP%`.
+- UIA check of `samples/ssh.oworld.json`: disks, services, health alert, the selected service's journal, readOnly off,
+  restart and saved command each confirmed with the full script, activity log. Passed.
+- Choices: dependent objects refer to their SSH host with a `host` reference; the script goes to `sh -s` on standard
+  input; fields are quoted shell variables set before the command (not placeholders); restart uses `sudo -n` unless root;
+  health thresholds are disk and memory percent, load over twice the processors, failed and required services. A status
+  table picks up a changed host address at its next look (up to 30 s).
+- Also: GitHub run and job numbers are now text columns, so grids don't add thousands separators.
