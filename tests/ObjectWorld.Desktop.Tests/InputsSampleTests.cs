@@ -52,7 +52,7 @@ public class InputsSampleTests
             """
             var lines = World.Find<SourceEditorObject>("Query").Text.Split('\n').Length;
             World.Find<LabelObject>("Submitted").Text = $"Submitted {lines} lines. No server is called.";
-            """));
+            """.ReplaceLineEndings("\n")));
 
         Place(40, TypeKeys.SourceEditor, "Settings", 480, 184, 320, 160, ("language", SourceLanguages.Yaml), (PropertyKeys.ReadOnly, true),
             (PropertyKeys.Text, "# A made-up shop\nshop:\n  name: \"Corner shop\"\n  open: true\n  tills: 2"));
