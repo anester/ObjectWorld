@@ -1,5 +1,5 @@
 @echo off
-rem Unattended work on the remaining specs, for Windows Task Scheduler (e.g. every 30 minutes).
+rem Unattended work on the agreed specs, for Windows Task Scheduler (e.g. every 30 minutes).
 rem Each run starts Claude Code headless with scripts\autopilot-prompt.md, which commits after every
 rem step. Stops for good once docs\SPECS-DONE.md exists. Skips a run while the previous one is busy.
 rem Logs: artifacts\autopilot\run-<date>-<time>.log
@@ -31,8 +31,10 @@ echo %STAMP% started. Log: %LOG% >> "%LOGDIR%\history.log"
 rem Headless run. bypassPermissions lets it build, test, commit and run its checks without anyone
 rem to approve them; the prompt's safety rules are what keep it inside this repository.
 rem --max-budget-usd caps each run's spending; adjust to taste.
-rem Git may only use local folders during a run, so nothing can be pushed to GitHub or fetched from it.
-set "GIT_ALLOW_PROTOCOL=file"
+rem Git may use local folders and ssh (to push to origin, as the prompt allows), nothing else.
+set "GIT_ALLOW_PROTOCOL=file:ssh"
+set "GIT_SSH_COMMAND=ssh -o BatchMode=yes"
+set "GIT_TERMINAL_PROMPT=0"
 type "scripts\autopilot-prompt.md" | claude -p --permission-mode bypassPermissions --max-budget-usd 20 > "%LOG%" 2>&1
 set "RESULT=%ERRORLEVEL%"
 

@@ -1,13 +1,13 @@
 # Spec 27: Explorer redesign
 
-**Status:** draft 2026-12-15, for review.
+**Status:** agreed 2026-12-15.
 **Idea:** a compact explorer with tabs, so more fits on screen.
 
 | Task | State |
 |---|---|
-| 27.1 Tabs: Objects, Queries, Other | Draft |
-| 27.2 Compact rows | Draft |
-| 27.3 Remember the tab, scroll and expanded nodes | Draft |
+| 27.1 Tabs: Objects, Queries, Other | Not started |
+| 27.2 Compact rows | Not started |
+| 27.3 Remember the tab, scroll and expanded nodes | Not started |
 
 ## 1. Tabs
 

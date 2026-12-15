@@ -1,15 +1,15 @@
 # Spec 30: Right-click menus
 
-**Status:** draft 2026-12-15, for review.
+**Status:** agreed 2026-12-15.
 **Idea:** right-click anything and get the useful commands, in Design mode too, so you don't switch to Interact mode for one click.
 
 | Task | State |
 |---|---|
-| 30.1 One menu for every object on the canvas | Draft |
-| 30.2 Window commands: minimize, maximize, restore, close | Draft |
-| 30.3 Control actions (click, toggle, set value…) | Draft |
-| 30.4 Extension commands | Draft |
-| 30.5 Explorer and Tools panel menus use the same list | Draft |
+| 30.1 One menu for every object on the canvas | Not started |
+| 30.2 Window commands: minimize, maximize, restore, close | Not started |
+| 30.3 Control actions (click, toggle, set value…) | Not started |
+| 30.4 Extension commands | Not started |
+| 30.5 Explorer and Tools panel menus use the same list | Not started |
 
 ## 1. The menu
 
@@ -30,7 +30,7 @@ The main friction: windows need Interact mode to be minimized or maximized. The 
 
 - **Minimize**, **Maximize** (or **Restore** when maximized), **Close** (the window's own, not delete), **Bring to front**.
 - The same commands appear when you right-click the window's title bar, in any mode.
-- The title-bar buttons keep their rule, but in Design mode they work too (no more silent no-op). To be decided in review: whether the title buttons act in Design mode, which is simpler for you, or stay Interact-only and the menu is the way. Draft says they act.
+- The title-bar buttons (minimize, maximize, close) work in Design mode as well as Interact mode.
 
 ## 3. Controls
 

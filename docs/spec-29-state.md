@@ -1,15 +1,15 @@
 # Spec 29: Stateful data
 
-**Status:** draft 2026-12-15, for review.
+**Status:** agreed 2026-12-15.
 **Idea:** scripts and objects can keep values between runs, in a SQLite file next to the world.
 
 | Task | State |
 |---|---|
-| 29.1 The state database | Draft |
-| 29.2 Key/value state for scripts | Draft |
-| 29.3 Tables for scripts | Draft |
-| 29.4 Objects and extensions use it (remembered UI state) | Draft |
-| 29.5 Viewing, clearing, size limits | Draft |
+| 29.1 The state database | Not started |
+| 29.2 Key/value state for scripts | Not started |
+| 29.3 Tables for scripts | Not started |
+| 29.4 Objects and extensions use it (remembered UI state) | Not started |
+| 29.5 Viewing, clearing, size limits | Not started |
 
 ## 1. The database
 

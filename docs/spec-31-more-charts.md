@@ -1,18 +1,18 @@
 # Spec 31: More charts
 
-**Status:** draft 2026-12-15, for review.
+**Status:** agreed 2026-12-15.
 **Idea:** pie, donut, area, scatter and other useful charts, in the existing charts extension.
 
 The charts extension (`objectworld.charts`) already draws column, bar, line and time charts from a data source. This spec adds kinds to its **Chart** object's `kind` property, so one chart object, one set of properties and one way to bind it. No new package unless the plot library lacks a kind (§6).
 
 | Task | State |
 |---|---|
-| 31.1 Pie and donut | Draft |
-| 31.2 Area and stacked (columns, bars, areas) | Draft |
-| 31.3 Scatter and bubble | Draft |
-| 31.4 Histogram | Draft |
-| 31.5 Gauge and single value | Draft |
-| 31.6 Sample, help, checks | Draft |
+| 31.1 Pie and donut | Not started |
+| 31.2 Area and stacked (columns, bars, areas) | Not started |
+| 31.3 Scatter and bubble | Not started |
+| 31.4 Histogram | Not started |
+| 31.5 Gauge and single value | Not started |
+| 31.6 Sample, help, checks | Not started |
 
 ## 1. The kinds
 

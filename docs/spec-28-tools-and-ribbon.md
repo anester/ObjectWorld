@@ -1,15 +1,15 @@
 # Spec 28: Tools panel and configurable ribbon
 
-**Status:** draft 2026-12-15, for review. Follows Spec 27 (same left dock).
+**Status:** agreed 2026-12-15. Follows Spec 27 (same left dock).
 **Idea:** one place with every tool, and a ribbon you build yourself.
 
 | Task | State |
 |---|---|
-| 28.1 Tools panel with a categorized tree | Draft |
-| 28.2 Swap places with the explorer | Draft |
-| 28.3 Configurable ribbon (drag from the tree) | Draft |
-| 28.4 World, Mode, Edit and Tools move to the menu | Draft |
-| 28.5 Default layout, reset, help | Draft |
+| 28.1 Tools panel with a categorized tree | Not started |
+| 28.2 Swap places with the explorer | Not started |
+| 28.3 Configurable ribbon (drag from the tree) | Not started |
+| 28.4 World, Mode, Edit and Tools move to the menu | Not started |
+| 28.5 Default layout, reset, help | Not started |
 
 ## 1. Tools panel
 
