@@ -148,13 +148,32 @@ public static class RibbonGroups
     }
 }
 
+public enum RibbonItemKind
+{
+    Tool,
+    Category,
+    Separator,
+}
+
+/// <summary>One thing on the ribbon: a tool (a creatable type), a whole category shown as a dropdown, or a separator.</summary>
+public sealed record RibbonItem(RibbonItemKind Kind, string Key, ShellCommand? Command = null, RibbonGroup? Group = null)
+{
+    public string Label => Kind switch { RibbonItemKind.Tool => Command!.Label, RibbonItemKind.Category => Group!.Name, _ => "" };
+}
+
 /// <summary>
-/// The two ribbons: favorites (personal, ordered, stored in <see cref="UserSettingsStore"/>) and the
-/// groups row. Commands come from the host, the current world's creatable types and extension
-/// panels and commands; type commands are rebuilt when the world is replaced.
+/// The ribbon (Spec 28 §3): what the user put on it, in order, saved in <see cref="UserSettingsStore"/>,
+/// not in the world. Until the user edits it, it is the default: every category of creatable types.
+/// Host groups (World, Mode, Edit, Arrange, Panels, Tools) live in the menus and can't be added.
+/// Commands come from the host, the current world's creatable types and extension panels and
+/// commands; type commands are rebuilt when the world is replaced.
 /// </summary>
 public sealed class RibbonViewModel : ObservableObject, IDisposable
 {
+    public const string CategoryPrefix = "cat:";
+    public const string ToolPrefix = "tool:";
+    public const string SeparatorKey = "sep";
+
     private readonly ShellViewModel _shell;
     private readonly IReadOnlyList<ShellCommand> _hostCommands;
     private readonly HostToolsViewModel _tools;
@@ -175,7 +194,10 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
         _tools.OpenPanels.CollectionChanged += OnPanelsChanged;
     }
 
-    /// <summary>First-run favorites: file and mode actions, the basic built-in tools, and Delete.</summary>
+    /// <summary>
+    /// The favorites of earlier versions, kept in the settings file so a downgrade still finds them. The ribbon
+    /// no longer uses them: it is the layout below (Spec 28).
+    /// </summary>
     public static IReadOnlyList<string> DefaultFavorites { get; } =
     [
         "world.new", "world.open", "world.save", "edit.undo", "edit.redo", "mode.interact", "mode.safe",
@@ -194,45 +216,146 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
         private set => SetField(ref _groups, value);
     }
 
-    /// <summary>Favorites available this session, in the user's order.</summary>
-    public ObservableCollection<ShellCommand> Favorites { get; } = [];
+    /// <summary>Groups whose commands are in the menus, not on the ribbon.</summary>
+    public static bool IsHostGroup(string group) =>
+        group is RibbonGroups.World or RibbonGroups.Mode or RibbonGroups.Edit or RibbonGroups.Arrange or RibbonGroups.Panels or RibbonGroups.Tools;
+
+    /// <summary>The ribbon's entries this session, in order. Entries that aren't available are left out.</summary>
+    public ObservableCollection<RibbonItem> Items { get; } = [];
+
+    /// <summary>Whether the ribbon is the default, which follows the extensions that are turned on.</summary>
+    public bool IsDefault => _settings.Ribbon.Items is null;
+
+    public bool IconsOnly => _settings.Ribbon.IconsOnly;
+
+    public void SetIconsOnly(bool iconsOnly)
+    {
+        _settings.SetRibbon(_settings.Ribbon with { IconsOnly = iconsOnly });
+        OnPropertyChanged(nameof(IconsOnly));
+    }
 
     public ShellCommand? Find(string id) => _commands.FirstOrDefault(c => c.Id == id);
 
-    public bool IsFavorite(string id) => _settings.Favorites.Contains(id, StringComparer.Ordinal);
+    /// <summary>Every saved entry, including the ones hidden because their tool isn't available now.</summary>
+    public IReadOnlyList<string> Entries => _settings.Ribbon.Items ?? DefaultEntries();
 
-    public void ToggleFavorite(string id)
+    private List<string> DefaultEntries() => [.. _groups.Where(g => !IsHostGroup(g.Name)).Select(g => CategoryPrefix + g.Name)];
+
+    private void SaveEntries(List<string> entries)
     {
-        if (IsFavorite(id))
-            RemoveFavorite(id);
-        else
-            AddFavorite(id);
+        _settings.SetRibbon(_settings.Ribbon with { Items = entries });
+        SyncItems();
     }
 
-    public void AddFavorite(string id)
+    /// <summary>Puts a creatable type's tool on the ribbon, at a position among the shown items (or the end). False if it can't go there.</summary>
+    public bool AddTool(string commandId, int? index = null)
     {
-        if (!IsFavorite(id))
-            Save([.. _settings.Favorites, id]);
+        if (!commandId.StartsWith("create:", StringComparison.Ordinal) || Find(commandId) is null || Entries.Contains(ToolPrefix + commandId))
+            return false;
+        Insert(ToolPrefix + commandId, index);
+        return true;
     }
 
-    public void RemoveFavorite(string id) => Save(_settings.Favorites.Where(f => f != id));
-
-    /// <summary>Moves a favorite past its nearest visible neighbor (-1 left, +1 right). Hidden favorites keep their places.</summary>
-    public void MoveFavorite(string id, int direction)
+    /// <summary>Puts a whole category on the ribbon as a dropdown. Host groups and categories already there are refused.</summary>
+    public bool AddCategory(string category, int? index = null)
     {
-        var all = _settings.Favorites.ToList();
-        var from = all.IndexOf(id);
-        if (from < 0 || direction == 0)
+        if (IsHostGroup(category) || Groups.All(g => g.Name != category) || Entries.Contains(CategoryPrefix + category))
+            return false;
+        Insert(CategoryPrefix + category, index);
+        return true;
+    }
+
+    public void AddSeparator(int? index = null) => Insert(SeparatorKey, index);
+
+    /// <summary>Inserts before the shown item at <paramref name="index"/>; null or past the end appends.</summary>
+    private void Insert(string key, int? index)
+    {
+        var entries = Entries.ToList();
+        entries.Insert(EntryIndexFor(entries, index), key);
+        SaveEntries(entries);
+    }
+
+    /// <summary>The entry-list position that lands just before the shown item at <paramref name="shownIndex"/>.</summary>
+    private int EntryIndexFor(List<string> entries, int? shownIndex) =>
+        shownIndex is { } at && at >= 0 && at < Items.Count ? EntryIndexOfShown(entries, at) : entries.Count;
+
+    public static string KeyOf(RibbonItem item) => item.Kind switch
+    {
+        RibbonItemKind.Category => CategoryPrefix + item.Key,
+        RibbonItemKind.Tool => ToolPrefix + item.Key,
+        _ => SeparatorKey,
+    };
+
+    /// <summary>Moves the shown item at <paramref name="from"/> to just before the shown item at <paramref name="to"/> (past the end appends).</summary>
+    public void MoveItem(int from, int to)
+    {
+        if (from < 0 || from >= Items.Count || to == from || to == from + 1)
             return;
-        var step = Math.Sign(direction);
-        for (var to = from + step; to >= 0 && to < all.Count; to += step)
+        var entries = Entries.ToList();
+        var movingAt = EntryIndexOfShown(entries, from);
+        var targetAt = to >= Items.Count || to < 0 ? entries.Count : EntryIndexOfShown(entries, to);
+        var key = entries[movingAt];
+        entries.RemoveAt(movingAt);
+        entries.Insert(targetAt > movingAt ? targetAt - 1 : targetAt, key);
+        SaveEntries(entries);
+    }
+
+    // The entry list holds hidden entries too; shown item n is the n-th entry that resolves.
+    private int EntryIndexOfShown(List<string> entries, int shown)
+    {
+        var seen = -1;
+        for (var i = 0; i < entries.Count; i++)
         {
-            if (Find(all[to]) is null)
+            if (Resolve(entries[i]) is null)
                 continue;
-            (all[from], all[to]) = (all[to], all[from]);
-            Save(all);
-            return;
+            if (++seen == shown)
+                return i;
         }
+        return entries.Count;
+    }
+
+    public void RemoveItem(int index)
+    {
+        if (index < 0 || index >= Items.Count)
+            return;
+        var entries = Entries.ToList();
+        entries.RemoveAt(EntryIndexOfShown(entries, index));
+        SaveEntries(entries);
+    }
+
+    /// <summary>Back to the default ribbon (labels shown, every category).</summary>
+    public void Reset()
+    {
+        _settings.SetRibbon(new RibbonSettings(null));
+        SyncItems();
+        OnPropertyChanged(nameof(IconsOnly));
+    }
+
+    private RibbonItem? Resolve(string entry)
+    {
+        if (entry == SeparatorKey)
+            return new RibbonItem(RibbonItemKind.Separator, "");
+        if (entry.StartsWith(CategoryPrefix, StringComparison.Ordinal))
+        {
+            var name = entry[CategoryPrefix.Length..];
+            return !IsHostGroup(name) && Groups.FirstOrDefault(g => g.Name == name) is { } group ? new RibbonItem(RibbonItemKind.Category, name, Group: group) : null;
+        }
+        if (entry.StartsWith(ToolPrefix, StringComparison.Ordinal))
+        {
+            var id = entry[ToolPrefix.Length..];
+            return id.StartsWith("create:", StringComparison.Ordinal) && Find(id) is { } command ? new RibbonItem(RibbonItemKind.Tool, id, command) : null;
+        }
+        return null;
+    }
+
+    private void SyncItems()
+    {
+        var shown = Entries.Select(Resolve).OfType<RibbonItem>().ToList();
+        if (shown.SequenceEqual(Items))
+            return;
+        Items.Clear();
+        foreach (var item in shown)
+            Items.Add(item);
     }
 
     /// <summary>Runs a command and refreshes every command's state, since most actions change it.</summary>
@@ -255,12 +378,6 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
             command.Refresh();
     }
 
-    private void Save(IEnumerable<string> favorites)
-    {
-        _settings.SetFavorites(favorites);
-        SyncFavorites();
-    }
-
     private void Rebuild()
     {
         var typeCommands = _shell.PaletteTypes
@@ -278,23 +395,12 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
             .OrderBy(g => RibbonGroups.Order(g.Key))
             .Select(g => new RibbonGroup(g.Key, IsTypeGroup(g.Key) ? [.. g.OrderBy(c => c.Label, StringComparer.CurrentCultureIgnoreCase)] : [.. g]))];
         OnPropertyChanged(nameof(Commands));
-        SyncFavorites();
+        SyncItems();
         RefreshState();
     }
 
     /// <summary>Host groups keep their authored order; type groups are alphabetical.</summary>
-    private static bool IsTypeGroup(string group) =>
-        group is not (RibbonGroups.World or RibbonGroups.Mode or RibbonGroups.Edit or RibbonGroups.Arrange or RibbonGroups.Panels or RibbonGroups.Tools);
-
-    private void SyncFavorites()
-    {
-        var visible = _settings.Favorites.Select(Find).OfType<ShellCommand>().ToList();
-        if (visible.SequenceEqual(Favorites))
-            return;
-        Favorites.Clear();
-        foreach (var command in visible)
-            Favorites.Add(command);
-    }
+    private static bool IsTypeGroup(string group) => !IsHostGroup(group);
 
     private void OnWorldReplaced(object? sender, EventArgs e) => Rebuild();
 

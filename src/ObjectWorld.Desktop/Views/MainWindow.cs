@@ -160,8 +160,8 @@ public sealed class MainWindow : Window
             Padding = new Thickness(8, 4),
             Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), WithDock(BuildSaveIndicator(), Dock.Right), _status } },
         };
-        var menu = BuildMenu();
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
+        var menu = BuildMenu();
         _scripting.PropertyChanged += (_, _) => Ribbon.RefreshState();
         var toolbar = new RibbonView(Ribbon);
         _toolsHost.Content = new ToolsView(new ToolsTreeViewModel(Ribbon));
@@ -1078,6 +1078,7 @@ public sealed class MainWindow : Window
                 Item("_Rename world…", Document.RenameAsync),
                 Item("Restore an _earlier version…", ShowVersionsAsync),
                 new Separator(),
+                Item("_App library…", ShowAppLibraryAsync),
                 Item("_Import world…", () => Document.ImportAsync()),
                 Item("_Run world…", () => RunWorldFileAsync()),
                 Item("E_xport world…", Document.ExportAsync),
@@ -1108,7 +1109,32 @@ public sealed class MainWindow : Window
             ToolTip.SetTip(item, command.Definition.Description ?? $"From {command.ExtensionId}");
             toolItems.Add(item);
         }
+        // Arrange commands (they were in the ribbon's Arrange group; Spec 28 §4).
+        MenuItem Command(string id, string header, string? gesture = null)
+        {
+            var command = Ribbon.Find(id)!;
+            var item = Item(header, () => Ribbon.ExecuteAsync(command), gesture);
+            if (command.IsToggle)
+                item.ToggleType = MenuItemToggleType.CheckBox;
+            if (command.Description is { } description)
+                ToolTip.SetTip(item, description);
+            void Sync()
+            {
+                item.IsEnabled = command.IsEnabled;
+                if (command.IsToggle)
+                    item.IsChecked = command.IsChecked;
+            }
+            command.PropertyChanged += (_, _) => Sync();
+            Sync();
+            return item;
+        }
+        toolItems.InsertRange(0, [Command("arrange.front", "Bring to _front"), Command("arrange.back", "Send to _back"), Command("arrange.delete", "_Delete"), Command("arrange.snap", "S_nap to grid"), new Separator()]);
         var tools = new MenuItem { Header = "_Tools", ItemsSource = toolItems };
+        var modeMenu = new MenuItem
+        {
+            Header = "_Mode",
+            ItemsSource = new object[] { Command("mode.interact", "_Interact mode"), Command("mode.safe", "_Safe mode"), Command("mode.trust", "_Trust this world") },
+        };
 
         MenuItem PaneToggle(string header, string gesture, Func<bool> isOpen, Action toggle)
         {
@@ -1187,7 +1213,7 @@ public sealed class MainWindow : Window
                 Item("_Duplicate", () => { Edits.Duplicate(); return Task.CompletedTask; }, "Ctrl+D"),
             },
         };
-        return new Menu { ItemsSource = new[] { file, edit, view, tools, help } };
+        return new Menu { ItemsSource = new[] { file, edit, modeMenu, view, tools, help } };
     }
 
     private static Window AboutWindow()

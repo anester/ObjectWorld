@@ -9,6 +9,14 @@ public sealed record WindowSize(double Width, double Height, bool FullScreen = f
 /// <summary>The explorer's selected tab ("Objects", "Queries" or "Other") and scroll offset in a world (Spec 27 §3).</summary>
 public sealed record ExplorerViewState(string Tab, double Scroll);
 
+/// <summary>
+/// What the user put on the ribbon (Spec 28 §3): entries are <c>cat:&lt;category&gt;</c>, <c>tool:&lt;command id&gt;</c>
+/// and <c>sep</c>, in order. Entries for tools that aren't available this session are kept, not shown.
+/// </summary>
+/// <param name="Items">Null means the default ribbon.</param>
+/// <param name="IconsOnly">Show icons without labels on tool buttons.</param>
+public sealed record RibbonSettings(IReadOnlyList<string>? Items, bool IconsOnly = false);
+
 public sealed record ShellLayout
 {
     public double LeftWidth { get; init; } = 280;
@@ -62,6 +70,7 @@ public sealed class UserSettingsStore
     private readonly string? _path;
     private List<string> _favorites;
     private ShellLayout _layout = new();
+    private RibbonSettings _ribbon = new(null);
 
     /// <param name="path">The settings file, or null to keep settings in memory only (tests).</param>
     /// <param name="defaultFavorites">Used when there is no file yet, or it cannot be read.</param>
@@ -91,6 +100,17 @@ public sealed class UserSettingsStore
 
     public ShellLayout Layout => _layout;
 
+    public RibbonSettings Ribbon => _ribbon;
+
+    public void SetRibbon(RibbonSettings ribbon)
+    {
+        if (ribbon.IconsOnly == _ribbon.IconsOnly && ribbon.Items is null == _ribbon.Items is null &&
+            (ribbon.Items is null || ribbon.Items.SequenceEqual(_ribbon.Items!, StringComparer.Ordinal)))
+            return;
+        _ribbon = ribbon;
+        Save();
+    }
+
     public void SetLayout(ShellLayout layout)
     {
         if (layout == _layout)
@@ -102,7 +122,7 @@ public sealed class UserSettingsStore
     private static List<string> Distinct(IEnumerable<string> ids) =>
         [.. ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)];
 
-    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null);
+    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null);
 
     private void Load()
     {
@@ -115,6 +135,8 @@ public sealed class UserSettingsStore
                 _favorites = Distinct(favorites);
             if (model?.Layout is { } layout)
                 _layout = layout;
+            if (model?.Ribbon is { } ribbon)
+                _ribbon = ribbon;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -129,7 +151,7 @@ public sealed class UserSettingsStore
         var directory = Path.GetDirectoryName(_path)!;
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout), JsonOptions));
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon), JsonOptions));
         File.Move(temp, _path, overwrite: true);
         LoadError = null;
     }

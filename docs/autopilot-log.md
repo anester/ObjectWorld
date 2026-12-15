@@ -1043,3 +1043,17 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   on the desktop (`CreateFromPalette(typeKey, at)`); only tested at the model level, drag and drop itself needs a
   hand check (UI Automation can't drag).
 - Next: 28.3 (configurable ribbon).
+
+## 2026-12-15: Spec 28 done (28.3 to 28.5)
+
+- Ribbon is one row of what the user put there (tool, category dropdown, separator), saved as `ribbon` in settings
+  (`RibbonSettings`), default = every type category. Drag from the Tools panel to add, drag within to reorder, right-click
+  to remove / reset / icons only / separator. The old favorites row, stars and overflow are gone (the old favorites stay in
+  the settings file, unused). World, Mode, Edit, Arrange and Tools moved to menus: new **Mode** menu; Arrange commands
+  and Snap to grid at the top of **Tools**; **App library…** in File. A test walks every host command to its menu item.
+- Deviations: "drag off the ribbon to remove" is not built (a cancelled drag can't be told from a drop outside, so it
+  would remove on Esc); use the context menu. Category order in the Tools tree puts Files after Queries.
+- `scripts/uia-check-tools.ps1` passed against my own instance (Tools tab, search, menus, ribbon create, tab saved).
+  `uia-check-controls.ps1` and `uia-check-files.ps1` now switch to interact mode through the Mode menu (not re-run).
+  Drag and drop (canvas, ribbon) is only unit tested: **needs a hand check**.
+- Next: push Spec 28, wait for the build, then Spec 29.

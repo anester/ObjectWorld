@@ -7,9 +7,9 @@
 |---|---|
 | 28.1 Tools panel with a categorized tree | Done |
 | 28.2 Swap places with the explorer | Done |
-| 28.3 Configurable ribbon (drag from the tree) | Not started |
-| 28.4 World, Mode, Edit and Tools move to the menu | Not started |
-| 28.5 Default layout, reset, help | Not started |
+| 28.3 Configurable ribbon (drag from the tree) | Done |
+| 28.4 World, Mode, Edit and Tools move to the menu | Done |
+| 28.5 Default layout, reset, help | Done |
 
 ## 1. Tools panel
 

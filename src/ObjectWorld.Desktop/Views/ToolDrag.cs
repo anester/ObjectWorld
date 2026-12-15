@@ -2,19 +2,29 @@ using Avalonia.Input;
 
 namespace ObjectWorld.Desktop.Views;
 
-/// <summary>Dragging a tool from the Tools panel onto the canvas (Spec 28 §2): the data is the type's key.</summary>
+/// <summary>
+/// Dragging in the shell (Spec 28): a tool or a category from the Tools panel onto the canvas or the ribbon,
+/// and a ribbon item within the ribbon. The data is a string: <c>type:&lt;type key&gt;</c>,
+/// <c>category:&lt;name&gt;</c> or <c>ribbon:&lt;shown index&gt;</c>.
+/// </summary>
 public static class ToolDrag
 {
     public static readonly DataFormat<string> Format = DataFormat.CreateStringApplicationFormat("objectworld-tool");
 
-    /// <summary>Starts the system drag for a type; completes when it is dropped or cancelled.</summary>
-    public static Task StartAsync(PointerPressedEventArgs trigger, string typeKey)
+    public const string TypePrefix = "type:";
+    public const string CategoryPrefix = "category:";
+    public const string RibbonPrefix = "ribbon:";
+
+    /// <summary>Starts the system drag; completes when it is dropped or cancelled.</summary>
+    public static Task StartAsync(PointerPressedEventArgs trigger, string payload)
     {
         var transfer = new DataTransfer();
-        transfer.Add(DataTransferItem.Create(Format, typeKey));
-        return DragDrop.DoDragDropAsync(trigger, transfer, DragDropEffects.Copy);
+        transfer.Add(DataTransferItem.Create(Format, payload));
+        return DragDrop.DoDragDropAsync(trigger, transfer, DragDropEffects.Copy | DragDropEffects.Move);
     }
 
-    /// <summary>The type key carried by a drag, or null when it isn't a tool.</summary>
-    public static string? TypeKeyOf(DragEventArgs e) => e.DataTransfer.TryGetValue(Format);
+    public static string? PayloadOf(DragEventArgs e) => e.DataTransfer.TryGetValue(Format);
+
+    /// <summary>The type key carried by a drag of a tool, or null.</summary>
+    public static string? TypeKeyOf(DragEventArgs e) => PayloadOf(e) is { } p && p.StartsWith(TypePrefix, StringComparison.Ordinal) ? p[TypePrefix.Length..] : null;
 }

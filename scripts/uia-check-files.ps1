@@ -111,8 +111,12 @@ try {
     Check ($null -ne (Find 'beta.png' $CT::ListItem 5)) 'the list shows beta.png'
     Check ($null -ne (Find 'No image file set' $CT::Text 5)) 'before selecting, the image shows its placeholder'
 
-    $interact = Find 'Interact mode'
-    $interact.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    # Interact mode, from the Mode menu.
+    $modeMenu = Find 'Mode' $CT::MenuItem 10
+    $modeMenu.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    Start-Sleep -Milliseconds 400
+    $interact = Find 'Interact mode' $CT::MenuItem 10
+    $interact.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Milliseconds 500
 
     $beta = Find 'beta.png' $CT::ListItem 5

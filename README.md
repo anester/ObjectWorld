@@ -65,7 +65,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 
 - A world file given on the command line is imported into the library (untrusted) and opened.
 - `--library <dir>` uses another world library instead of `Documents\ObjectWorld`, e.g. for experiments.
-- `--settings <file>` keeps favorites and window layout in that file instead of your own settings.
+- `--settings <file>` keeps the ribbon and window layout in that file instead of your own settings.
 - `--browser-data <folder>` keeps the Browser's profile (cookies, sign-ins, saved passwords, cache) in that folder.
   Without it the profile is `%LOCALAPPDATA%\ObjectWorld\Browser`, or, with a `--settings` file other
   than the default, `<settings name>.browser` next to that file.
@@ -361,13 +361,13 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   the world's own settings.
 - **Status bar** shows the latest message, whether the world is trusted, and the problems badge. The
   full script-permissions warning is in the trust banner and Help → About.
-- **Undo / redo** (Edit menu, Edit ribbon group, Ctrl+Z / Ctrl+Y) covers your own edits:
+- **Undo / redo** (Edit menu, Ctrl+Z / Ctrl+Y) covers your own edits:
   - moving, resizing, property and name changes;
   - create and delete (a deleted panel comes back with its children, references and behaviors);
   - reference picks and behavior code.
 
   What clocks, scripts, queries and interact-mode input change is never undone.
-- **Copy, cut, paste, duplicate** (Edit menu, Edit ribbon group, explorer context menu, Ctrl+C / X /
+- **Copy, cut, paste, duplicate** (Edit menu, explorer context menu, Ctrl+C / X /
   V / D) work on the selected object and everything inside it.
   - **Pasted copies** get new IDs and land in the selected panel or on the desktop, cascading 16px
     per paste.
@@ -376,20 +376,24 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - **Pasting into another world** disables any behaviors that came with the copy until you enable
     them.
 - **Arrow keys** nudge the selected object 1px, or 10px with Shift, in design mode. **Snap to grid**
-  (in the Arrange group) rounds canvas moves and resizes to 8px and shows a faint grid.
-- **Ribbons** sit under the menu bar ([docs/ribbon-spec.md](docs/ribbon-spec.md)).
-  - The **bottom row** has one dropdown per group: World, Mode, Controls, Time & logic, Data views,
-    Connections (every database connection and API endpoint), Queries (every query, command and
-    request), Arrange, Panels and Tools. Extension types are placed automatically.
-  - The **top row** holds your **favorites**. Click ☆ next to any dropdown item to pin it. Right-click
-    a favorite to remove it or move it left or right. What doesn't fit goes into **»**.
-  - The basic tools are pinned at first; favorites are saved per user in
-    `%LOCALAPPDATA%\ObjectWorld\settings.json`.
+  (Tools menu) rounds canvas moves and resizes to 8px and shows a faint grid.
+- **The ribbon** sits under the menu bar (Spec 28) and holds what you put on it: single tools (creatable
+  types), whole categories as dropdowns, and separators. At first it has one dropdown per category:
+  Controls, Time & logic, Data views, Connections (every database connection and API endpoint), Queries
+  (every query, command and request), then the extension categories and Other.
+  - Drag a tool or a category from the **Tools** panel onto it to add it; drag its items to reorder them;
+    right-click an item to remove it or move it, and the ribbon itself to **Reset to default**, **Show icons
+    only** or add a separator. It is saved per user in `%LOCALAPPDATA%\ObjectWorld\settings.json`, never in
+    a world. A tool that isn't there (its extension is off) is hidden and comes back with the extension.
+  - World, Mode, Edit, Arrange (in **Tools**) and the panels (in **View**) are menus, not ribbon items.
+- **The Tools panel** is a tab next to the Explorer in the left dock (Ctrl+1 explorer, Ctrl+2 tools): a
+  searchable tree of every creatable type by category. Double click or Enter creates; drag onto the canvas
+  creates where you drop.
 - **`+ Type`** items create objects. Visual objects land on the desktop, or inside the selected panel or group box.
   Nonvisual ones (counters, connections, queries) appear only in the explorer.
 - **Design mode** (default): click to select, drag to move, and drag the blue corner handle to resize.
   Buttons do not fire and text cannot be edited.
-- **Interact mode** (`Interact mode` toggle): buttons click and run their Click behavior, and text boxes
+- **Interact mode** (Mode menu → Interact mode): buttons click and run their Click behavior, and text boxes
   and notes edit.
 - **Controls** ([docs/spec-2-controls.md](docs/spec-2-controls.md)) are built in, so a world that
   uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*

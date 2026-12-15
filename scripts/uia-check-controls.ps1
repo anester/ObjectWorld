@@ -104,9 +104,12 @@ try {
         Check ($null -ne (Find $e[0] $e[1] 5)) "control '$($e[0])' is exposed to UI Automation"
     }
 
-    # Interact mode, through the favorites toggle.
-    $interact = Find 'Interact mode'
-    (Pattern $interact ([Windows.Automation.TogglePattern]::Pattern)).Toggle()
+    # Interact mode, from the Mode menu.
+    $modeMenu = Find 'Mode' $CT::MenuItem 10
+    $modeMenu.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    Start-Sleep -Milliseconds 400
+    $interact = Find 'Interact mode' $CT::MenuItem 10
+    $interact.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Milliseconds 500
 
     $check = Find 'Check box' $CT::CheckBox

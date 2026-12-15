@@ -991,3 +991,17 @@ tail.
 The extension talks to the API through `IKubeApi` (GET a JSON path, or stream its lines), so tests use a
 fake cluster; the real one takes kubeconfig, certificates and sign-in from `KubernetesClient`. Two
 general SDK features serve it: `ObjectTypeDefinition.OnePerWorld` and `NamesWindow`.
+
+## Explorer tabs, Tools panel and the ribbon (Specs 27 and 28)
+
+- **Explorer.** `ExplorerViewModel` builds three tab lists (Objects, Queries, Other) in one pass and shows the selected
+  one; group headings are gone. Search filters the current tab and `TabLabel` shows per-tab matches. Selecting an
+  object switches to its tab (`_tabOf`). Tab and scroll are per world in `ShellLayout.ExplorerViews`; collapsed rows
+  stay in `ExplorerCollapsed`.
+- **Tools panel.** `ToolsTreeViewModel` lists the ribbon's `create:` commands by category (`CategoryOrder`);
+  `ToolsView` is the second tab of the left dock. Dragging uses the string payloads in `ToolDrag`
+  (`type:`, `category:`, `ribbon:`) with the system drag; the canvas creates at the drop point
+  (`CreateFromPalette(typeKey, at)`) and the ribbon (`RibbonView.DropPayload`) adds or reorders.
+- **Ribbon.** `RibbonViewModel.Items` are the resolved entries of `RibbonSettings` (`cat:`, `tool:`, `sep`; null means the
+  default, every type category). Entries whose tool is missing are kept in the file and not shown. Host groups
+  (`IsHostGroup`) are menus: File, Edit, Mode, View, Tools.

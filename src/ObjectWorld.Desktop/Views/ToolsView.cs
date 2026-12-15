@@ -19,7 +19,7 @@ public sealed class ToolsView : DockPanel
 {
     private readonly ToolsTreeViewModel _model;
     private readonly TreeView _tree;
-    private (PointerPressedEventArgs Args, ShellCommand Command, Point At)? _pressed;
+    private (PointerPressedEventArgs Args, string Payload, Point At)? _pressed;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
 
     public ToolsView(ToolsTreeViewModel model)
@@ -58,8 +58,13 @@ public sealed class ToolsView : DockPanel
         // Drag a tool onto the canvas to create it where it is dropped.
         _tree.AddHandler(PointerPressedEvent, (_, e) =>
         {
-            _pressed = e.GetCurrentPoint(_tree).Properties.IsLeftButtonPressed && e.Source is Visual v
-                && v.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { Tag: ShellCommand command } ? (e, command, e.GetPosition(_tree)) : null;
+            var item = e.GetCurrentPoint(_tree).Properties.IsLeftButtonPressed && e.Source is Visual v ? v.FindAncestorOfType<TreeViewItem>(includeSelf: true) : null;
+            _pressed = item switch
+            {
+                { Tag: ShellCommand command } => (e, ToolDrag.TypePrefix + command.Id["create:".Length..], e.GetPosition(_tree)),
+                { Tag: string category } => (e, ToolDrag.CategoryPrefix + category, e.GetPosition(_tree)),
+                _ => null,
+            };
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         _tree.AddHandler(PointerMovedEvent, (_, e) =>
         {
@@ -69,7 +74,7 @@ public sealed class ToolsView : DockPanel
             if (Math.Abs(point.X - press.At.X) < 6 && Math.Abs(point.Y - press.At.Y) < 6)
                 return;
             _pressed = null;
-            _ = ToolDrag.StartAsync(press.Args, press.Command.Id["create:".Length..]);
+            _ = ToolDrag.StartAsync(press.Args, press.Payload);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         _tree.PointerReleased += (_, _) => _pressed = null;
         _tree.DoubleTapped += (_, _) =>
