@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using ObjectWorld.Core.Threading;
+using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.Rendering;
 using ObjectWorld.Desktop.ViewModels;
@@ -86,5 +87,50 @@ public class ToolsPanelTests
 
         Assert.Equal(before + 1, shell.World.CaptureSnapshot().Objects.Count);
         window.Close();
+    }
+
+    [Fact]
+    public void CreatingAtAPoint_PutsTheObjectThere_OnTheDesktop()
+    {
+        var shell = TestApp.CreateShell();
+        var panel = shell.World.Create<PanelObject>("P");
+        shell.SelectedId = panel.Id; // a selected container would otherwise take the new object
+
+        var result = shell.CreateFromPalette(TypeKeys.Label, (123.4, 56.6));
+
+        Assert.True(result.Succeeded);
+        var created = shell.World.GetSnapshot(result.ObjectId!.Value);
+        Assert.Equal(shell.World.DesktopId, created.ParentId);
+        Assert.Equal(123.0, created.GetProperty(PropertyKeys.X).AsDouble());
+        Assert.Equal(57.0, created.GetProperty(PropertyKeys.Y).AsDouble());
+    }
+
+    [Fact]
+    public void TheLeftTab_IsRemembered_AndCtrlD1D2SwitchOrCollapse()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "objectworld-tests", "tools-tab", Guid.NewGuid().ToString("N"), "settings.json");
+        try
+        {
+            var shell = TestApp.CreateShell();
+            using (var panes = new PaneLayoutViewModel(shell, new UserSettingsStore(path, [])))
+            {
+                Assert.False(panes.LeftTools);
+                panes.ToggleLeftTab(true);
+                Assert.True(panes.LeftTools);
+                Assert.False(panes.LeftCollapsed);
+                panes.ToggleLeftTab(true); // already shown: collapses
+                Assert.True(panes.LeftCollapsed);
+                panes.ToggleLeftTab(false); // opens on the other tab
+                Assert.False(panes.LeftCollapsed);
+                Assert.False(panes.LeftTools);
+                panes.ToggleLeftTab(true);
+            }
+            using var reopened = new PaneLayoutViewModel(shell, new UserSettingsStore(path, []));
+            Assert.True(reopened.LeftTools);
+        }
+        finally
+        {
+            try { Directory.Delete(Path.GetDirectoryName(path)!, recursive: true); } catch (DirectoryNotFoundException) { }
+        }
     }
 }

@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using ObjectWorld.Desktop.ViewModels;
 
 namespace ObjectWorld.Desktop.Views;
@@ -18,6 +19,7 @@ public sealed class ToolsView : DockPanel
 {
     private readonly ToolsTreeViewModel _model;
     private readonly TreeView _tree;
+    private (PointerPressedEventArgs Args, ShellCommand Command, Point At)? _pressed;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
 
     public ToolsView(ToolsTreeViewModel model)
@@ -53,6 +55,23 @@ public sealed class ToolsView : DockPanel
                 e.Handled = true;
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // Drag a tool onto the canvas to create it where it is dropped.
+        _tree.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            _pressed = e.GetCurrentPoint(_tree).Properties.IsLeftButtonPressed && e.Source is Visual v
+                && v.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { Tag: ShellCommand command } ? (e, command, e.GetPosition(_tree)) : null;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        _tree.AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            if (_pressed is not { } press || !e.GetCurrentPoint(_tree).Properties.IsLeftButtonPressed)
+                return;
+            var point = e.GetPosition(_tree);
+            if (Math.Abs(point.X - press.At.X) < 6 && Math.Abs(point.Y - press.At.Y) < 6)
+                return;
+            _pressed = null;
+            _ = ToolDrag.StartAsync(press.Args, press.Command.Id["create:".Length..]);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        _tree.PointerReleased += (_, _) => _pressed = null;
         _tree.DoubleTapped += (_, _) =>
         {
             if (SelectedCommand() is { } command)

@@ -11,7 +11,7 @@ returns to the window you had, normal (same size and position) or maximized. It 
 and in run mode, and never changes the mode, the canvas mode or the selection.
 
 - **In the editor** the menu, ribbons, panes and status bar stay; only the title bar and taskbar
-  go. Collapse panes (View menu, Ctrl+1, Ctrl+2) for more room.
+  go. Collapse panes (View menu, Ctrl+1, Ctrl+2, Ctrl+3) for more room.
 - **In run mode** only the desktop shows. The thin run bar hides itself: rest the pointer at the top
   edge of the screen, or press **Alt** to open ☰, and it slides in; it hides again a second after
   the pointer leaves it. ☰ → Full screen also toggles full screen.

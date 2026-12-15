@@ -28,11 +28,11 @@ public sealed class PaneFrame : Grid
     {
         _layout = layout;
         HelpPane = Pane("Help", "ChevronRight", "Close help", layout.ToggleHelp, help ?? new Panel());
-        LeftPane = Pane("Explorer & panels", "ChevronLeft", "Collapse (Ctrl+1)", layout.ToggleLeft, left);
-        InspectorPane = Pane("Inspector", "ChevronRight", "Collapse (Ctrl+2)", layout.ToggleInspector, inspector);
+        LeftPane = Pane("Explorer & tools", "ChevronLeft", "Collapse (Ctrl+1 or Ctrl+2)", layout.ToggleLeft, left);
+        InspectorPane = Pane("Inspector", "ChevronRight", "Collapse (Ctrl+3)", layout.ToggleInspector, inspector);
         DeveloperPane = new Border { Child = developer, BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0) };
-        LeftStrip = Strip("Explorer", layout.ToggleLeft, "Show the explorer and panels (Ctrl+1)");
-        InspectorStrip = Strip("Inspector", layout.ToggleInspector, "Show the inspector (Ctrl+2)");
+        LeftStrip = Strip("Explorer", layout.ToggleLeft, "Show the explorer and tools (Ctrl+1 or Ctrl+2)");
+        InspectorStrip = Strip("Inspector", layout.ToggleInspector, "Show the inspector (Ctrl+3)");
 
         RowDefinitions = new RowDefinitions("*,Auto,Auto");
         _center.ColumnDefinitions[2].MinWidth = 120;

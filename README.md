@@ -334,7 +334,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
 - **Panes:** the explorer and panels (left), the inspector (right) and the developer tools (bottom)
   can be resized with their splitters and collapsed.
   - **Collapsing:** use the « » ⌄ buttons, View → Explorer & panels / Inspector / Developer tools,
-    or Ctrl+1, Ctrl+2 and Ctrl+`. A collapsed side pane leaves a thin strip; click it to reopen.
+    or Ctrl+1 (explorer), Ctrl+2 (Tools panel), Ctrl+3 (inspector) and Ctrl+`. A collapsed side pane leaves a thin strip; click it to reopen.
   - **Developer tools:** the C# workspace and Diagnostics. Hidden by default; a "⚠ n" badge in the
     status bar appears for new warnings and errors and opens Diagnostics.
   - **Layout** and window placement are remembered per user.

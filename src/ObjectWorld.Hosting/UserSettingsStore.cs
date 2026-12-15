@@ -27,6 +27,9 @@ public sealed record ShellLayout
     /// <summary>Explorer rows as before Spec 27 (taller, type on the right) instead of the compact default.</summary>
     public bool ExplorerComfortable { get; init; }
 
+    /// <summary>Whether the left dock was last left on the Tools panel (Spec 28 §2) rather than the Explorer.</summary>
+    public bool LeftTools { get; init; }
+
     /// <summary>Whether the editor was last left in full screen (Spec 8 §4); run mode remembers its own per world.</summary>
     public bool FullScreen { get; init; }
 

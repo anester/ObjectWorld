@@ -12,8 +12,9 @@ right of the inspector.
 
 - Drag a splitter to resize a pane. Dragging it very narrow collapses the pane.
 - Collapse and reopen panes with their « » ⌄ buttons, the View menu, or:
-  - **Ctrl+1**: explorer and panels;
-  - **Ctrl+2**: inspector;
+  - **Ctrl+1**: explorer (and panels);
+  - **Ctrl+2**: the Tools panel;
+  - **Ctrl+3**: inspector;
   - **Ctrl+`**: developer tools;
   - **F1**: help.
 - A collapsed side pane leaves a thin strip. Click it to reopen the pane.

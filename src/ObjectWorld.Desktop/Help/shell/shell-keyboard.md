@@ -21,7 +21,7 @@ order: 110
 | Ctrl+D | Duplicate |
 | Delete | Delete the selection (design mode) |
 | Arrow keys (Shift: 10 px) | Nudge the selection (design mode) |
-| Ctrl+1 / Ctrl+2 / Ctrl+` | Explorer / inspector / developer tools |
+| Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+` | Explorer / Tools panel / inspector / developer tools |
 | Ctrl+Enter | Run the workspace; apply long text in the inspector |
 | → / ← / keypad * | Expand / collapse / expand all in the explorer |
 | Ctrl+F4 | Close the active Window object (interact and run mode) |

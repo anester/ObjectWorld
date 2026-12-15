@@ -191,7 +191,8 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     public bool IsDropContainer(ObjectSnapshot snapshot) =>
         _world.Types.TryGet(snapshot.TypeKey, out var type) && type.IsUserCreatable && type.Containment == ContainmentKind.Visual;
 
-    public CommandResult CreateFromPalette(string typeKey)
+    /// <param name="at">Where a visual object is put (on the desktop), e.g. where a tool was dropped; null for the usual cascade.</param>
+    public CommandResult CreateFromPalette(string typeKey, (double X, double Y)? at = null)
     {
         if (!_world.Types.TryGet(typeKey, out var type))
             return CommandResult.Failure($"Unknown type '{typeKey}'.");
@@ -206,10 +207,18 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
         {
             if (SelectedSnapshot is { } selected && IsDropContainer(selected))
                 parent = selected.Id;
-            var offset = CascadeStart + CascadeStep * (_cascadeIndex++ % CascadeSlots);
-            initial = new() { [PropertyKeys.X] = WorldValue.Of(offset), [PropertyKeys.Y] = WorldValue.Of(offset) };
+            if (at is { } point)
+            {
+                parent = null; // dropped on the canvas: the desktop, at that spot
+                initial = new() { [PropertyKeys.X] = WorldValue.Of(Math.Max(0, Math.Round(point.X))), [PropertyKeys.Y] = WorldValue.Of(Math.Max(0, Math.Round(point.Y))) };
+            }
+            else
+            {
+                var offset = CascadeStart + CascadeStep * (_cascadeIndex++ % CascadeSlots);
+                initial = new() { [PropertyKeys.X] = WorldValue.Of(offset), [PropertyKeys.Y] = WorldValue.Of(offset) };
+            }
             // Inside Tabs, new objects go on the page being shown.
-            if (SelectedSnapshot is { TypeKey: TypeKeys.Tabs } tabs && parent == tabs.Id && type.Properties.ContainsKey(PropertyKeys.Tab))
+            if (at is null && SelectedSnapshot is { TypeKey: TypeKeys.Tabs } tabs && parent == tabs.Id && type.Properties.ContainsKey(PropertyKeys.Tab))
                 initial[PropertyKeys.Tab] = tabs.GetProperty(PropertyKeys.SelectedIndex);
         }
 

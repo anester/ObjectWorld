@@ -72,6 +72,20 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         private set => SetField(ref _unseenProblems, value);
     }
 
+    /// <summary>Whether the left dock shows the Tools panel rather than the Explorer.</summary>
+    public bool LeftTools => _layout.LeftTools;
+
+    public void SetLeftTools(bool tools) => Update(_layout with { LeftTools = tools });
+
+    /// <summary>
+    /// Ctrl+D1 / Ctrl+D2 (Spec 28 §2): shows the Explorer or the Tools panel, opening the dock if it was
+    /// collapsed; asking for the one already shown collapses the dock.
+    /// </summary>
+    public void ToggleLeftTab(bool tools) =>
+        Update(_layout.LeftCollapsed || _layout.LeftTools != tools
+            ? _layout with { LeftCollapsed = false, LeftTools = tools }
+            : _layout with { LeftCollapsed = true });
+
     public void ToggleLeft() => Update(_layout with { LeftCollapsed = !_layout.LeftCollapsed });
     public void ToggleInspector() => Update(_layout with { InspectorCollapsed = !_layout.InspectorCollapsed });
 
@@ -219,6 +233,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         _layout = next;
         _settings.SetLayout(next);
         if (previous.LeftCollapsed != next.LeftCollapsed) OnPropertyChanged(nameof(LeftCollapsed));
+        if (previous.LeftTools != next.LeftTools) OnPropertyChanged(nameof(LeftTools));
         if (previous.InspectorCollapsed != next.InspectorCollapsed) OnPropertyChanged(nameof(InspectorCollapsed));
         if (previous.DeveloperCollapsed != next.DeveloperCollapsed) OnPropertyChanged(nameof(DeveloperCollapsed));
         if (previous.LeftWidth != next.LeftWidth) OnPropertyChanged(nameof(LeftWidth));

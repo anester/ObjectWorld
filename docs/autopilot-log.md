@@ -1033,3 +1033,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   top"; extension panels still open as further tabs). Choice: category order is the ribbon's fixed groups, Files, extension
   categories A to Z, Other.
 - Next: 28.2 (remember the choice, Ctrl+D1/D2, drag a tool onto the canvas).
+
+## 2026-12-15: Spec 28.2 (swap with the explorer) done
+
+- The Explorer | Tools choice is saved (`leftTools` in the layout). **Ctrl+D1 / Ctrl+D2** show Explorer / Tools (opening the
+  dock; the same key again collapses it). So **the inspector moved from Ctrl+D2 to Ctrl+D3** (needed by the spec's keys);
+  menu, help, README and tooltips updated.
+- Drag a tool onto the canvas: system drag (`ToolDrag`), drop handler on the desktop canvas creates it at the drop point
+  on the desktop (`CreateFromPalette(typeKey, at)`); only tested at the model level, drag and drop itself needs a
+  hand check (UI Automation can't drag).
+- Next: 28.3 (configurable ribbon).

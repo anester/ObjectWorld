@@ -74,6 +74,21 @@ public sealed class MainWindow : Window
             Restart = app => scripting.RestartApp(app),
         };
         _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = AppEditor.Frame } };
+        // A tool dragged from the Tools panel is created where it is dropped (Spec 28 §2).
+        DragDrop.SetAllowDrop(ViewHost.DesktopCanvas, true);
+        DragDrop.AddDragOverHandler(ViewHost.DesktopCanvas, (_, e) =>
+        {
+            e.DragEffects = ToolDrag.TypeKeyOf(e) is not null && shell.Mode == CanvasMode.Design ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        });
+        DragDrop.AddDropHandler(ViewHost.DesktopCanvas, (_, e) =>
+        {
+            if (ToolDrag.TypeKeyOf(e) is not { } typeKey || shell.Mode != CanvasMode.Design)
+                return;
+            var at = e.GetPosition(ViewHost.DesktopCanvas);
+            shell.CreateFromPalette(typeKey, (at.X, at.Y));
+            e.Handled = true;
+        });
         var canvasScroller = new ScrollViewer
         {
             Content = _canvasScale,
@@ -916,6 +931,18 @@ public sealed class MainWindow : Window
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
         tabs.Items.Add(new TabItem { Header = TabHeader("Tools"), Content = toolsPanel });
+        // The Explorer | Tools switch is remembered (Spec 28 §2); extension panels' tabs don't change it.
+        tabs.SelectedIndex = Panes.LeftTools ? 1 : 0;
+        tabs.SelectionChanged += (_, e) =>
+        {
+            if (e.Source == tabs && tabs.SelectedIndex is 0 or 1)
+                Panes.SetLeftTools(tabs.SelectedIndex == 1);
+        };
+        Panes.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PaneLayoutViewModel.LeftTools) && tabs.SelectedIndex != (Panes.LeftTools ? 1 : 0))
+                tabs.SelectedIndex = Panes.LeftTools ? 1 : 0;
+        };
         var tabsByPanel = new Dictionary<OpenPanel, TabItem>();
 
         Tools.OpenPanels.CollectionChanged += (_, _) =>
@@ -1102,8 +1129,9 @@ public sealed class MainWindow : Window
             runItem,
             fullScreenItem,
             new Separator(),
-            PaneToggle("_Explorer & panels", "Ctrl+D1", () => !Panes.LeftCollapsed, Panes.ToggleLeft),
-            PaneToggle("_Inspector", "Ctrl+D2", () => !Panes.InspectorCollapsed, Panes.ToggleInspector),
+            PaneToggle("_Explorer", "Ctrl+D1", () => !Panes.LeftCollapsed && !Panes.LeftTools, () => Panes.ToggleLeftTab(false)),
+            PaneToggle("_Tools panel", "Ctrl+D2", () => !Panes.LeftCollapsed && Panes.LeftTools, () => Panes.ToggleLeftTab(true)),
+            PaneToggle("_Inspector", "Ctrl+D3", () => !Panes.InspectorCollapsed, Panes.ToggleInspector),
             PaneToggle("_Developer tools", "Ctrl+OemTilde", () => !Panes.DeveloperCollapsed, Panes.ToggleDeveloper),
             new Separator(),
         };
@@ -1373,8 +1401,9 @@ public sealed class MainWindow : Window
                 Key.S => Toggle(() => Document.SaveNow()),
                 Key.O => async () => { await ShowLibraryAsync(); return true; },
                 Key.N => Toggle(() => Document.New()),
-                Key.D1 => Toggle(Panes.ToggleLeft),
-                Key.D2 => Toggle(Panes.ToggleInspector),
+                Key.D1 => Toggle(() => Panes.ToggleLeftTab(false)),
+                Key.D2 => Toggle(() => Panes.ToggleLeftTab(true)),
+                Key.D3 => Toggle(Panes.ToggleInspector),
                 Key.OemTilde => Toggle(Panes.ToggleDeveloper),
                 // Text boxes keep their own undo; elsewhere these undo world edits.
                 Key.Z when !Code.CodeEditor.IsTextInput(e.Source) && e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Toggle(() => _shell.History.Redo()),
