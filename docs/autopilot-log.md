@@ -1071,3 +1071,4 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: full test run, push Spec 29, wait for the build, then Spec 30.
 
 - Spec 29 pushed at bc7448f0ede7703b738e233f10212f8b4b79867b, build not confirmed yet.
+- Spec 29 build green (bc7448f).
