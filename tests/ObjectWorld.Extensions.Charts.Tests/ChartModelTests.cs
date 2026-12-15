@@ -16,6 +16,43 @@ public class ChartModelTests
     private static Dictionary<string, WorldValue> Row(params (string Name, object? Value)[] cells) =>
         cells.ToDictionary(c => c.Name, c => WorldValue.FromObject(c.Value));
 
+    private static DataResult Shares(params (string Name, double Value)[] rows) =>
+        DataResult.FromRows([.. rows.Select(r => Row(("name", r.Name), ("size", r.Value)))], DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void Pie_UsesTheFirstSeries_FoldsSmallSlices_AndRefusesNegatives()
+    {
+        var many = Shares([.. Enumerable.Range(1, 15).Select(i => ($"s{i}", (double)i))]);
+        var model = new ChartModel(many, "name", "size", ChartAggregate.None, ChartKind.Pie);
+        Assert.True(model.HasData);
+        Assert.Equal(ChartModel.MaxSlices + 1, model.Categories.Count);
+        Assert.Equal("Other", model.Categories[^1]);
+        Assert.Equal(1 + 2 + 3 + 4, model.Series[0].Values[^1]); // the four smallest
+        Assert.Equal(many.RowCount > 0 ? Enumerable.Range(1, 15).Sum() : 0, model.Series[0].Values.Sum());
+        Assert.Contains("Other", model.Footer());
+
+        var negative = new ChartModel(Shares(("a", 3), ("b", -1)), "name", "size", ChartAggregate.None, ChartKind.Donut);
+        Assert.False(negative.HasData);
+        Assert.Contains("negative", negative.Message);
+        var zero = new ChartModel(Shares(("a", 0), ("b", 0)), "name", "size", ChartAggregate.None, ChartKind.Pie);
+        Assert.Contains("zero", zero.Message);
+    }
+
+    [Fact]
+    public void Stacked_AxisCoversTheTotals_NotTheLargestSingleValue()
+    {
+        var data = DataResult.FromRows(
+        [
+            Row(("k", "a"), ("x", 40.0), ("y", 30.0)),
+            Row(("k", "b"), ("x", 10.0), ("y", -5.0)),
+        ], DateTimeOffset.UnixEpoch);
+        var plain = new ChartModel(data, "k", "x,y", ChartAggregate.None, ChartKind.Column);
+        var stacked = new ChartModel(data, "k", "x,y", ChartAggregate.None, ChartKind.StackedColumn);
+        Assert.True(plain.Ticks!.Max < 70);
+        Assert.True(stacked.Ticks!.Max >= 70);
+        Assert.True(stacked.Ticks.Min <= -5);
+    }
+
     [Fact]
     public void Defaults_PlotTheFirstNumericColumn_AgainstTheFirstOtherColumn()
     {

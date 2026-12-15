@@ -13,6 +13,16 @@ public enum ChartKind
 
     /// <summary>Lines over a real time axis (<see cref="TimeChartModel"/>).</summary>
     Time,
+
+    /// <summary>Lines with the area under them filled (Spec 31).</summary>
+    Area,
+    StackedColumn,
+    StackedBar,
+    StackedArea,
+
+    /// <summary>Share of a whole: the first series' values as slices.</summary>
+    Pie,
+    Donut,
 }
 
 public enum ChartAggregate
@@ -66,9 +76,10 @@ public sealed class ChartModel
 
     public const int MaxCategories = 500;
 
-    public ChartModel(DataResult? result, string xColumn, string yColumns, ChartAggregate aggregate)
+    public ChartModel(DataResult? result, string xColumn, string yColumns, ChartAggregate aggregate, ChartKind kind = ChartKind.Column)
     {
         Aggregate = aggregate;
+        Kind = kind;
         if (result is null)
         {
             Message = "No data yet. Pick a query as this chart's source, then run it.";
@@ -159,12 +170,55 @@ public sealed class ChartModel
             Message = "The plotted columns have no numbers.";
             return;
         }
+        if (kind is ChartKind.Pie or ChartKind.Donut)
+        {
+            Series = [Series[0]];
+            if (Series[0].Values.OfType<double>().Any(v => v < 0))
+            {
+                Message = "Pie and donut charts can't show negative values. Pick a column without them, or use a column chart.";
+                return;
+            }
+            FoldSlices();
+            if (Series[0].Values.OfType<double>().Sum() <= 0)
+            {
+                Message = "The values add up to zero, so there is nothing to divide into slices.";
+                return;
+            }
+            return;
+        }
+        if (kind is ChartKind.StackedColumn or ChartKind.StackedBar or ChartKind.StackedArea)
+        {
+            double Sum(int c, bool positive) => Series.Select(s => s.Values[c]).OfType<double>().Where(v => positive ? v > 0 : v < 0).Sum();
+            var stackCount = Categories.Count;
+            Ticks = AxisTicks.Nice(Enumerable.Range(0, stackCount).Min(c => Sum(c, false)), Enumerable.Range(0, stackCount).Max(c => Sum(c, true)));
+            return;
+        }
         Ticks = AxisTicks.Nice(values.Min(), values.Max());
     }
 
+    /// <summary>The most slices a pie shows; the rest are folded into "Other".</summary>
+    public const int MaxSlices = 11;
+
+    public ChartKind Kind { get; }
+
+    private void FoldSlices()
+    {
+        if (Categories.Count <= MaxSlices + 1)
+            return;
+        var order = Enumerable.Range(0, Categories.Count).OrderByDescending(i => Series[0].Values[i] ?? 0).ToList();
+        var keep = order.Take(MaxSlices).Order().ToList();
+        var other = order.Skip(MaxSlices).Sum(i => Series[0].Values[i] ?? 0);
+        Categories = [.. keep.Select(i => Categories[i]), "Other"];
+        Series = [new ChartSeries(Series[0].Name, [.. keep.Select(i => Series[0].Values[i]), other])];
+        Folded = true;
+    }
+
+    /// <summary>True when small slices were folded into "Other".</summary>
+    public bool Folded { get; private set; }
+
     public ChartAggregate Aggregate { get; }
-    public IReadOnlyList<string> Categories { get; } = [];
-    public IReadOnlyList<ChartSeries> Series { get; } = [];
+    public IReadOnlyList<string> Categories { get; private set; } = [];
+    public IReadOnlyList<ChartSeries> Series { get; private set; } = [];
     public string? XName { get; }
     public AxisTicks? Ticks { get; }
     public bool Truncated { get; }
@@ -190,6 +244,8 @@ public sealed class ChartModel
             parts.Add($"first {MaxCategories} shown");
         if (SeriesCapped)
             parts.Add($"first {MaxSeries} series shown");
+        if (Folded)
+            parts.Add($"smallest slices shown as Other");
         if (Truncated)
             parts.Add("source truncated");
         return string.Join(" · ", parts);

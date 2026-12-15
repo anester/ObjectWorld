@@ -98,7 +98,7 @@ public sealed class ChartView : ObjectView
             return;
         }
         var model = new ChartModel(_result, s.GetProperty("xColumn").AsString(), s.GetProperty("yColumns").AsString(),
-            ChartsExtension.ParseAggregate(s.GetProperty("aggregate").AsString()));
+            ChartsExtension.ParseAggregate(s.GetProperty("aggregate").AsString()), ChartsExtension.ParseKind(s.GetProperty("kind").AsString()));
         _plot.Show(model, ChartsExtension.ParseKind(s.GetProperty("kind").AsString()));
 
         var title = s.GetProperty("title").AsString();
@@ -110,7 +110,7 @@ public sealed class ChartView : ObjectView
         _message.IsVisible = model.Message is not null;
         _footer.Text = model.Footer();
 
-        Legend([.. model.Series.Select(series => series.Name)]);
+        Legend(model.Kind is ChartKind.Pie or ChartKind.Donut ? [.. model.Categories] : [.. model.Series.Select(series => series.Name)]);
     }
 
     private void RebuildTime(ObjectSnapshot s)

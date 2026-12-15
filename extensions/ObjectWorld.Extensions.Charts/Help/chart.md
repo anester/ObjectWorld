@@ -8,7 +8,7 @@ order: 10
 
 Plots its `source`'s rows.
 
-- `kind`: `column` (vertical bars), `bar` (horizontal bars, good for long labels), `line` or `time`.
+- `kind`: `column` (vertical bars), `bar` (horizontal bars, good for long labels), `line`, `time`, `area` (a filled line), `stackedColumn`, `stackedBar`, `stackedArea` (each y column is a layer, adding up to a total), `pie` or `donut` (the first y column as shares of a whole: up to 11 slices, the rest folded into Other; negative values are refused with a message; hover shows the value and percentage, and slices over 6% carry their percentage). Changing `kind` keeps the source.
 - `xColumn`: the categories along the axis. Empty uses the first column that isn't plotted.
 - `yColumns`: comma-separated numeric columns, at most 8, on one axis. Empty uses the first numeric
   column.

@@ -44,12 +44,17 @@ public sealed class ChartPlot : Control
     public override void Render(DrawingContext context)
     {
         var bounds = new Rect(Bounds.Size);
+        if (Round && _model.HasData && bounds.Width >= 40 && bounds.Height >= 40)
+        {
+            DrawSlices(context, bounds);
+            return;
+        }
         if (!_model.HasData || _model.Ticks is not { } ticks || bounds.Width < 40 || bounds.Height < 40)
             return;
 
         var tickLabels = ticks.Values().Select(v => (Value: v, Text: Text(ChartModel.Compact(v), ChartPalette.Muted))).ToList();
         var categoryLabels = _model.Categories.Select(c => Text(Shorten(c), ChartPalette.Muted)).ToList();
-        if (_kind == ChartKind.Bar)
+        if (Horizontal)
         {
             var labelWidth = Math.Min(140, categoryLabels.Max(l => l.Width)) + 8;
             _plot = new Rect(labelWidth, 4, Math.Max(10, bounds.Width - labelWidth - 12), Math.Max(10, bounds.Height - FontSize - 12));
@@ -64,30 +69,39 @@ public sealed class ChartPlot : Control
         DrawCategoryLabels(context, categoryLabels);
         if (_hover is { } hovered)
             context.FillRectangle(ChartPalette.HoverWash, Band(hovered));
-        if (_kind == ChartKind.Line)
+        if (_kind == ChartKind.StackedArea)
+            DrawStackedAreas(context);
+        else if (_kind is ChartKind.Line or ChartKind.Area)
             DrawLines(context);
+        else if (Stacked)
+            DrawStacked(context);
         else
             DrawBars(context);
     }
 
     // ---- Geometry ----
 
+    private bool Horizontal => _kind is ChartKind.Bar or ChartKind.StackedBar;
+    private bool Round => _kind is ChartKind.Pie or ChartKind.Donut;
+    private bool Stacked => _kind is ChartKind.StackedColumn or ChartKind.StackedBar;
+    private bool Filled => _kind is ChartKind.Area or ChartKind.StackedArea;
+
     private int Count => _model.Categories.Count;
-    private double BandSize => (_kind == ChartKind.Bar ? _plot.Height : _plot.Width) / Count;
+    private double BandSize => (Horizontal ? _plot.Height : _plot.Width) / Count;
 
     /// <summary>Screen position along the value axis.</summary>
     private double ValueAt(double value)
     {
         var t = _model.Ticks!;
         var f = (value - t.Min) / (t.Max - t.Min);
-        return _kind == ChartKind.Bar ? _plot.Left + f * _plot.Width : _plot.Bottom - f * _plot.Height;
+        return Horizontal ? _plot.Left + f * _plot.Width : _plot.Bottom - f * _plot.Height;
     }
 
     /// <summary>Center of a category along the category axis.</summary>
     private double CategoryCenter(int index) =>
-        _kind == ChartKind.Bar ? _plot.Top + (index + 0.5) * BandSize : _plot.Left + (index + 0.5) * BandSize;
+        Horizontal ? _plot.Top + (index + 0.5) * BandSize : _plot.Left + (index + 0.5) * BandSize;
 
-    private Rect Band(int index) => _kind == ChartKind.Bar
+    private Rect Band(int index) => Horizontal
         ? new Rect(_plot.Left, _plot.Top + index * BandSize, _plot.Width, BandSize)
         : new Rect(_plot.Left + index * BandSize, _plot.Top, BandSize, _plot.Height);
 
@@ -101,7 +115,7 @@ public sealed class ChartPlot : Control
         {
             var at = Math.Round(ValueAt(value)) + 0.5; // crisp hairlines
             var pen = Math.Abs(value) < ticks.Step / 1e6 ? baseline : grid;
-            if (_kind == ChartKind.Bar)
+            if (Horizontal)
             {
                 context.DrawLine(pen, new Point(at, _plot.Top), new Point(at, _plot.Bottom));
                 context.DrawText(text, new Point(at - text.Width / 2, _plot.Bottom + 4));
@@ -117,13 +131,13 @@ public sealed class ChartPlot : Control
     /// <summary>Labels every n-th category so neighbors never overlap.</summary>
     private void DrawCategoryLabels(DrawingContext context, List<FormattedText> labels)
     {
-        var size = _kind == ChartKind.Bar ? FontSize + 4 : labels.Max(l => l.Width) + 8;
+        var size = Horizontal ? FontSize + 4 : labels.Max(l => l.Width) + 8;
         var every = Math.Max(1, (int)Math.Ceiling(size / BandSize));
         for (var i = 0; i < labels.Count; i += every)
         {
             var label = labels[i];
             var center = CategoryCenter(i);
-            var at = _kind == ChartKind.Bar
+            var at = Horizontal
                 ? new Point(_plot.Left - 8 - label.Width, center - label.Height / 2)
                 : new Point(center - label.Width / 2, _plot.Bottom + 4);
             context.DrawText(label, at);
@@ -158,7 +172,7 @@ public sealed class ChartPlot : Control
         var sign = Math.Sign(end - zero);
         var geometry = new StreamGeometry();
         using var g = geometry.Open();
-        if (_kind == ChartKind.Bar)
+        if (Horizontal)
         {
             // Horizontal: from x = zero to x = end, between y = offset and offset + thickness.
             var top = offset;
@@ -194,6 +208,8 @@ public sealed class ChartPlot : Control
         {
             var values = _model.Series[s].Values;
             var pen = new Pen(ChartPalette.Series(s), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            if (_kind == ChartKind.Area)
+                FillArea(context, s, values);
             Point? previous = null;
             for (var i = 0; i < Count; i++)
             {
@@ -218,6 +234,175 @@ public sealed class ChartPlot : Control
         }
     }
 
+
+    private void FillArea(DrawingContext context, int series, IReadOnlyList<double?> values)
+    {
+        var fill = Translucent(ChartPalette.Series(series), 0x59);
+        var zero = ValueAt(0);
+        var start = -1;
+        for (var i = 0; i <= Count; i++)
+        {
+            var has = i < Count && values[i] is not null;
+            if (has && start < 0)
+                start = i;
+            if ((!has || i == Count) && start >= 0)
+            {
+                var geometry = new StreamGeometry();
+                using (var g = geometry.Open())
+                {
+                    g.BeginFigure(new Point(CategoryCenter(start), zero), true);
+                    for (var j = start; j < i; j++)
+                        g.LineTo(new Point(CategoryCenter(j), ValueAt(values[j]!.Value)));
+                    g.LineTo(new Point(CategoryCenter(i - 1), zero));
+                    g.EndFigure(true);
+                }
+                context.DrawGeometry(fill, null, geometry);
+                start = -1;
+            }
+        }
+    }
+
+    private static IBrush Translucent(IBrush brush, byte alpha) =>
+        brush is ISolidColorBrush solid ? new SolidColorBrush(Color.FromArgb(alpha, solid.Color.R, solid.Color.G, solid.Color.B)) : brush;
+
+    /// <summary>Layers: positive values stack up from zero, negative ones down.</summary>
+    private (double Low, double High)[][] Layers()
+    {
+        var result = new (double, double)[Count][];
+        for (var i = 0; i < Count; i++)
+        {
+            double up = 0, down = 0;
+            result[i] = new (double, double)[_model.Series.Count];
+            for (var s = 0; s < _model.Series.Count; s++)
+            {
+                var v = _model.Series[s].Values[i] ?? 0;
+                result[i][s] = v >= 0 ? (up, up += v) : (down += v, down - v);
+            }
+        }
+        return result;
+    }
+
+    private void DrawStacked(DrawingContext context)
+    {
+        var layers = Layers();
+        var thickness = Math.Clamp(BandSize * 0.6, 1, 48);
+        for (var i = 0; i < Count; i++)
+        {
+            for (var s = 0; s < _model.Series.Count; s++)
+            {
+                var (low, high) = layers[i][s];
+                if (high - low == 0)
+                    continue;
+                var a = ValueAt(low);
+                var b = ValueAt(high);
+                var rect = Horizontal
+                    ? new Rect(Math.Min(a, b), CategoryCenter(i) - thickness / 2, Math.Abs(b - a), thickness)
+                    : new Rect(CategoryCenter(i) - thickness / 2, Math.Min(a, b), thickness, Math.Abs(b - a));
+                context.DrawRectangle(ChartPalette.Series(s), new Pen(ChartPalette.Surface, 1), rect);
+            }
+        }
+    }
+
+    private void DrawStackedAreas(DrawingContext context)
+    {
+        var layers = Layers();
+        for (var s = _model.Series.Count - 1; s >= 0; s--)
+        {
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                g.BeginFigure(new Point(CategoryCenter(0), ValueAt(layers[0][s].Low)), true);
+                for (var i = 0; i < Count; i++)
+                    g.LineTo(new Point(CategoryCenter(i), ValueAt(layers[i][s].High)));
+                for (var i = Count - 1; i >= 0; i--)
+                    g.LineTo(new Point(CategoryCenter(i), ValueAt(layers[i][s].Low)));
+                g.EndFigure(true);
+            }
+            context.DrawGeometry(ChartPalette.Series(s), new Pen(ChartPalette.Surface, 1), geometry);
+        }
+    }
+
+    // ---- Pie and donut ----
+
+    private Point _center;
+    private double _radius;
+
+    private double Total => _model.Series[0].Values.OfType<double>().Sum();
+
+    private void DrawSlices(DrawingContext context, Rect bounds)
+    {
+        _radius = Math.Max(10, Math.Min(bounds.Width, bounds.Height) / 2 - 6);
+        _center = new Point(bounds.Width / 2, bounds.Height / 2);
+        var hole = _kind == ChartKind.Donut ? _radius * 0.55 : 0;
+        var values = _model.Series[0].Values;
+        var total = Total;
+        var angle = -Math.PI / 2;
+        for (var i = 0; i < Count; i++)
+        {
+            var value = values[i] ?? 0;
+            if (value <= 0)
+                continue;
+            var sweep = value / total * 2 * Math.PI;
+            var brush = ChartPalette.Series(i);
+            if (sweep >= 2 * Math.PI - 1e-9)
+            {
+                context.DrawEllipse(brush, null, _center, _radius, _radius);
+                if (hole > 0)
+                    context.DrawEllipse(ChartPalette.Surface, null, _center, hole, hole);
+            }
+            else
+            {
+                var geometry = new StreamGeometry();
+                using (var g = geometry.Open())
+                {
+                    var end = angle + sweep;
+                    var large = sweep > Math.PI;
+                    g.BeginFigure(PointAt(hole, angle), true);
+                    g.LineTo(PointAt(_radius, angle));
+                    g.ArcTo(PointAt(_radius, end), new Size(_radius, _radius), 0, large, SweepDirection.Clockwise);
+                    g.LineTo(PointAt(hole, end));
+                    if (hole > 0)
+                        g.ArcTo(PointAt(hole, angle), new Size(hole, hole), 0, large, SweepDirection.CounterClockwise);
+                    g.EndFigure(true);
+                }
+                context.DrawGeometry(brush, new Pen(ChartPalette.Surface, 1.5), geometry);
+            }
+            // Percent labels on slices big enough to hold one, so colour is never the only mark.
+            if (value / total >= 0.06)
+            {
+                var label = Text($"{value / total:P0}", Brushes.White);
+                var at = PointAt((_radius + hole) / 2, angle + sweep / 2);
+                context.DrawText(label, new Point(at.X - label.Width / 2, at.Y - label.Height / 2));
+            }
+            angle += sweep;
+        }
+    }
+
+    private Point PointAt(double radius, double angle) => new(_center.X + radius * Math.Cos(angle), _center.Y + radius * Math.Sin(angle));
+
+    private int? SliceAt(Point point)
+    {
+        var dx = point.X - _center.X;
+        var dy = point.Y - _center.Y;
+        var distance = Math.Sqrt(dx * dx + dy * dy);
+        var hole = _kind == ChartKind.Donut ? _radius * 0.55 : 0;
+        if (distance > _radius || distance < hole || _radius <= 0)
+            return null;
+        var turn = Math.Atan2(dy, dx) + Math.PI / 2;
+        if (turn < 0)
+            turn += 2 * Math.PI;
+        var values = _model.Series[0].Values;
+        var total = Total;
+        var angle = 0.0;
+        for (var i = 0; i < Count; i++)
+        {
+            angle += Math.Max(0, values[i] ?? 0) / total * 2 * Math.PI;
+            if (turn <= angle)
+                return i;
+        }
+        return Count - 1;
+    }
+
     private static FormattedText Text(string text, IBrush brush) =>
         new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, FontSize, brush);
 
@@ -228,15 +413,18 @@ public sealed class ChartPlot : Control
     /// <summary>The category under a point in this control, or null outside the plot.</summary>
     public int? CategoryAt(Point point)
     {
+        if (Round)
+            return _model.HasData && Count > 0 ? SliceAt(point) : null;
         if (!_model.HasData || Count == 0 || !_plot.Contains(point))
             return null;
-        var along = _kind == ChartKind.Bar ? point.Y - _plot.Top : point.X - _plot.Left;
+        var along = Horizontal ? point.Y - _plot.Top : point.X - _plot.Left;
         return Math.Clamp((int)(along / BandSize), 0, Count - 1);
     }
 
     /// <summary>What the tooltip shows for a category: its label, then each series' value.</summary>
-    public string Describe(int index) =>
-        string.Join("\n", [_model.Categories[index], .. _model.Series.Select(s => $"{s.Name}: {(s.Values[index] is null ? "no value" : ChartModel.FormatValue(s.Values[index]))}")]);
+    public string Describe(int index) => Round
+        ? $"{_model.Categories[index]}\n{ChartModel.FormatValue(_model.Series[0].Values[index])} ({(_model.Series[0].Values[index] ?? 0) / Total:P1})"
+        : string.Join("\n", [_model.Categories[index], .. _model.Series.Select(s => $"{s.Name}: {(s.Values[index] is null ? "no value" : ChartModel.FormatValue(s.Values[index]))}")]);
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {

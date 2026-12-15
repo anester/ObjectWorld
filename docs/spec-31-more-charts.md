@@ -7,12 +7,12 @@ The charts extension (`objectworld.charts`) already draws column, bar, line and 
 
 | Task | State |
 |---|---|
-| 31.1 Pie and donut | Not started |
-| 31.2 Area and stacked (columns, bars, areas) | Not started |
-| 31.3 Scatter and bubble | Not started |
-| 31.4 Histogram | Not started |
-| 31.5 Gauge and single value | Not started |
-| 31.6 Sample, help, checks | Not started |
+| 31.1 Pie and donut | Done (pie and donut; no `showValues` property, percentage labels on big slices) |
+| 31.2 Area and stacked (columns, bars, areas) | Done (area, stackedColumn, stackedBar, stackedArea) |
+| 31.3 Scatter and bubble | Deferred: scatter and bubble |
+| 31.4 Histogram | Deferred: histogram |
+| 31.5 Gauge and single value | Deferred: gauge and stat |
+| 31.6 Sample, help, checks | Partly: help and tests done; Deferred: sample world, Tools panel shortcuts per kind, chart right-click actions (Copy as image, Change kind), pixel-comparison tests (headless has no renderer) |
 
 ## 1. The kinds
 

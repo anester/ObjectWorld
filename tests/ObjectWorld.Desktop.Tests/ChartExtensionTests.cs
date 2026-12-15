@@ -101,7 +101,19 @@ public class ChartExtensionTests
         Assert.Equal("Fruit sold", Get<string>(view, "TitleText"));
         Assert.Equal("Bar", Get<object>(view, "Kind").ToString());
 
-        Assert.ThrowsAny<Exception>(() => chart.SetProperty("kind", "pie")); // only column, bar and line
+        Assert.ThrowsAny<Exception>(() => chart.SetProperty("kind", "sparkles")); // only the listed kinds
+
+        // Spec 31: switching kind keeps the source; a pie's legend names its slices.
+        chart.SetProperty("kind", "pie");
+        Assert.Equal("Pie", Get<object>(view, "Kind").ToString());
+        Assert.Equal(["pear", "apple"], Categories(view));
+        Assert.Equal(["pear", "apple"], Get<IReadOnlyList<string>>(view, "LegendEntries"));
+        foreach (var kind in new[] { "donut", "area", "stackedColumn", "stackedBar", "stackedArea" })
+        {
+            chart.SetProperty("kind", kind);
+            Assert.Equal(kind, Get<object>(view, "Kind").ToString(), ignoreCase: true);
+            Assert.Equal("", Get<string>(view, "MessageText"));
+        }
     }
 
     [AvaloniaFact]

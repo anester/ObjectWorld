@@ -17,7 +17,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
     public const string TypeKey = "charts.chart";
     public const string PointSelected = "PointSelected";
 
-    public static readonly string[] Kinds = ["column", "bar", "line", "time"];
+    public static readonly string[] Kinds = ["column", "bar", "line", "time", "area", "stackedColumn", "stackedBar", "stackedArea", "pie", "donut"];
     public static readonly string[] Aggregates = ["none", "count", "sum", "average"];
 
     private static Func<WorldValue, string?> OneOf(string[] allowed) =>
@@ -32,7 +32,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
             },
             new PropertyDefinition("kind", ValueKind.String, WorldValue.Of("column"), validator: OneOf(Kinds))
             {
-                Description = "column (vertical bars), bar (horizontal bars, good for long labels), line (change over an ordered x) or time (lines over a time axis).",
+                Description = "column (vertical bars), bar (horizontal bars, good for long labels), line (change over an ordered x), area (a line filled below), stackedColumn / stackedBar / stackedArea (each series is a layer adding up to a total), pie or donut (shares of a whole; uses the first y column, up to 11 slices and the rest as Other) or time (lines over a time axis).",
             },
             new PropertyDefinition("xColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
             {
@@ -75,6 +75,12 @@ public sealed class ChartsExtension : IObjectWorldExtension
         "bar" => ChartKind.Bar,
         "line" => ChartKind.Line,
         "time" => ChartKind.Time,
+        "area" => ChartKind.Area,
+        "stackedcolumn" => ChartKind.StackedColumn,
+        "stackedbar" => ChartKind.StackedBar,
+        "stackedarea" => ChartKind.StackedArea,
+        "pie" => ChartKind.Pie,
+        "donut" => ChartKind.Donut,
         _ => ChartKind.Column,
     };
 
