@@ -6,37 +6,40 @@ using ObjectWorld.Core.Runtime;
 namespace ObjectWorld.Desktop.ViewModels;
 
 /// <param name="TypeName">The type's display name, e.g. "SQL Server query".</param>
-/// <param name="Header">Set for group headings ("Screen", "Connections", …), which are not objects.</param>
 /// <param name="Icon">Icon name from the shell's set.</param>
-public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int Depth, string TypeName = "", string? Header = null, string Icon = "Cube")
+public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int Depth, string TypeName = "", string Icon = "Cube")
 {
-    public bool IsHeader => Header is not null;
-
     /// <summary>The name of a shared code file (Spec 13), whose row isn't an object; otherwise null.</summary>
     public string? CodeFile { get; init; }
 
-    /// <summary>Whether the row stands for an object, rather than a heading or a code file.</summary>
-    public bool IsObject => !IsHeader && CodeFile is null;
+    /// <summary>Whether the row stands for an object, rather than a code file.</summary>
+    public bool IsObject => CodeFile is null;
 
-    /// <summary>Group headings and containers with children (spec 6 §2) show a chevron.</summary>
+    /// <summary>Containers with children (spec 6 §2) show a chevron.</summary>
     public bool IsExpandable { get; init; }
 
     public bool IsExpanded { get; init; } = true;
 
-    /// <summary>All descendants (a heading's: everything in its group), shown while collapsed.</summary>
+    /// <summary>All descendants, shown while collapsed.</summary>
     public int DescendantCount { get; init; }
 
     /// <summary>" (12)" on a collapsed row, otherwise empty.</summary>
     public string CountSuffix => IsExpandable && !IsExpanded ? $" ({DescendantCount})" : "";
 
-    public string Display => (Header ?? (Name is null ? TypeName : $"{Name}  ({TypeName})")) + CountSuffix;
+    public string Display => (Name is null ? TypeName : $"{Name}  ({TypeName})") + CountSuffix;
 
-    /// <summary>The key the collapsed state is kept by: the heading's name, or the object's ID.</summary>
-    public string ExpandKey => Header is { } header ? "#" + header : CodeFile is { } file ? "code:" + file : Id.ToString();
-
-    public static ExplorerNode Heading(string text) => new(default, "", null, 0, "", text);
+    /// <summary>The key the collapsed state is kept by: the object's ID.</summary>
+    public string ExpandKey => CodeFile is { } file ? "code:" + file : Id.ToString();
 
     public static ExplorerNode ForCodeFile(string name) => new(default, "", name, 0, "Code file", Icon: "Code") { CodeFile = name };
+}
+
+/// <summary>The explorer's tabs (Spec 27): the visual tree, the data sources with their connections, and the rest.</summary>
+public enum ExplorerTab
+{
+    Objects,
+    Queries,
+    Other,
 }
 
 /// <summary>Where a dragged row lands relative to the row under the pointer (spec 6 §5).</summary>
@@ -48,26 +51,28 @@ public enum ExplorerDropPosition
 }
 
 /// <summary>
-/// Lists the world's objects (spec 1 §5): visual objects under "Screen" in their containment tree
-/// and z-order, then nonvisual ones under Connections, Queries and Other. The world root and the
-/// desktop are not listed. Headings and containers collapse (spec 6); a search term switches to a
-/// flat list matched against name, type and ID, which ignores the collapsed state.
+/// Lists the world's objects (spec 1 §5, spec 27) in three tabs: Objects (visual objects in their
+/// containment tree and z-order), Queries (connections, then queries) and Other (every other
+/// nonvisual object and the shared code files). The world root and the desktop are not listed.
+/// Containers collapse (spec 6); a search term switches the current tab to a flat list matched
+/// against name, type and ID, which ignores the collapsed state.
 /// </summary>
 public sealed class ExplorerViewModel : ObservableObject
 {
-    public const string Screen = "Screen";
-    public const string Connections = RibbonGroups.Connections;
-    public const string Queries = RibbonGroups.Queries;
-    public const string Other = "Other";
-    public const string SharedCode = "Shared code";
+    private const string Connections = RibbonGroups.Connections;
+    private const string Queries = RibbonGroups.Queries;
 
     private readonly ShellViewModel _shell;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
-    // From the last Rebuild: each row's parent row key (objects at the top of a group: the heading),
-    // and every expandable key, hidden or not.
+    // From the last Rebuild: each row's parent row key (none for the top of a tab), and every
+    // expandable key, hidden or not.
     private readonly Dictionary<string, string> _parents = new(StringComparer.Ordinal);
     private readonly HashSet<string> _expandable = new(StringComparer.Ordinal);
+    private readonly Dictionary<ObjectId, ExplorerTab> _tabOf = [];
+    private readonly Dictionary<ExplorerTab, int> _totals = [];
+    private readonly Dictionary<ExplorerTab, int> _matches = [];
     private string _searchText = "";
+    private ExplorerTab _selectedTab;
 
     public ExplorerViewModel(ShellViewModel shell)
     {
@@ -85,16 +90,34 @@ public sealed class ExplorerViewModel : ObservableObject
         shell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.SelectedId) && shell.SelectedId is { } id)
+            {
                 Reveal(id);
+                if (_tabOf.TryGetValue(id, out var tab))
+                    SelectedTab = tab; // the object's own tab, so its row shows
+            }
         };
         Rebuild();
     }
 
-    /// <summary>Headings and objects, in display order.</summary>
+    /// <summary>The current tab's rows, in display order.</summary>
     public ObservableCollection<ExplorerNode> Nodes { get; } = [];
 
-    /// <summary>Just the objects, without headings.</summary>
+    /// <summary>Just the objects, without code files.</summary>
     public IEnumerable<ExplorerNode> ObjectNodes => Nodes.Where(n => n.IsObject);
+
+    public ExplorerTab SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            if (SetField(ref _selectedTab, value))
+                Rebuild();
+        }
+    }
+
+    /// <summary>The tab's name and count; while searching, the count is the matches in that tab.</summary>
+    public string TabLabel(ExplorerTab tab) =>
+        $"{tab} ({(IsSearching ? _matches : _totals).GetValueOrDefault(tab)})";
 
     public string SearchText
     {
@@ -118,11 +141,11 @@ public sealed class ExplorerViewModel : ObservableObject
     public event EventHandler? CollapsedChanged;
 
     /// <summary>
-    /// The collapsed keys worth keeping: headings, and objects that still exist. IDs of deleted
+    /// The collapsed keys worth keeping: objects that still exist. IDs of deleted
     /// objects are dropped here, when the state is saved.
     /// </summary>
     public IReadOnlyList<string> CollapsedKeysToSave() =>
-        [.. _collapsed.Where(k => k.StartsWith('#') || _parents.ContainsKey(k)).Order(StringComparer.Ordinal)];
+        [.. _collapsed.Where(k => _expandable.Contains(k)).Order(StringComparer.Ordinal)];
 
     /// <summary>Replaces the collapsed state, e.g. with the one remembered for this world.</summary>
     public void RestoreCollapsed(IEnumerable<string> keys)
@@ -148,7 +171,7 @@ public sealed class ExplorerViewModel : ObservableObject
 
     public void Toggle(ExplorerNode node) => SetExpanded(node, !node.IsExpanded);
 
-    /// <summary>Collapses every heading and container (spec 6 §3).</summary>
+    /// <summary>Collapses every container (spec 6 §3).</summary>
     public void CollapseAll()
     {
         var before = _collapsed.Count;
@@ -187,14 +210,14 @@ public sealed class ExplorerViewModel : ObservableObject
             return null;
         }
         var index = Nodes.IndexOf(node);
-        return index >= 0 && index + 1 < Nodes.Count && Nodes[index + 1] is { IsHeader: false } next && (node.IsHeader || next.Depth == node.Depth + 1)
+        return index >= 0 && index + 1 < Nodes.Count && Nodes[index + 1] is { } next && next.Depth == node.Depth + 1
             ? next
             : null;
     }
 
     /// <summary>
     /// The ← key: collapses an expanded row, or returns its parent for a collapsed or childless one.
-    /// Headings aren't selectable, so an object at the top of a group has no parent to move to.
+    /// An object at the top of a tab has no parent to move to.
     /// </summary>
     public ExplorerNode? CollapseOrParent(ExplorerNode node)
     {
@@ -206,7 +229,7 @@ public sealed class ExplorerViewModel : ObservableObject
             return null;
         }
         return _parents.TryGetValue(node.ExpandKey, out var parent)
-            ? Nodes.FirstOrDefault(n => !n.IsHeader && n.ExpandKey == parent)
+            ? Nodes.FirstOrDefault(n => n.ExpandKey == parent)
             : null;
     }
 
@@ -217,31 +240,24 @@ public sealed class ExplorerViewModel : ObservableObject
             Changed();
     }
 
-    /// <summary>Only visual objects' rows can be dragged; headings and nonvisual objects can't.</summary>
+    /// <summary>Only visual objects' rows can be dragged; nonvisual objects can't.</summary>
     public bool CanDrag(ExplorerNode node) =>
         node.IsObject && !IsSearching && _shell.World.Types.TryGet(node.TypeKey, out var type) && type.IsVisual;
 
     /// <summary>
-    /// The command a drop would run, or null for a refused drop: onto a container's row (or Screen)
+    /// The command a drop would run, or null for a refused drop: onto a container's row (or the empty part of the Objects tab)
     /// reparents, between rows reorders among the target's siblings. Refused: anything that isn't
     /// draggable, a container into itself or its descendants, and anything the new parent's
     /// <c>Accepts</c> rejects.
     /// </summary>
     public ReparentCommand? PlanDrop(ExplorerNode source, ExplorerNode target, ExplorerDropPosition position)
     {
-        if (!CanDrag(source) || target.CodeFile is not null || source.Id == target.Id && !target.IsHeader)
+        if (!CanDrag(source) || target.CodeFile is not null || source.Id == target.Id)
             return null;
         var world = _shell.World;
         ObjectId parentId;
         int? index;
-        if (target.IsHeader)
-        {
-            if (target.Header != Screen)
-                return null;
-            parentId = world.DesktopId;
-            index = null;
-        }
-        else if (position == ExplorerDropPosition.Into)
+        if (position == ExplorerDropPosition.Into)
         {
             parentId = target.Id;
             index = null;
@@ -285,52 +301,73 @@ public sealed class ExplorerViewModel : ObservableObject
         return result;
     }
 
+    /// <summary>Moves a dragged object to the end of the screen, e.g. when dropped on the empty part of the Objects tab.</summary>
+    public bool DropOnScreen(ExplorerNode source)
+    {
+        var world = _shell.World;
+        if (!CanDrag(source) || !world.Types.TryGet(world.GetSnapshot(world.DesktopId).TypeKey, out var desktopType) ||
+            !world.Types.TryGet(source.TypeKey, out var sourceType) || !desktopType.Accepts(sourceType) ||
+            world.GetSnapshot(source.Id).ParentId == world.DesktopId)
+            return false;
+        var succeeded = _shell.Run(new ReparentCommand(source.Id, world.DesktopId, null)).Succeeded;
+        if (succeeded)
+            _shell.SelectedId = source.Id;
+        return succeeded;
+    }
+
     public void Rebuild()
     {
         var snapshot = _shell.World.CaptureSnapshot();
-        var nodes = new List<ExplorerNode>();
         var term = _searchText.Trim();
 
-        // The tree is always built, so the parents and expandable keys stay current while searching.
+        // The trees are always built, so the parents, expandable keys and counts stay current
+        // while searching.
         _parents.Clear();
         _expandable.Clear();
+        _tabOf.Clear();
+        var tabs = new Dictionary<ExplorerTab, List<ExplorerNode>>
         {
-            var screen = new List<ExplorerNode>();
-            var count = 0;
-            foreach (var child in snapshot.Objects[snapshot.DesktopId].Children)
-                count += 1 + AddTree(snapshot, child, 0, "#" + Screen, screen);
-            AddGroup(Screen, screen, count, nodes);
+            [ExplorerTab.Objects] = [],
+            [ExplorerTab.Queries] = [],
+            [ExplorerTab.Other] = [],
+        };
+        foreach (var child in snapshot.Objects[snapshot.DesktopId].Children)
+            AddTree(snapshot, child, 0, ExplorerTab.Objects, "", tabs[ExplorerTab.Objects]);
 
-            var data = snapshot.Objects[snapshot.RootId].Children
-                .Where(id => id != snapshot.DesktopId)
-                .GroupBy(id => Bucket(snapshot.Objects[id].TypeKey))
-                .ToDictionary(g => g.Key, g => g.ToList());
-            foreach (var bucket in new[] { Connections, Queries, Other })
-            {
-                var group = new List<ExplorerNode>();
-                count = 0;
-                foreach (var id in data.GetValueOrDefault(bucket) ?? [])
-                    count += 1 + AddTree(snapshot, id, 0, "#" + bucket, group);
-                AddGroup(bucket, group, count, nodes);
-            }
+        var data = snapshot.Objects[snapshot.RootId].Children
+            .Where(id => id != snapshot.DesktopId)
+            .GroupBy(id => Bucket(snapshot.Objects[id].TypeKey))
+            .ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var (bucket, tab) in new[] { (Connections, ExplorerTab.Queries), (Queries, ExplorerTab.Queries), ("Other", ExplorerTab.Other) })
+            foreach (var id in data.GetValueOrDefault(bucket) ?? [])
+                AddTree(snapshot, id, 0, tab, "", tabs[tab]);
 
-            var files = snapshot.Root.Code.Select(f => ExplorerNode.ForCodeFile(f.Name)).ToList();
-            foreach (var file in files)
-                _parents[file.ExpandKey] = "#" + SharedCode;
-            AddGroup(SharedCode, files, files.Count, nodes);
-        }
+        var files = snapshot.Root.Code.Select(f => ExplorerNode.ForCodeFile(f.Name)).ToList();
+        tabs[ExplorerTab.Other].AddRange(files);
+
+        _totals.Clear();
+        _matches.Clear();
+        foreach (var tab in tabs.Keys)
+            _totals[tab] = _tabOf.Values.Count(t => t == tab) + (tab == ExplorerTab.Other ? files.Count : 0);
+
+        List<ExplorerNode> nodes;
         if (term.Length > 0)
         {
-            nodes.Clear();
-            nodes.AddRange(snapshot.Objects.Values
-                .Where(o => o.Id != snapshot.RootId && o.Id != snapshot.DesktopId && Matches(o, term))
+            var found = snapshot.Objects.Values
+                .Where(o => o.Id != snapshot.RootId && o.Id != snapshot.DesktopId && _tabOf.ContainsKey(o.Id) && Matches(o, term))
                 .OrderBy(o => o.Name ?? "", StringComparer.OrdinalIgnoreCase)
                 .ThenBy(o => o.TypeKey, StringComparer.Ordinal)
-                .Select(o => Node(o, 0)));
-            nodes.AddRange(snapshot.Root.Code
-                .Where(f => f.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
-                .Select(f => ExplorerNode.ForCodeFile(f.Name)));
+                .ToList();
+            var foundFiles = files.Where(f => f.CodeFile!.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (var o in found)
+                _matches[_tabOf[o.Id]] = _matches.GetValueOrDefault(_tabOf[o.Id]) + 1;
+            _matches[ExplorerTab.Other] = _matches.GetValueOrDefault(ExplorerTab.Other) + foundFiles.Count;
+            nodes = [.. found.Where(o => _tabOf[o.Id] == _selectedTab).Select(o => Node(o, 0)), .. _selectedTab == ExplorerTab.Other ? foundFiles : []];
         }
+        else
+            nodes = tabs[_selectedTab];
+
+        OnPropertyChanged(nameof(TabLabel));
 
         // Skip churn when nothing visible changed, so list selection in the view is not reset.
         if (nodes.SequenceEqual(Nodes))
@@ -340,21 +377,9 @@ public sealed class ExplorerViewModel : ObservableObject
             Nodes.Add(node);
     }
 
-    private void AddGroup(string heading, List<ExplorerNode> group, int count, List<ExplorerNode> into)
-    {
-        if (group.Count == 0)
-            return;
-        var node = ExplorerNode.Heading(heading) with { IsExpandable = true, DescendantCount = count };
-        _expandable.Add(node.ExpandKey);
-        node = node with { IsExpanded = !_collapsed.Contains(node.ExpandKey) };
-        into.Add(node);
-        if (node.IsExpanded)
-            into.AddRange(group);
-    }
-
     /// <summary>Connections and queries by the ribbon's rule; every other nonvisual object is Other.</summary>
     private string Bucket(string typeKey) =>
-        _shell.World.Types.TryGet(typeKey, out var type) && RibbonGroups.For(type) is var group && group is Connections or Queries ? group : Other;
+        _shell.World.Types.TryGet(typeKey, out var type) && RibbonGroups.For(type) is var group && group is Connections or Queries ? group : "Other";
 
     private string TypeName(string typeKey) => _shell.World.Types.TryGet(typeKey, out var type) ? type.DisplayName : typeKey;
 
@@ -368,12 +393,16 @@ public sealed class ExplorerViewModel : ObservableObject
         obj.Id.ToString().Contains(term, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Adds the object and, unless it is collapsed, its descendants; returns how many descendants it has.</summary>
-    private int AddTree(WorldSnapshot snapshot, ObjectId id, int depth, string parentKey, List<ExplorerNode> into)
+    private int AddTree(WorldSnapshot snapshot, ObjectId id, int depth, ExplorerTab tab, string parentKey, List<ExplorerNode> into)
     {
         var obj = snapshot.Objects[id];
         var expandable = obj.Children.Length > 0 && _shell.World.Types.TryGet(obj.TypeKey, out var type) && type.IsContainer;
         var node = Node(obj, depth) with { IsExpandable = expandable };
-        _parents[node.ExpandKey] = parentKey;
+        _tabOf[id] = tab;
+        if (parentKey.Length > 0)
+            _parents[node.ExpandKey] = parentKey;
+        else
+            _parents.Remove(node.ExpandKey);
         if (expandable)
             _expandable.Add(node.ExpandKey);
         var expanded = !expandable || !_collapsed.Contains(node.ExpandKey);
@@ -382,7 +411,7 @@ public sealed class ExplorerViewModel : ObservableObject
         var children = expanded ? into : new List<ExplorerNode>();
         var count = 0;
         foreach (var child in obj.Children)
-            count += 1 + AddTree(snapshot, child, depth + 1, node.ExpandKey, children);
+            count += 1 + AddTree(snapshot, child, depth + 1, tab, node.ExpandKey, children);
         into[index] = node with { IsExpanded = expanded, DescendantCount = count };
         return count;
     }

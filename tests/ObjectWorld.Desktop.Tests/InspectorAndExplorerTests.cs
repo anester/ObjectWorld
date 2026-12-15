@@ -192,20 +192,39 @@ public class ExplorerTests
         var counter = _shell.World.Create<CounterObject>("C");
         var unnamed = _shell.World.Create<NoteObject>();
 
-        Assert.Equal(
-            ["Screen", "P  (Panel)", "L  (Label)", "Note", "Other", "C  (Counter)"],
-            _shell.Explorer.Nodes.Select(n => n.Display));
-        Assert.Equal([0, 0, 1, 0, 0, 0], _shell.Explorer.Nodes.Select(n => n.Depth));
-        Assert.Equal([panel.Id, label.Id, unnamed.Id, counter.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        Assert.Equal(["P  (Panel)", "L  (Label)", "Note"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal([0, 1, 0], _shell.Explorer.Nodes.Select(n => n.Depth));
+        Assert.Equal([panel.Id, label.Id, unnamed.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
+        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        Assert.Equal(["C  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal(["Objects (3)", "Queries (0)", "Other (1)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
         Assert.DoesNotContain(_shell.Explorer.ObjectNodes, n => n.Id == _shell.World.RootId || n.Id == _shell.World.DesktopId);
     }
 
     [Fact]
-    public void EmptyGroups_AreNotShown()
+    public void EmptyTabs_ShowNothing_AndNewObjectsLandInTheirOwnTab()
     {
         Assert.Empty(_shell.Explorer.Nodes);
         _shell.World.Create<CounterObject>("C");
-        Assert.Equal(["Other", "C  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Empty(_shell.Explorer.Nodes); // the Objects tab is still the one shown
+        _shell.SelectedId = _shell.World.Create<CounterObject>("D").Id; // selecting switches to the object's tab
+        Assert.Equal(ExplorerTab.Other, _shell.Explorer.SelectedTab);
+        Assert.Equal(["C  (Counter)", "D  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        _shell.SelectedId = _shell.World.Create<LabelObject>("L").Id;
+        Assert.Equal(ExplorerTab.Objects, _shell.Explorer.SelectedTab);
+    }
+
+    [Fact]
+    public void Search_FiltersTheCurrentTab_AndCountsTheOthers()
+    {
+        _shell.World.Create<LabelObject>("Alpha");
+        _shell.World.Create<CounterObject>("Alpha counter");
+        _shell.World.Create<CounterObject>("Beta");
+        _shell.Explorer.SearchText = "alpha";
+        Assert.Equal(["Alpha  (Label)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal(["Objects (1)", "Queries (0)", "Other (1)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
+        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        Assert.Equal(["Alpha counter  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
     }
 
     [Fact]
@@ -228,6 +247,7 @@ public class ExplorerTests
         _shell.Explorer.SearchText = "greet";
         Assert.Equal([label.Id], _shell.Explorer.Nodes.Select(n => n.Id));
 
+        _shell.Explorer.SelectedTab = ExplorerTab.Other;
         _shell.Explorer.SearchText = "COUNTER";
         Assert.Equal([counter.Id], _shell.Explorer.Nodes.Select(n => n.Id));
 
@@ -238,7 +258,7 @@ public class ExplorerTests
         Assert.Empty(_shell.Explorer.Nodes); // the roots are never listed
 
         _shell.Explorer.SearchText = "";
-        Assert.Equal(2, _shell.Explorer.ObjectNodes.Count());
+        Assert.Single(_shell.Explorer.ObjectNodes);
     }
 
     [Fact]
@@ -249,12 +269,10 @@ public class ExplorerTests
         Assert.Contains(_shell.Explorer.Nodes, n => n.Id == note.Id && n.Name == "New");
     }
 
-    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
-
-    private ExplorerNode Heading(string name) => _shell.Explorer.Nodes.Single(n => n.Header == name);
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id);
 
     [Fact]
-    public void Containers_WithChildren_AndHeadings_AreExpandable_AndStartExpanded()
+    public void Containers_WithChildren_AreExpandable_AndStartExpanded()
     {
         var panel = _shell.World.Create<PanelObject>("P");
         var empty = _shell.World.Create<PanelObject>("E");
@@ -265,7 +283,6 @@ public class ExplorerTests
         Assert.True(Row(panel.Id).IsExpanded);
         Assert.False(Row(empty.Id).IsExpandable);
         Assert.False(Row(label.Id).IsExpandable);
-        Assert.True(Heading("Screen").IsExpandable);
         Assert.Equal("", Row(panel.Id).CountSuffix);
     }
 
@@ -282,7 +299,7 @@ public class ExplorerTests
         var revision = _shell.World.Revision;
 
         _shell.Explorer.Toggle(Row(outer.Id));
-        Assert.Equal(["Screen", "Outer  (Panel) (3)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal(["Outer  (Panel) (3)"], _shell.Explorer.Nodes.Select(n => n.Display));
         Assert.False(Row(outer.Id).IsExpanded);
 
         _shell.Explorer.Toggle(Row(outer.Id));
@@ -292,17 +309,6 @@ public class ExplorerTests
 
         // View state only: the world is not changed.
         Assert.Equal(revision, _shell.World.Revision);
-    }
-
-    [Fact]
-    public void CollapsedHeading_ShowsItsGroupCount()
-    {
-        _shell.World.Create<CounterObject>("C1");
-        _shell.World.Create<CounterObject>("C2");
-        _shell.Explorer.Toggle(Heading("Other"));
-        Assert.Equal(["Other (2)"], _shell.Explorer.Nodes.Select(n => n.Display));
-        _shell.Explorer.SetExpanded(Heading("Other"), true);
-        Assert.Equal(3, _shell.Explorer.Nodes.Count);
     }
 
     private (PanelObject Outer, PanelObject Inner, LabelObject A, LabelObject B) Nested()
@@ -321,15 +327,14 @@ public class ExplorerTests
     public void CollapseAll_AndExpandAll()
     {
         var (outer, inner, _, _) = Nested();
-        _shell.World.Create<CounterObject>("C");
 
         _shell.Explorer.CollapseAll();
-        Assert.Equal(["Screen (4)", "Other (1)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal(["Outer  (Panel) (3)"], _shell.Explorer.Nodes.Select(n => n.Display));
         Assert.Contains(outer.Id.ToString(), _shell.Explorer.CollapsedKeys);
         Assert.Contains(inner.Id.ToString(), _shell.Explorer.CollapsedKeys); // hidden rows too
 
         _shell.Explorer.ExpandAll();
-        Assert.Equal(7, _shell.Explorer.Nodes.Count);
+        Assert.Equal(4, _shell.Explorer.Nodes.Count);
         Assert.Empty(_shell.Explorer.CollapsedKeys);
     }
 
@@ -361,12 +366,10 @@ public class ExplorerTests
     public void Star_ExpandsEverythingUnderTheRow()
     {
         var (outer, _, a, _) = Nested();
-        _shell.World.Create<CounterObject>("C");
         _shell.Explorer.CollapseAll();
-        _shell.Explorer.ExpandSubtree(Heading("Screen"));
+        _shell.Explorer.ExpandSubtree(Row(outer.Id));
         Assert.Contains(a.Id, _shell.Explorer.ObjectNodes.Select(n => n.Id));
         Assert.True(Row(outer.Id).IsExpanded);
-        Assert.False(Heading("Other").IsExpanded); // other groups are left alone
     }
 
     [Fact]
@@ -398,10 +401,10 @@ public class ExplorerTests
 public sealed class ExplorerDragTests
 {
     private readonly ShellViewModel _shell = TestApp.CreateShell();
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id);
 
-    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
 
-    private ExplorerNode Heading(string name) => _shell.Explorer.Nodes.Single(n => n.Header == name);
+
 
     private IEnumerable<ObjectId> ChildrenOf(ObjectId id) => _shell.World.GetSnapshot(id).Children;
 
@@ -418,9 +421,9 @@ public sealed class ExplorerDragTests
         _shell.History.Undo();
         Assert.Empty(ChildrenOf(panel.Id));
 
-        // Onto the Screen heading: back onto the desktop.
+        // Onto the empty part of the tab: back onto the desktop.
         _shell.History.Redo();
-        Assert.True(_shell.Explorer.Drop(Row(label.Id), Heading("Screen"), ExplorerDropPosition.Into));
+        Assert.True(_shell.Explorer.DropOnScreen(Row(label.Id)));
         Assert.Equal(_shell.World.DesktopId, _shell.World.GetSnapshot(label.Id).ParentId);
     }
 
@@ -448,13 +451,14 @@ public sealed class ExplorerDragTests
         var label = _shell.World.Create<LabelObject>("L");
         var revision = _shell.World.Revision;
 
-        Assert.False(_shell.Explorer.CanDrag(Row(counter.Id))); // nonvisual
-        Assert.Null(_shell.Explorer.PlanDrop(Row(counter.Id), Heading("Screen"), ExplorerDropPosition.Into));
-        Assert.False(_shell.Explorer.CanDrag(Heading("Screen"))); // headings
+        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        var counterRow = Row(counter.Id);
+        _shell.Explorer.SelectedTab = ExplorerTab.Objects;
+        Assert.False(_shell.Explorer.CanDrag(counterRow)); // nonvisual
+        Assert.False(_shell.Explorer.DropOnScreen(counterRow));
         Assert.Null(_shell.Explorer.PlanDrop(Row(outer.Id), Row(inner.Id), ExplorerDropPosition.Into)); // into its descendant
         Assert.Null(_shell.Explorer.PlanDrop(Row(outer.Id), Row(outer.Id), ExplorerDropPosition.Into)); // into itself
         Assert.Null(_shell.Explorer.PlanDrop(Row(inner.Id), Row(label.Id), ExplorerDropPosition.Into)); // a label accepts nothing
-        Assert.Null(_shell.Explorer.PlanDrop(Row(label.Id), Heading("Other"), ExplorerDropPosition.Into));
         Assert.False(_shell.Explorer.Drop(Row(outer.Id), Row(inner.Id), ExplorerDropPosition.Into));
         Assert.Equal(revision, _shell.World.Revision);
     }
@@ -473,7 +477,7 @@ public sealed class ExplorerMemoryTests : IDisposable
 
     private PaneLayoutViewModel Panes() => new(_shell, new Hosting.UserSettingsStore(_settingsPath, []));
 
-    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id && !n.IsHeader);
+    private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id);
 
     [Fact]
     public void CollapsedState_RoundTripsThroughTheSettingsFile()
@@ -487,31 +491,31 @@ public sealed class ExplorerMemoryTests : IDisposable
         using (var panes = Panes())
         {
             _shell.Explorer.Toggle(Row(panel.Id));
-            _shell.Explorer.Toggle(_shell.Explorer.Nodes.Single(n => n.Header == "Other"));
-            Assert.Equal(["#Other", panel.Id.ToString()], panes.ExplorerCollapsed(world));
+            Assert.Equal([panel.Id.ToString()], panes.ExplorerCollapsed(world));
         }
 
         _shell.Explorer.RestoreCollapsed([]);
         Assert.Contains(label.Id, _shell.Explorer.Nodes.Select(n => n.Id));
 
         using var reopened = Panes(); // reads the file again
-        Assert.Equal(["#Other", panel.Id.ToString()], reopened.ExplorerCollapsed(world));
-        Assert.Equal(["Screen", "P  (Panel) (1)", "Other (1)"], _shell.Explorer.Nodes.Select(n => n.Display));
+        Assert.Equal([panel.Id.ToString()], reopened.ExplorerCollapsed(world));
+        Assert.Equal(["P  (Panel) (1)"], _shell.Explorer.Nodes.Select(n => n.Display));
     }
 
     [Fact]
     public void State_IsPerWorld()
     {
         using var panes = Panes();
-        _shell.World.Create<CounterObject>("C");
+        var panel = _shell.World.Create<PanelObject>("P");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(_shell.World.Create<LabelObject>("L").Id, panel.Id));
         var first = _shell.World.WorldId;
-        _shell.Explorer.Toggle(_shell.Explorer.Nodes.Single(n => n.Header == "Other"));
+        _shell.Explorer.Toggle(Row(panel.Id));
 
         _shell.NewWorld();
         Assert.NotEqual(first, _shell.World.WorldId);
         Assert.Empty(_shell.Explorer.CollapsedKeys);
         Assert.Empty(panes.ExplorerCollapsed(_shell.World.WorldId));
-        Assert.Equal(["#Other"], panes.ExplorerCollapsed(first));
+        Assert.Equal([panel.Id.ToString()], panes.ExplorerCollapsed(first));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed class ExplorerViewTests
     private static Point Center(Window window, ListBox list, ObjectId id, double fraction = 0.5)
     {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        var item = list.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ExplorerNode { IsHeader: false } n && n.Id == id);
+        var item = list.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ExplorerNode n && n.Id == id);
         return item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height * fraction), window)!.Value;
     }
 
@@ -88,14 +88,12 @@ public sealed class ExplorerViewTests
         var (shell, window, list) = Open();
         var a = shell.World.Create<LabelObject>("A");
         var b = shell.World.Create<LabelObject>("B");
-        var counter = shell.World.Create<CounterObject>("C");
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Drag(window, Center(window, list, b.Id), Center(window, list, a.Id, 0.2));
         Assert.Equal([b.Id, a.Id], shell.World.GetSnapshot(shell.World.DesktopId).Children);
 
         var revision = shell.World.Revision;
-        Drag(window, Center(window, list, counter.Id), Center(window, list, a.Id)); // nonvisual can't be dragged
         Drag(window, Center(window, list, a.Id), Center(window, list, b.Id)); // a label accepts no children
         Assert.Equal(revision, shell.World.Revision);
         window.Close();

@@ -995,3 +995,14 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   health thresholds are disk and memory percent, load over twice the processors, failed and required services. A status
   table picks up a changed host address at its next look (up to 30 s).
 - Also: GitHub run and job numbers are now text columns, so grids don't add thousands separators.
+
+## 2026-12-15: Spec 27.1 (explorer tabs) done
+
+- Tabs Objects, Queries (connections first), Other (also shared code files), each with a count. Group headings are gone
+  from the model (their collapsed keys are no longer saved). Search filters the current tab; the tab labels show matches
+  per tab. Selecting an object switches to its tab. Dropping on the empty part of the Objects tab moves to the screen
+  (`DropOnScreen`), replacing the "Screen" heading drop.
+- Choice: tab labels show matches (not totals) while searching, instead of a separate hint line.
+- Tests updated; Desktop tests green. Real-app UIA walk not yet done for the tabs (a published copy is running; I'll
+  start my own with temp paths when 27.3 is done).
+- Next: 27.2 compact rows and the density setting.

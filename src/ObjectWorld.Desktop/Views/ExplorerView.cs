@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -12,8 +13,8 @@ using ObjectWorld.Desktop.ViewModels;
 namespace ObjectWorld.Desktop.Views;
 
 /// <summary>
-/// Objects grouped under Screen, Connections, Queries and Other; each row shows the name and the
-/// type's friendly name. Headings and containers have a chevron that collapses them (spec 6).
+/// Objects in the Objects, Queries and Other tabs; each row shows the name and the type's friendly
+/// name. Containers have a chevron that collapses them (spec 6).
 /// Right-click for Rename, Delete and z-order.
 /// </summary>
 public sealed class ExplorerView : DockPanel
@@ -46,6 +47,8 @@ public sealed class ExplorerView : DockPanel
             },
         };
         SetDock(header, Dock.Top);
+        var tabs = BuildTabStrip();
+        SetDock(tabs, Dock.Top);
 
         _list = new ListBox
         {
@@ -63,10 +66,8 @@ public sealed class ExplorerView : DockPanel
                 _syncing = false;
                 _shell.SharedCode.Open(file);
             }
-            else if (_list.SelectedItem is ExplorerNode { IsHeader: false } node)
+            else if (_list.SelectedItem is ExplorerNode { IsObject: true } node)
                 _shell.SelectedId = node.Id;
-            else if (_list.SelectedItem is ExplorerNode { IsHeader: true })
-                SyncSelection(); // headings are not selectable
         };
         _list.ContextMenu = BuildContextMenu();
         _list.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -92,7 +93,40 @@ public sealed class ExplorerView : DockPanel
         };
 
         Children.Add(header);
+        Children.Add(tabs);
         Children.Add(_list);
+    }
+
+    private Control BuildTabStrip()
+    {
+        var explorer = _shell.Explorer;
+        var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4), Spacing = 2 };
+        var buttons = new Dictionary<ExplorerTab, ToggleButton>();
+        foreach (var tab in Enum.GetValues<ExplorerTab>())
+        {
+            var button = new ToggleButton { Padding = new Thickness(8, 2), FontSize = 12 };
+            Avalonia.Automation.AutomationProperties.SetAutomationId(button, "ExplorerTab" + tab);
+            button.Click += (_, _) =>
+            {
+                explorer.SelectedTab = tab;
+                button.IsChecked = true;
+            };
+            buttons[tab] = button;
+            strip.Children.Add(button);
+        }
+        void Refresh()
+        {
+            foreach (var (tab, button) in buttons)
+            {
+                var label = explorer.TabLabel(tab);
+                button.Content = label;
+                Avalonia.Automation.AutomationProperties.SetName(button, label);
+                button.IsChecked = tab == explorer.SelectedTab;
+            }
+        }
+        explorer.PropertyChanged += (_, _) => Refresh();
+        Refresh();
+        return strip;
     }
 
     private static Button HeaderButton(string icon, string tip, Action action)
@@ -178,11 +212,9 @@ public sealed class ExplorerView : DockPanel
         e.Handled = true;
     }
 
-    /// <summary>Headings take drops into them; containers in their middle half; elsewhere the nearer edge.</summary>
+    /// <summary>Containers in their middle half; elsewhere the nearer edge.</summary>
     private ExplorerDropPosition DropPosition(ExplorerNode target, double fraction)
     {
-        if (target.IsHeader)
-            return ExplorerDropPosition.Into;
         var container = _shell.World.Types.TryGet(target.TypeKey, out var type) && type.IsContainer;
         return container && fraction is >= 0.25 and <= 0.75 ? ExplorerDropPosition.Into
             : fraction < 0.5 ? ExplorerDropPosition.Before
@@ -217,6 +249,15 @@ public sealed class ExplorerView : DockPanel
             _shell.Explorer.Drop(source, drop.Target, drop.Position);
             return;
         }
+        // Dropped on the empty part of the Objects tab: onto the screen itself.
+        if (_dragging && _dragSource is { } loose && _shell.Explorer.SelectedTab == ExplorerTab.Objects &&
+            NodeAt(_list, e.GetPosition(_list), out _) is null)
+        {
+            e.Handled = true;
+            EndDrag();
+            _shell.Explorer.DropOnScreen(loose);
+            return;
+        }
         if (_dragging)
             e.Handled = true;
         EndDrag();
@@ -244,7 +285,7 @@ public sealed class ExplorerView : DockPanel
     {
         if (!node.IsExpandable || _shell.Explorer.IsSearching)
             return new Control { Width = ChevronWidth };
-        var label = node.Header ?? node.Name ?? node.TypeName;
+        var label = node.Name ?? node.TypeName;
         var button = new Button
         {
             Content = node.IsExpanded ? "▾" : "▸",
@@ -269,19 +310,6 @@ public sealed class ExplorerView : DockPanel
 
     private Control Row(ExplorerNode node)
     {
-        if (node.IsHeader)
-        {
-            var heading = new TextBlock
-            {
-                Text = node.Header + node.CountSuffix,
-                FontSize = 11,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = Brushes.Gray,
-                VerticalAlignment = VerticalAlignment.Center,
-                IsHitTestVisible = false,
-            };
-            return new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), heading } };
-        }
         var name = new TextBlock
         {
             Text = (node.Name ?? node.TypeName) + node.CountSuffix,
@@ -333,7 +361,7 @@ public sealed class ExplorerView : DockPanel
         var renameFile = Item("Rename", () => _ = RenameCodeFileAsync());
         var deleteFile = Item("Delete", () => _ = DeleteCodeFileAsync());
         var menu = new ContextMenu();
-        // Objects get their commands, code files theirs; headings and empty space only add a code file.
+        // Objects get their commands, code files theirs; empty space only adds a code file.
         menu.Opening += (_, e) =>
         {
             var node = _list.SelectedItem as ExplorerNode;

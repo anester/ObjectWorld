@@ -18,7 +18,7 @@ public sealed class SharedCodeTests
     {
         var shell = TestApp.CreateShell();
         var code = shell.SharedCode;
-        Assert.DoesNotContain(ExplorerViewModel.SharedCode, Rows(shell));
+        Assert.Empty(Rows(shell));
 
         Assert.True(code.Add());
         Assert.True(code.Add());
@@ -26,7 +26,8 @@ public sealed class SharedCodeTests
         Assert.Equal(["Code", "Code2"], code.Files.Select(f => f.Name));
         Assert.Equal("Code2", code.CurrentName);
         Assert.Contains("public static class Code2", code.Text);
-        Assert.Equal([ExplorerViewModel.SharedCode, "Code  (Code file)", "Code2  (Code file)"], Rows(shell));
+        shell.Explorer.SelectedTab = ExplorerTab.Other;
+        Assert.Equal(["Code  (Code file)", "Code2  (Code file)"], Rows(shell));
         Assert.Empty(shell.Explorer.ObjectNodes);
 
         Assert.True(code.Rename("Code2", "Money"));
