@@ -1082,6 +1082,9 @@ public sealed class MainWindow : Window
                 Item("_Import world…", () => Document.ImportAsync()),
                 Item("_Run world…", () => RunWorldFileAsync()),
                 Item("E_xport world…", Document.ExportAsync),
+                Item("World _state…", Document.ShowStateAsync),
+                Item("Export state…", () => Document.ExportStateAsync()),
+                Item("Import state…", () => Document.ImportStateAsync()),
                 new MenuItem
                 {
                     Header = "Open sa_mple world",
@@ -1293,6 +1296,9 @@ public sealed class MainWindow : Window
             new("world.duplicate", "Duplicate world", world, () => { Document.Duplicate(); }) { Icon = "CopyAdd" },
             new("world.rename", "Rename world…", world, Document.RenameAsync) { Icon = "TextT" },
             new("world.import", "Import world…", world, () => Document.ImportAsync(), description: "Bring a world file into your library; it starts untrusted") { Icon = "ArrowDown" },
+            new("world.state", "World state…", world, Document.ShowStateAsync, description: "See the size of this world's state and clear it") { Icon = "Database" },
+            new("world.exportState", "Export state…", world, () => Document.ExportStateAsync(), description: "Save this world's state to a file") { Icon = "Send" },
+            new("world.importState", "Import state…", world, () => Document.ImportStateAsync(), description: "Replace this world's state with a state file") { Icon = "ArrowDown" },
             new("world.export", "Export world…", world, Document.ExportAsync, description: "Save a copy of this world to a file") { Icon = "Send" },
             new("world.sample", "Open sample world", world, () => { Document.OpenSample(); }) { Icon = "Document" },
             new("apps.library", "App library…", world, ShowAppLibraryAsync, description: "Insert an app saved on this machine into the world, or import and export app files") { Icon = "Apps" },

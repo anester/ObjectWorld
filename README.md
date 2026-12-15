@@ -377,6 +377,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     them.
 - **Arrow keys** nudge the selected object 1px, or 10px with Shift, in design mode. **Snap to grid**
   (Tools menu) rounds canvas moves and resizes to 8px and shows a faint grid.
+- **World state** (Spec 29): each world has its own small SQLite database in the library's `state` folder, used by trusted scripts through `State` (keys per object, a shared space, and tables with parameterized queries; 50 MB cap, 1 MB per value). World menu: World state… (size, tables, clear), Export state…, Import state…. Duplicate copies it; Delete forever removes it; apps cannot reach it.
 - **The ribbon** sits under the menu bar (Spec 28) and holds what you put on it: single tools (creatable
   types), whole categories as dropdowns, and separators. At first it has one dropdown per category:
   Controls, Time & logic, Data views, Connections (every database connection and API endpoint), Queries

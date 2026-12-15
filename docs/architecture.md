@@ -1005,3 +1005,13 @@ general SDK features serve it: `ObjectTypeDefinition.OnePerWorld` and `NamesWind
 - **Ribbon.** `RibbonViewModel.Items` are the resolved entries of `RibbonSettings` (`cat:`, `tool:`, `sep`; null means the
   default, every type category). Entries whose tool is missing are kept in the file and not shown. Host groups
   (`IsHostGroup`) are menus: File, Edit, Mode, View, Tools.
+
+## World state (Spec 29)
+
+`IWorldState` (Scripting) is implemented by `SqliteWorldState` (Hosting): one SQLite file per world,
+`<library>/state/<world id>.db`, opened on the first write (WAL, `max_page_count` cap of 50 MB, values up to 1 MB). Keys
+live in a `kv(scope, key, value)` table with scopes `obj:<id>`, `workspace` and `shared`; script tables are stored as
+`t_<name>` with identifier-checked names and parameterized queries. Scripts reach it through the `State` global
+(`ScriptState`, `StateTable`); only trusted worlds have it. App sessions get no state (island rule, tested).
+`WorldLibrary` copies the file on Duplicate and deletes it on Delete forever; export is `VACUUM INTO`, import checks the file
+(`Inspect`) and then restores it with the backup API. The host's World menu has World state…, Export state… and Import state….

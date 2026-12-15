@@ -237,6 +237,34 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
+    public async Task StateExport_ImportAndClear_GoThroughTheDialogs()
+    {
+        var app = Start();
+        app.Scripting.State.SetValue("shared", "k", "1");
+        app.Scripting.State.Insert("log", new Dictionary<string, object?> { ["n"] = 5L });
+        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        _dialogs.SavePaths.Enqueue(file);
+        Assert.True(await app.Document.ExportStateAsync());
+        Assert.True(File.Exists(file + ".oworld-state"));
+        Assert.Contains("Table log: 1 rows", app.Document.StateSummary());
+
+        _dialogs.Confirms.Enqueue(true);
+        Assert.True(await app.Document.ShowStateAsync()); // Clear all
+        Assert.Equal(0, app.Scripting.State.Info().Keys);
+
+        _dialogs.OpenPaths.Enqueue(file + ".oworld-state");
+        _dialogs.Confirms.Enqueue(false);
+        Assert.False(await app.Document.ImportStateAsync()); // declined
+        Assert.Equal(0, app.Scripting.State.Info().Keys);
+
+        _dialogs.OpenPaths.Enqueue(file + ".oworld-state");
+        _dialogs.Confirms.Enqueue(true);
+        Assert.True(await app.Document.ImportStateAsync());
+        Assert.Equal("1", app.Scripting.State.GetValue("shared", "k"));
+        Assert.Equal(1, app.Scripting.State.Count("log"));
+    }
+
+    [Fact]
     public void ACorruptWorld_DoesNotReplaceTheOpenOne()
     {
         var app = Start();

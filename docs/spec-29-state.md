@@ -5,11 +5,11 @@
 
 | Task | State |
 |---|---|
-| 29.1 The state database | Not started |
-| 29.2 Key/value state for scripts | Not started |
-| 29.3 Tables for scripts | Not started |
-| 29.4 Objects and extensions use it (remembered UI state) | Not started |
-| 29.5 Viewing, clearing, size limits | Not started |
+| 29.1 The state database | Done |
+| 29.2 Key/value state for scripts | Done (bindings `state:<object>.<key>` Deferred: not built, scripts read keys) |
+| 29.3 Tables for scripts | Done (a table as a grid/chart `source` Deferred: not built) |
+| 29.4 Objects and extensions use it (remembered UI state) | Deferred: optional per §5; settings keep working |
+| 29.5 Viewing, clearing, size limits | Done (World state… dialog with Clear all; no per-table clear; no "Export with state" in the export dialog) |
 
 ## 1. The database
 

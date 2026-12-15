@@ -348,6 +348,87 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    public const string StateFileExtension = ".oworld-state";
+
+    private static string Size(long bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / (1024.0 * 1024):0.#} MB";
+
+    /// <summary>The State page's text (Spec 29 §6): size, keys and each table's rows.</summary>
+    public string StateSummary()
+    {
+        var info = _scripting.State.Info();
+        if (!info.Exists)
+            return "This world has no state yet. Scripts make some with the State object.";
+        var lines = new List<string> { $"Size: {Size(info.Bytes)} of {Size(info.MaxBytes)}", $"Keys: {info.Keys}" };
+        lines.AddRange(info.Tables.Select(t => $"Table {t.Name}: {t.Rows} rows"));
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>World → World state…: shows the size and tables, and clears everything once confirmed.</summary>
+    public async Task<bool> ShowStateAsync()
+    {
+        var summary = StateSummary();
+        if (!_scripting.State.Info().Exists)
+        {
+            await _dialogs.ShowErrorAsync("World state", summary);
+            return false;
+        }
+        if (!await _dialogs.ConfirmAsync("World state", summary + "\n\nClear all of it? This cannot be undone.", "Clear all"))
+            return false;
+        _scripting.State.ClearAll();
+        _shell.ShowStatus("Cleared the world's state.");
+        return true;
+    }
+
+    /// <summary>Writes the world's state to a file you choose (<c>.oworld-state</c>).</summary>
+    public async Task<bool> ExportStateAsync(string? path = null)
+    {
+        if (CurrentId is null)
+            return false;
+        path ??= await _dialogs.PickSavePathAsync(Path.ChangeExtension(WorldLibrary.ExportFileName(Title), null) + StateFileExtension, null);
+        if (path is null)
+            return false;
+        if (!path.EndsWith(StateFileExtension, StringComparison.OrdinalIgnoreCase))
+            path = Path.ChangeExtension(path, null) + StateFileExtension;
+        try
+        {
+            _scripting.State.ExportTo(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectWorld.Core.WorldException)
+        {
+            _shell.ReportError($"Exporting state failed: {FirstLine(ex.Message)}");
+            return false;
+        }
+        _shell.ShowStatus($"Exported the state of '{Title}' to {path}.");
+        return true;
+    }
+
+    /// <summary>Replaces the world's state with a state file, after showing its size and date.</summary>
+    public async Task<bool> ImportStateAsync(string? path = null)
+    {
+        if (CurrentId is null)
+            return false;
+        path ??= await _dialogs.PickOpenPathAsync("Import state", null);
+        if (path is null)
+            return false;
+        try
+        {
+            var info = _scripting.State.Inspect(path);
+            var when = File.GetLastWriteTime(path);
+            if (!await _dialogs.ConfirmAsync("Import state",
+                    $"Replace this world's state with {Path.GetFileName(path)}?\nSize: {Size(info.Bytes)}, exported {when:g}. {info.Keys} keys, {info.Tables.Count} tables.", "Replace"))
+                return false;
+            _scripting.State.ImportFrom(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectWorld.Core.WorldException)
+        {
+            _shell.ReportError($"Could not import state: {FirstLine(ex.Message)}");
+            await _dialogs.ShowErrorAsync("Could not import state", ex.Message);
+            return false;
+        }
+        _shell.ShowStatus("Replaced the world's state.");
+        return true;
+    }
+
     /// <summary>Saves, then opens a copy titled "&lt;title&gt; copy".</summary>
     public bool Duplicate()
     {

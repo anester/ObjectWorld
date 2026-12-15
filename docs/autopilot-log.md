@@ -1060,3 +1060,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Spec 28 pushed at e2c203b98bfed1205bc9a0efda80b8a86c78e1dd, build not confirmed yet.
 - Spec 28 build green (e2c203b).
+
+## 2026-12-15: Spec 29 done (with deferrals)
+
+- State database per world in `<library>/state`, `State` script global (keys per object, shared, tables), copy on Duplicate,
+  removal on Delete forever, island test (apps have no state), World menu: World state… / Export state… / Import state….
+- Simplest choices, as the spec leaves open: the "State page" is a confirm dialog showing size, key count and each table's
+  rows with a Clear all button (no per-table clear, no Open folder); Export with state in the export dialog not built.
+- Deferred: bindings `state:<object>.<key>` and a table as a grid/chart `source` (need engine plumbing), 29.4 (optional).
+- Next: full test run, push Spec 29, wait for the build, then Spec 30.

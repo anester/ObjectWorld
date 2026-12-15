@@ -294,6 +294,7 @@ public class RibbonTests
         {
             ["world.new"] = "New world", ["world.open"] = "Open world…", ["world.save"] = "Save now", ["world.duplicate"] = "Duplicate world",
             ["world.rename"] = "Rename world…", ["world.import"] = "Import world…", ["world.export"] = "Export world…",
+            ["world.state"] = "World state…", ["world.exportState"] = "Export state…", ["world.importState"] = "Import state…",
             ["world.sample"] = "Open sample world", ["apps.library"] = "App library…",
             ["mode.interact"] = "Interact mode", ["mode.safe"] = "Safe mode", ["mode.trust"] = "Trust this world",
             ["edit.undo"] = "Undo", ["edit.redo"] = "Redo", ["edit.cut"] = "Cut", ["edit.copy"] = "Copy", ["edit.paste"] = "Paste", ["edit.duplicate"] = "Duplicate",
