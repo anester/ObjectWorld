@@ -1057,3 +1057,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `uia-check-controls.ps1` and `uia-check-files.ps1` now switch to interact mode through the Mode menu (not re-run).
   Drag and drop (canvas, ribbon) is only unit tested: **needs a hand check**.
 - Next: push Spec 28, wait for the build, then Spec 29.
+
+- Spec 28 pushed at e2c203b98bfed1205bc9a0efda80b8a86c78e1dd, build not confirmed yet.
