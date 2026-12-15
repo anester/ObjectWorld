@@ -1069,3 +1069,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   rows with a Clear all button (no per-table clear, no Open folder); Export with state in the export dialog not built.
 - Deferred: bindings `state:<object>.<key>` and a table as a grid/chart `source` (need engine plumbing), 29.4 (optional).
 - Next: full test run, push Spec 29, wait for the build, then Spec 30.
+
+- Spec 29 pushed at bc7448f0ede7703b738e233f10212f8b4b79867b, build not confirmed yet.
