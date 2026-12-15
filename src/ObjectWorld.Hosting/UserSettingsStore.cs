@@ -21,6 +21,9 @@ public sealed record ShellLayout
     public bool Maximized { get; init; }
     public bool SnapToGrid { get; init; }
 
+    /// <summary>Explorer rows as before Spec 27 (taller, type on the right) instead of the compact default.</summary>
+    public bool ExplorerComfortable { get; init; }
+
     /// <summary>Whether the editor was last left in full screen (Spec 8 §4); run mode remembers its own per world.</summary>
     public bool FullScreen { get; init; }
 

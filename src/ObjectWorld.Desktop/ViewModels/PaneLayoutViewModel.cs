@@ -37,6 +37,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         _layout = Clamp(settings.Layout);
         _shell.WorldReplaced += OnWorldReplaced;
         _shell.Explorer.CollapsedChanged += OnExplorerCollapsedChanged;
+        _shell.Explorer.Comfortable = _layout.ExplorerComfortable;
         RestoreExplorer();
         AttachLog();
     }
@@ -108,6 +109,15 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         Update(width < MinSideWidth ? _layout with { HelpCollapsed = true } : _layout with { HelpWidth = width, HelpCollapsed = false });
 
     public void SetSnapToGrid(bool on) => Update(_layout with { SnapToGrid = on });
+
+    public bool ExplorerComfortable => _layout.ExplorerComfortable;
+
+    /// <summary>The explorer's row density (Spec 27 §2).</summary>
+    public void SetExplorerComfortable(bool on)
+    {
+        _shell.Explorer.Comfortable = on;
+        Update(_layout with { ExplorerComfortable = on });
+    }
 
     /// <summary>The editor's own full screen state (Spec 8 §4).</summary>
     public void SetEditorFullScreen(bool on) => Update(_layout with { FullScreen = on });

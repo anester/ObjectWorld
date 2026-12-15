@@ -47,7 +47,7 @@ public sealed class ExplorerViewTests
         shell.World.Create<LabelObject>("Greeting");
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
-        var name = list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Greeting");
+        var name = list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().FirstOrDefault()?.Text == "Greeting");
         Assert.NotNull(name.Foreground);
         window.Close();
     }
@@ -96,6 +96,24 @@ public sealed class ExplorerViewTests
         var revision = shell.World.Revision;
         Drag(window, Center(window, list, a.Id), Center(window, list, b.Id)); // a label accepts no children
         Assert.Equal(revision, shell.World.Revision);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void CompactRows_AreShorterThanComfortableOnes_AndShowTheTypeOnTheSameLine()
+    {
+        var (shell, window, list) = Open();
+        var label = shell.World.Create<LabelObject>("Greeting");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        ListBoxItem Item() => list.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ExplorerNode n && n.Id == label.Id);
+        var compact = Item().Bounds.Height;
+        Assert.InRange(compact, 18, 26);
+        Assert.True(list.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Inlines?.Count == 2 && t.Inlines.OfType<Avalonia.Controls.Documents.Run>().Any(r => r.Text!.Contains("Label"))), string.Join("|", list.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text + "#" + t.Inlines?.Count)));
+
+        shell.Explorer.Comfortable = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(Item().Bounds.Height > compact);
         window.Close();
     }
 }

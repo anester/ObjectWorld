@@ -1111,6 +1111,12 @@ public sealed class MainWindow : Window
         }
         if (Tools.Panels.Count == 0)
             panelItems.Add(new MenuItem { Header = "No extension panels installed", IsEnabled = false });
+        var comfortable = new MenuItem { Header = "Comfortable explorer rows", ToggleType = MenuItemToggleType.CheckBox, IsChecked = Panes.ExplorerComfortable };
+        ToolTip.SetTip(comfortable, "Taller explorer rows with the type on the right. Off is the compact default.");
+        comfortable.Click += (_, _) => Panes.SetExplorerComfortable(!Panes.ExplorerComfortable);
+        Panes.PropertyChanged += (_, _) => comfortable.IsChecked = Panes.ExplorerComfortable;
+        panelItems.Add(new Separator());
+        panelItems.Add(comfortable);
         var view = new MenuItem { Header = "_View", ItemsSource = panelItems };
         var help = new MenuItem
         {

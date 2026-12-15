@@ -22,3 +22,6 @@ code files). Selecting an object on the canvas, or creating one, switches to its
 - **Right-click** a row for Rename, Delete, Bring to front and Send to back.
 
 Selecting an object on the canvas expands its row's ancestors and scrolls it into view.
+
+Rows are compact by default: about 20 px high, the type dimmer on the same line. **View → Comfortable
+explorer rows** switches to the taller rows with the type on the right.

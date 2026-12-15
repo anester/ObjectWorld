@@ -1006,3 +1006,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Tests updated; Desktop tests green. Real-app UIA walk not yet done for the tabs (a published copy is running; I'll
   start my own with temp paths when 27.3 is done).
 - Next: 27.2 compact rows and the density setting.
+
+## 2026-12-15: Spec 27.2 (compact rows) done
+
+- Compact rows (min height 20, 1 px margin top and bottom, indent 12, type as a dimmer run on the same line) and a
+  density switch. There is no Settings window yet, so the choice is **View → Comfortable explorer rows**, kept in the
+  layout settings (`ExplorerComfortable`). Status dot on the icon: rows had none before, so none added.
+- Next: 27.3 remember tab and scroll, then the UIA walk, then push and wait for the build.

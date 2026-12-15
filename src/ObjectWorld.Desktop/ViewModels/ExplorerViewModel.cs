@@ -73,6 +73,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private readonly Dictionary<ExplorerTab, int> _matches = [];
     private string _searchText = "";
     private ExplorerTab _selectedTab;
+    private bool _comfortable;
 
     public ExplorerViewModel(ShellViewModel shell)
     {
@@ -104,6 +105,13 @@ public sealed class ExplorerViewModel : ObservableObject
 
     /// <summary>Just the objects, without code files.</summary>
     public IEnumerable<ExplorerNode> ObjectNodes => Nodes.Where(n => n.IsObject);
+
+    /// <summary>Taller rows with the type on the right (Spec 27 §2); compact is the default.</summary>
+    public bool Comfortable
+    {
+        get => _comfortable;
+        set => SetField(ref _comfortable, value);
+    }
 
     public ExplorerTab SelectedTab
     {

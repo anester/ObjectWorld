@@ -6,6 +6,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Styling;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using ObjectWorld.Desktop.ViewModels;
@@ -55,6 +56,12 @@ public sealed class ExplorerView : DockPanel
             ItemsSource = explorer.Nodes,
             ItemTemplate = new FuncDataTemplate<ExplorerNode>((node, _) => node is null ? new TextBlock() : Row(node)),
         };
+        ApplyDensity();
+        explorer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ExplorerViewModel.Comfortable))
+                ApplyDensity();
+        };
         _list.SelectionChanged += (_, _) =>
         {
             if (_syncing)
@@ -95,6 +102,29 @@ public sealed class ExplorerView : DockPanel
         Children.Add(header);
         Children.Add(tabs);
         Children.Add(_list);
+    }
+
+    private const double CompactIndent = 12;
+    private const double ComfortableIndent = 14;
+
+    /// <summary>Compact: rows about 20 px high with 2 px between them. Comfortable: the theme's own rows.</summary>
+    private void ApplyDensity()
+    {
+        _list.Styles.Clear();
+        if (!_shell.Explorer.Comfortable)
+        {
+            _list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+            {
+                Setters =
+                {
+                    new Setter(MinHeightProperty, 20.0),
+                    new Setter(TemplatedControl.PaddingProperty, new Thickness(4, 0)),
+                    new Setter(MarginProperty, new Thickness(0, 1)),
+                },
+            });
+        }
+        // A new template makes the list draw its rows again in the new layout.
+        _list.ItemTemplate = new FuncDataTemplate<ExplorerNode>((node, _) => node is null ? new TextBlock() : Row(node));
     }
 
     private Control BuildTabStrip()
@@ -320,19 +350,32 @@ public sealed class ExplorerView : DockPanel
         // Only when unnamed: setting a null Foreground would draw the name with no colour at all.
         if (node.Name is null)
             name.Foreground = Brushes.Gray;
+        var compact = !_shell.Explorer.Comfortable;
+        var typeText = node.Name is null || node.CodeFile is not null ? "" : node.TypeName;
+        if (compact)
+        {
+            // One line: the name, then the type in a dimmer colour right after it.
+            var first = name.Text;
+            name.Text = null;
+            name.Inlines ??= [];
+            name.Inlines.Add(new Avalonia.Controls.Documents.Run(first));
+            if (typeText.Length > 0)
+                name.Inlines.Add(new Avalonia.Controls.Documents.Run("  " + typeText) { Foreground = Brushes.Gray, FontSize = 11 });
+            typeText = "";
+        }
         var type = new TextBlock
         {
-            Text = node.Name is null || node.CodeFile is not null ? "" : node.TypeName,
+            Text = typeText,
             FontSize = 11,
             Foreground = Brushes.Gray,
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        var icon = Icons.Create(node.Icon, 16);
-        icon.Margin = new Thickness(0, 0, 6, 0);
+        var icon = Icons.Create(node.Icon, compact ? 14 : 16);
+        icon.Margin = new Thickness(0, 0, compact ? 4 : 6, 0);
         icon.Foreground = Brushes.DimGray;
-        var row = new DockPanel { Margin = new Thickness(node.Depth * 14, 0, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
+        var row = new DockPanel { Margin = new Thickness(node.Depth * (compact ? CompactIndent : ComfortableIndent), 0, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
         ToolTip.SetTip(row, node.CodeFile is null ? $"{node.TypeName} ({node.TypeKey})" : "Shared code file");
         return row;
     }

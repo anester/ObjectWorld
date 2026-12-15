@@ -6,7 +6,7 @@
 | Task | State |
 |---|---|
 | 27.1 Tabs: Objects, Queries, Other | Done |
-| 27.2 Compact rows | Not started |
+| 27.2 Compact rows | Done |
 | 27.3 Remember the tab, scroll and expanded nodes | Not started |
 
 ## 1. Tabs
