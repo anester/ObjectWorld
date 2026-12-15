@@ -137,7 +137,8 @@ public sealed class ChangeAndWatchTests : IAsyncDisposable
         var id = _ssh.Add(SshExtension.HealthType, "Health", host.Id, ("services", "shop.service"));
         var health = new HostHealthObject(_ssh.World, id);
 
-        Assert.True(_ssh.RunUntil(() => health.Color == "red"));
-        Assert.Equal(5, _ssh.World.Alerts.All.Count);
+        // The watcher can start over once as the settings settle, clearing and raising the alerts again,
+        // so the colour alone doesn't say they are all there.
+        Assert.True(_ssh.RunUntil(() => health.Color == "red" && _ssh.World.Alerts.All.Count == 5));
     }
 }
