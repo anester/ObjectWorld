@@ -118,7 +118,7 @@ public sealed class MainWindow : Window
             Panes.SetSnapToGrid(shell.SnapToGrid);
             ShowGrid();
         };
-        var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs });
+        var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs }, _toolsHost);
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
         // The bar takes its height from the desktop (Spec 15 §1): the scroller, and so a stretching desktop, is just what is left.
@@ -149,6 +149,7 @@ public sealed class MainWindow : Window
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
         _scripting.PropertyChanged += (_, _) => Ribbon.RefreshState();
         var toolbar = new RibbonView(Ribbon);
+        _toolsHost.Content = new ToolsView(new ToolsTreeViewModel(Ribbon));
         var trustBanner = BuildTrustBanner();
 
         RunMode = new RunModeViewModel(shell, Document, scripting);
@@ -910,10 +911,11 @@ public sealed class MainWindow : Window
     }
 
     /// <summary>The explorer plus a tab for each open extension panel.</summary>
-    private Control BuildLeftDock(Control explorer)
+    private Control BuildLeftDock(Control explorer, Control toolsPanel)
     {
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
+        tabs.Items.Add(new TabItem { Header = TabHeader("Tools"), Content = toolsPanel });
         var tabsByPanel = new Dictionary<OpenPanel, TabItem>();
 
         Tools.OpenPanels.CollectionChanged += (_, _) =>
@@ -950,6 +952,9 @@ public sealed class MainWindow : Window
     }
 
     private static TextBlock TabHeader(string text) => new() { Text = text, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+
+    // The Tools panel needs the ribbon's commands, which are made after the dock is built.
+    private readonly ContentControl _toolsHost = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
 
     public IDialogService Dialogs { get; }
 

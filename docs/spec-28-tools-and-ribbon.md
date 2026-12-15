@@ -5,7 +5,7 @@
 
 | Task | State |
 |---|---|
-| 28.1 Tools panel with a categorized tree | Not started |
+| 28.1 Tools panel with a categorized tree | Done |
 | 28.2 Swap places with the explorer | Not started |
 | 28.3 Configurable ribbon (drag from the tree) | Not started |
 | 28.4 World, Mode, Edit and Tools move to the menu | Not started |

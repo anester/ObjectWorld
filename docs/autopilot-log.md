@@ -1025,3 +1025,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Spec 27 pushed at f0e346a, build not confirmed yet.
 - Spec 27 build green (f0e346a). Note: wait-for-build.ps1 needs the full SHA, a short one finds no run.
+
+## 2026-12-15: Spec 28.1 (Tools panel) done
+
+- `ToolsTreeViewModel` and `ToolsView`: a tree of the creatable types by category, search, Enter and double click create.
+  It sits as a **Tools tab next to Explorer** in the existing left dock `TabControl` (that tab strip is the "switch at the
+  top"; extension panels still open as further tabs). Choice: category order is the ribbon's fixed groups, Files, extension
+  categories A to Z, Other.
+- Next: 28.2 (remember the choice, Ctrl+D1/D2, drag a tool onto the canvas).
