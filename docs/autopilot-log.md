@@ -1024,3 +1024,4 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: push Spec 27, wait for the build, then Spec 28.
 
 - Spec 27 pushed at f0e346a, build not confirmed yet.
+- Spec 27 build green (f0e346a). Note: wait-for-build.ps1 needs the full SHA, a short one finds no run.
