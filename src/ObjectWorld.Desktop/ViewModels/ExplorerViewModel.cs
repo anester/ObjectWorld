@@ -74,6 +74,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private string _searchText = "";
     private ExplorerTab _selectedTab;
     private bool _comfortable;
+    private bool _restoring;
 
     public ExplorerViewModel(ShellViewModel shell)
     {
@@ -113,13 +114,39 @@ public sealed class ExplorerViewModel : ObservableObject
         set => SetField(ref _comfortable, value);
     }
 
+    /// <summary>Where the view is scrolled to, as last reported by it; kept so it can be remembered.</summary>
+    public double ScrollOffset { get; set; }
+
+    /// <summary>Asks the view to scroll to an offset, e.g. the one remembered for the world just opened.</summary>
+    public event EventHandler<double>? ScrollRequested;
+
+    /// <summary>Switches tab and scroll without it counting as a user change (remembered state being restored).</summary>
+    public void RestoreView(ExplorerTab tab, double scroll)
+    {
+        ScrollOffset = scroll;
+        _restoring = true;
+        try { SelectedTab = tab; }
+        finally { _restoring = false; }
+        ScrollRequested?.Invoke(this, scroll);
+    }
+
+    /// <summary>Raised when the user (or a selection) changes the tab, but not when one is restored.</summary>
+    public event EventHandler? TabChanged;
+
     public ExplorerTab SelectedTab
     {
         get => _selectedTab;
         set
         {
             if (SetField(ref _selectedTab, value))
+            {
                 Rebuild();
+                if (!_restoring)
+                {
+                    ScrollOffset = 0; // a tab starts at its top
+                    TabChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
         }
     }
 

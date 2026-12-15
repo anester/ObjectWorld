@@ -7,7 +7,7 @@
 |---|---|
 | 27.1 Tabs: Objects, Queries, Other | Done |
 | 27.2 Compact rows | Done |
-| 27.3 Remember the tab, scroll and expanded nodes | Not started |
+| 27.3 Remember the tab, scroll and expanded nodes | Done |
 
 ## 1. Tabs
 

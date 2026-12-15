@@ -62,6 +62,13 @@ public sealed class ExplorerView : DockPanel
             if (e.PropertyName == nameof(ExplorerViewModel.Comfortable))
                 ApplyDensity();
         };
+        // Report the scroll position so it can be remembered, and scroll where the world was left.
+        explorer.ScrollRequested += (_, offset) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ScrollTo(offset), Avalonia.Threading.DispatcherPriority.Loaded);
+        _list.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) =>
+        {
+            if (_list.Scroll is ScrollViewer viewer && !_restoringScroll)
+                explorer.ScrollOffset = viewer.Offset.Y;
+        });
         _list.SelectionChanged += (_, _) =>
         {
             if (_syncing)
@@ -102,6 +109,17 @@ public sealed class ExplorerView : DockPanel
         Children.Add(header);
         Children.Add(tabs);
         Children.Add(_list);
+    }
+
+    private bool _restoringScroll;
+
+    private void ScrollTo(double offset)
+    {
+        if (_list.Scroll is not ScrollViewer viewer)
+            return;
+        _restoringScroll = true;
+        viewer.Offset = new Vector(viewer.Offset.X, offset);
+        _restoringScroll = false;
     }
 
     private const double CompactIndent = 12;

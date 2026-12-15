@@ -503,6 +503,28 @@ public sealed class ExplorerMemoryTests : IDisposable
     }
 
     [Fact]
+    public void TabAndScroll_AreRememberedPerWorld()
+    {
+        var world = _shell.World.WorldId;
+        _shell.World.Create<CounterObject>("C");
+        using (var panes = Panes())
+        {
+            _shell.Explorer.SelectedTab = ExplorerTab.Other;
+            _shell.Explorer.ScrollOffset = 120.4;
+            panes.SaveExplorerView();
+            Assert.Equal(new Hosting.ExplorerViewState("Other", 120), panes.ExplorerView(world));
+        }
+
+        using var reopened = Panes(); // reads the file again, and restores into the explorer
+        Assert.Equal(ExplorerTab.Other, _shell.Explorer.SelectedTab);
+        Assert.Equal(120, _shell.Explorer.ScrollOffset);
+
+        _shell.NewWorld(); // a new world starts at the Objects tab, and the old one keeps its state
+        Assert.Equal(ExplorerTab.Objects, _shell.Explorer.SelectedTab);
+        Assert.Equal("Other", reopened.ExplorerView(world)!.Tab);
+    }
+
+    [Fact]
     public void State_IsPerWorld()
     {
         using var panes = Panes();

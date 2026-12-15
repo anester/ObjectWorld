@@ -239,6 +239,7 @@ public sealed class MainWindow : Window
                 Panes.SaveWindow(Width, Height, Position.X, Position.Y, maximized: false);
             else if (WindowState == WindowState.Maximized)
                 Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
+            Panes.SaveExplorerView();
             _shell.CloseAppEditor();
             Document.Leave(); // save, or drop an empty untitled world
             Document.Dispose();

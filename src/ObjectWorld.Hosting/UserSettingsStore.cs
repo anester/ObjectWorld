@@ -6,6 +6,9 @@ namespace ObjectWorld.Hosting;
 /// <param name="FullScreen">Whether run mode was last left in full screen (Spec 8 §4).</param>
 public sealed record WindowSize(double Width, double Height, bool FullScreen = false);
 
+/// <summary>The explorer's selected tab ("Objects", "Queries" or "Other") and scroll offset in a world (Spec 27 §3).</summary>
+public sealed record ExplorerViewState(string Tab, double Scroll);
+
 public sealed record ShellLayout
 {
     public double LeftWidth { get; init; } = 280;
@@ -39,6 +42,9 @@ public sealed record ShellLayout
     /// Oldest world first, so the oldest is dropped at the cap.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? ExplorerCollapsed { get; init; }
+
+    /// <summary>The explorer's tab and scroll per world ID, oldest first. Kept here until the state store (Spec 29) exists.</summary>
+    public IReadOnlyDictionary<string, ExplorerViewState>? ExplorerViews { get; init; }
 }
 
 /// <summary>

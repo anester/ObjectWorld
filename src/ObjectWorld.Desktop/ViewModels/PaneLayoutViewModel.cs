@@ -29,6 +29,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     private DeveloperTab _developerTab = DeveloperTab.Workspace;
     private int _unseenProblems;
     private DiagnosticsLog? _log;
+    private Guid _explorerWorld;
 
     public PaneLayoutViewModel(ShellViewModel shell, UserSettingsStore settings)
     {
@@ -38,6 +39,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         _shell.WorldReplaced += OnWorldReplaced;
         _shell.Explorer.CollapsedChanged += OnExplorerCollapsedChanged;
         _shell.Explorer.Comfortable = _layout.ExplorerComfortable;
+        _shell.Explorer.TabChanged += OnExplorerTabChanged;
         RestoreExplorer();
         AttachLog();
     }
@@ -166,6 +168,30 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         Update(_layout with { ExplorerCollapsed = next });
     }
 
+    /// <summary>The tab and scroll the explorer was left at in a world, or null.</summary>
+    public ExplorerViewState? ExplorerView(Guid world) =>
+        _layout.ExplorerViews?.GetValueOrDefault(world.ToString("D"));
+
+    public void SaveExplorerView(Guid world, ExplorerTab tab, double scroll)
+    {
+        var key = world.ToString("D");
+        scroll = double.IsFinite(scroll) && scroll > 0 ? Math.Round(scroll) : 0;
+        var state = new ExplorerViewState(tab.ToString(), scroll);
+        var current = _layout.ExplorerViews ?? new Dictionary<string, ExplorerViewState>();
+        if (current.TryGetValue(key, out var old) ? old == state : state is { Tab: nameof(ExplorerTab.Objects), Scroll: 0 })
+            return;
+        var others = current.Where(p => p.Key != key).ToList();
+        var keep = others.Skip(Math.Max(0, others.Count - (MaxExplorerStates - 1))).ToList();
+        var next = new Dictionary<string, ExplorerViewState>();
+        foreach (var (id, saved) in keep)
+            next[id] = saved;
+        next[key] = state;
+        Update(_layout with { ExplorerViews = next });
+    }
+
+    /// <summary>Remembers the explorer's tab and scroll for the open world; called when the window closes.</summary>
+    public void SaveExplorerView() => SaveExplorerView(_explorerWorld, _shell.Explorer.SelectedTab, _shell.Explorer.ScrollOffset);
+
     public void SaveWindow(double width, double height, int x, int y, bool maximized) =>
         Update(_layout with { WindowWidth = width, WindowHeight = height, WindowX = x, WindowY = y, Maximized = maximized });
 
@@ -213,12 +239,21 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
 
     private void OnWorldReplaced(object? sender, EventArgs e)
     {
+        SaveExplorerView(); // the world being left, not the new one
         UnseenProblems = 0;
         RestoreExplorer();
         AttachLog();
     }
 
-    private void RestoreExplorer() => _shell.Explorer.RestoreCollapsed(ExplorerCollapsed(_shell.World.WorldId));
+    private void RestoreExplorer()
+    {
+        _explorerWorld = _shell.World.WorldId;
+        _shell.Explorer.RestoreCollapsed(ExplorerCollapsed(_explorerWorld));
+        var saved = ExplorerView(_explorerWorld);
+        _shell.Explorer.RestoreView(saved is not null && Enum.TryParse<ExplorerTab>(saved.Tab, out var tab) ? tab : ExplorerTab.Objects, saved?.Scroll ?? 0);
+    }
+
+    private void OnExplorerTabChanged(object? sender, EventArgs e) => SaveExplorerView();
 
     private void OnExplorerCollapsedChanged(object? sender, EventArgs e) =>
         SaveExplorerCollapsed(_shell.World.WorldId, _shell.Explorer.CollapsedKeysToSave());
@@ -247,6 +282,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     {
         _shell.WorldReplaced -= OnWorldReplaced;
         _shell.Explorer.CollapsedChanged -= OnExplorerCollapsedChanged;
+        _shell.Explorer.TabChanged -= OnExplorerTabChanged;
         if (_log is not null)
             _log.EntryAdded -= OnEntryAdded;
     }

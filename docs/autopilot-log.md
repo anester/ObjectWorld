@@ -1013,3 +1013,12 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   density switch. There is no Settings window yet, so the choice is **View → Comfortable explorer rows**, kept in the
   layout settings (`ExplorerComfortable`). Status dot on the icon: rows had none before, so none added.
 - Next: 27.3 remember tab and scroll, then the UIA walk, then push and wait for the build.
+
+## 2026-12-15: Spec 27 done (27.3 and the UIA walk)
+
+- Tab and scroll are remembered per world in the layout settings (`explorerViews`, oldest first, 200 worlds), next to the
+  collapsed rows. Kept in settings, not the state store; moving it after Spec 29 stays optional.
+- `scripts/uia-check-explorer.ps1` rewritten for tabs; run against my own instance with every path under `%TEMP%`: all
+  15 checks passed (counts, collapse, Other tab switch on creating a counter, tab saved). The published copy was left alone.
+- Not done: a 500-object timing test (the list is virtualized; no timing assertion, per the CI rule).
+- Next: push Spec 27, wait for the build, then Spec 28.
