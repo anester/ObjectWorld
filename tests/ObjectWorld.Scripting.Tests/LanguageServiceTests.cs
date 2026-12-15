@@ -137,7 +137,9 @@ public class LanguageServiceTests
         watch.Stop();
         TestContext.Current.TestOutputHelper?.WriteLine($"Warm completion took {watch.ElapsedMilliseconds} ms.");
         Assert.NotEmpty(list.Items);
-        Assert.True(watch.ElapsedMilliseconds < 500, $"Warm completion took {watch.ElapsedMilliseconds} ms (limit 500).");
+        // GitHub's runners (which set CI) have few, shared cores: there this only catches something badly slow.
+        var limit = Environment.GetEnvironmentVariable("CI") is null ? 500 : 5000;
+        Assert.True(watch.ElapsedMilliseconds < limit, $"Warm completion took {watch.ElapsedMilliseconds} ms (limit {limit}).");
     }
 
     [Fact]

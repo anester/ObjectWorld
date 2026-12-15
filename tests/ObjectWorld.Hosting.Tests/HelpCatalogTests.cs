@@ -186,7 +186,9 @@ public class HelpCatalogTests
         for (var i = 0; i < 10; i++)
             _ = help.Search(i % 2 == 0 ? "button lab" : "query 1");
         watch.Stop();
-        Assert.True(watch.ElapsedMilliseconds / 10.0 < 20, $"{watch.ElapsedMilliseconds / 10.0} ms per search");
+        // GitHub's runners (which set CI) have few, shared cores: there this only catches something badly slow.
+        var limit = Environment.GetEnvironmentVariable("CI") is null ? 20 : 200;
+        Assert.True(watch.ElapsedMilliseconds / 10.0 < limit, $"{watch.ElapsedMilliseconds / 10.0} ms per search");
     }
 
     [Fact]

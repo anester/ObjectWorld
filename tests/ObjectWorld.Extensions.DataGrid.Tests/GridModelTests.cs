@@ -143,7 +143,9 @@ public class GridModelTests
 
         var started = DateTime.UtcNow;
         var model = new GridModel(result, "", "n", false);
-        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(2));
+        // GitHub's runners (which set CI) have few, shared cores: there this only catches something badly slow.
+        var limit = Environment.GetEnvironmentVariable("CI") is null ? 2 : 20;
+        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(limit));
         Assert.True(result.GetValue(model.RowOrder[0], 0).AsInt() <= result.GetValue(model.RowOrder[^1], 0).AsInt());
     }
 }
