@@ -1085,3 +1085,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Charts extension: kinds `area`, `stackedColumn`, `stackedBar`, `stackedArea`, `pie`, `donut`, drawn by hand in `ChartPlot` (no new package); pie folds slices after the 11th into "Other", refuses negatives and all-zero data with a message on the chart; hover/click work for slices; stacked axis covers the totals. Model tests plus a view test that switching `kind` keeps the source.
 - Deferred, to stay small: scatter, bubble, histogram, gauge, stat; the new properties (`sizeColumn`, `bins`, `min`, `max`, `warnAt`, `dangerAt`, `trendColumn`, `showLegend`, `showValues`) since only deferred kinds need them; Tools panel shortcuts per kind; charts sample world; chart right-click actions; image comparison tests. Drawing of the new kinds **needs a hand check** (headless tests don't render).
 - Next: full tests, push 30+31 together (31 is not a separate push gate if green), wait for the build, write SPECS-DONE.
+
+- Specs 30 and 31 pushed together at a95973862dc56164e6715e0edbee30a59d172746 (each committed on its own), build not confirmed yet.
