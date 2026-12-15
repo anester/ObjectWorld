@@ -1087,3 +1087,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: full tests, push 30+31 together (31 is not a separate push gate if green), wait for the build, write SPECS-DONE.
 
 - Specs 30 and 31 pushed together at a95973862dc56164e6715e0edbee30a59d172746 (each committed on its own), build not confirmed yet.
+- Specs 30 and 31 build green (a959738). SPECS-DONE.md pushed at 959b3707701c96dee309708e38dae4ba18fb2397, build not confirmed yet.
+- SPECS-DONE build green (959b370). All five specs finished.
