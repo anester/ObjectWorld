@@ -3,12 +3,15 @@ Task Scheduler every 30 minutes. Nobody is watching. Work carefully, in small co
 
 ## Goal
 
-Finish the agreed spec. Its numbered task table is at the top; work through the tasks in order, one or
+Finish the agreed specs, in this order. Each spec's numbered task table is at the top; work through the tasks in order, one or
 more commits per task, and update the table's State column as you go (`Not started` → `In progress` →
 `Done`, or `Deferred: <reason>`).
 
 1. `docs/spec-32-state-finish.md`: state bindings, a state table as a data source, export with
    state, the state page, and the explorer's remembered state moving into state.
+2. `docs/spec-33-ribbon-sections-and-menus.md`: right-click on the canvas in both modes, custom ribbon
+   sections, dropping tools into a section, and the deferred menu parts. Read `docs/specs-27-31-summary.md`,
+   `docs/spec-28-tools-and-ribbon.md` and `docs/spec-30-context-menus.md` first.
 
 `docs/spec-21-bash-scripts.md` is **not agreed**: don't build it.
 
@@ -59,7 +62,7 @@ the final summary.
 
 ## When the spec is done, and at a good halfway point: commit, push, wait for a green build
 
-After task 32.3 is Done, and again when the last task is Done:
+When the last task of a spec is Done (and, for Spec 32, also after task 32.3), before starting the next spec:
 
 1. Make sure the tree is clean and everything is committed, with a green local build and tests.
 2. `git push origin master`. Plain push only: **never** force, never `--no-verify`, never push another
@@ -84,7 +87,7 @@ After task 32.3 is Done, and again when the last task is Done:
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When **the spec** (32) is done, pushed and their builds green, create
+When **both specs** (32 and 33) are done, pushed and their builds green, create
 `docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, any deviations from
 the specs, and what the user should check by hand (everything only tested against fakes, and every
 visual change), and commit and push it. Wait for that build too. That file ends the scheduled runs, so
