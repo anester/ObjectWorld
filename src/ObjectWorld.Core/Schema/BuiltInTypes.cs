@@ -35,6 +35,7 @@ public static class TypeKeys
     public const string StateTable = "statetable";
     public const string Document = "document";
     public const string DocumentEditor = "documenteditor";
+    public const string Form = "form";
     public const string ScriptRunner = "scriptrunner";
     public const string Tabs = "tabs";
     public const string Window = "window";
@@ -796,6 +797,41 @@ public static class BuiltInTypes
             Category = ControlsCategory,
             Icon = "Note",
             ReferenceSlots = [new("document") { Description = "The document to edit.", TargetCapability = DocumentCapability }],
+        };
+
+        yield return new(TypeKeys.Form, "Form", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(360, 300),
+                new("fields", ValueKind.String, WorldValue.Of("[]"), validator: MaxLength(MaxSourceLength))
+                {
+                    Description = "The fields, as JSON: a list of {name, label, type (text, number, bool, date, choice, note), required, default, help, pattern, maxLength, multiline, secret, min, max, step, choices}.",
+                },
+                new("mode", ValueKind.String, WorldValue.Of("append"), validator: OneOf("append", "update"))
+                {
+                    Description = "With a target table: append adds a row; update changes the row whose key column equals the form's key field.",
+                },
+                Text("key", "", 100, "The column (and field) that finds the row to update."),
+                new("upsert", ValueKind.Bool, WorldValue.Of(false)) { Description = "In update mode, add a row when none has the key." },
+                new("resetAfterSubmit", ValueKind.Bool, WorldValue.Of(true)) { Description = "Clears the form after a successful submit." },
+                new("labelsAbove", ValueKind.Bool, WorldValue.Of(true)) { Description = "Puts labels above the fields instead of beside them." },
+                Text("submitText", "Submit", 60, "The Submit button's text."),
+                Text("resetText", "Reset", 60, "The Reset button's text."),
+                new("showReset", ValueKind.Bool, WorldValue.Of(true)) { Description = "Shows the Reset button." },
+                new("values", ValueKind.Map, WorldValue.Map([]), persisted: false) { Description = "What is typed now, by field name (secret fields are left out). Bindings read it as {Form.values.name}." },
+                new("message", ValueKind.String, WorldValue.Of(""), validator: MaxLength(MaxTextLength), persisted: false)
+                    { Description = "Shown under the form, e.g. Saved. A Submitted behavior sets it to answer." },
+                new("error", ValueKind.String, WorldValue.Of(""), validator: MaxLength(MaxTextLength), persisted: false)
+                    { Description = "A Submitted behavior sets this to refuse: the message shows as an error and the values stay." },
+            ],
+            [SlotNames.Submitted])
+        {
+            Category = ControlsCategory,
+            Icon = "Note",
+            ReferenceSlots =
+            [
+                new("target") { Description = "A table document the values are written to on Submit.", TargetCapability = DocumentCapability },
+                new("rowSource") { Description = "A grid (or anything with a selected row): selecting a row loads it, and Submit updates it." },
+            ],
         };
 
         yield return new(TypeKeys.AlertList, "Alerts list", isVisual: true, isUserCreatable: true, ContainmentKind.None,

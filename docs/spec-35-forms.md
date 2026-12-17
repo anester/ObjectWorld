@@ -5,12 +5,12 @@
 
 | Task | State |
 |---|---|
-| 35.1 Form object and field types | Not started |
-| 35.2 Validation | Not started |
-| 35.3 Submit: append or update a table row | Not started |
-| 35.4 Submit: the Submitted event for behaviors | Not started |
-| 35.5 Edit the selected row of a grid | Not started |
-| 35.6 Sample, help, checks | Not started |
+| 35.1 Form object and field types | Done (fields are JSON, no Fields… dialog) |
+| 35.2 Validation | Done (no Validate event: a Submitted behavior answers with message or error) |
+| 35.3 Submit: append or update a table row | Done |
+| 35.4 Submit: the Submitted event for behaviors | Done |
+| 35.5 Edit the selected row of a grid | Done (unsaved changes are kept with a message, no confirm dialog) |
+| 35.6 Sample, help, checks | Done (untrusted-world message and Escape-to-reset not covered by tests or built; no UI Automation walk) |
 
 ## 1. The Form object
 

@@ -805,6 +805,65 @@ public sealed class DocumentEditorObject : VisualObject
     public ObjectId? Document => TryGetReference("document");
 }
 
+/// <summary>
+/// A form built from a list of fields (Spec 35). Submit checks the values, writes them to the target table document
+/// and raises Submitted; a Submitted behavior can answer by setting <see cref="Message"/> or <see cref="Error"/>.
+/// </summary>
+public sealed class FormObject : VisualObject
+{
+    public FormObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The fields as JSON (see the Form help topic).</summary>
+    public string Fields
+    {
+        get => GetString("fields");
+        set => Set("fields", WorldValue.Of(value ?? "[]"));
+    }
+
+    /// <summary>append or update.</summary>
+    public string Mode
+    {
+        get => GetString("mode");
+        set => Set("mode", WorldValue.Of(value));
+    }
+
+    /// <summary>The column that finds the row to update.</summary>
+    public string Key
+    {
+        get => GetString("key");
+        set => Set("key", WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>In update mode, adds a row when none has the key.</summary>
+    public bool Upsert
+    {
+        get => GetProperty("upsert").AsBool();
+        set => Set("upsert", WorldValue.Of(value));
+    }
+
+    /// <summary>What is typed now, by field name (secret fields are not included).</summary>
+    public MapValue Values => GetProperty("values") as MapValue ?? (MapValue)WorldValue.Map([]);
+
+    /// <summary>Shown under the form; a Submitted behavior sets it to answer.</summary>
+    public string Message
+    {
+        get => GetString("message");
+        set => Set("message", WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>A Submitted behavior sets this to refuse: it shows as an error and the values stay.</summary>
+    public string Error
+    {
+        get => GetString("error");
+        set => Set("error", WorldValue.Of(value ?? ""));
+    }
+
+    /// <summary>The table document Submit writes to, or null.</summary>
+    public ObjectId? Target => TryGetReference("target");
+    /// <summary>The grid whose selected row the form edits, or null.</summary>
+    public ObjectId? RowSource => TryGetReference("rowSource");
+}
+
 /// <summary>A round light in a colour with a text beside it.</summary>
 public sealed class StatusLightObject : VisualObject
 {

@@ -1,0 +1,334 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "f0a30000-0000-4000-8000-000000000000",
+  "rootId": "f0a30000-0000-4000-8000-000000000001",
+  "desktopId": "f0a30000-0000-4000-8000-000000000002",
+  "revision": 10,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "f0a30000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "f0a30000-0000-4000-8000-000000000002",
+        "f0a30000-0000-4000-8000-000000000010"
+      ],
+      "revision": 3,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Forms sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "f0a30000-0000-4000-8000-000000000001",
+      "children": [
+        "f0a30000-0000-4000-8000-000000000020",
+        "f0a30000-0000-4000-8000-000000000021",
+        "f0a30000-0000-4000-8000-000000000022"
+      ],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000020",
+      "type": "form",
+      "typeVersion": 1,
+      "name": "Order",
+      "parentId": "f0a30000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 3,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fields": {
+          "kind": "string",
+          "value": "[{\u0022name\u0022:\u0022intro\u0022,\u0022label\u0022:\u0022Order some made-up goods.\u0022,\u0022type\u0022:\u0022note\u0022,\u0022default\u0022:\u0022\u0022,\u0022help\u0022:\u0022\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022min\u0022:\u0022\u0022,\u0022max\u0022:\u0022\u0022,\u0022choices\u0022:\u0022\u0022,\u0022title\u0022:\u0022Order some made-up goods.\u0022,\u0022choiceList\u0022:[]},{\u0022name\u0022:\u0022customer\u0022,\u0022label\u0022:\u0022Customer\u0022,\u0022type\u0022:\u0022text\u0022,\u0022required\u0022:true,\u0022default\u0022:\u0022\u0022,\u0022help\u0022:\u0022Who is it for?\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022maxLength\u0022:30,\u0022min\u0022:\u0022\u0022,\u0022max\u0022:\u0022\u0022,\u0022choices\u0022:\u0022\u0022,\u0022title\u0022:\u0022Customer\u0022,\u0022choiceList\u0022:[]},{\u0022name\u0022:\u0022item\u0022,\u0022label\u0022:\u0022Item\u0022,\u0022type\u0022:\u0022choice\u0022,\u0022required\u0022:true,\u0022default\u0022:\u0022Tea\u0022,\u0022help\u0022:\u0022\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022min\u0022:\u0022\u0022,\u0022max\u0022:\u0022\u0022,\u0022choices\u0022:\u0022Tea|Coffee|Cakes\u0022,\u0022title\u0022:\u0022Item\u0022,\u0022choiceList\u0022:[\u0022Tea\u0022,\u0022Coffee\u0022,\u0022Cakes\u0022]},{\u0022name\u0022:\u0022qty\u0022,\u0022label\u0022:\u0022Quantity\u0022,\u0022type\u0022:\u0022number\u0022,\u0022default\u0022:\u00221\u0022,\u0022help\u0022:\u0022\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022min\u0022:\u00221\u0022,\u0022max\u0022:\u002210\u0022,\u0022choices\u0022:\u0022\u0022,\u0022title\u0022:\u0022Quantity\u0022,\u0022choiceList\u0022:[]},{\u0022name\u0022:\u0022needed\u0022,\u0022label\u0022:\u0022Needed by\u0022,\u0022type\u0022:\u0022date\u0022,\u0022default\u0022:\u0022\u0022,\u0022help\u0022:\u0022\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022min\u0022:\u00222026-01-01\u0022,\u0022max\u0022:\u0022\u0022,\u0022choices\u0022:\u0022\u0022,\u0022title\u0022:\u0022Needed by\u0022,\u0022choiceList\u0022:[]},{\u0022name\u0022:\u0022gift\u0022,\u0022label\u0022:\u0022A gift\u0022,\u0022type\u0022:\u0022bool\u0022,\u0022default\u0022:\u0022\u0022,\u0022help\u0022:\u0022\u0022,\u0022pattern\u0022:\u0022\u0022,\u0022min\u0022:\u0022\u0022,\u0022max\u0022:\u0022\u0022,\u0022choices\u0022:\u0022\u0022,\u0022title\u0022:\u0022A gift\u0022,\u0022choiceList\u0022:[]}]"
+        },
+        "height": {
+          "kind": "double",
+          "value": 420
+        },
+        "key": {
+          "kind": "string",
+          "value": ""
+        },
+        "labelsAbove": {
+          "kind": "bool",
+          "value": true
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "append"
+        },
+        "resetAfterSubmit": {
+          "kind": "bool",
+          "value": true
+        },
+        "resetText": {
+          "kind": "string",
+          "value": "Reset"
+        },
+        "showReset": {
+          "kind": "bool",
+          "value": true
+        },
+        "submitText": {
+          "kind": "string",
+          "value": "Submit"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "upsert": {
+          "kind": "bool",
+          "value": false
+        },
+        "width": {
+          "kind": "double",
+          "value": 360
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {
+        "target": "f0a30000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {
+        "Submitted": {
+          "source": "var values = (MapValue)Event.Data!;\nWorld.Find\u003CFormObject\u003E(\u0022Order\u0022).Message = $\u0022Thanks {values.Entries[\u0022customer\u0022].AsString()}: {values.Entries[\u0022qty\u0022].AsDouble():0} x {values.Entries[\u0022item\u0022].AsString()} saved.\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000021",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Preview",
+      "parentId": "f0a30000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 380
+        },
+        "x": {
+          "kind": "double",
+          "value": 400
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "Typing: {Order.values.customer} wants {Order.values.qty} x {Order.values.item}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000022",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "OrdersTable",
+      "parentId": "f0a30000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 380
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 380
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 400
+        },
+        "y": {
+          "kind": "double",
+          "value": 56
+        }
+      },
+      "references": {
+        "document": "f0a30000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000010",
+      "type": "document",
+      "typeVersion": 1,
+      "name": "Orders",
+      "parentId": "f0a30000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "columns": {
+          "kind": "string",
+          "value": "customer:text\nitem:choice:Tea|Coffee|Cakes\nqty:number\nneeded:date\ngift:bool"
+        },
+        "content": {
+          "kind": "string",
+          "value": "Ann,Tea,2,2026-03-01,false\n"
+        },
+        "kind": {
+          "kind": "string",
+          "value": "table"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

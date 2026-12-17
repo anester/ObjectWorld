@@ -67,6 +67,7 @@ public sealed class HandleRegistry
         registry.Register(TypeKeys.StateTable, (w, id) => new StateTableObject(w, id));
         registry.Register(TypeKeys.Document, (w, id) => new DocumentObject(w, id));
         registry.Register(TypeKeys.DocumentEditor, (w, id) => new DocumentEditorObject(w, id));
+        registry.Register(TypeKeys.Form, (w, id) => new FormObject(w, id));
         registry.Register(TypeKeys.SourceEditor, (w, id) => new SourceEditorObject(w, id));
         registry.Register(TypeKeys.AutoComplete, (w, id) => new AutoCompleteObject(w, id));
         registry.Register(TypeKeys.ScriptRunner, (w, id) => new ScriptRunnerObject(w, id));

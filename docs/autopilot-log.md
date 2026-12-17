@@ -1146,3 +1146,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: push, wait for the build, then Spec 35.
 
 - Spec 34 pushed at 29e069f42fce8c6e8651da144a23128578cdd1d9, build not confirmed yet.
+- Spec 34 build green (29e069f).
+
+## 2026-12-17 (Spec 35)
+- Spec 35 done: Form type and FormView (fields as JSON, six field types, per-field rules with messages that name the limit, secret fields), submit to a table document (append, update by key, upsert; refusals keep the typed values), Submitted event with typed values and an answer through `message`/`error`, double-click guard (Submit off until answered or 2 s), live `values` for bindings, edit the selected row via `rowSource` with New, samples/forms.oworld.json, help topic.
+- Simplest choices / deviations: fields are edited as JSON in the inspector (no Fields… dialog); no `Validate` event; Escape doesn't reset; unsaved changes are kept with a message instead of a confirm dialog; dates are typed as text yyyy-MM-dd; the untrusted-world message is built but not tested; no UI Automation walk (headless tests only).
+- Next: push, wait for the build, then write docs/SPECS-DONE.md.

@@ -37,6 +37,7 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.LogView, (c, id) => new LogViewerView(c, id))
         .AddRenderer(TypeKeys.SourceEditor, (c, id) => new SourceEditorView(c, id))
         .AddRenderer(TypeKeys.DocumentEditor, (c, id) => new DocumentEditorView(c, id))
+        .AddRenderer(TypeKeys.Form, (c, id) => new FormView(c, id))
         .AddRenderer(TypeKeys.AutoComplete, (c, id) => new AutoCompleteView(c, id))
         .AddRenderer(TypeKeys.ScriptRunner, (c, id) => new ScriptRunnerView(c, id))
         .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))
