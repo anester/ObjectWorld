@@ -1134,3 +1134,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `ObjectMenu`: Choose / Clear selection (drop-down, list, radio), clock Run now / Pause / Resume, and for any object with a `source` reference: Copy as CSV (`ObjectMenu.Csv`), Copy selected row (when `row` is a map), Refresh (when the source is `IRefreshable`); Properties opens the inspector (`showProperties`). Tools panel rows: `ToolsTreeViewModel.RowMenu` (Create here, Add to ribbon ▸ Ribbon / sections), attached as context menus in `ToolsView`.
 - Deferred (needs an extension command API, as 30.4): browser Back/Forward/Reload, chart Copy as image / Clear selection, behaviors' Run now; "caused by menu" label.
 - Next: full tests, push Spec 33, wait for the build, then Spec 34.
+
+- Spec 33 pushed at 15b62edb03978a138ae7e0290437e9b102fa7ac5, build not confirmed yet.
