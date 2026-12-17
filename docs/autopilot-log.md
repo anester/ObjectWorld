@@ -1113,3 +1113,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `ExplorerMemory` stores tab/scroll/collapsed rows in each world's state file under scope `app:explorer` (keys `view`, `collapsed`); scripts' scopes are `obj:`, `shared`, `workspace`, so they can't reach it (tested). It opens the file per call, so it works for the world being left. Old settings entries are read once, moved, removed from settings. State can't be opened = forgets. Nothing remembered = no file made. Without a state folder (tests, no library) the old settings path stays. Key counts on the State page ignore `app:` keys.
 - Choice: Clear all (and importing state) also clears the explorer memory, since they replace the whole file.
 - Next: full tests, commit, push Spec 32, wait for the build.
+
+- Spec 32 pushed at 35bd74ac3ccf454a77773a6f92e76e9f3b345731, build not confirmed yet.
