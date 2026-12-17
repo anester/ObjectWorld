@@ -233,6 +233,8 @@ public sealed class InspectorView : ScrollViewer
             panel.Children.Add(Help($"{target} {binding.Text}{(binding.Enabled ? "" : " (switched off)")}"));
             if (binding.Error is { } error)
                 panel.Children.Add(new TextBlock { Text = error, Foreground = ErrorBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            else if (binding.Note is { } note)
+                panel.Children.Add(Help(note));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
             if (!binding.Enabled)
             {

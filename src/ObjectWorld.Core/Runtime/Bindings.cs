@@ -41,7 +41,28 @@ public sealed class BindingTemplate
     public bool IsSingleHole => Parts is [{ IsHole: true }];
 
     /// <summary>Whether any hole is more than a plain <c>Object.property</c> path, so it must be compiled as C#.</summary>
-    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null);
+    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null);
+
+    /// <summary>Whether any hole reads a stored value, <c>{state:Object.key}</c> (Spec 32 §1).</summary>
+    public bool ReadsState => Parts.Any(p => p.IsHole && StatePathOf(p.Text) is not null);
+
+    /// <summary>
+    /// The object (or <c>shared</c>) and key of a hole that is exactly <c>state:Object.key</c>; null otherwise.
+    /// The key is everything after the first dot, so it may hold dots and dashes.
+    /// </summary>
+    public static (string Object, string Key)? StatePathOf(string code)
+    {
+        code = code.Trim();
+        if (!code.StartsWith("state:", StringComparison.Ordinal))
+            return null;
+        var rest = code[6..].Trim();
+        var dot = rest.IndexOf('.');
+        if (dot <= 0 || dot == rest.Length - 1)
+            return null;
+        var name = rest[..dot];
+        var key = rest[(dot + 1)..].Trim();
+        return IsIdentifier(name) && key.Length > 0 && !key.Any(c => char.IsWhiteSpace(c) || c is '{' or '}' or '"') ? (name, key) : null;
+    }
 
     /// <summary>The names of a plain path such as <c>PodGrid.row.name</c>; null when the code is more than that.</summary>
     public static IReadOnlyList<string>? PathOf(string code)
@@ -117,6 +138,9 @@ public sealed class BindingTemplate
             parts.Add(new BindingPart(true, code, i + 1));
             foreach (var (start, length) in names)
             {
+                // A stored value's object is looked up by name, not read: it isn't a dependency (and no cycle).
+                if (StatePathOf(code) is not null)
+                    break;
                 if (!CodeScanner.IsMember(text, start))
                     references.Add(new BindingReference(text.Substring(start, length), start, CodeScanner.MembersAfter(text, start + length)));
             }
@@ -161,8 +185,11 @@ public sealed class BindingTemplate
     public string Rename(string oldName, string newName)
     {
         var result = new StringBuilder(Text);
-        foreach (var reference in References.Where(r => r.Name == oldName).OrderByDescending(r => r.Start))
-            result.Remove(reference.Start, oldName.Length).Insert(reference.Start, newName);
+        var edits = References.Where(r => r.Name == oldName).Select(r => r.Start).ToList();
+        foreach (var part in Parts.Where(p => p.IsHole && StatePathOf(p.Text) is { } sp && sp.Object == oldName))
+            edits.Add(part.Start + part.Text.IndexOf(oldName, part.Text.IndexOf(':'), StringComparison.Ordinal));
+        foreach (var start in edits.OrderByDescending(e => e))
+            result.Remove(start, oldName.Length).Insert(start, newName);
         return result.ToString();
     }
 

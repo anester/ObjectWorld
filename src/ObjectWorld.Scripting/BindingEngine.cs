@@ -68,6 +68,45 @@ public sealed class BindingEngine : IDisposable
         }
     }
 
+    private IWorldState? _state;
+
+    /// <summary>The world's state database, read by <c>{state:Object.key}</c> holes (Spec 32 §1). Null in apps: state doesn't cross the island.</summary>
+    public IWorldState? State
+    {
+        get => _state;
+        set
+        {
+            if (_state is not null)
+                _state.ValueChanged -= OnStateChanged;
+            _state = value;
+            if (value is not null)
+                value.ValueChanged += OnStateChanged;
+            if (_enabled)
+                Restart();
+        }
+    }
+
+    private void OnStateChanged(string scope, string key)
+    {
+        // The write may come from any thread; evaluation happens on the dispatcher.
+        _world.Dispatcher.Post(() =>
+        {
+            if (!_enabled || _disposed || _world.IsClosed)
+                return;
+            var dirty = false;
+            foreach (var binding in _bindings.Values.Where(b => b.Template?.ReadsState == true))
+            {
+                Mark(binding, null);
+                dirty = true;
+            }
+            if (dirty)
+                Schedule();
+        });
+    }
+
+    /// <summary>A note on a binding that isn't an error, e.g. "no value yet" for a state key nobody has written. On the dispatcher.</summary>
+    public string? NoteFor(ObjectId target, string key) => _bindings.GetValueOrDefault((target, key))?.Note;
+
     /// <summary>Whether evaluations are queued or running.</summary>
     public bool Busy => _posted || _running > 0;
 
@@ -207,7 +246,8 @@ public sealed class BindingEngine : IDisposable
             var names = Names(template);
             if (!template.HasExpressions)
             {
-                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? ReadPath(names, BindingTemplate.PathOf(p.Text)!) : WorldValue.Of(p.Text))], origin);
+                binding.Note = null;
+                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : ReadPath(names, BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
                 return;
             }
 
@@ -353,6 +393,40 @@ public sealed class BindingEngine : IDisposable
         Schedule();
     }
 
+    /// <summary>A stored value: <c>shared</c> is the world-wide space, any other name an object's own keys.</summary>
+    private WorldValue ReadState(Binding binding, string objectName, string key)
+    {
+        if (_state is null)
+            throw new BindingException("State isn't available here.");
+        string scope;
+        if (objectName == ScriptState.SharedScope)
+            scope = ScriptState.SharedScope;
+        else
+        {
+            var matches = _world.CaptureSnapshot().Objects.Values.Where(o => o.Name == objectName).Take(2).ToList();
+            if (matches.Count > 1)
+                throw new BindingException($"More than one object is named '{objectName}'.");
+            if (matches.Count == 0)
+                throw new BindingException($"No object is named '{objectName}'.");
+            scope = ScriptState.ObjectScope(matches[0].Id);
+        }
+        string? json;
+        try
+        {
+            json = _state.GetValue(scope, key);
+        }
+        catch (WorldException ex)
+        {
+            throw new BindingException(ex.Message);
+        }
+        if (json is null)
+        {
+            binding.Note = "no value yet";
+            return WorldValue.Null;
+        }
+        return BusValues.FromJson(json);
+    }
+
     private static WorldValue ReadPath(IReadOnlyDictionary<string, object?> names, IReadOnlyList<string> path)
     {
         if (names.GetValueOrDefault(path[0]) is not BindingObject obj)
@@ -467,6 +541,8 @@ public sealed class BindingEngine : IDisposable
         _disposed = true;
         _world.Changed -= OnWorldChanged;
         _code.Rebuilt -= Restart;
+        if (_state is not null)
+            _state.ValueChanged -= OnStateChanged;
         Forget();
     }
 
@@ -497,6 +573,7 @@ public sealed class BindingEngine : IDisposable
         public bool Stopped { get; set; }
         public object? Origin { get; set; }
         public string? Error { get; set; }
+        public string? Note { get; set; }
         public DateTimeOffset Since { get; set; }
         public int Writes { get; set; }
     }

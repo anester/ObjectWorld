@@ -1089,3 +1089,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Specs 30 and 31 pushed together at a95973862dc56164e6715e0edbee30a59d172746 (each committed on its own), build not confirmed yet.
 - Specs 30 and 31 build green (a959738). SPECS-DONE.md pushed at 959b3707701c96dee309708e38dae4ba18fb2397, build not confirmed yet.
 - SPECS-DONE build green (959b370). All five specs finished.
+
+## 2026-12-17: Spec 32.1 (state bindings) done
+
+- A binding hole `{state:Object.key}` / `{state:shared.key}` reads the world's state (`BindingEngine.State`, set by the session; apps have none). Rewrites on `ValueChanged`; missing key = empty/default with note "no value yet" (shown in the inspector); renaming the object rewrites the hole; the hole isn't a dependency, so no false cycle.
+- Simplest choices: read only (there is no two-way binding in the product, so "writing from a control" has nothing to attach to); no key completion in Bind… (not built). Untrusted: bindings are off and the inspector says why.
+- Next: 32.2 (State table data source).

@@ -125,6 +125,9 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Why a binding of an object last failed; installed by the scripting layer.</summary>
     public Func<ObjectId, string, string?>? BindingErrorProvider { get; set; }
 
+    /// <summary>A note on a binding that isn't a failure, e.g. "no value yet"; installed by the scripting layer.</summary>
+    public Func<ObjectId, string, string?>? BindingNoteProvider { get; set; }
+
     /// <summary>A binding started or stopped failing.</summary>
     public void RefreshBindingErrors()
     {
@@ -251,7 +254,7 @@ public sealed class InspectorViewModel : ObservableObject
             {
                 row.Bindings = [.. obj.Bindings
                     .Where(b => b.Key == row.Key || b.Key.StartsWith(row.Key + ".", StringComparison.Ordinal))
-                    .Select(b => new BindingInfo(b.Key, b.Value.Text, b.Value.Enabled, BindingErrorProvider?.Invoke(obj.Id, b.Key)))];
+                    .Select(b => new BindingInfo(b.Key, b.Value.Text, b.Value.Enabled, BindingErrorProvider?.Invoke(obj.Id, b.Key), BindingNoteProvider?.Invoke(obj.Id, b.Key)))];
                 row.Refresh(obj.GetProperty(row.Key));
             }
             if (Properties.FirstOrDefault(r => r.Key == PropertyKeys.Dock) is { } dockRow)
@@ -595,7 +598,7 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
 }
 
 /// <summary>One binding shown under a property: its key, its text and whether it works.</summary>
-public sealed record BindingInfo(string Key, string Text, bool Enabled, string? Error);
+public sealed record BindingInfo(string Key, string Text, bool Enabled, string? Error, string? Note = null);
 
 public sealed record LinkRow(string Label, ObjectId Target, string Display, Action Navigate);
 

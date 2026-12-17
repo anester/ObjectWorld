@@ -61,6 +61,9 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         shell.WorldReplaced += OnWorldReplaced;
         shell.Inspector.BehaviorApplier = ApplyBehaviorAsync;
         shell.Inspector.BindingErrorProvider = (id, key) => Session.Bindings.ErrorFor(id, key);
+        shell.Inspector.BindingNoteProvider = (id, key) => Session.Bindings.Enabled
+            ? Session.Bindings.NoteFor(id, key)
+            : "Bindings are off here (this world isn't trusted, or safe mode is on), so the property shows its own value.";
         shell.Inspector.LanguageProvider = () => Language;
         shell.SharedCode.Compiled = () => Session.SharedCode;
         shell.Inspector.CompletionContextProvider = CompletionContext;

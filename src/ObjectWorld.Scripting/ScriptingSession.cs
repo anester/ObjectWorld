@@ -71,6 +71,7 @@ public sealed class ScriptingSession : IDisposable
         set
         {
             _state = value;
+            Bindings.State = value;
             Func<string, ScriptState>? factory = value is null ? null : scope => new ScriptState(value, scope, () => _trusted, IsSecretValue);
             Workspace.StateFor = Behaviors.StateFor = factory;
         }

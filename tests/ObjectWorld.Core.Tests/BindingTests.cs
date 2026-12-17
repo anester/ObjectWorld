@@ -146,4 +146,29 @@ public class BindingTests
         Assert.True(off.Bindings["text"].Enabled);
         Assert.False(off.Bindings["width"].Enabled);
     }
+
+    [Theory]
+    [InlineData("{state:Counter.n}", "Counter", "n")]
+    [InlineData("Hits: { state:shared.last-seen.x }", "shared", "last-seen.x")]
+    public void StateHole_IsAPath_NotCode(string text, string obj, string key)
+    {
+        var template = BindingTemplate.Parse(text, out var error)!;
+
+        Assert.Null(error);
+        Assert.True(template.ReadsState);
+        Assert.False(template.HasExpressions);
+        Assert.Empty(template.References);
+        Assert.Equal((obj, key), BindingTemplate.StatePathOf(template.Parts.First(p => p.IsHole).Text));
+    }
+
+    [Fact]
+    public void StateHole_OfItself_IsNoCycle_AndFollowsRename()
+    {
+        var label = Create(TypeKeys.Label, "Counter");
+
+        Assert.True(Bind(label, "text", "n = {state:Counter.n}").Succeeded);
+        Assert.True(_world.Execute(new RenameCommand(label, "Hits")).Succeeded);
+
+        Assert.Equal("n = {state:Hits.n}", Text(label, "text"));
+    }
 }
