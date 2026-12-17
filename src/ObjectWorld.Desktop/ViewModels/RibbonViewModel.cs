@@ -153,12 +153,15 @@ public enum RibbonItemKind
     Tool,
     Category,
     Separator,
+
+    /// <summary>A section the user made (Spec 33 §3): a button with its own list of tools.</summary>
+    Section,
 }
 
 /// <summary>One thing on the ribbon: a tool (a creatable type), a whole category shown as a dropdown, or a separator.</summary>
-public sealed record RibbonItem(RibbonItemKind Kind, string Key, ShellCommand? Command = null, RibbonGroup? Group = null)
+public sealed record RibbonItem(RibbonItemKind Kind, string Key, ShellCommand? Command = null, RibbonGroup? Group = null, string? Icon = null)
 {
-    public string Label => Kind switch { RibbonItemKind.Tool => Command!.Label, RibbonItemKind.Category => Group!.Name, _ => "" };
+    public string Label => Kind switch { RibbonItemKind.Tool => Command!.Label, RibbonItemKind.Category or RibbonItemKind.Section => Group!.Name, _ => "" };
 }
 
 /// <summary>
@@ -173,6 +176,13 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
     public const string CategoryPrefix = "cat:";
     public const string ToolPrefix = "tool:";
     public const string SeparatorKey = "sep";
+    public const string SectionPrefix = "sec:";
+
+    /// <summary>The icon a new section starts with.</summary>
+    public const string DefaultSectionIcon = "Wrench";
+
+    /// <summary>The longest a section's name may be.</summary>
+    public const int MaxSectionNameLength = 40;
 
     private readonly ShellViewModel _shell;
     private readonly IReadOnlyList<ShellCommand> _hostCommands;
@@ -267,6 +277,157 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
 
     public void AddSeparator(int? index = null) => Insert(SeparatorKey, index);
 
+    // ---- Sections (Spec 33 §3) ----
+
+    /// <summary>The sections the user made, by name.</summary>
+    public IReadOnlyDictionary<string, RibbonSection> Sections => _settings.Ribbon.Sections ?? new Dictionary<string, RibbonSection>();
+
+    /// <summary>Why <paramref name="name"/> can't be a section's name (empty, too long, or used by another section), or null.</summary>
+    public string? SectionNameError(string? name, string? renaming = null)
+    {
+        name = name?.Trim();
+        if (string.IsNullOrEmpty(name))
+            return "A section needs a name.";
+        if (name.Length > MaxSectionNameLength)
+            return $"A section's name can be at most {MaxSectionNameLength} characters.";
+        return Sections.Keys.Any(k => !string.Equals(k, renaming, StringComparison.Ordinal) && string.Equals(k, name, StringComparison.CurrentCultureIgnoreCase))
+            ? $"There is already a section named '{name}'."
+            : null;
+    }
+
+    private void SaveSections(Dictionary<string, RibbonSection> sections, List<string>? entries = null)
+    {
+        _settings.SetRibbon(_settings.Ribbon with { Items = entries ?? Entries.ToList(), Sections = sections.Count == 0 ? null : sections });
+        SyncItems();
+    }
+
+    private Dictionary<string, RibbonSection> SectionsCopy() => new(Sections);
+
+    /// <summary>Makes an empty section and puts it on the ribbon (before the shown item at <paramref name="index"/>, or at the end). Returns why not, or null.</summary>
+    public string? AddSection(string name, int? index = null, IReadOnlyList<string>? tools = null)
+    {
+        if (SectionNameError(name) is { } error)
+            return error;
+        name = name.Trim();
+        var sections = SectionsCopy();
+        sections[name] = new RibbonSection(DefaultSectionIcon, tools ?? []);
+        var entries = Entries.ToList();
+        entries.Insert(EntryIndexFor(entries, index), SectionPrefix + name);
+        SaveSections(sections, entries);
+        return null;
+    }
+
+    /// <summary>Makes an editable section with the tools of a built-in category (a copy, not a link).</summary>
+    public string? CopyCategoryToSection(string category, int? index = null)
+    {
+        if (Groups.FirstOrDefault(g => g.Name == category) is not { } group)
+            return $"There is no category '{category}'.";
+        var name = category;
+        for (var n = 2; SectionNameError(name) is not null; n++)
+            name = $"{category} {n}";
+        return AddSection(name, index, [.. group.Commands.Where(c => c.Id.StartsWith("create:", StringComparison.Ordinal)).Select(c => c.Id)]);
+    }
+
+    public string? RenameSection(string name, string newName)
+    {
+        if (!Sections.TryGetValue(name, out var section))
+            return $"There is no section '{name}'.";
+        if (SectionNameError(newName, renaming: name) is { } error)
+            return error;
+        newName = newName.Trim();
+        if (newName == name)
+            return null;
+        var sections = SectionsCopy();
+        sections.Remove(name);
+        sections[newName] = section;
+        SaveSections(sections, [.. Entries.Select(e => e == SectionPrefix + name ? SectionPrefix + newName : e)]);
+        return null;
+    }
+
+    public bool SetSectionIcon(string name, string icon)
+    {
+        if (!Sections.TryGetValue(name, out var section) || !Views.Icons.Has(icon))
+            return false;
+        var sections = SectionsCopy();
+        sections[name] = section with { Icon = icon };
+        SaveSections(sections);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes a section off the ribbon. With <paramref name="keepTools"/> its tools stay on the ribbon where it was
+    /// (the ones already there as a single tool are not repeated).
+    /// </summary>
+    public void DeleteSection(string name, bool keepTools)
+    {
+        if (!Sections.TryGetValue(name, out var section))
+            return;
+        var sections = SectionsCopy();
+        sections.Remove(name);
+        var entries = new List<string>();
+        foreach (var entry in Entries)
+        {
+            if (entry != SectionPrefix + name)
+            {
+                entries.Add(entry);
+                continue;
+            }
+            if (keepTools)
+                entries.AddRange(section.Tools.Select(t => ToolPrefix + t).Where(t => !Entries.Contains(t) && !entries.Contains(t)));
+        }
+        SaveSections(sections, entries);
+    }
+
+    /// <summary>Puts a tool in a section, before its tool at <paramref name="index"/> (or at the end). A tool can be in several sections, once in each.</summary>
+    public bool AddToSection(string name, string commandId, int? index = null)
+    {
+        if (!Sections.TryGetValue(name, out var section) || !commandId.StartsWith("create:", StringComparison.Ordinal) || Find(commandId) is null || section.Tools.Contains(commandId))
+            return false;
+        var tools = section.Tools.ToList();
+        tools.Insert(index is { } at && at >= 0 && at < tools.Count ? at : tools.Count, commandId);
+        var sections = SectionsCopy();
+        sections[name] = section with { Tools = tools };
+        SaveSections(sections);
+        return true;
+    }
+
+    /// <summary>Adds every tool of a category to a section (a copy, not a link); returns how many were new.</summary>
+    public int AddCategoryToSection(string name, string category)
+    {
+        if (Groups.FirstOrDefault(g => g.Name == category) is not { } group)
+            return 0;
+        var added = 0;
+        foreach (var command in group.Commands.Where(c => c.Id.StartsWith("create:", StringComparison.Ordinal)))
+            added += AddToSection(name, command.Id) ? 1 : 0;
+        return added;
+    }
+
+    public bool RemoveFromSection(string name, string commandId)
+    {
+        if (!Sections.TryGetValue(name, out var section) || !section.Tools.Contains(commandId))
+            return false;
+        var sections = SectionsCopy();
+        sections[name] = section with { Tools = [.. section.Tools.Where(t => t != commandId)] };
+        SaveSections(sections);
+        return true;
+    }
+
+    /// <summary>Moves a tool within a section to just before the tool at <paramref name="to"/> (past the end appends).</summary>
+    public bool MoveInSection(string name, int from, int to)
+    {
+        if (!Sections.TryGetValue(name, out var section) || from < 0 || from >= section.Tools.Count || to == from || to == from + 1)
+            return false;
+        var tools = section.Tools.ToList();
+        var tool = tools[from];
+        tools.RemoveAt(from);
+        var target = to < 0 || to >= section.Tools.Count ? tools.Count : (to > from ? to - 1 : to);
+        tools.Insert(target, tool);
+        var sections = SectionsCopy();
+        sections[name] = section with { Tools = tools };
+        SaveSections(sections);
+        return true;
+    }
+
     /// <summary>Inserts before the shown item at <paramref name="index"/>; null or past the end appends.</summary>
     private void Insert(string key, int? index)
     {
@@ -283,6 +444,7 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
     {
         RibbonItemKind.Category => CategoryPrefix + item.Key,
         RibbonItemKind.Tool => ToolPrefix + item.Key,
+        RibbonItemKind.Section => SectionPrefix + item.Key,
         _ => SeparatorKey,
     };
 
@@ -326,7 +488,7 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
     /// <summary>Back to the default ribbon (labels shown, every category).</summary>
     public void Reset()
     {
-        _settings.SetRibbon(new RibbonSettings(null));
+        _settings.SetRibbon(new RibbonSettings(null)); // sections go too
         SyncItems();
         OnPropertyChanged(nameof(IconsOnly));
     }
@@ -339,6 +501,15 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
         {
             var name = entry[CategoryPrefix.Length..];
             return !IsHostGroup(name) && Groups.FirstOrDefault(g => g.Name == name) is { } group ? new RibbonItem(RibbonItemKind.Category, name, Group: group) : null;
+        }
+        if (entry.StartsWith(SectionPrefix, StringComparison.Ordinal))
+        {
+            var name = entry[SectionPrefix.Length..];
+            if (!Sections.TryGetValue(name, out var section))
+                return null;
+            // A tool that isn't available (an extension turned off) is hidden but kept.
+            var tools = section.Tools.Select(Find).OfType<ShellCommand>().ToList();
+            return new RibbonItem(RibbonItemKind.Section, name, Group: new RibbonGroup(name, tools), Icon: Views.Icons.Has(section.Icon) ? section.Icon : DefaultSectionIcon);
         }
         if (entry.StartsWith(ToolPrefix, StringComparison.Ordinal))
         {

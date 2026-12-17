@@ -15,6 +15,9 @@ public static class ToolDrag
     public const string CategoryPrefix = "category:";
     public const string RibbonPrefix = "ribbon:";
 
+    /// <summary>A tool dragged inside a section's list: <c>sectionTool:&lt;section&gt;|&lt;index&gt;</c> (Spec 33 §4).</summary>
+    public const string SectionToolPrefix = "sectionTool:";
+
     /// <summary>Starts the system drag; completes when it is dropped or cancelled.</summary>
     public static Task StartAsync(PointerPressedEventArgs trigger, string payload)
     {

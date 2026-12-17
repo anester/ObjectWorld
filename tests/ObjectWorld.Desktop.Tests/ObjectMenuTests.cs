@@ -17,12 +17,13 @@ public sealed class ObjectMenuTests
     private readonly List<ObjectId> _closed = [];
     private readonly List<ObjectEvent> _events = [];
     private readonly ObjectMenu _menu;
+    private int _propertiesShown;
 
     public ObjectMenuTests()
     {
         _shell.ObjectEventRaised += (_, e) => _events.Add(e);
         _menu = new ObjectMenu(_shell, new EditOperations(_shell, () => _clipboard), _dialogs, () => _clipboard,
-            id => { _closed.Add(id); return Task.FromResult(true); });
+            id => { _closed.Add(id); return Task.FromResult(true); }, () => _propertiesShown++);
     }
 
     private static async Task Run(IReadOnlyList<MenuEntry> entries, string header)
@@ -88,7 +89,7 @@ public sealed class ObjectMenuTests
     {
         var label = _shell.World.Create<LabelObject>("Title");
         var entries = _menu.For(label.Id);
-        Assert.Equal(["Select", "Rename", "Duplicate", "Delete", "-", "Bring to front", "Send to back", "-", "Copy name"], entries.Select(e => e.Header));
+        Assert.Equal(["Select", "Rename", "Duplicate", "Delete", "-", "Bring to front", "Send to back", "-", "Properties", "Copy name"], entries.Select(e => e.Header));
         await Run(entries, "Select");
         Assert.Equal(label.Id, _shell.SelectedId);
         await Run(entries, "Copy name");
@@ -154,5 +155,59 @@ public sealed class ObjectMenuTests
         var copies = _shell.World.CaptureSnapshot().Objects.Values.Where(o => o.TypeKey == TypeKeys.Label).ToList();
         Assert.Equal(2, copies.Count);
         Assert.All(copies, c => Assert.Equal(_shell.World.DesktopId, c.ParentId));
+    }
+
+    [Fact]
+    public async Task Dropdown_ChooseAndClear_RaiseChanged()
+    {
+        var box = _shell.World.Create<DropdownObject>("Env");
+        box.Items = ["dev", "prod"];
+
+        await Find(_menu.For(box.Id), "Choose", "prod").Run!();
+
+        Assert.Equal("prod", box.Selected);
+        Assert.Equal(SlotNames.Changed, Assert.Single(_events).Slot);
+        Assert.False(Find(_menu.For(box.Id), "Choose", "prod").Enabled); // already chosen
+        await Run(_menu.For(box.Id), "Clear selection");
+        Assert.Equal("", box.Selected);
+        Assert.False(_menu.For(box.Id).Single(e => e.Header == "Clear selection").Enabled);
+    }
+
+    [Fact]
+    public async Task Clock_RunNowPauseResume()
+    {
+        var clock = _shell.World.Create<ClockObject>("Tick");
+        clock.Running = true;
+
+        await Run(_menu.For(clock.Id), "Run now");
+        Assert.Equal(SlotNames.Tick, Assert.Single(_events).Slot);
+        await Run(_menu.For(clock.Id), "Pause");
+        Assert.False(clock.Running);
+        Assert.False(_menu.For(clock.Id).Single(e => e.Header == "Pause").Enabled);
+        await Run(_menu.For(clock.Id), "Resume");
+        Assert.True(clock.Running);
+    }
+
+    [Fact]
+    public async Task PropertiesItem_ShowsTheInspectorOnTheObject()
+    {
+        var button = _shell.World.Create<ButtonObject>("Go");
+
+        await Run(_menu.For(button.Id), "Properties");
+
+        Assert.Equal(1, _propertiesShown);
+        Assert.Equal(button.Id, _shell.SelectedId);
+    }
+
+    [Fact]
+    public void Csv_QuotesWhereNeeded()
+    {
+        var builder = new Extensibility.Data.DataResultBuilder([new("name", ValueKind.String), new("n", ValueKind.Int)]);
+        builder.AddRow(WorldValue.Of("a, \"b\""), WorldValue.Of(1L));
+        builder.AddRow(WorldValue.Null, WorldValue.Of(2L));
+        var table = builder.Build(DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("name,n\n\"a, \"\"b\"\"\",1\n,2", ObjectMenu.Csv(table).Replace("\r\n", "\n"));
+        Assert.Equal("a,b\n1,x y", ObjectMenu.Csv((MapValue)WorldValue.Map(new Dictionary<string, WorldValue> { ["a"] = WorldValue.Of(1L), ["b"] = WorldValue.Of("x y") })));
     }
 }

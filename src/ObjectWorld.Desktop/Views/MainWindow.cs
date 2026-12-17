@@ -126,7 +126,8 @@ public sealed class MainWindow : Window
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
         Edits = new EditOperations(shell, () => Clipboard is { } clipboard ? new AvaloniaClipboard(clipboard) : null);
         ObjectMenu = new ObjectMenu(shell, Edits, Dialogs, () => Clipboard is { } board ? new AvaloniaClipboard(board) : null,
-            id => ViewHost.Views.TryGetValue(id, out var view) && view is Rendering.WindowView window ? window.CloseAsync() : Task.FromResult(false));
+            id => ViewHost.Views.TryGetValue(id, out var view) && view is Rendering.WindowView window ? window.CloseAsync() : Task.FromResult(false),
+            showProperties: () => Panes.SetInspectorCollapsed(false));
         ViewHost.ObjectMenu = ObjectMenu;
         shell.SnapToGrid = Panes.Layout.SnapToGrid;
         shell.PropertyChanged += (_, e) =>
@@ -166,7 +167,7 @@ public sealed class MainWindow : Window
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
         var menu = BuildMenu();
         _scripting.PropertyChanged += (_, _) => Ribbon.RefreshState();
-        var toolbar = new RibbonView(Ribbon);
+        var toolbar = new RibbonView(Ribbon, Document.Dialogs);
         _toolsHost.Content = new ToolsView(new ToolsTreeViewModel(Ribbon));
         var trustBanner = BuildTrustBanner();
 

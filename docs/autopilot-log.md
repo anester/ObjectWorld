@@ -1122,3 +1122,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - `WorldViewHost` records a right-click with a tunnel handler (handled events too): selects the innermost `ObjectView` under the pointer in both modes (the old per-view selection in design mode made the outermost win, so it was removed), remembers the point and the container; the context menu is now `ObjectMenu.For(id, at)` (+ Dock only when the object has `dock`) or, on empty desktop, `ObjectMenu.ForCanvas` (Paste, Add here by category at the point). Containers' own menus also get Add here, which creates inside them (`CreateFromPalette(type, at, inside)`). Menu key / Shift+F10 open the menu for the selection.
 - Choices: no Select all (nothing to select many with); empty-desktop Dock choice omitted (the desktop has none). Real-app check by UI Automation not done: right-click can't be sent through UIA; covered by headless mouse tests.
 - Next: 33.3 (custom ribbon sections).
+
+## 2026-12-17: Spec 33.3 and 33.4 done
+
+- Settings: `RibbonSettings.Sections` (name → `RibbonSection(icon, tool ids)`), entry `sec:<name>` in the ribbon list; unavailable tools are hidden but kept. `RibbonViewModel`: AddSection / RenameSection / SetSectionIcon / DeleteSection(keep) / AddToSection / AddCategoryToSection / RemoveFromSection / MoveInSection / CopyCategoryToSection, names checked (empty, duplicate case-insensitively, 40 chars). `RibbonView`: section button + flyout ("Drag tools here" when empty), right-click menus, `DropPayload` puts a drop on a section's button inside it and between entries on the ribbon; tools in a section can be dragged (new `sectionTool:` payload) to reorder or out.
+- Choices: icon list is every app icon; dropping on a section's open flyout items is wired but a drag can't start while a flyout is open, so it is the reorder path that matters. Highlight of the drop target not built. Real drag and drop needs a hand check (headless can't drag).
+- Next: 33.5 (menu actions for dropdown, chart, grid, browser, timer; Properties), 33.6 (Tools panel row menu).
+
+## 2026-12-17: Spec 33.5 and 33.6 done (33.5 in part)
+
+- `ObjectMenu`: Choose / Clear selection (drop-down, list, radio), clock Run now / Pause / Resume, and for any object with a `source` reference: Copy as CSV (`ObjectMenu.Csv`), Copy selected row (when `row` is a map), Refresh (when the source is `IRefreshable`); Properties opens the inspector (`showProperties`). Tools panel rows: `ToolsTreeViewModel.RowMenu` (Create here, Add to ribbon ▸ Ribbon / sections), attached as context menus in `ToolsView`.
+- Deferred (needs an extension command API, as 30.4): browser Back/Forward/Reload, chart Copy as image / Clear selection, behaviors' Run now; "caused by menu" label.
+- Next: full tests, push Spec 33, wait for the build, then Spec 34.

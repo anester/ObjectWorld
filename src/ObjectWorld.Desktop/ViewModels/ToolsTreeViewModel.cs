@@ -60,6 +60,34 @@ public sealed class ToolsTreeViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    /// <summary>
+    /// The right-click menu of a tool row (Spec 33 §6): Create here (on the selected container, or the desktop) and Add to
+    /// ribbon, with the sections as a submenu. For a category row (<paramref name="command"/> null), Add to ribbon only.
+    /// </summary>
+    public IReadOnlyList<MenuEntry> RowMenu(ShellCommand? command, string? category = null)
+    {
+        var entries = new List<MenuEntry>();
+        if (command is not null)
+            entries.Add(new("Create here", async () => { await Create(command); }, command.IsEnabled));
+        var targets = new List<MenuEntry>
+        {
+            new("Ribbon", () => Do(() => _ = command is not null ? _ribbon.AddTool(command.Id) : _ribbon.AddCategory(category!))),
+        };
+        foreach (var section in _ribbon.Sections.Keys.Order(StringComparer.CurrentCultureIgnoreCase))
+        {
+            var name = section;
+            targets.Add(new($"Section: {name}", () => Do(() => _ = command is not null ? _ribbon.AddToSection(name, command.Id) : _ribbon.AddCategoryToSection(name, category!) > 0)));
+        }
+        entries.Add(new("Add to ribbon", Children: targets));
+        return entries;
+    }
+
+    private static Task Do(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
+
     private void OnRibbonChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(RibbonViewModel.Commands))

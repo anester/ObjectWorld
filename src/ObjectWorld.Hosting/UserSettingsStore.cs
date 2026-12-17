@@ -15,7 +15,11 @@ public sealed record ExplorerViewState(string Tab, double Scroll);
 /// </summary>
 /// <param name="Items">Null means the default ribbon.</param>
 /// <param name="IconsOnly">Show icons without labels on tool buttons.</param>
-public sealed record RibbonSettings(IReadOnlyList<string>? Items, bool IconsOnly = false);
+/// <param name="Sections">The sections the user made (Spec 33 §3), by name; an entry <c>sec:&lt;name&gt;</c> in <paramref name="Items"/> puts one on the ribbon.</param>
+public sealed record RibbonSettings(IReadOnlyList<string>? Items, bool IconsOnly = false, IReadOnlyDictionary<string, RibbonSection>? Sections = null);
+
+/// <summary>A ribbon section: an icon and the command IDs of its tools (<c>create:&lt;type&gt;</c>), kept even while a tool isn't available.</summary>
+public sealed record RibbonSection(string Icon, IReadOnlyList<string> Tools);
 
 public sealed record ShellLayout
 {
@@ -102,10 +106,18 @@ public sealed class UserSettingsStore
 
     public RibbonSettings Ribbon => _ribbon;
 
+    private static bool SameSections(IReadOnlyDictionary<string, RibbonSection>? a, IReadOnlyDictionary<string, RibbonSection>? b)
+    {
+        a ??= new Dictionary<string, RibbonSection>();
+        b ??= new Dictionary<string, RibbonSection>();
+        return a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out var other) && other.Icon == p.Value.Icon && other.Tools.SequenceEqual(p.Value.Tools, StringComparer.Ordinal));
+    }
+
     public void SetRibbon(RibbonSettings ribbon)
     {
         if (ribbon.IconsOnly == _ribbon.IconsOnly && ribbon.Items is null == _ribbon.Items is null &&
-            (ribbon.Items is null || ribbon.Items.SequenceEqual(_ribbon.Items!, StringComparer.Ordinal)))
+            (ribbon.Items is null || ribbon.Items.SequenceEqual(_ribbon.Items!, StringComparer.Ordinal)) &&
+            SameSections(ribbon.Sections, _ribbon.Sections))
             return;
         _ribbon = ribbon;
         Save();

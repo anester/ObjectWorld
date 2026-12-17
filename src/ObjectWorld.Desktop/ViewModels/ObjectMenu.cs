@@ -24,7 +24,8 @@ public sealed class ObjectMenu(
     EditOperations? edits,
     IDialogService? dialogs,
     Func<IClipboardText?>? clipboard,
-    Func<ObjectId, Task<bool>>? closeWindow = null)
+    Func<ObjectId, Task<bool>>? closeWindow = null,
+    Action? showProperties = null)
 {
     /// <summary>The menu for an object: Do, then Object, with separators between the parts that are there.</summary>
     public IReadOnlyList<MenuEntry> For(ObjectId id)
@@ -104,9 +105,60 @@ public sealed class ObjectMenu(
             case TypeKeys.Window:
                 list.AddRange(WindowEntries(s));
                 break;
+            case TypeKeys.Dropdown or TypeKeys.List or TypeKeys.RadioGroup:
+                list.AddRange(ChoiceEntries(s));
+                break;
+            case TypeKeys.Clock:
+                var running = s.GetProperty(PropertyKeys.Running).AsBool();
+                list.Add(new("Run now", () => Do(() => shell.RaiseObjectEvent(id, SlotNames.Tick))));
+                list.Add(new("Pause", () => Do(() => shell.Run(new SetPropertyCommand(id, PropertyKeys.Running, WorldValue.Of(false)))), running));
+                list.Add(new("Resume", () => Do(() => shell.Run(new SetPropertyCommand(id, PropertyKeys.Running, WorldValue.Of(true)))), !running));
+                break;
+        }
+        // Anything that shows a data source: grids, charts, lists (Spec 33 §5).
+        if (s.References.TryGetValue("source", out var source) && shell.World.Contains(source))
+        {
+            list.Add(new("Copy as CSV", () => CopyAsync(Csv(shell.GetDataSource(source)?.Current)), clipboard?.Invoke() is not null && shell.GetDataSource(source)?.Current is not null));
+            if (s.Properties.TryGetValue("row", out var row) && row is MapValue selected)
+                list.Add(new("Copy selected row", () => CopyAsync(Csv(selected)), clipboard?.Invoke() is not null));
+            if (shell.GetDataSource(source) is Extensibility.Data.IRefreshable refreshable)
+                list.Add(new("Refresh", async () => { try { await refreshable.RefreshAsync(CancellationToken.None); } catch (Exception ex) { shell.ShowStatus($"Refresh failed: {ex.Message}", isError: true); } }));
         }
         return list;
     }
+
+    /// <summary>Choose an item, and Clear selection, for a drop-down, list or radio group (Spec 33 §5).</summary>
+    private List<MenuEntry> ChoiceEntries(ObjectSnapshot s)
+    {
+        var id = s.Id;
+        var selected = s.GetProperty(PropertyKeys.Selected).AsString();
+        var items = BuiltInTypes.ItemTexts(s.GetProperty(PropertyKeys.Items));
+        var list = new List<MenuEntry>();
+        if (items.Count > 0)
+            list.Add(new("Choose", Children: [.. items.Take(30).Select(item => new MenuEntry(item, () => Set(id, PropertyKeys.Selected, WorldValue.Of(item), SlotNames.Changed), item != selected))]));
+        list.Add(new("Clear selection", () => Set(id, PropertyKeys.Selected, WorldValue.Of(""), SlotNames.Changed), selected.Length > 0));
+        return list;
+    }
+
+    /// <summary>A result as CSV text: a header line, then a line per row, quoting where needed.</summary>
+    public static string Csv(Extensibility.Data.DataResult? result)
+    {
+        if (result is null)
+            return "";
+        var lines = new List<string> { string.Join(',', result.Columns.Select(c => CsvCell(c.Name))) };
+        for (var row = 0; row < result.RowCount; row++)
+            lines.Add(string.Join(',', Enumerable.Range(0, result.Columns.Count).Select(c => CsvCell(result.GetValue(row, c)))));
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>One row (column name → value) as a two-line CSV.</summary>
+    public static string Csv(MapValue row) =>
+        string.Join(',', row.Entries.Keys.Select(CsvCell)) + "\n" + string.Join(',', row.Entries.Values.Select(CsvCell));
+
+    private static string CsvCell(WorldValue value) => value.IsNull ? "" : CsvCell(value.ToString());
+
+    private static string CsvCell(string text) =>
+        text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
 
     /// <summary>Restore, Minimize, Maximize and Close of a window (Spec 30 §2), as its flags allow.</summary>
     public IReadOnlyList<MenuEntry> WindowEntries(ObjectSnapshot s)
@@ -160,6 +212,8 @@ public sealed class ObjectMenu(
             list.Add(Selected("Send to back", () => shell.SendToBack()));
         }
         list.Add(MenuEntry.Separator);
+        if (showProperties is not null)
+            list.Add(Selected("Properties", showProperties));
         list.Add(new("Copy name", () => CopyAsync(s.Name ?? ""), !string.IsNullOrEmpty(s.Name) && clipboard?.Invoke() is not null));
         return list;
     }

@@ -7,10 +7,10 @@
 |---|---|
 | 33.1 Right-click on the canvas in both modes | Done (Menu key / Shift+F10 open it for the selection; checked headless only) |
 | 33.2 Canvas menu on empty space | Done (Paste and Add here; no Select all, there is no multi-select; no Dock choice, the desktop has none; "Add here" is also in a container's own menu) |
-| 33.3 Custom ribbon sections: add, rename, delete, reorder | Not started |
-| 33.4 Drop a tool into a section | Not started |
-| 33.5 Menu actions for dropdown, chart, grid, browser, timer; Properties | Not started |
-| 33.6 Tools panel row menu | Not started |
+| 33.3 Custom ribbon sections: add, rename, delete, reorder | Done |
+| 33.4 Drop a tool into a section | Done (drag-highlight of the target not built; drag in/out and reorder are model- and drop-tested, a real drag needs a hand check) |
+| 33.5 Menu actions for dropdown, chart, grid, browser, timer; Properties | Done in part: drop-down, list and radio (Choose, Clear selection), clock (Run now, Pause, Resume), anything with a `source` (Copy as CSV, Copy selected row, Refresh), Properties. Deferred: browser Back/Forward/Reload, chart Copy as image / Clear selection, behaviors' Run now (they need an extension command API, as 30.4), "caused by menu" label in the Activity log |
+| 33.6 Tools panel row menu | Done |
 
 ## 1. Right-click on the canvas (Spec 30 §1)
 

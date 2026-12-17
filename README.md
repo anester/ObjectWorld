@@ -390,7 +390,18 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
     right-click an item to remove it or move it, and the ribbon itself to **Reset to default**, **Show icons
     only** or add a separator. It is saved per user in `%LOCALAPPDATA%\ObjectWorld\settings.json`, never in
     a world. A tool that isn't there (its extension is off) is hidden and comes back with the extension.
+  - **Sections** (Spec 33): right-click the ribbon → **Add section…** makes a button of your own (a unique, non-empty
+    name) that lists its tools; empty, it says "Drag tools here". Right-click a section: **Rename…**, **Change icon**,
+    **Move left/right**, **Delete…** (keep its tools on the ribbon, or remove them with it). Drop a tool or category
+    on a section's button to put it inside; drop between entries to put it on the ribbon. Inside a section drag tools to
+    reorder or out onto the ribbon; right-click a tool → **Remove from section**. A tool can be in several sections.
+    A category's right-click has **Copy to a section**. Sections are saved in the settings file with the ribbon; Reset
+    removes them. Not built: highlighting the target while dragging.
   - World, Mode, Edit, Arrange (in **Tools**) and the panels (in **View**) are menus, not ribbon items.
+- **Right-click on the canvas** (Spec 33) works in both modes: it selects the topmost object under the pointer and opens
+  its menu (Dock only where the object has one; a container's menu also has **Add here**). On empty desktop: **Paste** and
+  **Add here** (every creatable type by category, created at the click). The Menu key / Shift+F10 open it for the selection.
+- **Object menu actions** (Spec 33): drop-down, list and radio group: Choose ▸ item, Clear selection; clock: Run now, Pause, Resume; anything showing a data source (grid, chart, list): Copy as CSV, Copy selected row (when a row is selected), Refresh; every object: Properties (opens the inspector). Right-click a tool or category in the **Tools** panel: Create here, Add to ribbon ▸ Ribbon / each section.
 - **The Tools panel** is a tab next to the Explorer in the left dock (Ctrl+1 explorer, Ctrl+2 tools): a
   searchable tree of every creatable type by category. Double click or Enter creates; drag onto the canvas
   creates where you drop.

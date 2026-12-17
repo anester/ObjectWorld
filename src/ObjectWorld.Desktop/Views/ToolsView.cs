@@ -114,14 +114,24 @@ public sealed class ToolsView : DockPanel
             foreach (var tool in _model.ToolsOf(category.Label))
             {
                 var child = new TreeViewItem { Header = Row(tool), Tag = tool.Command };
+                AttachMenu(child, () => _model.RowMenu(tool.Command));
                 Avalonia.Automation.AutomationProperties.SetName(child, tool.Label);
                 if (tool.Description is { } description)
                     ToolTip.SetTip(child, description);
                 item.Items.Add(child);
             }
             Avalonia.Automation.AutomationProperties.SetName(item, category.Label);
+            AttachMenu(item, () => _model.RowMenu(null, category.Label));
             _tree.Items.Add(item);
         }
+    }
+
+    /// <summary>A right-click menu built when it opens, so it follows the sections that exist then.</summary>
+    private static void AttachMenu(TreeViewItem item, Func<IReadOnlyList<MenuEntry>> entries)
+    {
+        var menu = new ContextMenu();
+        menu.Opening += (_, _) => menu.ItemsSource = MenuEntryItems.Create(entries());
+        item.ContextMenu = menu;
     }
 
     private static Control Row(ToolNode node)

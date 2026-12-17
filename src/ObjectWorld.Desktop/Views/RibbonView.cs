@@ -29,10 +29,14 @@ public sealed class RibbonView : UserControl
         Margin = new Thickness(6, 0),
     };
     private (PointerPressedEventArgs Args, int Index, Point At)? _pressed;
+    private (PointerPressedEventArgs Args, string Payload, Point At)? _pressedTool;
 
-    public RibbonView(RibbonViewModel ribbon)
+    private readonly IDialogService? _dialogs;
+
+    public RibbonView(RibbonViewModel ribbon, IDialogService? dialogs = null)
     {
         _ribbon = ribbon;
+        _dialogs = dialogs;
 
         var row = new Grid { MinHeight = 36, Background = Brushes.Transparent };
         row.Children.Add(_emptyHint);
@@ -51,7 +55,8 @@ public sealed class RibbonView : UserControl
         {
             var payload = ToolDrag.PayloadOf(e);
             e.DragEffects = payload is not null && (payload.StartsWith(ToolDrag.TypePrefix, StringComparison.Ordinal) ||
-                payload.StartsWith(ToolDrag.CategoryPrefix, StringComparison.Ordinal) || payload.StartsWith(ToolDrag.RibbonPrefix, StringComparison.Ordinal))
+                payload.StartsWith(ToolDrag.CategoryPrefix, StringComparison.Ordinal) || payload.StartsWith(ToolDrag.RibbonPrefix, StringComparison.Ordinal) ||
+                payload.StartsWith(ToolDrag.SectionToolPrefix, StringComparison.Ordinal))
                 ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         });
@@ -61,7 +66,7 @@ public sealed class RibbonView : UserControl
                 e.Handled = true;
         });
         AddHandler(PointerMovedEvent, OnPointerMoved, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, _) => { _pressed = null; _pressedTool = null; }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
 
         _ribbon.Items.CollectionChanged += (_, _) => Build();
         _ribbon.PropertyChanged += (_, e) =>
@@ -78,11 +83,14 @@ public sealed class RibbonView : UserControl
     public IReadOnlyList<DropDownButton> GroupButtons => [.. _items.Children.OfType<DropDownButton>()];
 
     /// <summary>
-    /// Drops a dragged tool, category or ribbon item at a horizontal position in the item row: before the first
-    /// item whose middle is to the right of it. Returns false for data that isn't ours or can't go there.
+    /// Drops a dragged tool, category or ribbon item at a horizontal position in the item row. On a section's button
+    /// it goes inside the section, at the end; between entries it goes on the ribbon itself, before the first
+    /// item whose middle is to the right of it (Spec 33 §4). Returns false for data that isn't ours or can't go there.
     /// </summary>
     public bool DropPayload(string payload, double x)
     {
+        if (SectionAt(x) is { } section)
+            return DropIntoSection(payload, section, null);
         var index = IndexAt(x);
         if (payload.StartsWith(ToolDrag.TypePrefix, StringComparison.Ordinal))
             return _ribbon.AddTool(RibbonViewModel.CreateId(payload[ToolDrag.TypePrefix.Length..]), index);
@@ -93,6 +101,111 @@ public sealed class RibbonView : UserControl
             _ribbon.MoveItem(from, index ?? _ribbon.Items.Count);
             return true;
         }
+        if (ParseSectionTool(payload) is { } source)
+        {
+            // Dragged out of a section onto the ribbon: the tool moves there.
+            if (_ribbon.Sections.GetValueOrDefault(source.Section)?.Tools is not { } tools || source.Index >= tools.Count || !_ribbon.AddTool(tools[source.Index], index))
+                return false;
+            _ribbon.RemoveFromSection(source.Section, tools[source.Index]);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Drops onto a section: a tool or category from the Tools panel is added (at <paramref name="at"/>, or the end), a tool
+    /// from the ribbon moves in, a tool of another section moves over, and one of its own is reordered.
+    /// </summary>
+    public bool DropIntoSection(string payload, string section, int? at)
+    {
+        if (payload.StartsWith(ToolDrag.TypePrefix, StringComparison.Ordinal))
+            return _ribbon.AddToSection(section, RibbonViewModel.CreateId(payload[ToolDrag.TypePrefix.Length..]), at);
+        if (payload.StartsWith(ToolDrag.CategoryPrefix, StringComparison.Ordinal))
+            return _ribbon.AddCategoryToSection(section, payload[ToolDrag.CategoryPrefix.Length..]) > 0;
+        if (payload.StartsWith(ToolDrag.RibbonPrefix, StringComparison.Ordinal) && int.TryParse(payload[ToolDrag.RibbonPrefix.Length..], out var from) &&
+            from >= 0 && from < _ribbon.Items.Count)
+        {
+            var item = _ribbon.Items[from];
+            if (item.Kind == RibbonItemKind.Tool && _ribbon.AddToSection(section, item.Key, at))
+            {
+                _ribbon.RemoveItem(from);
+                return true;
+            }
+            if (item.Kind == RibbonItemKind.Category)
+                return _ribbon.AddCategoryToSection(section, item.Key) > 0;
+            return false;
+        }
+        if (ParseSectionTool(payload) is { } source && _ribbon.Sections.GetValueOrDefault(source.Section)?.Tools is { } tools && source.Index < tools.Count)
+        {
+            if (source.Section == section)
+                return _ribbon.MoveInSection(section, source.Index, at ?? tools.Count);
+            var tool = tools[source.Index];
+            if (!_ribbon.AddToSection(section, tool, at))
+                return false;
+            _ribbon.RemoveFromSection(source.Section, tool);
+            return true;
+        }
+        return false;
+    }
+
+    private static (string Section, int Index)? ParseSectionTool(string payload)
+    {
+        if (!payload.StartsWith(ToolDrag.SectionToolPrefix, StringComparison.Ordinal))
+            return null;
+        var rest = payload[ToolDrag.SectionToolPrefix.Length..];
+        var bar = rest.LastIndexOf('|');
+        return bar > 0 && int.TryParse(rest[(bar + 1)..], out var index) && index >= 0 ? (rest[..bar], index) : null;
+    }
+
+    /// <summary>The section whose button is at this horizontal position, or null (between entries or on something else).</summary>
+    public string? SectionAt(double x)
+    {
+        for (var i = 0; i < _items.Children.Count && i < _ribbon.Items.Count; i++)
+        {
+            var bounds = _items.Children[i].Bounds;
+            if (_ribbon.Items[i].Kind == RibbonItemKind.Section && x >= bounds.X && x <= bounds.Right)
+                return _ribbon.Items[i].Key;
+        }
+        return null;
+    }
+
+    // ---- Sections (Spec 33 §3) ----
+
+    /// <summary>Asks for a name and adds a section at the end of the ribbon; a bad name is explained and refused.</summary>
+    public async Task<bool> AddSectionAsync()
+    {
+        if (_dialogs is null || await _dialogs.PromptTextAsync("Add section", "Name", "") is not { } name)
+            return false;
+        return await Report(_ribbon.AddSection(name));
+    }
+
+    public async Task<bool> RenameSectionAsync(string section)
+    {
+        if (_dialogs is null || await _dialogs.PromptTextAsync("Rename section", "Name", section) is not { } name)
+            return false;
+        return await Report(_ribbon.RenameSection(section, name));
+    }
+
+    /// <summary>Asks what to do with the tools, then deletes the section. Closing the question keeps everything.</summary>
+    public async Task<bool> DeleteSectionAsync(string section)
+    {
+        if (_dialogs is null)
+            return false;
+        const string Keep = "Keep its tools on the ribbon";
+        const string Remove = "Remove them too";
+        var choice = await _dialogs.ChooseAsync("Delete section", $"Delete the section '{section}'?", [Keep, Remove]);
+        if (choice is null)
+            return false;
+        _ribbon.DeleteSection(section, keepTools: choice == Keep);
+        return true;
+    }
+
+    private async Task<bool> Report(string? error)
+    {
+        if (error is null)
+            return true;
+        if (_dialogs is not null)
+            await _dialogs.ShowErrorAsync("Ribbon", error);
         return false;
     }
 
@@ -109,6 +222,16 @@ public sealed class RibbonView : UserControl
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_pressedTool is { } tool && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            var at = e.GetPosition(this);
+            if (Math.Abs(at.X - tool.At.X) >= DragThreshold || Math.Abs(at.Y - tool.At.Y) >= DragThreshold)
+            {
+                _pressedTool = null;
+                _ = ToolDrag.StartAsync(tool.Args, tool.Payload);
+            }
+            return;
+        }
         if (_pressed is not { } press || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
         var point = e.GetPosition(this);
@@ -126,7 +249,9 @@ public sealed class RibbonView : UserControl
         labels.Click += (_, _) => _ribbon.SetIconsOnly(!_ribbon.IconsOnly);
         var separator = new MenuItem { Header = "Add a separator" };
         separator.Click += (_, _) => _ribbon.AddSeparator();
-        var menu = new ContextMenu { ItemsSource = new object[] { reset, labels, separator } };
+        var addSection = new MenuItem { Header = "Add section…" };
+        addSection.Click += async (_, _) => await AddSectionAsync();
+        var menu = new ContextMenu { ItemsSource = new object[] { addSection, separator, labels, new Separator(), reset } };
         menu.Opening += (_, _) => labels.Header = _ribbon.IconsOnly ? "Show labels" : "Show icons only";
         return menu;
     }
@@ -157,6 +282,19 @@ public sealed class RibbonView : UserControl
                 ToolTip.SetTip(button, item.Key);
                 control = button;
                 break;
+            case RibbonItemKind.Section:
+                var section = new DropDownButton
+                {
+                    Content = _ribbon.IconsOnly ? Icons.Create(item.Icon!) : Icons.WithText(item.Icon!, item.Key),
+                    Tag = item.Key,
+                    Margin = new Thickness(2),
+                    Padding = new Thickness(10, 4),
+                    Flyout = SectionFlyout(item),
+                };
+                Avalonia.Automation.AutomationProperties.SetName(section, item.Key);
+                ToolTip.SetTip(section, item.Key);
+                control = section;
+                break;
             case RibbonItemKind.Tool:
                 var command = item.Command!;
                 var tool = new Button { Content = ToolContent(command), Tag = command.Id, Margin = new Thickness(2) };
@@ -181,8 +319,72 @@ public sealed class RibbonView : UserControl
         left.Click += (_, _) => _ribbon.MoveItem(index, index - 1);
         var right = new MenuItem { Header = "Move right" };
         right.Click += (_, _) => _ribbon.MoveItem(index, index + 2);
-        control.ContextMenu = new ContextMenu { ItemsSource = new[] { remove, left, right } };
+        var entries = new List<object>();
+        if (item.Kind == RibbonItemKind.Section)
+        {
+            var rename = new MenuItem { Header = "Rename…" };
+            rename.Click += async (_, _) => await RenameSectionAsync(item.Key);
+            var icon = new MenuItem { Header = "Change icon", ItemsSource = SectionIcons.Select(name =>
+            {
+                var choice = new MenuItem { Header = name, Icon = Icons.Create(name) };
+                choice.Click += (_, _) => _ribbon.SetSectionIcon(item.Key, name);
+                return choice;
+            }).ToList() };
+            var delete = new MenuItem { Header = "Delete…" };
+            delete.Click += async (_, _) => await DeleteSectionAsync(item.Key);
+            entries.AddRange([rename, icon, new Separator(), left, right, new Separator(), delete]);
+        }
+        else
+        {
+            if (item.Kind == RibbonItemKind.Category)
+            {
+                var copy = new MenuItem { Header = "Copy to a section" };
+                copy.Click += async (_, _) => await Report(_ribbon.CopyCategoryToSection(item.Key, index + 1));
+                entries.Add(copy);
+            }
+            entries.AddRange([remove, left, right]);
+        }
+        control.ContextMenu = new ContextMenu { ItemsSource = entries };
         return control;
+    }
+
+    /// <summary>The icons offered for a section: every icon the app has.</summary>
+    private static IReadOnlyList<string> SectionIcons => [.. Icons.Names.Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>
+    /// A section's list: its tools, or "Drag tools here" while it is empty. A tool's right-click has Remove, the tools
+    /// can be dragged out or to reorder, and a drop on a tool puts the dragged one before it (Spec 33 §4).
+    /// </summary>
+    private MenuFlyout SectionFlyout(RibbonItem item)
+    {
+        var commands = item.Group!.Commands;
+        var items = new List<object>();
+        if (commands.Count == 0)
+        {
+            var hint = new MenuItem { Header = "Drag tools here", IsEnabled = false };
+            Avalonia.Automation.AutomationProperties.SetName(hint, "Drag tools here");
+            items.Add(hint);
+        }
+        IReadOnlyList<string> tools = _ribbon.Sections.GetValueOrDefault(item.Key)?.Tools ?? [];
+        foreach (var menuItem in MenuItems(commands))
+        {
+            var command = commands[items.Count];
+            var at = tools.ToList().IndexOf(command.Id);
+            var remove = new MenuItem { Header = "Remove from section" };
+            remove.Click += (_, _) => _ribbon.RemoveFromSection(item.Key, command.Id);
+            menuItem.ContextMenu = new ContextMenu { ItemsSource = new[] { remove } };
+            DragDrop.SetAllowDrop(menuItem, true);
+            DragDrop.AddDragOverHandler(menuItem, (_, e) => { e.DragEffects = DragDropEffects.Move | DragDropEffects.Copy; e.Handled = true; });
+            DragDrop.AddDropHandler(menuItem, (_, e) =>
+            {
+                if (ToolDrag.PayloadOf(e) is { } payload && DropIntoSection(payload, item.Key, at))
+                    e.Handled = true;
+            });
+            menuItem.AddHandler(PointerPressedEvent, (_, e) => _pressedTool = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ? (e, ToolDrag.SectionToolPrefix + item.Key + "|" + at, e.GetPosition(this)) : null,
+                Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+            items.Add(menuItem);
+        }
+        return new MenuFlyout { ItemsSource = items };
     }
 
     /// <summary>Icon and label, the icon alone when the ribbon shows icons only, or just the label when there is no icon.</summary>

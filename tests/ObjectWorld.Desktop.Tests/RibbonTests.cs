@@ -40,12 +40,12 @@ public class RibbonTests
         }
     }
 
-    private sealed record Setup(ShellViewModel Shell, ScriptingViewModel Scripting, MainWindow Window, UserSettingsStore Settings)
+    internal sealed record Setup(ShellViewModel Shell, ScriptingViewModel Scripting, MainWindow Window, UserSettingsStore Settings)
     {
         public RibbonViewModel Ribbon => Window.Ribbon;
     }
 
-    private static Setup Create(UserSettingsStore? settings = null, double width = 1400)
+    internal static Setup Create(UserSettingsStore? settings = null, double width = 1400)
     {
         var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, new ExtensionSource("demo", new DemoExtension())]);
         var environment = new WorldEnvironment(new ManualDispatcher(), catalog);
