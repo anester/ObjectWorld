@@ -1154,3 +1154,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: push, wait for the build, then write docs/SPECS-DONE.md.
 
 - Spec 35 pushed at ce363d9cfe27a50c06a534ccc7f45c738966f0c3, build not confirmed yet.
+
+- Spec 35 build green (ce363d9). SPECS-DONE.md written.
