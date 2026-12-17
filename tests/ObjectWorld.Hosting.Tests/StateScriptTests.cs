@@ -94,6 +94,19 @@ public sealed class StateScriptTests : IDisposable
     }
 
     [Fact]
+    public void TheAppKeySpace_IsNotReachableFromScripts()
+    {
+        _state.SetValue("app:explorer", "view", "{}");
+        _state.SetValue("app:explorer", "collapsed", "[]");
+
+        Assert.Equal(false, Eval("State.Has(\"view\")"));
+        Assert.Equal(false, Eval("State.Shared.Has(\"view\")"));
+        Assert.Equal(0, Convert.ToInt32(Eval("State.Keys().Count + State.Shared.Keys().Count")));
+        Assert.Equal(false, Eval("State.Remove(\"view\")"));
+        Assert.Equal("{}", _state.GetValue("app:explorer", "view"));
+    }
+
+    [Fact]
     public void ObjectsKeepTheirOwnKeys_AndSharedIsWorldWide()
     {
         var a = _world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.Button, "A")).ObjectId!.Value;

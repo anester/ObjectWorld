@@ -320,9 +320,42 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         }
         var opened = Open(entry.Id);
         if (opened)
+        {
             _shell.World.Diagnostics.Log(DiagnosticSeverity.Info, Category,
                 $"Imported {Path.GetFileName(path)} as '{entry.Title}'. Its behaviors will not run until you trust it.", _shell.World.WorldId);
+            await OfferStateAsync(path);
+        }
         return opened;
+    }
+
+    /// <summary>The state file written beside a world file by Export world with state: same base name, <c>.oworld-state</c>.</summary>
+    public static string StateFileBeside(string worldFile)
+    {
+        var baseName = worldFile.EndsWith(WorldFormat.FileExtension, StringComparison.OrdinalIgnoreCase)
+            ? worldFile[..^WorldFormat.FileExtension.Length]
+            : Path.ChangeExtension(worldFile, null);
+        return baseName + StateFileExtension;
+    }
+
+    /// <summary>After an import: a state file beside the world file is offered, and attached to the new world (whatever its ID) when accepted (Spec 32 §3). Checked like any state; it never runs anything.</summary>
+    private async Task OfferStateAsync(string worldFile)
+    {
+        var stateFile = StateFileBeside(worldFile);
+        if (!File.Exists(stateFile))
+            return;
+        try
+        {
+            var info = _scripting.State.Inspect(stateFile);
+            if (!await _dialogs.ConfirmAsync("Import state", $"Import its state too?\n{Path.GetFileName(stateFile)}: {Size(info.Bytes)}, {info.Keys} keys, {info.Tables.Count} tables.", "Import state"))
+                return;
+            _scripting.State.ImportFrom(stateFile);
+            _shell.ShowStatus("Imported the world's state too.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectWorld.Core.WorldException)
+        {
+            _shell.ReportError($"Could not import the state: {FirstLine(ex.Message)}");
+            await _dialogs.ShowErrorAsync("Could not import state", ex.Message);
+        }
     }
 
     /// <summary>Saves, then writes a copy of the current world to a file you choose.</summary>
@@ -344,6 +377,23 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             _shell.ReportError($"Export failed: {ex.Message}");
             return false;
         }
+        // Spec 32 §3: "Include state" is asked only when the world has some. Simplest form: a question after the file is chosen.
+        var state = _scripting.State.Info();
+        if (state.Exists && (state.Keys > 0 || state.Tables.Count > 0) &&
+            await _dialogs.ConfirmAsync("Export world", $"Include its state ({Size(state.Bytes)}) too?\nIt is written beside the world file, with the same name.", "Include state"))
+        {
+            try
+            {
+                _scripting.State.ExportTo(StateFileBeside(path));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectWorld.Core.WorldException)
+            {
+                _shell.ReportError($"Exporting the state failed: {FirstLine(ex.Message)}");
+                return false;
+            }
+            _shell.ShowStatus($"Exported '{Title}' with its state to {path}.");
+            return true;
+        }
         _shell.ShowStatus($"Exported '{Title}' to {path}.");
         return true;
     }
@@ -363,20 +413,61 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         return string.Join("\n", lines);
     }
 
-    /// <summary>World → World state…: shows the size and tables, and clears everything once confirmed.</summary>
+    /// <summary>Shows the state folder with the state file selected; replaced in tests.</summary>
+    public Action<string> OpenStateFolder { get; set; } = path =>
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { ArgumentList = { File.Exists(path) ? "/select," + path : Path.GetDirectoryName(path) ?? path } });
+            else if (Path.GetDirectoryName(path) is { } folder)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open") { ArgumentList = { folder } });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+        }
+    };
+
+    /// <summary>
+    /// World → World state…: the size and each table's rows, with Clear all, Clear table (each confirmed) and
+    /// Open folder (Spec 32 §4). True when something was cleared.
+    /// </summary>
     public async Task<bool> ShowStateAsync()
     {
-        var summary = StateSummary();
-        if (!_scripting.State.Info().Exists)
+        var info = _scripting.State.Info();
+        if (!info.Exists)
         {
-            await _dialogs.ShowErrorAsync("World state", summary);
+            await _dialogs.ShowErrorAsync("World state", StateSummary());
             return false;
         }
-        if (!await _dialogs.ConfirmAsync("World state", summary + "\n\nClear all of it? This cannot be undone.", "Clear all"))
+        var choices = new List<string> { "Clear all" };
+        choices.AddRange(info.Tables.Select(t => $"Clear table {t.Name}"));
+        if (_scripting.StatePath is not null)
+            choices.Add("Open folder");
+        var choice = await _dialogs.ChooseAsync("World state", StateSummary(), choices);
+        if (choice == "Open folder" && _scripting.StatePath is { } path)
+        {
+            OpenStateFolder(path);
             return false;
-        _scripting.State.ClearAll();
-        _shell.ShowStatus("Cleared the world's state.");
-        return true;
+        }
+        if (choice == "Clear all")
+        {
+            if (!await _dialogs.ConfirmAsync("World state", "Clear all of the world's state? This cannot be undone.", "Clear all"))
+                return false;
+            _scripting.State.ClearAll();
+            _shell.ShowStatus("Cleared the world's state.");
+            return true;
+        }
+        if (choice is not null && choice.StartsWith("Clear table ", StringComparison.Ordinal))
+        {
+            var table = choice["Clear table ".Length..];
+            if (!await _dialogs.ConfirmAsync("World state", $"Clear the table '{table}'? Its rows are removed and this cannot be undone.", "Clear table"))
+                return false;
+            _scripting.State.ClearTable(table);
+            _shell.ShowStatus($"Cleared the table '{table}'.");
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Writes the world's state to a file you choose (<c>.oworld-state</c>).</summary>

@@ -15,6 +15,8 @@ public sealed class FakeDialogs : IDialogService
     public Queue<string?> SavePaths { get; } = new();
     public Queue<string?> Prompts { get; } = new();
     public Queue<bool> Confirms { get; } = new();
+    public Queue<string?> Choices { get; } = new();
+    public List<string> Chosen { get; } = [];
     public List<string> Errors { get; } = [];
 
     public Task<string?> PickOpenPathAsync(string title, string? startDirectory) => Task.FromResult(OpenPaths.Dequeue());
@@ -22,6 +24,12 @@ public sealed class FakeDialogs : IDialogService
     public Task<string?> PickMarkdownSavePathAsync(string title, string suggestedFileName) => Task.FromResult(SavePaths.Dequeue());
     public Task<string?> PickAppSavePathAsync(string suggestedFileName) => Task.FromResult(SavePaths.Dequeue());
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) => Task.FromResult(!Confirms.TryDequeue(out var answer) || answer);
+    public Task<string?> ChooseAsync(string title, string message, IReadOnlyList<string> choices)
+    {
+        Chosen.AddRange(choices);
+        return Task.FromResult(Choices.TryDequeue(out var choice) ? choice : null);
+    }
+
     public Task<string?> PromptTextAsync(string title, string label, string initial) => Task.FromResult(Prompts.TryDequeue(out var text) ? text : null);
 
     /// <summary>What the file and folder pickers were last asked: (title, filter, start directory).</summary>
@@ -68,10 +76,10 @@ public sealed class DocumentTests : IDisposable
     }
 
     /// <summary>A fresh app over the same library folder, as after a restart.</summary>
-    private App Start(bool start = true)
+    private App Start(bool start = true, string? stateFolder = null)
     {
         var shell = TestApp.CreateShell();
-        var scripting = new ScriptingViewModel(shell, TestApp.Compiler, _time);
+        var scripting = new ScriptingViewModel(shell, TestApp.Compiler, _time, stateFolder: stateFolder);
         var document = new DocumentViewModel(shell, scripting, new WorldLibrary(_root, _time), _dialogs, time: _time);
         _cleanup.Add(scripting);
         _cleanup.Add(document);
@@ -237,6 +245,47 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportWithState_ThenImport_AttachesTheStateToTheNewWorld()
+    {
+        var app = Start();
+        app.Document.Rename("Stateful");
+        app.Scripting.State.SetValue("shared", "k", "\"kept\"");
+        app.Scripting.State.Insert("log", new Dictionary<string, object?> { ["n"] = 5L });
+        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        _dialogs.SavePaths.Enqueue(file);
+        _dialogs.Confirms.Enqueue(true); // include state
+        Assert.True(await app.Document.ExportAsync());
+        Assert.True(File.Exists(file + ".oworld.json"));
+        Assert.True(File.Exists(file + ".oworld-state"));
+        var first = app.Document.CurrentId;
+
+        _dialogs.Confirms.Enqueue(true); // import its state too
+        Assert.True(await app.Document.ImportAsync(file + ".oworld.json"));
+
+        Assert.NotEqual(first, app.Document.CurrentId);
+        Assert.Equal("\"kept\"", app.Scripting.State.GetValue("shared", "k"));
+        Assert.Equal(1, app.Scripting.State.Count("log"));
+    }
+
+    [Fact]
+    public async Task ExportWithoutState_WritesNoStateFile_AndImportDeclinedLeavesNone()
+    {
+        var app = Start();
+        app.Scripting.State.SetValue("shared", "k", "1");
+        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        _dialogs.SavePaths.Enqueue(file);
+        _dialogs.Confirms.Enqueue(false);
+        Assert.True(await app.Document.ExportAsync());
+        Assert.False(File.Exists(file + ".oworld-state"));
+
+        File.Copy(file + ".oworld.json", file + "-b.oworld.json");
+        app.Scripting.State.ExportTo(file + "-b.oworld-state");
+        _dialogs.Confirms.Enqueue(false);
+        Assert.True(await app.Document.ImportAsync(file + "-b.oworld.json"));
+        Assert.Null(app.Scripting.State.GetValue("shared", "k"));
+    }
+
+    [Fact]
     public async Task StateExport_ImportAndClear_GoThroughTheDialogs()
     {
         var app = Start();
@@ -248,6 +297,7 @@ public sealed class DocumentTests : IDisposable
         Assert.True(File.Exists(file + ".oworld-state"));
         Assert.Contains("Table log: 1 rows", app.Document.StateSummary());
 
+        _dialogs.Choices.Enqueue("Clear all");
         _dialogs.Confirms.Enqueue(true);
         Assert.True(await app.Document.ShowStateAsync()); // Clear all
         Assert.Equal(0, app.Scripting.State.Info().Keys);
@@ -262,6 +312,45 @@ public sealed class DocumentTests : IDisposable
         Assert.True(await app.Document.ImportStateAsync());
         Assert.Equal("1", app.Scripting.State.GetValue("shared", "k"));
         Assert.Equal(1, app.Scripting.State.Count("log"));
+    }
+
+    [Fact]
+    public async Task StatePage_ClearsOneTable_AndOpensTheFolder()
+    {
+        var app = Start();
+        app.Scripting.State.SetValue("shared", "k", "1");
+        app.Scripting.State.Insert("log", new Dictionary<string, object?> { ["n"] = 5L });
+        app.Scripting.State.Insert("other", new Dictionary<string, object?> { ["n"] = 6L });
+
+        _dialogs.Choices.Enqueue("Clear table log");
+        _dialogs.Confirms.Enqueue(false); // declined: nothing happens
+        Assert.False(await app.Document.ShowStateAsync());
+        Assert.Equal(1, app.Scripting.State.Count("log"));
+
+        _dialogs.Choices.Enqueue("Clear table log");
+        _dialogs.Confirms.Enqueue(true);
+        Assert.True(await app.Document.ShowStateAsync());
+        Assert.Equal(0, app.Scripting.State.Count("log"));
+        Assert.Equal(1, app.Scripting.State.Count("other"));
+        Assert.Equal("1", app.Scripting.State.GetValue("shared", "k"));
+        Assert.Contains("Clear table other", _dialogs.Chosen);
+
+    }
+
+    [Fact]
+    public async Task StatePage_OpensTheStateFolder_WhenTheStateIsAFile()
+    {
+        var app = Start(stateFolder: Path.Combine(_root, "state"));
+        app.Scripting.State.SetValue("shared", "k", "1");
+        string? opened = null;
+        app.Document.OpenStateFolder = path => opened = path;
+        _dialogs.Choices.Enqueue("Open folder");
+
+        await app.Document.ShowStateAsync();
+
+        Assert.NotNull(opened);
+        Assert.Equal(app.Scripting.StatePath, opened);
+        Assert.True(File.Exists(opened));
     }
 
     [Fact]

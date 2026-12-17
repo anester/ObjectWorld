@@ -16,6 +16,9 @@ public interface IDialogService
     /// <summary>A yes/no question, e.g. before deleting permanently. True means go ahead.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
 
+    /// <summary>Shows a message with a button per choice plus Close; returns the chosen label, or null for Close. Hosts without it answer null.</summary>
+    Task<string?> ChooseAsync(string title, string message, IReadOnlyList<string> choices) => Task.FromResult<string?>(null);
+
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
 

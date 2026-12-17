@@ -477,7 +477,76 @@ public sealed class ExplorerMemoryTests : IDisposable
 
     private PaneLayoutViewModel Panes() => new(_shell, new Hosting.UserSettingsStore(_settingsPath, []));
 
+    private string StateFolder => Path.Combine(Path.GetDirectoryName(_settingsPath)!, "state");
+
+    private PaneLayoutViewModel PanesWithState(string? folder = null) => new(_shell, new Hosting.UserSettingsStore(_settingsPath, []), folder ?? StateFolder);
+
     private ExplorerNode Row(ObjectId id) => _shell.Explorer.Nodes.Single(n => n.Id == id);
+
+    [Fact]
+    public void WithState_TabScrollAndCollapsedRows_LiveInTheWorldsState()
+    {
+        var panel = _shell.World.Create<PanelObject>("P");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(_shell.World.Create<LabelObject>("L").Id, panel.Id));
+        var world = _shell.World.WorldId;
+        using (var panes = PanesWithState())
+        {
+            _shell.Explorer.Toggle(Row(panel.Id));
+            _shell.Explorer.SelectedTab = ExplorerTab.Other;
+            _shell.Explorer.ScrollOffset = 80;
+            panes.SaveExplorerView();
+        }
+
+        using var reopened = PanesWithState();
+        Assert.Equal([panel.Id.ToString()], reopened.ExplorerCollapsed(world));
+        Assert.Equal(new Hosting.ExplorerViewState("Other", 80), reopened.ExplorerView(world));
+        Assert.True(File.Exists(Hosting.SqliteWorldState.FileFor(StateFolder, world)));
+        Assert.Null(reopened.Layout.ExplorerCollapsed); // nothing went to settings
+        Assert.Null(reopened.Layout.ExplorerViews);
+        using var state = new Hosting.SqliteWorldState(Hosting.SqliteWorldState.FileFor(StateFolder, world));
+        Assert.NotNull(state.GetValue(ExplorerMemory.Scope, "view"));
+    }
+
+    [Fact]
+    public void OldSettings_AreMovedIntoTheStateOnce_AndRemoved()
+    {
+        var world = _shell.World.WorldId;
+        using (var old = Panes()) // no state folder: the old way, in settings
+        {
+            old.SaveExplorerCollapsed(world, ["#Other"]);
+            old.SaveExplorerView(world, ExplorerTab.Other, 40);
+            Assert.NotNull(old.Layout.ExplorerCollapsed);
+        }
+
+        using (var moved = PanesWithState())
+        {
+            Assert.Equal(["#Other"], moved.ExplorerCollapsed(world));
+            Assert.Equal("Other", moved.ExplorerView(world)!.Tab);
+            Assert.Null(moved.Layout.ExplorerCollapsed);
+            Assert.Null(moved.Layout.ExplorerViews);
+        }
+
+        using var again = PanesWithState(); // the settings file no longer has them; the state does
+        Assert.Equal(["#Other"], again.ExplorerCollapsed(world));
+        Assert.Equal(40, again.ExplorerView(world)!.Scroll);
+    }
+
+    [Fact]
+    public void AStateThatCantBeOpened_IsForgotten_AndTheExplorerStillWorks()
+    {
+        var folder = Path.Combine(Path.GetDirectoryName(_settingsPath)!, "not-a-folder");
+        Directory.CreateDirectory(Path.GetDirectoryName(folder)!);
+        File.WriteAllText(folder, "a file where the folder should be");
+        var panel = _shell.World.Create<PanelObject>("P");
+        _shell.World.Execute(new Core.Commands.ReparentCommand(_shell.World.Create<LabelObject>("L").Id, panel.Id));
+
+        using var panes = PanesWithState(folder);
+        _shell.Explorer.Toggle(Row(panel.Id));
+        panes.SaveExplorerView();
+
+        Assert.Empty(panes.ExplorerCollapsed(_shell.World.WorldId));
+        Assert.Contains(panel.Id.ToString(), _shell.Explorer.CollapsedKeys);
+    }
 
     [Fact]
     public void CollapsedState_RoundTripsThroughTheSettingsFile()

@@ -399,7 +399,7 @@ public sealed partial class SqliteWorldState : IWorldState
     private static StateInfo Describe(SqliteConnection c, long max)
     {
         var bytes = Scalar(c, "PRAGMA page_count;") * Scalar(c, "PRAGMA page_size;");
-        var keys = Scalar(c, $"SELECT COUNT(*) FROM {KvTable}");
+        var keys = Scalar(c, $"SELECT COUNT(*) FROM {KvTable} WHERE substr(scope, 1, 4) <> 'app:'"); // the app's own memory isn't the world's data
         var tables = new List<StateTableInfo>();
         using (var command = c.CreateCommand())
         {

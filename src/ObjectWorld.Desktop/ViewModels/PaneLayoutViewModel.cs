@@ -31,10 +31,14 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     private DiagnosticsLog? _log;
     private Guid _explorerWorld;
 
-    public PaneLayoutViewModel(ShellViewModel shell, UserSettingsStore settings)
+    private readonly ExplorerMemory? _memory;
+
+    /// <param name="stateFolder">The library's state folder: the explorer's tab, scroll and collapsed rows are kept in each world's state (Spec 32 §5). Without one, they stay in settings.</param>
+    public PaneLayoutViewModel(ShellViewModel shell, UserSettingsStore settings, string? stateFolder = null)
     {
         _shell = shell;
         _settings = settings;
+        _memory = stateFolder is null ? null : new ExplorerMemory(stateFolder);
         _layout = Clamp(settings.Layout);
         _shell.WorldReplaced += OnWorldReplaced;
         _shell.Explorer.CollapsedChanged += OnExplorerCollapsedChanged;
@@ -161,12 +165,36 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     public const int MaxExplorerStates = 200;
 
     /// <summary>The explorer rows collapsed in a world, as last left (Spec 6 §4).</summary>
-    public IReadOnlyList<string> ExplorerCollapsed(Guid world) =>
-        _layout.ExplorerCollapsed?.GetValueOrDefault(world.ToString("D")) ?? [];
+    public IReadOnlyList<string> ExplorerCollapsed(Guid world)
+    {
+        if (_memory is null)
+            return _layout.ExplorerCollapsed?.GetValueOrDefault(world.ToString("D")) ?? [];
+        if (_memory.LoadCollapsed(world) is { } stored)
+            return stored;
+        // Old settings are read once and moved into the state.
+        var old = _layout.ExplorerCollapsed?.GetValueOrDefault(world.ToString("D"));
+        if (old is not null && _memory.SaveCollapsed(world, old))
+            Update(_layout with { ExplorerCollapsed = Without(_layout.ExplorerCollapsed, world) });
+        return old ?? [];
+    }
+
+    private static Dictionary<string, T>? Without<T>(IReadOnlyDictionary<string, T>? map, Guid world)
+    {
+        if (map is null)
+            return null;
+        var copy = new Dictionary<string, T>(map);
+        copy.Remove(world.ToString("D"));
+        return copy.Count == 0 ? null : copy;
+    }
 
     /// <summary>Remembers a world's collapsed rows; that world becomes the newest, and the oldest is dropped past the cap.</summary>
     public void SaveExplorerCollapsed(Guid world, IReadOnlyList<string> keys)
     {
+        if (_memory is not null)
+        {
+            _memory.SaveCollapsed(world, keys); // when the state can't be opened it is forgotten
+            return;
+        }
         var key = world.ToString("D");
         var current = _layout.ExplorerCollapsed ?? new Dictionary<string, IReadOnlyList<string>>();
         if (current.TryGetValue(key, out var old) ? old.SequenceEqual(keys) : keys.Count == 0)
@@ -183,14 +211,28 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The tab and scroll the explorer was left at in a world, or null.</summary>
-    public ExplorerViewState? ExplorerView(Guid world) =>
-        _layout.ExplorerViews?.GetValueOrDefault(world.ToString("D"));
+    public ExplorerViewState? ExplorerView(Guid world)
+    {
+        if (_memory is null)
+            return _layout.ExplorerViews?.GetValueOrDefault(world.ToString("D"));
+        if (_memory.LoadView(world) is { } stored)
+            return stored;
+        var old = _layout.ExplorerViews?.GetValueOrDefault(world.ToString("D"));
+        if (old is not null && _memory.SaveView(world, old))
+            Update(_layout with { ExplorerViews = Without(_layout.ExplorerViews, world) });
+        return old;
+    }
 
     public void SaveExplorerView(Guid world, ExplorerTab tab, double scroll)
     {
         var key = world.ToString("D");
         scroll = double.IsFinite(scroll) && scroll > 0 ? Math.Round(scroll) : 0;
         var state = new ExplorerViewState(tab.ToString(), scroll);
+        if (_memory is not null)
+        {
+            _memory.SaveView(world, state);
+            return;
+        }
         var current = _layout.ExplorerViews ?? new Dictionary<string, ExplorerViewState>();
         if (current.TryGetValue(key, out var old) ? old == state : state is { Tab: nameof(ExplorerTab.Objects), Scroll: 0 })
             return;

@@ -115,6 +115,9 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         ShowChoiceAsync(title, message, [(confirmLabel, true), ("Cancel", false)], false);
 
+    public Task<string?> ChooseAsync(string title, string message, IReadOnlyList<string> choices) =>
+        ShowChoiceAsync<string?>(title, message, [.. choices.Select(c => (c, (string?)c)), ("Close", null)], null);
+
     public Task<string?> PromptTextAsync(string title, string label, string initial)
     {
         var box = new TextBox { Text = initial, MinWidth = 360 };

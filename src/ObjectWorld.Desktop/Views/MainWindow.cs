@@ -122,7 +122,7 @@ public sealed class MainWindow : Window
         };
 
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
-        Panes = new PaneLayoutViewModel(shell, settings);
+        Panes = new PaneLayoutViewModel(shell, settings, Document.Library.StateFolder);
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
         Edits = new EditOperations(shell, () => Clipboard is { } clipboard ? new AvaloniaClipboard(clipboard) : null);
         ObjectMenu = new ObjectMenu(shell, Edits, Dialogs, () => Clipboard is { } board ? new AvaloniaClipboard(board) : null,

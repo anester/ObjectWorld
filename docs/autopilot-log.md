@@ -1101,3 +1101,15 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - New nonvisual type `statetable` (Data, with the queries): `table`, `where` + `parameters` (@name), `orderBy`, `limit` (1000). `StateTableRuntime` queries through `IWorldState.Query` (same checks as Spec 29), refreshes 150 ms after `IWorldState.TableChanged` (new event, raised by insert/update/delete/clear/import), so a burst makes one refresh. State reaches it only via `ExtensionServices.StateProvider`, which apps don't set (island). Untrusted world: no rows. Bad names/clauses: no rows and a diagnostics warning.
 - Choice: an empty or missing table has no columns until it has a row.
 - Next: 32.3 (export with state, attach on import).
+
+## 2026-12-17: Spec 32.3 and 32.4 done
+
+- Export world: when the world has state, a confirm "Include its state too?" (asked after the file is chosen: the export has no options dialog, so the simplest fit) writes `<base>.oworld-state` beside the world file. Import: a state file with the same base name asks "Import its state too?" and `ImportFrom`s it into the new world (Inspect checks first). 
+- World state…: new `IDialogService.ChooseAsync` (button per choice + Close); choices Clear all, Clear table X, Open folder (explorer /select; injectable `OpenStateFolder`, not run in tests). Each clear is confirmed.
+- Next: full tests, 32.5 (explorer state into state database), then push Spec 32 and wait for the build.
+
+## 2026-12-17: Spec 32.5 (explorer memory in state) done
+
+- `ExplorerMemory` stores tab/scroll/collapsed rows in each world's state file under scope `app:explorer` (keys `view`, `collapsed`); scripts' scopes are `obj:`, `shared`, `workspace`, so they can't reach it (tested). It opens the file per call, so it works for the world being left. Old settings entries are read once, moved, removed from settings. State can't be opened = forgets. Nothing remembered = no file made. Without a state folder (tests, no library) the old settings path stays. Key counts on the State page ignore `app:` keys.
+- Choice: Clear all (and importing state) also clears the explorer memory, since they replace the whole file.
+- Next: full tests, commit, push Spec 32, wait for the build.
