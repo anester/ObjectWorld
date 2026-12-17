@@ -1460,6 +1460,13 @@ public sealed class MainWindow : Window
             }
         }
 
+        // The Menu key and Shift+F10 open the menu of the selected object (Spec 33 §1); text boxes keep their own.
+        if ((e.Key == Key.Apps || (e.Key == Key.F10 && e.KeyModifiers == KeyModifiers.Shift)) && !Code.CodeEditor.IsTextInput(e.Source) && ViewHost.OpenMenuForSelection())
+        {
+            e.Handled = true;
+            return;
+        }
+
         // Leave Delete alone while the user is editing text.
         if (e.Key == Key.Delete && !Code.CodeEditor.IsTextInput(e.Source) && _shell.Mode == CanvasMode.Design)
         {

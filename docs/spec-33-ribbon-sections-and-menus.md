@@ -5,8 +5,8 @@
 
 | Task | State |
 |---|---|
-| 33.1 Right-click on the canvas in both modes | Not started |
-| 33.2 Canvas menu on empty space | Not started |
+| 33.1 Right-click on the canvas in both modes | Done (Menu key / Shift+F10 open it for the selection; checked headless only) |
+| 33.2 Canvas menu on empty space | Done (Paste and Add here; no Select all, there is no multi-select; no Dock choice, the desktop has none; "Add here" is also in a container's own menu) |
 | 33.3 Custom ribbon sections: add, rename, delete, reorder | Not started |
 | 33.4 Drop a tool into a section | Not started |
 | 33.5 Menu actions for dropdown, chart, grid, browser, timer; Properties | Not started |

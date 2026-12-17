@@ -192,7 +192,8 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
         _world.Types.TryGet(snapshot.TypeKey, out var type) && type.IsUserCreatable && type.Containment == ContainmentKind.Visual;
 
     /// <param name="at">Where a visual object is put (on the desktop), e.g. where a tool was dropped; null for the usual cascade.</param>
-    public CommandResult CreateFromPalette(string typeKey, (double X, double Y)? at = null)
+    /// <param name="inside">With <paramref name="at"/>: the container the point is in (a panel, say); null for the desktop.</param>
+    public CommandResult CreateFromPalette(string typeKey, (double X, double Y)? at = null, ObjectId? inside = null)
     {
         if (!_world.Types.TryGet(typeKey, out var type))
             return CommandResult.Failure($"Unknown type '{typeKey}'.");
@@ -209,7 +210,7 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
                 parent = selected.Id;
             if (at is { } point)
             {
-                parent = null; // dropped on the canvas: the desktop, at that spot
+                parent = inside; // dropped on the canvas: the desktop (or the container it was made in), at that spot
                 initial = new() { [PropertyKeys.X] = WorldValue.Of(Math.Max(0, Math.Round(point.X))), [PropertyKeys.Y] = WorldValue.Of(Math.Max(0, Math.Round(point.Y))) };
             }
             else

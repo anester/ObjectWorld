@@ -199,11 +199,8 @@ public abstract class ObjectView : Border, IDisposable
     private void OnMovePressed(object? sender, PointerPressedEventArgs e)
     {
         var point = e.GetCurrentPoint(this).Properties;
-        if (Context.Mode == CanvasMode.Design && point.IsRightButtonPressed)
-        {
-            Context.SelectedId = Id; // so the canvas's context menu acts on this object
-            return;
-        }
+        if (point.IsRightButtonPressed)
+            return; // the canvas selects the topmost object under the pointer and opens its menu (Spec 33 §1)
         if (Context.Mode == CanvasMode.Design && IsDocked && point.IsLeftButtonPressed)
         {
             // Docked objects are placed by their container; they can be reordered in the explorer.

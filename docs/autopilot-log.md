@@ -1115,3 +1115,10 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: full tests, commit, push Spec 32, wait for the build.
 
 - Spec 32 pushed at 35bd74ac3ccf454a77773a6f92e76e9f3b345731, build not confirmed yet.
+- Spec 32 build green (35bd74a).
+
+## 2026-12-17: Spec 33.1 and 33.2 done
+
+- `WorldViewHost` records a right-click with a tunnel handler (handled events too): selects the innermost `ObjectView` under the pointer in both modes (the old per-view selection in design mode made the outermost win, so it was removed), remembers the point and the container; the context menu is now `ObjectMenu.For(id, at)` (+ Dock only when the object has `dock`) or, on empty desktop, `ObjectMenu.ForCanvas` (Paste, Add here by category at the point). Containers' own menus also get Add here, which creates inside them (`CreateFromPalette(type, at, inside)`). Menu key / Shift+F10 open the menu for the selection.
+- Choices: no Select all (nothing to select many with); empty-desktop Dock choice omitted (the desktop has none). Real-app check by UI Automation not done: right-click can't be sent through UIA; covered by headless mouse tests.
+- Next: 33.3 (custom ribbon sections).

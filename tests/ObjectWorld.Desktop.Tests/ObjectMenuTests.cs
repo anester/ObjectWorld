@@ -96,4 +96,63 @@ public sealed class ObjectMenuTests
         await Run(entries, "Delete");
         Assert.False(_shell.World.Contains(label.Id));
     }
+
+    private static MenuEntry Find(IReadOnlyList<MenuEntry> entries, params string[] path)
+    {
+        var current = entries;
+        MenuEntry? found = null;
+        foreach (var header in path)
+        {
+            found = current.Single(e => e.Header == header);
+            current = found.Children ?? [];
+        }
+        return found!;
+    }
+
+    [Fact]
+    public async Task EmptyDesktop_OffersPaste_AndAddHereAtThePoint()
+    {
+        var entries = _menu.ForCanvas((120.4, 60.6));
+
+        Assert.Equal(["Paste", "Add here"], entries.Select(e => e.Header));
+        var addHere = entries.Single(e => e.Header == "Add here");
+        Assert.Contains(addHere.Children!, c => c.Header == "Controls");
+
+        await Find(entries, "Add here", "Controls", "Button").Run!();
+
+        var button = _shell.World.CaptureSnapshot().Objects.Values.Single(o => o.TypeKey == TypeKeys.Button);
+        Assert.Equal(120, button.GetProperty(PropertyKeys.X).AsDouble());
+        Assert.Equal(61, button.GetProperty(PropertyKeys.Y).AsDouble());
+        Assert.Equal(_shell.World.DesktopId, button.ParentId);
+    }
+
+    [Fact]
+    public async Task APanelsMenu_AddsInsideIt()
+    {
+        var panel = _shell.World.Create<PanelObject>("Box");
+
+        var entries = _menu.For(panel.Id, (10, 20));
+        await Find(entries, "Add here", "Controls", "Label").Run!();
+
+        var label = _shell.World.CaptureSnapshot().Objects.Values.Single(o => o.TypeKey == TypeKeys.Label);
+        Assert.Equal(panel.Id, label.ParentId);
+        Assert.Equal(10, label.GetProperty(PropertyKeys.X).AsDouble());
+        Assert.DoesNotContain(_menu.For(_shell.World.Create<ButtonObject>("B").Id, (1, 1)), e => e.Header == "Add here");
+    }
+
+    [Fact]
+    public async Task Paste_OnEmptyDesktop_PutsTheCopyOnTheDesktop_EvenWithAPanelSelected()
+    {
+        var label = _shell.World.Create<LabelObject>("Copy me");
+        _shell.SelectedId = label.Id;
+        await new EditOperations(_shell, () => _clipboard).CopyAsync();
+        var panel = _shell.World.Create<PanelObject>("Box");
+        _shell.SelectedId = panel.Id;
+
+        await Run(_menu.ForCanvas(null), "Paste");
+
+        var copies = _shell.World.CaptureSnapshot().Objects.Values.Where(o => o.TypeKey == TypeKeys.Label).ToList();
+        Assert.Equal(2, copies.Count);
+        Assert.All(copies, c => Assert.Equal(_shell.World.DesktopId, c.ParentId));
+    }
 }

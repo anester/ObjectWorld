@@ -211,7 +211,7 @@ public class DockingViewTests
         Assert.Equal(DockLayout.NoRoomMessage, dockRow.Note);
 
         shell.Mode = CanvasMode.Interact;
-        Assert.Null(window.ViewHost.SelectedDock()); // the menu is for design mode
+        Assert.NotNull(window.ViewHost.SelectedDock()); // the menu works in both modes (Spec 33 §1)
         window.CloseAndFlush();
     }
 

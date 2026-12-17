@@ -43,6 +43,40 @@ public sealed class ObjectMenu(
         return entries;
     }
 
+    /// <summary>The object's menu with "Add here" when it can hold other objects, for a right-click at a point inside it.</summary>
+    public IReadOnlyList<MenuEntry> For(ObjectId id, (double X, double Y)? at)
+    {
+        var entries = new List<MenuEntry>(For(id));
+        if (entries.Count > 0 && shell.IsDropContainer(shell.World.GetSnapshot(id)))
+        {
+            entries.InsertRange(entries.Count - 2, [MenuEntry.Separator, AddHere(id, at)]); // above the separator before Copy name
+        }
+        return entries;
+    }
+
+    /// <summary>
+    /// The menu of empty desktop (Spec 33 §2): Paste, and Add here with the creatable types by category.
+    /// </summary>
+    /// <param name="at">Where new objects land, on the desktop.</param>
+    public IReadOnlyList<MenuEntry> ForCanvas((double X, double Y)? at) =>
+    [
+        new("Paste", async () => { shell.SelectedId = null; if (edits is not null) await edits.PasteAsync(); }, edits is not null),
+        AddHere(null, at),
+    ];
+
+    /// <summary>"Add here": every creatable type, by category, created at a point in a container (the desktop when null).</summary>
+    public MenuEntry AddHere(ObjectId? container, (double X, double Y)? at)
+    {
+        var groups = shell.PaletteTypes
+            .Where(t => container is null || t.IsVisual) // nonvisual objects live under the world root, not in a panel
+            .GroupBy(RibbonGroups.For)
+            .OrderBy(g => RibbonGroups.Order(g.Key))
+            .Select(g => new MenuEntry(g.Key, Children: [.. g.OrderBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .Select(t => new MenuEntry(t.DisplayName, () => Do(() => shell.CreateFromPalette(t.Key, t.IsVisual ? at : null, container))))]))
+            .ToList();
+        return new("Add here", Children: groups);
+    }
+
     private List<MenuEntry> Actions(ObjectSnapshot s)
     {
         var id = s.Id;
