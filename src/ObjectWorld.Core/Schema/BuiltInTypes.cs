@@ -32,6 +32,7 @@ public static class TypeKeys
     public const string AlertList = "alertlist";
     public const string StatusLight = "statuslight";
     public const string TextTable = "texttable";
+    public const string StateTable = "statetable";
     public const string ScriptRunner = "scriptrunner";
     public const string Tabs = "tabs";
     public const string Window = "window";
@@ -736,6 +737,20 @@ public static class BuiltInTypes
         {
             Category = DataCategory,
             Icon = "TextBulletList",
+            Capabilities = [DataSourceCapability],
+        };
+
+        yield return new(TypeKeys.StateTable, "State table", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [
+                Text("table", "", 64, "The name of one of the world's state tables (State.Table(\"name\")), letters, digits and underscores."),
+                Text("where", "", 500, "Which rows, e.g. total > @min. Values go in parameters as @name; no quotes, semicolons or comments."),
+                new("parameters", ValueKind.Map, WorldValue.Map([])) { Description = "Values for @name in where." },
+                Text("orderBy", "", 200, "Column names, each optionally followed by asc or desc, e.g. total desc, id."),
+                new("limit", ValueKind.Int, WorldValue.Of(1000L), validator: v => v.AsInt() is >= 1 and <= 100_000 ? null : "must be between 1 and 100000.") { Description = "The most rows to show." },
+            ])
+        {
+            Category = DataCategory,
+            Icon = "Database",
             Capabilities = [DataSourceCapability],
         };
 

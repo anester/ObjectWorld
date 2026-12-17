@@ -38,6 +38,8 @@ public sealed partial class SqliteWorldState : IWorldState
 
     public event Action<string, string>? ValueChanged;
 
+    public event Action<string?>? TableChanged;
+
     /// <summary>The state file of a world in a library's <c>state</c> folder.</summary>
     public static string FileFor(string stateFolder, Guid worldId) => System.IO.Path.Combine(stateFolder, $"{worldId:D}{FileExtension}");
 
@@ -244,7 +246,7 @@ public sealed partial class SqliteWorldState : IWorldState
         var physical = Physical(table);
         if (row.Count == 0)
             throw new WorldException("A row needs at least one field.");
-        return Run(c =>
+        var result = Run(c =>
         {
             using var transaction = c.BeginTransaction();
             Shape(c, physical, row.Keys);
@@ -258,6 +260,8 @@ public sealed partial class SqliteWorldState : IWorldState
             transaction.Commit();
             return id;
         });
+        TableChanged?.Invoke(table);
+        return result;
     }
 
     private static string WhereClause(SqliteCommand command, IReadOnlyDictionary<string, object?> where, string prefix)
@@ -287,7 +291,7 @@ public sealed partial class SqliteWorldState : IWorldState
         var physical = Physical(table);
         if (values.Count == 0)
             return 0;
-        return Run(c =>
+        var count = Run(c =>
         {
             if (!TableExists(c, physical))
                 return 0;
@@ -308,12 +312,15 @@ public sealed partial class SqliteWorldState : IWorldState
             transaction.Commit();
             return changed;
         });
+        if (count > 0)
+            TableChanged?.Invoke(table);
+        return count;
     }
 
     public int Delete(string table, IReadOnlyDictionary<string, object?> where)
     {
         var physical = Physical(table);
-        return Run(c =>
+        var count = Run(c =>
         {
             if (!TableExists(c, physical))
                 return 0;
@@ -322,6 +329,9 @@ public sealed partial class SqliteWorldState : IWorldState
             command.CommandText += WhereClause(command, where, "w");
             return command.ExecuteNonQuery();
         });
+        if (count > 0)
+            TableChanged?.Invoke(table);
+        return count;
     }
 
     public IReadOnlyList<IReadOnlyDictionary<string, object?>> Query(string table, string tail, IReadOnlyDictionary<string, object?> parameters)
@@ -406,13 +416,16 @@ public sealed partial class SqliteWorldState : IWorldState
         var physical = Physical(table);
         if (_path is not null && !File.Exists(_path))
             return false;
-        return Run(c =>
+        var dropped = Run(c =>
         {
             if (!TableExists(c, physical))
                 return false;
             Exec(c, $"DROP TABLE {Quote(physical)};");
             return true;
         });
+        if (dropped)
+            TableChanged?.Invoke(table);
+        return dropped;
     }
 
     public void ClearAll()
@@ -428,6 +441,7 @@ public sealed partial class SqliteWorldState : IWorldState
             Exec(c, "VACUUM;");
             return 0;
         });
+        TableChanged?.Invoke(null);
     }
 
     public void Checkpoint()
@@ -549,6 +563,7 @@ public sealed partial class SqliteWorldState : IWorldState
             ApplyCap(target);
             Exec(target, "PRAGMA journal_mode=WAL;");
         }
+        TableChanged?.Invoke(null);
     }
 
     public void Close()

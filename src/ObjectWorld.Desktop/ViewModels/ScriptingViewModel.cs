@@ -314,7 +314,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         session.Clocks.Ticked += _shell.PublishClockTick;
         session.Bindings.ErrorsChanged += _ => world.Dispatcher.Post(_shell.Inspector.RefreshBindingErrors);
         session.Scheduler.StatusChanged += () => world.Dispatcher.Post(UpdateStatus);
-        var services = new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets) { Trusted = () => session.Trusted && !_safeMode };
+        var services = new ExtensionServices(world.Diagnostics, _time ?? TimeProvider.System, _secrets) { Trusted = () => session.Trusted && !_safeMode, StateProvider = () => _state };
         _services = services;
         var runtimes = _catalog is null ? null
             : new ObjectRuntimeManager(world, _catalog, session.Behaviors.Events, services);

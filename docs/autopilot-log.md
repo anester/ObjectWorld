@@ -1095,3 +1095,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - A binding hole `{state:Object.key}` / `{state:shared.key}` reads the world's state (`BindingEngine.State`, set by the session; apps have none). Rewrites on `ValueChanged`; missing key = empty/default with note "no value yet" (shown in the inspector); renaming the object rewrites the hole; the hole isn't a dependency, so no false cycle.
 - Simplest choices: read only (there is no two-way binding in the product, so "writing from a control" has nothing to attach to); no key completion in Bind… (not built). Untrusted: bindings are off and the inspector says why.
 - Next: 32.2 (State table data source).
+
+## 2026-12-17: Spec 32.2 (State table data source) done
+
+- New nonvisual type `statetable` (Data, with the queries): `table`, `where` + `parameters` (@name), `orderBy`, `limit` (1000). `StateTableRuntime` queries through `IWorldState.Query` (same checks as Spec 29), refreshes 150 ms after `IWorldState.TableChanged` (new event, raised by insert/update/delete/clear/import), so a burst makes one refresh. State reaches it only via `ExtensionServices.StateProvider`, which apps don't set (island). Untrusted world: no rows. Bad names/clauses: no rows and a diagnostics warning.
+- Choice: an empty or missing table has no columns until it has a row.
+- Next: 32.3 (export with state, attach on import).

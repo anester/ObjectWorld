@@ -6,7 +6,7 @@
 | Task | State |
 |---|---|
 | 32.1 State bindings | Done (read only: bindings are one-way today, so no writing from a control; the Bind… completion of keys is not built) |
-| 32.2 State table as a data source | Not started |
+| 32.2 State table as a data source | Done |
 | 32.3 Export with state, attach on import | Not started |
 | 32.4 State page: per-table clear, open folder | Not started |
 | 32.5 Remembered explorer state moves into state | Not started |

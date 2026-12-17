@@ -11,6 +11,9 @@ public sealed record ExtensionServices(DiagnosticsLog Diagnostics, TimeProvider 
     /// <summary>Supplies <see cref="IsTrusted"/>: the world is trusted and not in safe mode. Null means trusted.</summary>
     public Func<bool>? Trusted { get; init; }
 
+    /// <summary>Supplies the open world's state database (Spec 32 §2); null in apps, so state doesn't cross the island.</summary>
+    public Func<Scripting.IWorldState?>? StateProvider { get; init; }
+
     public bool IsTrusted => Trusted?.Invoke() ?? true;
 
     public event EventHandler? TrustChanged;

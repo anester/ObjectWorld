@@ -714,6 +714,47 @@ public sealed class TextTableObject : ObjectHandle
     }
 }
 
+/// <summary>A data source showing one of the world's state tables (Spec 32 §2). Read only: write through <c>State.Table</c>.</summary>
+public sealed class StateTableObject : ObjectHandle
+{
+    public StateTableObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The state table's name.</summary>
+    public string Table
+    {
+        get => GetString("table");
+        set => Set("table", WorldValue.Of(value));
+    }
+
+    /// <summary>Which rows, e.g. <c>total &gt; @min</c>; values go in <see cref="SetParameter"/>.</summary>
+    public string Where
+    {
+        get => GetString("where");
+        set => Set("where", WorldValue.Of(value));
+    }
+
+    /// <summary>Columns to sort by, each optionally followed by asc or desc.</summary>
+    public string OrderBy
+    {
+        get => GetString("orderBy");
+        set => Set("orderBy", WorldValue.Of(value));
+    }
+
+    /// <summary>The most rows to show.</summary>
+    public long Limit
+    {
+        get => GetProperty("limit").AsInt();
+        set => Set("limit", WorldValue.Of(value));
+    }
+
+    /// <summary>Sets the value of <c>@name</c> in <see cref="Where"/>.</summary>
+    public void SetParameter(string name, object? value)
+    {
+        var entries = GetProperty("parameters") is MapValue map ? map.Entries : System.Collections.Immutable.ImmutableSortedDictionary<string, WorldValue>.Empty;
+        Set("parameters", WorldValue.Map(entries.SetItem(name, WorldValue.FromObject(value))));
+    }
+}
+
 /// <summary>A round light in a colour with a text beside it.</summary>
 public sealed class StatusLightObject : VisualObject
 {

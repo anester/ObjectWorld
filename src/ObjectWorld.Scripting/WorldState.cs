@@ -22,6 +22,9 @@ public interface IWorldState : IDisposable
     /// <summary>Raised after a value is set or removed: the scope and the key.</summary>
     event Action<string, string>? ValueChanged;
 
+    /// <summary>Raised after a table's rows or the table itself changed: the table's name, or null when everything may have (clear all, import). Any thread.</summary>
+    event Action<string?>? TableChanged;
+
     string? GetValue(string scope, string key);
 
     void SetValue(string scope, string key, string json);

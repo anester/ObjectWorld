@@ -73,7 +73,7 @@ public class RibbonTests
         Assert.Equal(["+ Clock", "+ Counter", "+ Queue", "+ Variable"], Labels(s.Ribbon, "Time & logic"));
         Assert.Equal(["+ Alerts list", "+ Demo chart", "+ List", "+ Log viewer", "+ Script runner", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
-        Assert.Equal(["+ Demo query", "+ Text table"], Labels(s.Ribbon, "Queries"));
+        Assert.Equal(["+ Demo query", "+ State table", "+ Text table"], Labels(s.Ribbon, "Queries"));
         Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));
         Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));

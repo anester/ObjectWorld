@@ -37,6 +37,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.StatTile]).WithHandle((w, id) => new StatTileObject(w, id));
         builder.AddType(types[TypeKeys.List]).WithHandle((w, id) => new ListObject(w, id));
         builder.AddType(types[TypeKeys.TextTable]).WithHandle((w, id) => new TextTableObject(w, id)).WithRuntime(context => new TextTableRuntime(context));
+        builder.AddType(types[TypeKeys.StateTable]).WithHandle((w, id) => new StateTableObject(w, id)).WithRuntime(context => new StateTableRuntime(context));
         builder.AddType(types[TypeKeys.SourceEditor]).WithHandle((w, id) => new SourceEditorObject(w, id));
         builder.AddType(types[TypeKeys.AutoComplete]).WithHandle((w, id) => new AutoCompleteObject(w, id));
         builder.AddType(types[TypeKeys.ScriptRunner]).WithHandle((w, id) => new ScriptRunnerObject(w, id)).WithRuntime(context => new ScriptRunnerRuntime(context));
