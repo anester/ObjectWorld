@@ -247,7 +247,7 @@ public sealed class BindingEngine : IDisposable
             if (!template.HasExpressions)
             {
                 binding.Note = null;
-                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : ReadPath(names, BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
+                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : ReadPath(names, BindingTemplate.DocPathOf(p.Text) ?? BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
                 return;
             }
 

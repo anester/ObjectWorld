@@ -211,6 +211,16 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
             }
         }
 
+        // Documents (Spec 34 §1): all of a world's documents together stay under a cap; nothing is cut when it is passed.
+        if (obj.TypeKey == TypeKeys.Document && changed.Contains("content") && properties["content"].AsString().Length > obj.Properties["content"].AsString().Length)
+        {
+            var total = properties["content"].AsString().Length;
+            foreach (var other in tx.Objects.Values.Where(o => o.TypeKey == TypeKeys.Document && o.Id != target))
+                total += other.Properties["content"].AsString().Length;
+            if (total > Documents.DocumentLimits.MaxWorldChars)
+                return Documents.DocumentLimits.WorldTooLarge();
+        }
+
         // Runtime-only properties (Persisted = false) change the world but not what would be saved.
         if (changed.Count > 0)
             tx.Update(target, o => o with { Properties = properties }, WorldChangeKind.PropertiesChanged, changed,

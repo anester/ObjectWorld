@@ -69,11 +69,11 @@ public class RibbonTests
         Assert.Equal(
             ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Files", "Other", "Arrange", "Panels", "Tools"],
             s.Ribbon.Groups.Select(g => g.Name));
-        Assert.Equal(["+ Autocomplete box", "+ Button", "+ Check box", "+ Date picker", "+ Dropdown", "+ Group box", "+ Hyperlink", "+ Image", "+ Label", "+ Note", "+ Number box", "+ Panel", "+ Progress bar", "+ Radio group", "+ Slider", "+ Source editor", "+ Status light", "+ Tabs", "+ Text box", "+ Window"], Labels(s.Ribbon, "Controls"));
+        Assert.Equal(["+ Autocomplete box", "+ Button", "+ Check box", "+ Date picker", "+ Document editor", "+ Dropdown", "+ Group box", "+ Hyperlink", "+ Image", "+ Label", "+ Note", "+ Number box", "+ Panel", "+ Progress bar", "+ Radio group", "+ Slider", "+ Source editor", "+ Status light", "+ Tabs", "+ Text box", "+ Window"], Labels(s.Ribbon, "Controls"));
         Assert.Equal(["+ Clock", "+ Counter", "+ Queue", "+ Variable"], Labels(s.Ribbon, "Time & logic"));
         Assert.Equal(["+ Alerts list", "+ Demo chart", "+ List", "+ Log viewer", "+ Script runner", "+ Stat tile"], Labels(s.Ribbon, "Data views"));
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
-        Assert.Equal(["+ Demo query", "+ State table", "+ Text table"], Labels(s.Ribbon, "Queries"));
+        Assert.Equal(["+ Demo query", "+ Document", "+ State table", "+ Text table"], Labels(s.Ribbon, "Queries"));
         Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));
         Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));

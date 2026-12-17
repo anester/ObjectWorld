@@ -8,12 +8,12 @@ Not the Files extension (Spec 7), which points at files outside the world and ne
 
 | Task | State |
 |---|---|
-| 34.1 Document object, storage and limits | Not started |
-| 34.2 Text, XML and Markdown editing, with preview | Not started |
-| 34.3 HTML editing and a sandboxed preview | Not started |
-| 34.4 Table documents: typed columns, editable grid, CSV | Not started |
-| 34.5 Documents as data: bindings, scripts, table as a source | Not started |
-| 34.6 Import, export, sample, help, checks | Not started |
+| 34.1 Document object, storage and limits | Done |
+| 34.2 Text, XML and Markdown editing, with preview | Done |
+| 34.3 HTML editing and a sandboxed preview | Done (preview is a safe subset shown as Markdown) |
+| 34.4 Table documents: typed columns, editable grid, CSV | Done (CSV import is in DocumentText.ImportCsv with type guessing, no import dialog; no copy/paste of cells, column rename or reorder, freeze) |
+| 34.5 Documents as data: bindings, scripts, table as a source | Done |
+| 34.6 Import, export, sample, help, checks | Done (Explorer double-click replaced by the menu item Open in editor) |
 
 ## 1. The Document object
 

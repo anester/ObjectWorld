@@ -34,6 +34,7 @@ public sealed class ScriptingSession : IDisposable
         SharedCode = new SharedCode(world, compiler);
         Behaviors.SharedCode = Workspace.SharedCode = SharedCode;
         Bindings = new BindingEngine(world, SharedCode, time);
+        Workspace.DocsTrusted = Behaviors.DocsTrusted = () => _trusted;
 
         world.BehaviorValidator = SharedCode;
         _secretStore = secrets;

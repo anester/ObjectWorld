@@ -1136,3 +1136,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: full tests, push Spec 33, wait for the build, then Spec 34.
 
 - Spec 33 pushed at 15b62edb03978a138ae7e0290437e9b102fa7ac5, build not confirmed yet.
+
+- Spec 33 build green (15b62ed).
+
+## 2026-12-17 (Spec 34)
+- Spec 34 done: Document and Document editor types, 2 MB / 20 MB / table limits, content kept exactly (4 MiB string ceiling, per-property limits), `Docs` script global, `{doc:Name.content}` bindings, table documents as data sources, editor view (source + preview, XML check and Format, typed grid, CSV export), secret warning, Open in editor menu item, samples/documents.oworld.json, help topics.
+- Simplest choices / deviations: a table stores `columns` as `name:type` lines and rows as header-less CSV in `content` (not a separate `rows` property); the HTML preview is a safe subset converted to Markdown (scripts, styles, frames dropped, images as alt text, only http/https links); no world-format version bump (older builds keep unknown types as placeholders); the Explorer double-click is replaced by the object menu item "Open in editor".
+- Not built (marked in the spec table): CSV import dialog (the import logic and type guessing exist and are tested), cell copy/paste, column rename/reorder UI, frozen column, drag-split divider.
+- Next: push, wait for the build, then Spec 35.

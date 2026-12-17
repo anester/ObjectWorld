@@ -1,0 +1,331 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "d0c00000-0000-4000-8000-000000000000",
+  "rootId": "d0c00000-0000-4000-8000-000000000001",
+  "desktopId": "d0c00000-0000-4000-8000-000000000002",
+  "revision": 10,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "d0c00000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "d0c00000-0000-4000-8000-000000000002",
+        "d0c00000-0000-4000-8000-000000000010",
+        "d0c00000-0000-4000-8000-000000000011"
+      ],
+      "revision": 4,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Documents sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "d0c00000-0000-4000-8000-000000000001",
+      "children": [
+        "d0c00000-0000-4000-8000-000000000020",
+        "d0c00000-0000-4000-8000-000000000021",
+        "d0c00000-0000-4000-8000-000000000022"
+      ],
+      "revision": 4,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000020",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "NotesEditor",
+      "parentId": "d0c00000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 220
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {
+        "document": "d0c00000-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000021",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "TasksEditor",
+      "parentId": "d0c00000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 200
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 256
+        }
+      },
+      "references": {
+        "document": "d0c00000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000022",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "FirstLine",
+      "parentId": "d0c00000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 470
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "The note has {doc:Notes.content}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000010",
+      "type": "document",
+      "typeVersion": 1,
+      "name": "Notes",
+      "parentId": "d0c00000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "content": {
+          "kind": "string",
+          "value": "# Notes\n\nDocuments live **inside** the world and travel with it.\n\n- Edit this text on the left\n- See it rendered on the right\n"
+        },
+        "kind": {
+          "kind": "string",
+          "value": "markdown"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000011",
+      "type": "document",
+      "typeVersion": 1,
+      "name": "Tasks",
+      "parentId": "d0c00000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "columns": {
+          "kind": "string",
+          "value": "task:text\nowner:choice:Ann|Bo|Cy\nhours:number\ndone:bool\ndue:date"
+        },
+        "content": {
+          "kind": "string",
+          "value": "Write the plan,Ann,3,true,2026-03-01\nBuild the demo,Bo,8,false,2026-03-08\nShow it off,Cy,2,false,2026-03-15\n"
+        },
+        "kind": {
+          "kind": "string",
+          "value": "table"
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

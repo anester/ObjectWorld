@@ -19,7 +19,8 @@ public enum ValueKind
 
 public static class ValueLimits
 {
-    public const int MaxStringLength = 1_000_000;
+    /// <summary>The most one text value may hold; properties set their own, lower, limits (a document's content may be 2 MB, Spec 34).</summary>
+    public const int MaxStringLength = 4 * 1024 * 1024;
     public const int MaxCollectionCount = 10_000;
     public const int MaxDepth = 32;
     public const int MaxMapKeyLength = 256;

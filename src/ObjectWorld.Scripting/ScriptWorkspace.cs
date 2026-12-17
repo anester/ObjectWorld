@@ -43,6 +43,9 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
     /// <summary>Makes the <c>State</c> global for a scope; none until the host sets it.</summary>
     public Func<string, ScriptState>? StateFor { get; set; }
 
+    /// <summary>Whether scripts may change documents (Spec 34): the world is trusted. Set by the session.</summary>
+    public Func<bool>? DocsTrusted { get; set; }
+
     /// <summary>The shared code workspace runs compile against.</summary>
     public SharedCode? SharedCode { get; set; }
 
@@ -84,7 +87,7 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
         try
         {
             var selected = selectedId is { } id && world.Contains(id) ? world.Get(id) : null;
-            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken, Secrets, Help, App, new ScriptBus(Bus, "workspace"), StateFor?.Invoke(ScriptState.WorkspaceScope));
+            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken, Secrets, Help, App, new ScriptBus(Bus, "workspace"), StateFor?.Invoke(ScriptState.WorkspaceScope), world is WorldRuntime runtime ? new ScriptDocs(runtime, DocsTrusted) : null);
             var value = await compiled.Runner!(globals, cancellationToken).ConfigureAwait(false);
             return new WorkspaceResult(WorkspaceOutcome.Completed, compiled.Diagnostics, value);
         }

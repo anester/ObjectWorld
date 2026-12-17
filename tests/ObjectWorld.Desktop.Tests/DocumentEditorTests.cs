@@ -1,0 +1,183 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using ObjectWorld.Core.Documents;
+using ObjectWorld.Core.Handles;
+using ObjectWorld.Core.Schema;
+using ObjectWorld.Core.Threading;
+using ObjectWorld.Desktop.Rendering;
+using ObjectWorld.Desktop.ViewModels;
+using ObjectWorld.Hosting;
+
+namespace ObjectWorld.Desktop.Tests;
+
+/// <summary>Spec 34: the document editor.</summary>
+public sealed class DocumentEditorTests : IDisposable
+{
+    private readonly ShellViewModel _shell;
+    private readonly WorldViewHost _host;
+    private readonly Window _window;
+    private readonly DocumentEditorObject _editor;
+    private readonly DocumentObject _doc;
+    private readonly DocumentEditorView _view;
+
+    public DocumentEditorTests()
+    {
+        var environment = new WorldEnvironment(new ManualDispatcher(), ExtensionCatalog.Build(
+            [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]));
+        _shell = new ShellViewModel(() => environment.CreateWorld());
+        _host = new WorldViewHost(_shell, environment.CreateRenderers());
+        _window = new Window { Content = _host.DesktopCanvas, Width = 800, Height = 600 };
+        _window.Show();
+        _doc = _shell.World.Create<DocumentObject>("Notes");
+        _editor = _shell.World.Create<DocumentEditorObject>("Editor");
+        _editor.SetReference("document", _doc);
+        _view = Assert.IsType<DocumentEditorView>(_host.Views[_editor.Id]);
+        _shell.Mode = CanvasMode.Interact;
+        Settle();
+    }
+
+    public void Dispose()
+    {
+        _window.Close();
+        _host.Dispose();
+        _shell.World.Close();
+    }
+
+    private void Settle()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            _shell.Dispatcher().RunPending();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    private void Kind(string kind, string content = "", string columns = "")
+    {
+        _doc.Kind = kind;
+        _doc.Columns = columns;
+        _doc.Content = content;
+        Settle();
+    }
+
+    [AvaloniaFact]
+    public void TypingIsStored_WhenCommitted()
+    {
+        Kind("text", "one");
+        Assert.Equal("one", _view.Editor.Text);
+        _view.Editor.Text = "two";
+        _view.Commit();
+        Settle();
+        Assert.Equal("two", _doc.Content);
+    }
+
+    [AvaloniaFact]
+    public void AChangeFromOutside_ShowsInTheEditor()
+    {
+        Kind("text", "one");
+        _doc.Content = "three";
+        Settle();
+        Assert.Equal("three", _view.Editor.Text);
+    }
+
+    [AvaloniaFact]
+    public void ATooLargeDocument_IsRefusedWithAMessage_AndNotStored()
+    {
+        Kind("text", "small");
+        _view.Editor.Text = string.Concat(Enumerable.Repeat(new string('x', 99) + "\n", DocumentLimits.MaxDocumentChars / 100 + 1));
+        _view.Commit();
+        Settle();
+        Assert.Equal("small", _doc.Content);
+        Assert.Contains("A document can be at", _view.Message);
+    }
+
+    [AvaloniaFact]
+    public void Markdown_ShowsAPreview_AndHtmlPreviewDropsScriptsAndImages()
+    {
+        Kind("markdown", "# Title\n\nHello **world**");
+        Assert.True(_view.ShowsPreview);
+        Assert.Equal("# Title\n\nHello **world**", _view.Preview.Markdown);
+
+        Kind("html", "<h1>Hi</h1><script>alert(1)</script><p>Text <a href=\"javascript:x()\">bad</a> <a href=\"https://example.invalid/a\">ok</a></p><img src=\"http://127.0.0.1:9/x.png\" alt=\"pic\">");
+        var md = _view.Preview.Markdown;
+        Assert.DoesNotContain("alert", md);
+        Assert.DoesNotContain("javascript", md);
+        Assert.DoesNotContain("127.0.0.1", md);
+        Assert.Contains("[ok](https://example.invalid/a)", md);
+        Assert.Contains("[image: pic]", md);
+        Assert.StartsWith("# Hi", md);
+    }
+
+    [AvaloniaFact]
+    public void Xml_ShowsTheProblem_AndFormats()
+    {
+        Kind("xml", "<a><b></a>");
+        Assert.Contains("Line 1", _view.Message);
+        Assert.True(_view.CanFormat);
+
+        Kind("xml", "<a><b>1</b></a>");
+        Assert.Equal("", _view.Message);
+        _view.Editor.Text = "<a><b>1</b><c/></a>";
+        Assert.Equal("", _view.Message);
+        Assert.Contains("\n  <b>1</b>", DocumentText.FormatXml(_view.Editor.Text).Replace("\r", ""));
+    }
+
+    [AvaloniaFact]
+    public void ASecretLookingText_GetsAWarning()
+    {
+        Kind("text", "");
+        _view.Editor.Text = "password = hunter2hunter2";
+        Assert.Contains("Secrets", _view.Warning);
+        _view.Editor.Text = "just notes";
+        Assert.Equal("", _view.Warning);
+    }
+
+    [AvaloniaFact]
+    public void ATable_ShowsAGrid_AndEditsCells_WithTypeChecks()
+    {
+        Kind("table", "a,1\nb,2\n", "name:text\nqty:number");
+        Assert.True(_view.ShowsGrid);
+        Assert.Equal(2, _view.Table.Rows.Count);
+
+        Assert.True(_view.SetCell(0, 1, "5"));
+        Settle();
+        Assert.Equal("a,5\nb,2\n", _doc.Content.Replace("\r", ""));
+
+        Assert.False(_view.SetCell(0, 1, "many"));
+        Assert.Contains("isn't a number", _view.Message);
+        Assert.Equal("a,5\nb,2\n", _doc.Content.Replace("\r", ""));
+
+        Assert.True(_view.AddRow());
+        Assert.Equal(3, _view.Table.Rows.Count);
+        Assert.True(_view.RemoveRow(2));
+        Assert.True(_view.AddColumn("note"));
+        Assert.Equal("name:text\nqty:number\nnote:text", _doc.Columns.Replace("\r", ""));
+        Assert.True(_view.RemoveColumn(2));
+        Assert.Equal("name:text\nqty:number", _doc.Columns.Replace("\r", ""));
+        Assert.False(_view.AddColumn("name"));
+    }
+
+    [AvaloniaFact]
+    public void AReadOnlyDocument_CantBeEdited()
+    {
+        Kind("table", "a,1\n", "name:text\nqty:number");
+        _doc.ReadOnly = true;
+        Settle();
+        Assert.False(_view.SetCell(0, 1, "9"));
+        Assert.False(_view.AddRow());
+    }
+
+    [AvaloniaFact]
+    public void CsvImport_GuessesTypes_AndRoundTrips()
+    {
+        var table = DocumentText.ImportCsv("name;qty;ok;day\nx;1.5;true;2026-01-02\ny;;false;2026-02-03\n", ';', hasHeader: true);
+        Assert.Equal(
+            [DocumentColumnType.Text, DocumentColumnType.Number, DocumentColumnType.Bool, DocumentColumnType.Date],
+            table.Columns.Select(c => c.Type));
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Null(table.Rows[1][1]);
+        Assert.Equal("name,qty,ok,day\nx,1.5,true,2026-01-02\ny,,false,2026-02-03\n", DocumentText.ExportCsv(table).Replace("\r", ""));
+        Assert.Null(table.Validate());
+    }
+}

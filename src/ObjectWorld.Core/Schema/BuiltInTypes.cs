@@ -33,6 +33,8 @@ public static class TypeKeys
     public const string StatusLight = "statuslight";
     public const string TextTable = "texttable";
     public const string StateTable = "statetable";
+    public const string Document = "document";
+    public const string DocumentEditor = "documenteditor";
     public const string ScriptRunner = "scriptrunner";
     public const string Tabs = "tabs";
     public const string Window = "window";
@@ -324,6 +326,9 @@ public static class BuiltInTypes
 
     /// <summary>Category of data views (stat tile, list, and extension grids and charts).</summary>
     public const string DataCategory = "Data";
+
+    /// <summary>Capability of document types (Spec 34): what a document editor's <c>document</c> reference accepts.</summary>
+    public const string DocumentCapability = "document";
 
     /// <summary>Capability of types whose runtime publishes data (see <c>DataSources.Capability</c>).</summary>
     public const string DataSourceCapability = "data-source";
@@ -752,6 +757,45 @@ public static class BuiltInTypes
             Category = DataCategory,
             Icon = "Database",
             Capabilities = [DataSourceCapability],
+        };
+
+        yield return new(TypeKeys.Document, "Document", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+            [
+                new("kind", ValueKind.String, WorldValue.Of(Documents.DocumentKinds.Text), validator: OneOf(Documents.DocumentKinds.All))
+                {
+                    Description = "text, markdown, html, xml or table.",
+                },
+                new("content", ValueKind.String, WorldValue.Of(""), validator: v => v.AsString().Length > Documents.DocumentLimits.MaxDocumentChars ? Documents.DocumentLimits.DocumentTooLarge(v.AsString().Length) : null)
+                {
+                    Multiline = true,
+                    Description = "The text of a text, markdown, html or xml document; for a table, its rows as CSV (no header). At most 2 MB; keep secrets in the Secrets store, not here.",
+                },
+                new("columns", ValueKind.String, WorldValue.Of(""), validator: MaxLength(20_000))
+                {
+                    Multiline = true,
+                    Description = "A table's columns, one per line: name:text, name:number, name:bool, name:date or name:choice:a|b|c.",
+                },
+                new(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false)) { Description = "Stops edits by people in an editor; scripts can still write." },
+            ])
+        {
+            Category = DataCategory,
+            Icon = "Note",
+            Capabilities = [DocumentCapability, DataSourceCapability],
+        };
+
+        yield return new(TypeKeys.DocumentEditor, "Document editor", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(480, 320),
+                new("mode", ValueKind.String, WorldValue.Of("split"), validator: OneOf("edit", "split", "preview"))
+                {
+                    Description = "edit (the source only), split (source and preview side by side) or preview. Tables always show the grid.",
+                },
+                new("wordWrap", ValueKind.Bool, WorldValue.Of(true)) { Description = "Wraps long lines instead of scrolling sideways." },
+            ])
+        {
+            Category = ControlsCategory,
+            Icon = "Note",
+            ReferenceSlots = [new("document") { Description = "The document to edit.", TargetCapability = DocumentCapability }],
         };
 
         yield return new(TypeKeys.AlertList, "Alerts list", isVisual: true, isUserCreatable: true, ContainmentKind.None,

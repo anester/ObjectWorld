@@ -402,6 +402,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   its menu (Dock only where the object has one; a container's menu also has **Add here**). On empty desktop: **Paste** and
   **Add here** (every creatable type by category, created at the click). The Menu key / Shift+F10 open it for the selection.
 - **Object menu actions** (Spec 33): drop-down, list and radio group: Choose ▸ item, Clear selection; clock: Run now, Pause, Resume; anything showing a data source (grid, chart, list): Copy as CSV, Copy selected row (when a row is selected), Refresh; every object: Properties (opens the inspector). Right-click a tool or category in the **Tools** panel: Create here, Add to ribbon ▸ Ribbon / each section.
+- **Documents** (Spec 34): a **Document** (text, Markdown, HTML, XML or table) lives inside the world and is saved, exported and duplicated with it (limits: 2 MB each, 20 MB per world; tables 50,000 rows and 100 columns; past a limit the edit is refused and nothing is cut). A **Document editor** shows one: highlighted source with a Markdown or HTML preview (the HTML preview is made from a safe subset, nothing runs or loads, only http/https links open on click), an XML error line with Format, and for tables a typed grid (a value that doesn't fit its column is refused) with sort, filter, add/remove rows and columns, and CSV export. Right-click a document → **Open in editor**. A table document is a data source for grids, charts and lists; `{doc:Notes.content}` binds a text document; scripts use `Docs.Get/Set/Exists` and `Docs.Table(name)` (writes need a trusted world; apps can't reach documents). The editor warns about text that looks like a key or password. Deviations: a table keeps `columns` as `name:type` lines and its rows as header-less CSV in `content`; the HTML preview is shown as Markdown; no world-format version bump (older builds keep documents as read-only placeholders).
 - **The Tools panel** is a tab next to the Explorer in the left dock (Ctrl+1 explorer, Ctrl+2 tools): a
   searchable tree of every creatable type by category. Double click or Enter creates; drag onto the canvas
   creates where you drop.
@@ -761,6 +762,11 @@ objects: a data source holding CSV text, for small fixed lists and for trying th
 `samples/inputs.oworld.json` shows Spec 22 with made-up data and no server: a dropdown fed by a text
 table, an autocomplete box of town names, and two source editors (SQL, where Ctrl+Enter runs the
 Submitted behavior, and read-only YAML). It needs no extension.
+
+## Documents sample
+
+`samples/documents.oworld.json` shows Spec 34 with made-up data: a Markdown note and a table of tasks, each in a
+Document editor, and a label bound to the note. It needs no extension.
 
 ## Appearance
 

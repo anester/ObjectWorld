@@ -32,6 +32,29 @@ public class SerializerTests
     }
 
     [Fact]
+    public void Documents_RoundTrip_WithTheirContentExactly() // Spec 34 §6
+    {
+        var world = NewWorld();
+        var text = world.Create<DocumentObject>("Notes");
+        text.Kind = "markdown";
+        text.Content = "# Title\r\nsecond line\nunicode: ÅÄÖ ✓ \"quoted\"\n" + new string('z', 300_000);
+        var table = world.Create<DocumentObject>("Orders");
+        table.Kind = "table";
+        table.Columns = "name:text\nqty:number\nsize:choice:S|M";
+        table.Content = "\"a, b\",2.5,M\n\"two\nlines\",,S\n";
+        table.ReadOnly = true;
+
+        var loaded = RoundTrip(world.CaptureSnapshot()).Snapshot;
+
+        AssertGraphEqual(world.CaptureSnapshot(), loaded);
+        var back = loaded.Objects.Values.Single(o => o.Name == "Orders");
+        Assert.Equal("table", back.GetProperty("kind").AsString());
+        Assert.Equal("\"a, b\",2.5,M\n\"two\nlines\",,S\n", back.GetProperty("content").AsString());
+        Assert.True(back.GetProperty("readOnly").AsBool());
+        Assert.Equal(text.Content, loaded.Objects.Values.Single(o => o.Name == "Notes").GetProperty("content").AsString());
+    }
+
+    [Fact]
     public void RoundTrip_PreservesTheWholeGraph() // A08
     {
         var snapshot = CounterWorld().CaptureSnapshot();

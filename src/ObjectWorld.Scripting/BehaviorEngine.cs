@@ -68,6 +68,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     /// <summary>Makes the <c>State</c> global for an object's scope; none until the host sets it.</summary>
     public Func<string, ScriptState>? StateFor { get; set; }
 
+    /// <summary>Whether scripts may change documents (Spec 34): the world is trusted. Set by the session.</summary>
+    public Func<bool>? DocsTrusted { get; set; }
+
     /// <summary>The shared code behaviors compile against.</summary>
     public SharedCode? SharedCode { get; set; }
 
@@ -229,7 +232,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 value => Log(DiagnosticSeverity.Info, invocation, $"Print: {value}"),
                 budget.Token, Secrets, Help, App,
                 new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth),
-                StateFor?.Invoke(ScriptState.ObjectScope(target)));
+                StateFor?.Invoke(ScriptState.ObjectScope(target)),
+                new ScriptDocs(_world, DocsTrusted));
 
             try
             {

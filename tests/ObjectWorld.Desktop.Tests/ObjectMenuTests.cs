@@ -174,6 +174,15 @@ public sealed class ObjectMenuTests
     }
 
     [Fact]
+    public async Task Document_OpenInEditor_MakesAnEditorShowingIt()
+    {
+        var doc = _shell.World.Create<DocumentObject>("Notes");
+        await Run(_menu.For(doc.Id), "Open in editor");
+        var editor = _shell.World.GetSnapshot(Assert.Single(_shell.World.CaptureSnapshot().Objects.Values, o => o.TypeKey == TypeKeys.DocumentEditor).Id);
+        Assert.Equal(doc.Id, editor.References["document"]);
+    }
+
+    [Fact]
     public async Task Clock_RunNowPauseResume()
     {
         var clock = _shell.World.Create<ClockObject>("Tick");

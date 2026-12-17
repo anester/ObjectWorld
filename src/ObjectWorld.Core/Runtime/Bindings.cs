@@ -41,10 +41,20 @@ public sealed class BindingTemplate
     public bool IsSingleHole => Parts is [{ IsHole: true }];
 
     /// <summary>Whether any hole is more than a plain <c>Object.property</c> path, so it must be compiled as C#.</summary>
-    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null);
+    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null && DocPathOf(p.Text) is null);
 
     /// <summary>Whether any hole reads a stored value, <c>{state:Object.key}</c> (Spec 32 §1).</summary>
     public bool ReadsState => Parts.Any(p => p.IsHole && StatePathOf(p.Text) is not null);
+
+    /// <summary>
+    /// The document and property of a hole that is exactly <c>doc:Name.property</c> (Spec 34 §4), as the path <c>Name.property</c>;
+    /// null otherwise. A text document's <c>content</c> binds like any property.
+    /// </summary>
+    public static IReadOnlyList<string>? DocPathOf(string code)
+    {
+        code = code.Trim();
+        return code.StartsWith("doc:", StringComparison.Ordinal) && PathOf(code[4..].Trim()) is { Count: 2 } path ? path : null;
+    }
 
     /// <summary>
     /// The object (or <c>shared</c>) and key of a hole that is exactly <c>state:Object.key</c>; null otherwise.

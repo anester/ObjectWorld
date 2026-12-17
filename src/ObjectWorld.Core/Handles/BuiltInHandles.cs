@@ -755,6 +755,56 @@ public sealed class StateTableObject : ObjectHandle
     }
 }
 
+/// <summary>A document in the world (Spec 34): text, markdown, HTML, XML or a table.</summary>
+public sealed class DocumentObject : ObjectHandle
+{
+    public DocumentObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>text, markdown, html, xml or table.</summary>
+    public string Kind
+    {
+        get => GetString("kind");
+        set => Set("kind", WorldValue.Of(value));
+    }
+
+    /// <summary>The text; for a table, its rows as CSV.</summary>
+    public string Content
+    {
+        get => GetString("content");
+        set => Set("content", WorldValue.Of(value));
+    }
+
+    /// <summary>A table's column lines, <c>name:type</c>.</summary>
+    public string Columns
+    {
+        get => GetString("columns");
+        set => Set("columns", WorldValue.Of(value));
+    }
+
+    /// <summary>Stops edits by people in an editor, not by scripts.</summary>
+    public bool ReadOnly
+    {
+        get => GetBool(PropertyKeys.ReadOnly);
+        set => Set(PropertyKeys.ReadOnly, WorldValue.Of(value));
+    }
+}
+
+/// <summary>A control that edits one document, with a preview for markdown and HTML and a grid for tables.</summary>
+public sealed class DocumentEditorObject : VisualObject
+{
+    public DocumentEditorObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>edit, split or preview.</summary>
+    public string Mode
+    {
+        get => GetString("mode");
+        set => Set("mode", WorldValue.Of(value));
+    }
+
+    /// <summary>The document shown, or null.</summary>
+    public ObjectId? Document => TryGetReference("document");
+}
+
 /// <summary>A round light in a colour with a text beside it.</summary>
 public sealed class StatusLightObject : VisualObject
 {

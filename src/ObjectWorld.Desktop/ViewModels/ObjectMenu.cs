@@ -84,6 +84,9 @@ public sealed class ObjectMenu(
         var list = new List<MenuEntry>();
         switch (s.TypeKey)
         {
+            case TypeKeys.Document:
+                list.Add(new("Open in editor", () => Do(() => OpenInEditor(id))));
+                break;
             case TypeKeys.Button:
                 list.Add(new("Click", () => Do(() => shell.RaiseObjectEvent(id, SlotNames.Click))));
                 break;
@@ -216,6 +219,18 @@ public sealed class ObjectMenu(
             list.Add(Selected("Properties", showProperties));
         list.Add(new("Copy name", () => CopyAsync(s.Name ?? ""), !string.IsNullOrEmpty(s.Name) && clipboard?.Invoke() is not null));
         return list;
+    }
+
+    /// <summary>Creates a Document editor showing the document (Spec 34 §2), where the canvas is.</summary>
+    private void OpenInEditor(ObjectId document)
+    {
+        var made = shell.CreateFromPalette(TypeKeys.DocumentEditor);
+        if (!made.Succeeded || made.ObjectId is not { } editor)
+        {
+            shell.ShowStatus(made.Error ?? "Can't open an editor here.", isError: true);
+            return;
+        }
+        shell.Run(new SetReferenceCommand(editor, "document", document));
     }
 
     private static Task Do(Action action)
