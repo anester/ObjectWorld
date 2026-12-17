@@ -1144,3 +1144,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Simplest choices / deviations: a table stores `columns` as `name:type` lines and rows as header-less CSV in `content` (not a separate `rows` property); the HTML preview is a safe subset converted to Markdown (scripts, styles, frames dropped, images as alt text, only http/https links); no world-format version bump (older builds keep unknown types as placeholders); the Explorer double-click is replaced by the object menu item "Open in editor".
 - Not built (marked in the spec table): CSV import dialog (the import logic and type guessing exist and are tested), cell copy/paste, column rename/reorder UI, frozen column, drag-split divider.
 - Next: push, wait for the build, then Spec 35.
+
+- Spec 34 pushed at 29e069f42fce8c6e8651da144a23128578cdd1d9, build not confirmed yet.
