@@ -1,6 +1,6 @@
 # Spec 35: Forms
 
-**Status:** draft 2026-12-17, for review. Depends on Spec 34 (table documents).
+**Status:** agreed 2026-12-17. Depends on Spec 34 (table documents).
 **Idea:** build a form from fields, fill it in, and send what was entered somewhere: a table in the world, or a behavior.
 
 | Task | State |

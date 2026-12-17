@@ -3,7 +3,7 @@ Task Scheduler every 30 minutes. Nobody is watching. Work carefully, in small co
 
 ## Goal
 
-Finish the agreed specs, in this order. Each spec's numbered task table is at the top; work through the tasks in order, one or
+Finish the agreed specs, in this order (a spec that is already Done is skipped). Each spec's numbered task table is at the top; work through the tasks in order, one or
 more commits per task, and update the table's State column as you go (`Not started` → `In progress` →
 `Done`, or `Deferred: <reason>`).
 
@@ -12,6 +12,10 @@ more commits per task, and update the table's State column as you go (`Not start
 2. `docs/spec-33-ribbon-sections-and-menus.md`: right-click on the canvas in both modes, custom ribbon
    sections, dropping tools into a section, and the deferred menu parts. Read `docs/specs-27-31-summary.md`,
    `docs/spec-28-tools-and-ribbon.md` and `docs/spec-30-context-menus.md` first.
+3. `docs/spec-34-documents.md`: documents inside the world (text, markdown, HTML, XML, tables), their
+   editors, and documents as data.
+4. `docs/spec-35-forms.md`: the Form control, validation, submit to a table document or a behavior,
+   editing the selected row. It needs Spec 34's table documents.
 
 `docs/spec-21-bash-scripts.md` is **not agreed**: don't build it.
 
@@ -87,7 +91,7 @@ When the last task of a spec is Done (and, for Spec 32, also after task 32.3), b
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When **both specs** (32 and 33) are done, pushed and their builds green, create
+When **all four specs** (32 to 35) are done, pushed and their builds green, create
 `docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, any deviations from
 the specs, and what the user should check by hand (everything only tested against fakes, and every
 visual change), and commit and push it. Wait for that build too. That file ends the scheduled runs, so

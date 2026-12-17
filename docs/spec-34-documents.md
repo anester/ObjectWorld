@@ -1,6 +1,6 @@
 # Spec 34: Documents in the world
 
-**Status:** draft 2026-12-17, for review.
+**Status:** agreed 2026-12-17.
 **Idea:** text, markdown, HTML, XML and table documents that live inside the world, travel with it, and anyone can edit.
 
 Not the Files extension (Spec 7), which points at files outside the world and never writes. Not state
