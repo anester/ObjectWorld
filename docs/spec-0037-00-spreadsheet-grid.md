@@ -1,0 +1,171 @@
+# Spec 37, part 0: Spreadsheet extension, the grid
+
+**Status:** draft 2026-12-19, for review. Parts: 00 the grid (this file), [01 formulas](spec-0037-01-spreadsheet-formulas.md), [02 in the world](spec-0037-02-spreadsheet-in-the-world.md).
+**Idea:** a real spreadsheet, as its own extension. The grid is the main thing, and it should feel like Excel: you never add rows or columns, you just keep typing or scrolling.
+
+Spec 34's table document stays. It is a typed list of records (a table with a header and column types), good for data
+that scripts and forms use. A spreadsheet is free-form cells with formulas and formatting, for people working with numbers.
+The two convert into each other (part 02).
+
+| Task | State |
+|---|---|
+| 37.0.1 Extension, Spreadsheet object, storage and limits | Not started |
+| 37.0.2 The grid control: drawing, scrolling, headers, selection | Not started |
+| 37.0.3 Keyboard and editing: cell edit, formula bar, name box | Not started |
+| 37.0.4 Clipboard, fill, undo and redo | Not started |
+| 37.0.5 Rows and columns: size, insert, delete, hide, freeze | Not started |
+| 37.0.6 Sheets (tabs) | Not started |
+| 37.0.7 Formatting and number formats | Not started |
+| 37.0.8 Sort, find and replace | Not started |
+
+## 1. The extension and the object
+
+- A new extension, `extensions/ObjectWorld.Extensions.Spreadsheet`, with its own help, tests and `objectworld-extension.json`.
+  It draws the grid itself (it does not use the Avalonia DataGrid, which can't select ranges, fill or edit like a sheet).
+  No new package.
+- **Spreadsheet** (nonvisual, listed in the Explorer's Other tab) holds a **workbook**: up to 32 sheets, each a sparse set of cells.
+  **Spreadsheet view** (visual control) shows one workbook in a window, like the Document editor shows a document.
+  Several views can show the same workbook, each with its own selection and scroll position.
+- A cell holds a **value** (number, text, true or false, date, error) or a **formula** (part 01) and its **format** (§7).
+  Only cells that hold something are stored.
+- The workbook is saved in the world file, like documents, so export, library, Duplicate and history carry it.
+  Opening it in an older build refuses with a clear message, as Spec 34 does.
+
+## 2. No adding rows and columns
+
+This is the main rule. The grid is as big as Excel's, always there, and you never press anything to get more:
+
+- **1,048,576 rows by 16,384 columns** (`A` to `XFD`), the same as Excel. Because only filled cells are stored, this costs nothing.
+- Scrolling goes all the way to the last row and column. The scrollbar thumb is sized by the *used range* plus a screenful, as in Excel, so it is usable;
+  dragging it or moving past the edge reaches the rest. Ctrl+End goes to the last used cell.
+- Typing into any cell just works. There is no "add row" or "add column" button anywhere.
+- Inserting and deleting rows and columns (§5) is a different thing: it shifts existing data, as in Excel.
+
+## 3. The grid
+
+- Column headers (`A`, `B`, …) and row headers (`1`, `2`, …) stay in view; gridlines can be switched off.
+- Drawn on a virtual surface: only the visible cells are laid out, so 10,000 filled cells scroll as smoothly as ten.
+  Smooth pixel scrolling with the wheel (Shift+wheel sideways), scrollbars, and drag-scroll when selecting past the edge.
+- Selection as in Excel: one active cell, plus one or more ranges (Ctrl+click adds a range). The active cell is outlined thick, ranges are shaded.
+  Click a column or row header to select all of it, drag across headers to select several, click the corner to select everything.
+- **Name box** (top left) shows the active cell or range, and takes `B7`, `B7:D20`, `A:A`, `3:3` or a name (part 01) to jump there.
+- **Formula bar** shows the active cell's contents (the formula, not its result) and edits it, tall enough to grow for long text.
+- **Status bar** shows Sum, Average and Count of the numeric cells in the selection (a right-click on it picks which).
+- Long text overflows into empty cells to its right, as in Excel; numbers that don't fit show `####`. Wrapped text and row autofit (§5).
+- Cell text is plain text; it never runs anything. A cell that begins with `=` is a formula and only then.
+
+## 4. Keyboard and editing (37.0.3)
+
+As close to Excel as practical. All of these work, and each one has a test:
+
+| Keys | Does |
+|---|---|
+| Arrows | Move the active cell. |
+| Ctrl+Arrow | Jump to the edge of the data block, or to the next filled cell. |
+| Shift+Arrow, Shift+Ctrl+Arrow | Extend the selection. |
+| Home, Ctrl+Home, End then arrow, Ctrl+End | Row start, A1, edge of data, last used cell. |
+| Page Up, Page Down, Alt+Page Up/Down | One screen up, down, left, right. |
+| Ctrl+A | Select the used range; again selects everything. |
+| Ctrl+Space, Shift+Space | Select the column, the row. |
+| Just start typing | Replaces the cell's contents and enters edit mode. |
+| F2, double-click | Edit in place, caret at the end. |
+| Enter, Shift+Enter | Commit and move down, up. After Tab-ing along a row, Enter returns to where you started, as Excel does. |
+| Tab, Shift+Tab | Commit and move right, left. |
+| Esc | Cancel the edit. |
+| Delete | Clear the contents of the selection (keeps the format). Backspace clears the active cell and starts editing. |
+| Alt+Enter | New line inside the cell. |
+| Ctrl+Enter | Commit and fill the typed value into the whole selection. |
+| Ctrl+; and Ctrl+Shift+; | Enter today's date, the time. |
+| Ctrl+B, I, U | Bold, italic, underline. |
+| Ctrl+Z, Ctrl+Y | Undo, redo. |
+| Ctrl+F, Ctrl+H | Find, find and replace. |
+| F4 (while editing a reference) | Cycle `A1`, `$A$1`, `A$1`, `$A1`. |
+
+**Typing is understood:** `12`, `-3.5`, `1,234`, `12%`, `$5.00` are numbers (with the matching format, §7), `3/4/2026` a date,
+`TRUE` a boolean, `=…` a formula, and anything else text. A leading `'` forces text and isn't shown. Numbers stay as typed
+in the edit box. `Ctrl+Z` undoes the whole edit.
+
+**While a formula is being edited,** clicking or arrowing to a cell inserts its address ("point mode"), dragging inserts a range,
+and referenced cells are outlined in the same colours as the matching parts of the formula. An invalid formula is refused with the
+position of the problem, and the cell stays in edit mode instead of losing what you typed.
+
+## 5. Rows and columns (37.0.5)
+
+- Drag a header border to resize; double-click it to autofit; resizing with several headers selected sizes them all.
+- Right-click a header: **Insert** (before), **Delete**, **Hide**, **Unhide**, **Width…/Height…**, **Autofit**.
+  Insert and delete shift the data, and formulas follow (part 01 §5, which says how references move).
+- **Freeze panes:** rows above and columns left of the active cell, or just the top row or first column (View menu and context menu).
+- Default width 64 px, height 20 px, as Excel. A row grows to fit wrapped text until its height has been set by hand.
+- Row and column sizes, hidden state and freeze panes are saved per sheet.
+
+## 6. Clipboard, fill, undo (37.0.4)
+
+- **Copy, cut, paste** of a range. The clipboard gets the cells as **tab-separated text** (rows by newline), so it pastes into Excel,
+  Notepad and the other direction. Pasting tab-separated text from anywhere fills cells from the active one. Inside the app the copy
+  also carries formulas and formats, and pasting formulas adjusts relative references like Excel. Cut moves (references to the moved cells follow).
+  A marching-ants outline shows what is copied until Esc or an edit.
+- **Paste Special** (Ctrl+Alt+V): values only, formulas, formats, transpose.
+- **Fill handle:** drag the little square at the active range's corner to copy down, up, left or right. A series is continued when the cells
+  look like one (`1, 2` → `3, 4…`, dates, `Mon`, `Jan`, `Item 1`), and Ctrl while dragging toggles copy and series.
+  Double-click the handle fills down as far as the column to its left has data. Ctrl+D, Ctrl+R fill down and right.
+- **Undo and redo** keep at least 100 steps per workbook, each step one user action (a paste, a fill, a typed cell).
+  Scripts' changes are one step each too and can be undone. Undo isn't kept across closing the world.
+- Paste into more cells than the limits allow is refused whole, with the reason, and nothing changes.
+
+## 7. Sheets, formatting and number formats
+
+**Sheets (37.0.6).** Tabs along the bottom. Click to switch, double-click to rename, right-click for Insert, Delete, Rename, Move left and right,
+Tab colour, Hide, Unhide. The `+` after the last tab adds a sheet (this is the only add button; sheets aren't rows). Drag a tab to reorder.
+Sheet names are unique (case-insensitive), at most 31 characters, without `: \ / ? * [ ]`. Ctrl+Page Up and Page Down switch sheets.
+Deleting a sheet asks first unless it's empty.
+
+**Formatting (37.0.7).** A toolbar and the cell menu **Format cells…**:
+- **Font:** bold, italic, underline, strikethrough, size, colour. The font family is one of the app's, not a free choice.
+- **Fill colour,** **borders** (outline, all, none, and per side, thin and thick), **alignment** (left, centre, right, top, middle, bottom,
+  indent), **wrap text**.
+- **Number formats:** General, Number (decimals, thousands separator), Currency, Percent, Date, Time, Date and time, Scientific, Text,
+  and a custom pattern with `0`, `#`, `,`, `.`, `%`, quoted text and the date letters `yyyy mm dd hh ss`.
+  Negative numbers in red or in brackets are options. The format changes how a value is shown, never the value.
+- Formats apply to cells, rows and columns (a format set on a whole column applies to cells typed there later).
+- **Format painter** (copy the format of the active cell to the next click or range).
+- A cell's colours and fonts are the control's own, taken from the app theme for the default (works in light and dark).
+- Not included: conditional formatting, cell styles, themes, merged cells (see §9).
+
+## 8. Sort, find and replace (37.0.8)
+
+- **Sort A to Z / Z to A** on the selection or on the used range around the active cell. A header row is detected and kept.
+  Sort by several columns in a dialog. The sort is stable, numbers come before text, and empty cells go last. Formulas move with
+  their row, with relative references adjusted as Excel does.
+- **Find and replace:** within the sheet or the workbook, match case, whole cell, in values or in formulas, Find Next, Find All (a list
+  that jumps to the cell), Replace, Replace All with a count. Ctrl+F opens it; it is non-modal.
+
+## 9. Limits
+
+| What | Limit |
+|---|---|
+| Rows, columns | 1,048,576 by 16,384 (Excel's) |
+| Sheets per workbook | 32 |
+| Filled cells | 250,000 per sheet, 1,000,000 per workbook |
+| One cell's text | 32,000 characters; a formula 8,192 |
+| Workbook saved size | 25 MB each, 50 MB of workbooks per world (on top of Spec 34's document limit, not shared with it) |
+| Undo | 100 steps at least, and no more than 20 MB of undo data |
+
+Past a limit, the edit is refused with a message saying which limit and how far over, and nothing is cut. A paste, fill or sort is all or nothing.
+The numbers are my choice and can be changed in one place (`SpreadsheetLimits`).
+
+## 10. Not included (for now)
+
+Merged cells, conditional formatting, data validation lists, filters (AutoFilter), tables with banded styles, pivot tables, charts inside the
+sheet (the Charts extension can plot a range, part 02), images, comments and notes, cell protection and sheet locking, named views,
+`.xlsx` and `.ods` import and export (they need a package for the format; CSV and tab-separated are in part 02), printing, macros, and
+multi-person editing. Several of these (filters, validation, `.xlsx`) are the natural next specs.
+
+## 11. Checks
+
+- Headless tests of the grid model: selection moves, Ctrl+Arrow edges, Enter/Tab return, fill series, paste adjusting, insert and delete,
+  undo and redo, every limit's refusal. Drawing and keyboard handling are tested with raised events on the control after layout.
+- Scrolling to row 1,048,576 and column XFD, typing in the last cell, and saving and reloading, all work and stay fast
+  (no time limits tighter than the CI rule in the autopilot prompt).
+- 100,000 filled cells: open, scroll, select all, copy, and sort all complete.
+- Drive the real app only through UI Automation: type into cells, move with arrows, resize, switch sheets.
+  Nothing renders headless, so the user's hand check of the drawing is listed in the summary.
