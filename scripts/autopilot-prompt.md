@@ -25,6 +25,12 @@ more commits per task, and update the table's State column as you go (`Not start
    check the real app only through UI Automation. Spec 37's limits are the spec's own numbers; keep them
    in one `SpreadsheetLimits` class. Test files for xlsx are made up and small; never real data.
 
+3. `docs/spec-0039-00-explorer-sections.md` (after Spec 37 is done and its build is green): the explorer's new
+   tabs (Objects, Data, Documents, Logic, Apps, Other), a vertical tab strip with **rotated labels** (real
+   vertical buttons, not horizontal buttons stacked in a column), and type groups inside each tab. Read
+   `docs/archive/spec-0027-00-explorer-redesign.md` and `docs/archive/specs-0027-0031-summary.md` first.
+   `docs/spec-0038-00-large-content-storage.md` is a draft: **don't build it.**
+
 `docs/spec-0021-00-bash-scripts.md` is **not agreed**: don't build it.
 
 Specs 1 to 35 are done (the `docs/archive/specs-*-summary.md` files); don't rework them unless a step needs
@@ -99,7 +105,7 @@ When the last task of a spec is Done (and also after task 36.3, the halfway poin
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When Specs 36 and 37 (all four parts) are done, pushed and their builds green, create `docs/SPECS-DONE.md` with a short summary of
+When Specs 36, 37 (all four parts) and 39 are done, pushed and their builds green, create `docs/SPECS-DONE.md` with a short summary of
 what was built, anything deferred, any deviations from the spec, and what the user should check by hand
 (everything only tested against fakes, and every visual change), and commit and push it. Wait for that
 build too. That file ends the scheduled runs, so create it only when the work is truly complete.
