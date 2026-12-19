@@ -23,8 +23,12 @@ var names = s.SheetNames;
 var text = "a,b\n1,2";
 q1.ImportCsv(text, at: "A1", separator: ',', textColumns: [1]);   // numbers, true/false, yyyy-mm-dd read as values; text starting with = stays text
 var csv = q1.ExportCsv("A1:C10", separator: ',', bom: false);
+byte[] file = s.ExportXlsx();                 // an .xlsx as bytes (no file access)
+var report = s.ImportXlsx(file);              // replaces the workbook; says what was skipped
 ```
 
 Writes are checked like typing: a formula that can't be read throws with the position, and too many cells (250,000 per sheet, 1,000,000 per workbook) or too much text (32,000 characters a cell) is refused with nothing changed. A write sets the object's `workbook` property once, so open views update.
 
-Not yet: a `Sheets` global, a `Changed` event and bindings to cells.
+**xlsx**: `ExportXlsx()` and `ImportXlsx(bytes)` read and write the open xlsx format with .NET's own zip and XML (no package). Carried over: sheets (names, order, hidden, tab colour), values, formulas (with cached results), number formats, bold, italic, underline, strike, size, colour, fill, alignment, wrap, indent, column widths, row heights, hidden rows and columns, freeze panes, names of cells and ranges. Skipped and reported: merged cells, conditional formatting, validation, filters, charts, images, hyperlink targets, comments. A formula with a function this spreadsheet doesn't have (or one that points into another workbook) keeps its value and its formula text and is written back unchanged. Macros are never loaded: `.xlsm` is refused. Files are read with limits (200 parts, 100 MB a part, 500 MB in all, 100:1 compression) and no DTD or external entity is ever read.
+
+Not yet: a `Sheets` global, a `Changed` event, bindings to cells, borders in xlsx and a menu for xlsx in the view.

@@ -9,12 +9,12 @@ import says what was skipped. We don't claim full Excel compatibility.
 
 | Task | State |
 |---|---|
-| 37.3.1 Reader: the zip, safety limits, workbook, sheets, shared strings | Not started |
-| 37.3.2 Reader: cells, formulas, styles and number formats | Not started |
-| 37.3.3 Writer, and the round trip | Not started |
-| 37.3.4 Open, Save as, Import and Export in the app, the import report | Not started |
-| 37.3.5 fods (flat OpenDocument) as a text export | Not started (optional) |
-| 37.3.6 Help, checks, sample files | Not started |
+| 37.3.1 Reader: the zip, safety limits, workbook, sheets, shared strings | Done (parts are read into memory one at a time rather than streamed from the zip) |
+| 37.3.2 Reader: cells, formulas, styles and number formats | Done (no borders; fonts: bold, italic, underline, strike, size, colour; fill; alignment) |
+| 37.3.3 Writer, and the round trip | Done (built in memory, not streamed; not written to a temporary file because the API gives bytes) |
+| 37.3.4 Open, Save as, Import and Export in the app, the import report | Partly: script `ImportXlsx`/`ExportXlsx` and the report text; no menu or dialog in the view |
+| 37.3.5 fods (flat OpenDocument) as a text export | Not done (optional) |
+| 37.3.6 Help, checks, sample files | Partly: help and tests (files are generated in the tests, none checked in) |
 
 ## 1. What is carried over
 

@@ -43,6 +43,21 @@ public sealed class SpreadsheetObject(WorldRuntime world, ObjectId id) : ObjectH
         book.RemoveSheet(sheet);
     });
 
+    /// <summary>Replaces this workbook with the sheets of an xlsx file (bytes). Macros are never loaded; what can't be carried over is skipped. Returns a report; throws, changing nothing, when the file can't be read.</summary>
+    public string ImportXlsx(byte[] bytes)
+    {
+        string report;
+        Workbook book;
+        try { book = Xlsx.Read(bytes, out var r); report = r.ToString(); }
+        catch (XlsxException ex) { throw new WorldException(ex.Message); }
+        WorkbookEngine.For(book).RecalculateAll();
+        Set("workbook", WorldValue.Of(WorkbookSerializer.Write(book)));
+        return report;
+    }
+
+    /// <summary>The workbook as an xlsx file (bytes); formulas are written with their cached values.</summary>
+    public byte[] ExportXlsx() => Xlsx.Write(Load());
+
     internal Workbook Load()
     {
         var text = Workbook;

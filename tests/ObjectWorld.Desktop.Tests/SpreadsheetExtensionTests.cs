@@ -212,6 +212,11 @@ public class SpreadsheetExtensionTests
         csv.Range("A1:GR500").Values = big;
         Assert.Equal(498.0 * 199, (double)csv.Get("GR499"));
         book.RemoveSheet("Csv");
+        byte[] xlsx = book.ExportXlsx();
+        dynamic copy = shell.World.Create("spreadsheet.spreadsheet", "Copy");
+        Assert.Contains("1 sheets", (string)copy.ImportXlsx(xlsx));
+        Assert.Equal(18.0, (double)copy.Sheet("Sheet1").Get("A3"));
+        Assert.ThrowsAny<Exception>(() => { copy.ImportXlsx(new byte[] { 1, 2, 3 }); });
         book.AddSheet("Q2");
         Assert.Equal(2, ((IReadOnlyList<string>)book.SheetNames).Count);
         book.RemoveSheet("Q2");

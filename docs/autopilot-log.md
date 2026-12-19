@@ -1237,3 +1237,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 37 part 02 (partly, see above) pushed at a77770f4f1852f786cfcb45b4c2ec57051b028e8, build not confirmed yet.
 
 - Spec 37 part 02 build green (bda18d8).
+
+## 2026-12-19 (Spec 37 part 03, partly)
+- Done: `XlsxReader.cs`/`XlsxWriter.cs` (`Xlsx.Read`, `Xlsx.Write`, `XlsxReport`, `XlsxException`): zip limits, DTD prohibited and no resolver, macros refused, unsafe names ignored, shared strings, inline strings, 1904 dates, shared formulas expanded, array formulas kept as values, unsupported formulas kept as value plus text (`x` in the cell) and written back, styles and number formats, widths, heights, hidden, freeze, tab colour, names. Script `ImportXlsx(bytes)`/`ExportXlsx()`. Tests in `XlsxTests.cs` (round trip, refusals, DTD with a file in %TEMP% not read, 200,000 cells, structure) and the Desktop script test.
+- Not done: menu and dialogs in the view, fods, borders in xlsx, checked-in sample files, streaming. Hand check needed: open an exported file in Excel or LibreOffice.
+- Next: push part 03, wait for the build, then Spec 39.
+
