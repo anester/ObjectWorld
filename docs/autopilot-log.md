@@ -1223,3 +1223,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Simplest choices: calculation is synchronous (no Calculating mark; 50,000 formulas are fast); whole-column ranges are exempt from the 1,000,000-cell range limit (only stored cells are visited); the 50,000-formula test is not chained because of the 10,000 chain limit (a separate 12,000 chain test checks the limit); everything is recalculated on load; formulas are stored in standard form; pointing with a mouse drag extends the range, arrow keys move one cell (no shift-extend).
 - Next: push part 01, wait for the build, then part 02.
 
+
+- Spec 37 part 01 (37.1.1-37.1.5) pushed at c75d98ce0008bc986a3515f53fa2dfc711a3ebdf, build not confirmed yet.
