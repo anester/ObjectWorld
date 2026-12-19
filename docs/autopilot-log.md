@@ -1233,3 +1233,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Deferred and why: bindings `{sheet:...}`, data sources and charts from a range need a binding/data-source hook in Core that doesn't exist (`{doc:}` is hard-coded there); the `Sheets` global and `Changed` event need plumbing through three script engines; CSV import dialog, table-document conversion, sample world and the Document workspace kind were not done. Simplest choice: scripts use `World.Find<SpreadsheetObject>(name)`.
 - Next: part 03 (xlsx), then Spec 39.
 
+
+- Spec 37 part 02 (partly, see above) pushed at a77770f4f1852f786cfcb45b4c2ec57051b028e8, build not confirmed yet.
