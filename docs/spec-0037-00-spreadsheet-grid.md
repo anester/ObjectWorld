@@ -1,6 +1,6 @@
 # Spec 37, part 0: Spreadsheet extension, the grid
 
-**Status:** draft 2026-12-19, for review. Parts: 00 the grid (this file), [01 formulas](spec-0037-01-spreadsheet-formulas.md), [02 in the world](spec-0037-02-spreadsheet-in-the-world.md).
+**Status:** draft 2026-12-19, for review. Parts: 00 the grid (this file), [01 formulas](spec-0037-01-spreadsheet-formulas.md), [02 in the world](spec-0037-02-spreadsheet-in-the-world.md), [03 xlsx](spec-0037-03-spreadsheet-xlsx.md).
 **Idea:** a real spreadsheet, as its own extension. The grid is the main thing, and it should feel like Excel: you never add rows or columns, you just keep typing or scrolling.
 
 Spec 34's table document stays. It is a typed list of records (a table with a header and column types), good for data
@@ -30,6 +30,52 @@ The two convert into each other (part 02).
   Only cells that hold something are stored.
 - The workbook is saved in the world file, like documents, so export, library, Duplicate and history carry it.
   Opening it in an older build refuses with a clear message, as Spec 34 does.
+
+### How a workbook is saved in the world
+
+The world file is JSON, so the workbook is JSON too: one string property, `workbook`, on the Spreadsheet object, holding this document.
+(Not a binary blob and not an embedded xlsx: JSON diffs, shows in history, needs no zip in the core, and loads with the rest of the world.)
+
+```json
+{
+  "format": "objectworld-workbook", "version": 1,
+  "names": { "Tax": "Sheet1!$B$1" },
+  "styles": [ {}, { "bold": true }, { "numFmt": "0.00", "fill": "#FFF2CC" } ],
+  "sheets": [
+    {
+      "name": "Sheet1", "tab": "#3B7DD8", "hidden": false,
+      "frozen": { "rows": 1, "cols": 0 },
+      "cols": { "A": { "w": 120 }, "C": { "hidden": true } },
+      "rows": { "1": { "h": 28 } },
+      "cells": {
+        "A1": { "v": "Item" },
+        "B1": { "v": 12.5, "s": 2 },
+        "B2": { "f": "SUM(B3:B9)", "v": 40, "s": 2 },
+        "C1": { "v": true },
+        "D1": { "v": 46022, "s": 3 },
+        "E1": { "v": "#DIV/0!", "e": true }
+      }
+    }
+  ]
+}
+```
+
+- **Sparse and shared:** only filled cells appear. A style is written once in `styles` and cells point at it by number (`s`), so ten thousand
+  bold cells cost a number each. Whole-row and whole-column formats live under `rows` and `cols`.
+- **A cell** has `v` (its value: number, text, boolean, an error text with `"e": true`, a date as the Excel day count with a date format),
+  optionally `f` (the formula without the `=`, part 01 §1) with `v` as its cached result, and optionally `s`.
+  The formula is stored as typed after parsing, with the references in their normal `A1` form.
+- **Written in a fixed order** (sheets in tab order, cells by row then column) with no run-time ids, so the same workbook always gives the
+  same text, and a world diff or history comparison shows only real changes.
+- **Versioned.** `version` is bumped for any change that older builds can't read. A newer file in an older build is refused with a message and
+  never rewritten; unknown extra keys are kept and written back unchanged.
+- **Checked on load:** a cell outside the grid, a bad address, a duplicate sheet name, a style number that doesn't exist, or a size past the limits
+  (§9) makes the load fail for this one object with the reason (the rest of the world loads, and the object keeps its text untouched), instead of guessing.
+  Cached results aren't trusted: they're shown until the first calculation ends, which then replaces them.
+- **Size:** about 25 to 40 bytes per plain cell. The 25 MB limit is on this text. Autosave (3 s after a change) writes the whole world as now,
+  so very large workbooks save slower; a later spec could split a big workbook into its own file next to the world if that becomes a problem.
+- Not in the world file: undo history, the selection, scroll position and column widths of a particular *view* (those are in state, Spec 29, per world,
+  so they don't go along with a shared world). Sheet-level sizes and frozen panes are in the workbook because they belong to the sheet.
 
 ## 2. No adding rows and columns
 
@@ -157,7 +203,7 @@ The numbers are my choice and can be changed in one place (`SpreadsheetLimits`).
 
 Merged cells, conditional formatting, data validation lists, filters (AutoFilter), tables with banded styles, pivot tables, charts inside the
 sheet (the Charts extension can plot a range, part 02), images, comments and notes, cell protection and sheet locking, named views,
-`.xlsx` and `.ods` import and export (they need a package for the format; CSV and tab-separated are in part 02), printing, macros, and
+`.ods` and other formats (`.xlsx` is part 03; CSV and tab-separated are in part 02), printing, macros, and
 multi-person editing. Several of these (filters, validation, `.xlsx`) are the natural next specs.
 
 ## 11. Checks

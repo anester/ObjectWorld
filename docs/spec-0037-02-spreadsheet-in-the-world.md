@@ -50,7 +50,7 @@ s.AddSheet("Q2");  s.RemoveSheet("Q2");
   Export writes the displayed text or the raw values (a choice), one sheet or the used range.
 - **To and from a Spec 34 table document:** "Make a table document from this range" (types are guessed from the cells, a header row is
   used for names) and "Fill from a table document". Formulas become their values.
-- Paste from Excel works through the clipboard (part 0 §6). `.xlsx` is not included (see part 0 §10).
+- Paste from Excel works through the clipboard (part 0 §6). `.xlsx` is part 03.
 
 ## 4. Charts from a range (37.2.4)
 
@@ -72,5 +72,5 @@ Charts live in the world, not inside the sheet, so they're not moved by insertin
 
 ## 6. Not included
 
-`.xlsx`, `.ods`, links between workbooks, writing a spreadsheet into state (Spec 29), a Form (Spec 35) that submits to a sheet row
+`.ods`, links between workbooks, writing a spreadsheet into state (Spec 29), a Form (Spec 35) that submits to a sheet row
 (the table document is for that; a script can do it), live sharing of a workbook between people, and real-time collaboration.
