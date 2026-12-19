@@ -1225,3 +1225,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 
 - Spec 37 part 01 (37.1.1-37.1.5) pushed at c75d98ce0008bc986a3515f53fa2dfc711a3ebdf, build not confirmed yet.
+
+- Spec 37 part 01 build green (6af9503).
