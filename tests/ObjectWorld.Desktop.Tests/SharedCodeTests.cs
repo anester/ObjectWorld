@@ -26,7 +26,7 @@ public sealed class SharedCodeTests
         Assert.Equal(["Code", "Code2"], code.Files.Select(f => f.Name));
         Assert.Equal("Code2", code.CurrentName);
         Assert.Contains("public static class Code2", code.Text);
-        shell.Explorer.SelectedTab = ExplorerTab.Other;
+        shell.Explorer.SelectedTab = ExplorerTab.Logic;
         Assert.Equal(["Code  (Code file)", "Code2  (Code file)"], Rows(shell));
         Assert.Empty(shell.Explorer.ObjectNodes);
 

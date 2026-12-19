@@ -14,7 +14,7 @@ using ObjectWorld.Desktop.ViewModels;
 namespace ObjectWorld.Desktop.Views;
 
 /// <summary>
-/// Objects in the Objects, Queries and Other tabs; each row shows the name and the type's friendly
+/// Objects in the Objects, Data, Documents, Logic, Apps and Other tabs (a vertical strip down the left); each row shows the name and the type's friendly
 /// name. Containers have a chevron that collapses them (spec 6).
 /// Right-click for Rename, Delete and z-order.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class ExplorerView : DockPanel
         };
         SetDock(header, Dock.Top);
         var tabs = BuildTabStrip();
-        SetDock(tabs, Dock.Top);
+        SetDock(tabs, Dock.Left);
 
         _list = new ListBox
         {
@@ -82,7 +82,27 @@ public sealed class ExplorerView : DockPanel
             }
             else if (_list.SelectedItem is ExplorerNode { IsObject: true } node)
                 _shell.SelectedId = node.Id;
+            else if (_list.SelectedItem is ExplorerNode { Group: not null } group)
+            {
+                // A group row is only a heading: choosing it expands or collapses it.
+                _syncing = true;
+                _list.SelectedItem = null;
+                _syncing = false;
+                explorer.Toggle(group);
+            }
         };
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt) && e.Key is >= Key.D1 and <= Key.D6)
+            {
+                var tab = (ExplorerTab)(e.Key - Key.D1);
+                if (explorer.IsTabVisible(tab))
+                {
+                    explorer.SelectedTab = tab;
+                    e.Handled = true;
+                }
+            }
+        }, RoutingStrategies.Tunnel);
         _list.ContextMenu = BuildContextMenu();
         _list.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         _list.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -145,36 +165,79 @@ public sealed class ExplorerView : DockPanel
         _list.ItemTemplate = new FuncDataTemplate<ExplorerNode>((node, _) => node is null ? new TextBlock() : Row(node));
     }
 
+    private static string TabIcon(ExplorerTab tab) => tab switch
+    {
+        ExplorerTab.Objects => "Cube",
+        ExplorerTab.Data => "Database",
+        ExplorerTab.Documents => "Table",
+        ExplorerTab.Logic => "Code",
+        ExplorerTab.Apps => "Cube",
+        _ => "Cube",
+    };
+
+    /// <summary>
+    /// The vertical strip down the explorer's left edge (Spec 39 §2): each tab is a tall, narrow toggle button
+    /// with a count badge, an icon and its name rotated to read bottom to top. The button's automation name is the plain name.
+    /// </summary>
     private Control BuildTabStrip()
     {
         var explorer = _shell.Explorer;
-        var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4), Spacing = 2 };
-        var buttons = new Dictionary<ExplorerTab, ToggleButton>();
+        var strip = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 4, 0), Spacing = 2 };
+        var buttons = new Dictionary<ExplorerTab, (ToggleButton Button, TextBlock Badge, TextBlock Label)>();
         foreach (var tab in Enum.GetValues<ExplorerTab>())
         {
-            var button = new ToggleButton { Padding = new Thickness(8, 2), FontSize = 12 };
+            var badge = new TextBlock { FontSize = 10, Foreground = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center };
+            var label = new TextBlock { FontSize = 12, Text = tab.ToString(), VerticalAlignment = VerticalAlignment.Center };
+            var icon = Icons.Create(TabIcon(tab), 14);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            // The label is turned 90 degrees; the layout transform makes the button as tall as the text is long.
+            var rotated = new LayoutTransformControl { LayoutTransform = new RotateTransform(-90), Child = label, HorizontalAlignment = HorizontalAlignment.Center };
+            var button = new ToggleButton
+            {
+                Width = 28,
+                Padding = new Thickness(0, 6),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Top,
+                Content = new StackPanel { Spacing = 3, Children = { badge, icon, rotated } },
+            };
             Avalonia.Automation.AutomationProperties.SetAutomationId(button, "ExplorerTab" + tab);
             button.Click += (_, _) =>
             {
                 explorer.SelectedTab = tab;
                 button.IsChecked = true;
             };
-            buttons[tab] = button;
+            button.KeyDown += (_, e) =>
+            {
+                if (e.Key is Key.Up or Key.Down)
+                {
+                    var visible = Enum.GetValues<ExplorerTab>().Where(explorer.IsTabVisible).ToList();
+                    var next = visible.IndexOf(tab) + (e.Key == Key.Down ? 1 : -1);
+                    if (next >= 0 && next < visible.Count)
+                        buttons[visible[next]].Button.Focus();
+                    e.Handled = true;
+                }
+            };
+            ToolTip.SetTip(button, tab.ToString());
+            buttons[tab] = (button, badge, label);
             strip.Children.Add(button);
         }
         void Refresh()
         {
-            foreach (var (tab, button) in buttons)
+            foreach (var (tab, (button, badge, _)) in buttons)
             {
-                var label = explorer.TabLabel(tab);
-                button.Content = label;
-                Avalonia.Automation.AutomationProperties.SetName(button, label);
+                var count = explorer.TabCount(tab);
+                button.IsVisible = explorer.IsTabVisible(tab);
+                badge.Text = count > 0 ? count.ToString() : "";
+                Avalonia.Automation.AutomationProperties.SetName(button, tab.ToString());
                 button.IsChecked = tab == explorer.SelectedTab;
+                // The side next to the tree carries the accent bar of the chosen tab.
+                button.BorderThickness = tab == explorer.SelectedTab ? new Thickness(0, 0, 3, 0) : new Thickness(0);
+                button.BorderBrush = Brushes.DodgerBlue;
             }
         }
         explorer.PropertyChanged += (_, _) => Refresh();
         Refresh();
-        return strip;
+        return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = strip };
     }
 
     private static Button HeaderButton(string icon, string tip, Action action)
@@ -361,15 +424,16 @@ public sealed class ExplorerView : DockPanel
         var name = new TextBlock
         {
             Text = (node.Name ?? node.TypeName) + node.CountSuffix,
-            FontStyle = node.Name is null ? FontStyle.Italic : FontStyle.Normal,
+            FontStyle = node.Name is null && node.Group is null ? FontStyle.Italic : FontStyle.Normal,
+            FontWeight = node.Group is not null ? FontWeight.SemiBold : FontWeight.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
         // Only when unnamed: setting a null Foreground would draw the name with no colour at all.
-        if (node.Name is null)
+        if (node.Name is null && node.Group is null)
             name.Foreground = Brushes.Gray;
         var compact = !_shell.Explorer.Comfortable;
-        var typeText = node.Name is null || node.CodeFile is not null ? "" : node.TypeName;
+        var typeText = node.Name is null || node.CodeFile is not null || node.Group is not null ? "" : node.TypeName;
         if (compact)
         {
             // One line: the name, then the type in a dimmer colour right after it.
@@ -394,7 +458,7 @@ public sealed class ExplorerView : DockPanel
         icon.Margin = new Thickness(0, 0, compact ? 4 : 6, 0);
         icon.Foreground = Brushes.DimGray;
         var row = new DockPanel { Margin = new Thickness(node.Depth * (compact ? CompactIndent : ComfortableIndent), 0, 0, 0), Children = { WithDock(Chevron(node), Dock.Left), WithDock(icon, Dock.Left), WithDock(type, Dock.Right), name } };
-        ToolTip.SetTip(row, node.CodeFile is null ? $"{node.TypeName} ({node.TypeKey})" : "Shared code file");
+        ToolTip.SetTip(row, node.Group is not null ? node.TypeName : node.CodeFile is null ? $"{node.TypeName} ({node.TypeKey})" : "Shared code file");
         return row;
     }
 

@@ -195,9 +195,9 @@ public class ExplorerTests
         Assert.Equal(["P  (Panel)", "L  (Label)", "Note"], _shell.Explorer.Nodes.Select(n => n.Display));
         Assert.Equal([0, 1, 0], _shell.Explorer.Nodes.Select(n => n.Depth));
         Assert.Equal([panel.Id, label.Id, unnamed.Id], _shell.Explorer.ObjectNodes.Select(n => n.Id));
-        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
         Assert.Equal(["C  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
-        Assert.Equal(["Objects (3)", "Queries (0)", "Other (1)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
+        Assert.Equal(["Objects (3)", "Data (0)", "Documents (0)", "Logic (1)", "Apps (0)", "Other (0)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
         Assert.DoesNotContain(_shell.Explorer.ObjectNodes, n => n.Id == _shell.World.RootId || n.Id == _shell.World.DesktopId);
     }
 
@@ -208,7 +208,7 @@ public class ExplorerTests
         _shell.World.Create<CounterObject>("C");
         Assert.Empty(_shell.Explorer.Nodes); // the Objects tab is still the one shown
         _shell.SelectedId = _shell.World.Create<CounterObject>("D").Id; // selecting switches to the object's tab
-        Assert.Equal(ExplorerTab.Other, _shell.Explorer.SelectedTab);
+        Assert.Equal(ExplorerTab.Logic, _shell.Explorer.SelectedTab);
         Assert.Equal(["C  (Counter)", "D  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
         _shell.SelectedId = _shell.World.Create<LabelObject>("L").Id;
         Assert.Equal(ExplorerTab.Objects, _shell.Explorer.SelectedTab);
@@ -222,8 +222,8 @@ public class ExplorerTests
         _shell.World.Create<CounterObject>("Beta");
         _shell.Explorer.SearchText = "alpha";
         Assert.Equal(["Alpha  (Label)"], _shell.Explorer.Nodes.Select(n => n.Display));
-        Assert.Equal(["Objects (1)", "Queries (0)", "Other (1)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
-        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        Assert.Equal(["Objects (1)", "Data (0)", "Documents (0)", "Logic (1)", "Apps (0)", "Other (0)"], Enum.GetValues<ExplorerTab>().Select(_shell.Explorer.TabLabel));
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
         Assert.Equal(["Alpha counter  (Counter)"], _shell.Explorer.Nodes.Select(n => n.Display));
     }
 
@@ -247,7 +247,7 @@ public class ExplorerTests
         _shell.Explorer.SearchText = "greet";
         Assert.Equal([label.Id], _shell.Explorer.Nodes.Select(n => n.Id));
 
-        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
         _shell.Explorer.SearchText = "COUNTER";
         Assert.Equal([counter.Id], _shell.Explorer.Nodes.Select(n => n.Id));
 
@@ -451,7 +451,7 @@ public sealed class ExplorerDragTests
         var label = _shell.World.Create<LabelObject>("L");
         var revision = _shell.World.Revision;
 
-        _shell.Explorer.SelectedTab = ExplorerTab.Other;
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
         var counterRow = Row(counter.Id);
         _shell.Explorer.SelectedTab = ExplorerTab.Objects;
         Assert.False(_shell.Explorer.CanDrag(counterRow)); // nonvisual
@@ -492,14 +492,14 @@ public sealed class ExplorerMemoryTests : IDisposable
         using (var panes = PanesWithState())
         {
             _shell.Explorer.Toggle(Row(panel.Id));
-            _shell.Explorer.SelectedTab = ExplorerTab.Other;
+            _shell.Explorer.SelectedTab = ExplorerTab.Logic;
             _shell.Explorer.ScrollOffset = 80;
             panes.SaveExplorerView();
         }
 
         using var reopened = PanesWithState();
         Assert.Equal([panel.Id.ToString()], reopened.ExplorerCollapsed(world));
-        Assert.Equal(new Hosting.ExplorerViewState("Other", 80), reopened.ExplorerView(world));
+        Assert.Equal(new Hosting.ExplorerViewState("Logic", 80), reopened.ExplorerView(world));
         Assert.True(File.Exists(Hosting.SqliteWorldState.FileFor(StateFolder, world)));
         Assert.Null(reopened.Layout.ExplorerCollapsed); // nothing went to settings
         Assert.Null(reopened.Layout.ExplorerViews);
@@ -514,14 +514,14 @@ public sealed class ExplorerMemoryTests : IDisposable
         using (var old = Panes()) // no state folder: the old way, in settings
         {
             old.SaveExplorerCollapsed(world, ["#Other"]);
-            old.SaveExplorerView(world, ExplorerTab.Other, 40);
+            old.SaveExplorerView(world, ExplorerTab.Logic, 40);
             Assert.NotNull(old.Layout.ExplorerCollapsed);
         }
 
         using (var moved = PanesWithState())
         {
             Assert.Equal(["#Other"], moved.ExplorerCollapsed(world));
-            Assert.Equal("Other", moved.ExplorerView(world)!.Tab);
+            Assert.Equal("Logic", moved.ExplorerView(world)!.Tab);
             Assert.Null(moved.Layout.ExplorerCollapsed);
             Assert.Null(moved.Layout.ExplorerViews);
         }
@@ -578,19 +578,19 @@ public sealed class ExplorerMemoryTests : IDisposable
         _shell.World.Create<CounterObject>("C");
         using (var panes = Panes())
         {
-            _shell.Explorer.SelectedTab = ExplorerTab.Other;
+            _shell.Explorer.SelectedTab = ExplorerTab.Logic;
             _shell.Explorer.ScrollOffset = 120.4;
             panes.SaveExplorerView();
-            Assert.Equal(new Hosting.ExplorerViewState("Other", 120), panes.ExplorerView(world));
+            Assert.Equal(new Hosting.ExplorerViewState("Logic", 120), panes.ExplorerView(world));
         }
 
         using var reopened = Panes(); // reads the file again, and restores into the explorer
-        Assert.Equal(ExplorerTab.Other, _shell.Explorer.SelectedTab);
+        Assert.Equal(ExplorerTab.Logic, _shell.Explorer.SelectedTab);
         Assert.Equal(120, _shell.Explorer.ScrollOffset);
 
         _shell.NewWorld(); // a new world starts at the Objects tab, and the old one keeps its state
         Assert.Equal(ExplorerTab.Objects, _shell.Explorer.SelectedTab);
-        Assert.Equal("Other", reopened.ExplorerView(world)!.Tab);
+        Assert.Equal("Logic", reopened.ExplorerView(world)!.Tab);
     }
 
     [Fact]

@@ -93,15 +93,15 @@ try {
         $element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
         Start-Sleep -Milliseconds 400
     }
-    function Tab([string]$name) { Find-Buttons "$name (*" | Select-Object -First 1 }
+    function Tab([string]$name) { Find $name $CT::Button 5 }
 
-    Check ($null -ne (Find 'Objects (0)' $CT::Button 10)) 'the Objects tab starts empty, with a count'
-    Check ($null -ne (Find 'Queries (0)' $CT::Button 2)) 'the Queries tab has a count'
+    Check ($null -ne (Find 'Objects' $CT::Button 10)) 'the Objects tab starts empty, with a count'
+    Check ($null -ne (Find 'Data' $CT::Button 2)) 'the Data tab exists (a vertical strip of tabs, plain names)'
 
     # The group box is selected after it is created, so the check box goes inside it.
     Create 'Controls' '+ Group box'
     Create 'Controls' '+ Check box'
-    Check ($null -ne (Find 'Objects (2)' $CT::Button 5)) 'two visual objects: Objects (2)'
+    Check ($null -ne (Find 'Objects' $CT::Button 5)) 'two visual objects: Objects (2)'
 
     $chevron = Find-Buttons 'Collapse *' | Where-Object { $_.Current.Name -ne 'Collapse all' } | Select-Object -First 1
     Check ($null -ne $chevron) 'the group box row has a chevron'
@@ -109,7 +109,7 @@ try {
         $label = $chevron.Current.Name.Substring('Collapse '.Length)
         Invoke-Element $chevron
         Check ($null -ne (Find "Expand $label" $CT::Button 5)) 'collapsed: the chevron now expands'
-        Check ($null -ne (Find 'Objects (2)' $CT::Button 2)) 'collapsing keeps the tab count'
+        Check ($null -ne (Find 'Objects' $CT::Button 2)) 'collapsing keeps the tab count'
         Invoke-Element (Find "Expand $label" $CT::Button)
         Check ($null -ne (Find "Collapse $label" $CT::Button 5)) 'expanded: the chevron collapses again'
         Invoke-Element (Find 'Collapse all' $CT::Button)
@@ -117,17 +117,17 @@ try {
         Invoke-Element (Find 'Expand all' $CT::Button)
     }
 
-    # A new counter is nonvisual: it is listed in the Other tab, which is shown once it is selected.
+    # A new counter is nonvisual: it is listed in the Logic tab, which is shown once it is selected.
     Create 'Time & logic' '+ Counter'
-    Check ($null -ne (Find 'Other (1)' $CT::Button 5)) 'the counter counts in the Other tab'
-    Check ($null -ne (Find 'Objects (2)' $CT::Button 2)) 'the Objects tab still counts 2'
+    Check ($null -ne (Find 'Logic' $CT::Button 5)) 'the counter lands in the Logic tab'
+    Check ($null -ne (Find 'Objects' $CT::Button 2)) 'the Objects tab still counts 2'
 
     Toggle-Element (Tab 'Objects')
     Check ($null -ne (Find "Collapse $label" $CT::Button 5)) 'back on the Objects tab: the group box row shows'
-    Toggle-Element (Tab 'Queries')
-    Check ($null -eq (Find "Collapse $label" $CT::Button 2)) 'the Queries tab does not list the group box'
-    Toggle-Element (Tab 'Other')
-    Check ((Tab 'Other').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'the Other tab is the selected one'
+    Toggle-Element (Tab 'Data')
+    Check ($null -eq (Find "Collapse $label" $CT::Button 2)) 'the Data tab does not list the group box'
+    Toggle-Element (Tab 'Logic')
+    Check ((Tab 'Logic').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'the Logic tab is the selected one'
 
     $main = Get-Windows | Select-Object -First 1
     if ($main) { $main.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() }

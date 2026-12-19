@@ -1247,3 +1247,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 37 part 03 (partly, see above) pushed at 5fdbbac3baad1daab45d47ff2a0beb4527f6deba, build not confirmed yet.
 
 - Spec 37 part 03 build green (454f6af). Spec 37 is complete with the deferrals listed in the part logs.
+
+## 2026-12-19 (Spec 39)
+- Spec 39 tasks 39.1-39.5 done (see the spec's table for the small gaps): `ExplorerTab` on types, new tabs, vertical strip with rotated labels, type groups, search counts, `ExplorerSectionsTests`. Build and full tests green.
+- Not done: UI Automation walk (an ObjectWorld.Desktop process was already running, so no real-app check this run); 5,000-object test.
+- Next: push, wait for the build, then `docs/SPECS-DONE.md`.

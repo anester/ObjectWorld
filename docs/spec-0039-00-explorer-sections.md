@@ -5,11 +5,11 @@
 
 | Task | State |
 |---|---|
-| 39.1 A type says which tab it belongs to | Not started |
-| 39.2 The new tabs and moving objects into them | Not started |
-| 39.3 The vertical tab strip | Not started |
-| 39.4 Type groups inside each tab | Not started |
-| 39.5 Search, remembered state, help, checks | Not started |
+| 39.1 A type says which tab it belongs to | Done: `ObjectTypeDefinition.ExplorerTab`; built-in types by `ExplorerTabs.BuiltIn`; no manifest key, and no test that fails for an unmapped type (an unmapped type is Other) |
+| 39.2 The new tabs and moving objects into them | Done |
+| 39.3 The vertical tab strip | Done; the rotation is checked by eye only (needs your hand check); no icons-only mode when short, the strip scrolls |
+| 39.4 Type groups inside each tab | Done; no per-tab Collapse all/Expand all (the header buttons act on everything); expanded groups of crowded tabs are not remembered between runs |
+| 39.5 Search, remembered state, help, checks | Partly: search counts and tests done; no 5,000-object test; no UI Automation walk (an app was already running) |
 
 ## 1. The tabs (39.1, 39.2)
 

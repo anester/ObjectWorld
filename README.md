@@ -340,9 +340,11 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - **Developer tools:** the C# workspace and Diagnostics. Hidden by default; a "⚠ n" badge in the
     status bar appears for new warnings and errors and opens Diagnostics.
   - **Layout** and window placement are remembered per user.
-- **Explorer** lists objects in three tabs with counts: Objects (visual objects, nested in their
-  panels), Queries (connections, then queries) and Other. Selecting or creating an object switches to
-  its tab; search filters the current tab and the labels show matches per tab. The ▸/▾ chevron on a container with children collapses it; a
+- **Explorer** lists objects in tabs down its left edge (vertical buttons with the name turned to read upwards, an icon and a count): Objects (visual
+  objects, nested in their panels), Data (connections, queries), Documents (documents, spreadsheets), Logic (counters, variables, queues and
+  the shared code files), Apps, and Other (shown only when something is in it). A type chooses its tab with `ExplorerTab`. Outside Objects the
+  objects sit under a node per type (not when the tab has one type; groups start collapsed from 30 objects). `Ctrl+Alt+1`...`6` choose a tab. Selecting or creating an object switches to
+  its tab; search filters the current tab and the badges show matches per tab. The ▸/▾ chevron on a container with children collapses it; a
   collapsed row shows how many objects it hides, e.g. `Orders panel (12)`. Collapsing is view state
   and doesn't change the world. The header's buttons collapse or expand everything. On a row, → expands
   (or moves to the first child), ← collapses (or moves to the parent), and keypad * expands everything

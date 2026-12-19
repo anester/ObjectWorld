@@ -775,7 +775,7 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   File's `path` (variables expanded), subscribes to `World.Changed` for that object, and reloads
   when its `modified` or `size` changes, which the File's runtime updates after a change on disk.
 - **Ribbon.** `RibbonGroups.For` puts the `Files` category in its own group before the data-source
-  rule (which would otherwise put Folder under Queries); the explorer then lists both under Other.
+  rule (which would otherwise put Folder under Queries); the explorer then lists both under Other (Spec 39: an extension type can say `ExplorerTab` itself).
 - **Handle names.** `ObjectHandle` already has `Name` (the object's name) and `Exists` (the object
   is still in the world), so `FileObject` uses `FileName` and `FileExists`, and `FolderObject` uses
   `FolderExists` (a deviation from the spec's `Name` and `Exists`).
@@ -1003,8 +1003,12 @@ general SDK features serve it: `ObjectTypeDefinition.OnePerWorld` and `NamesWind
 
 ## Explorer tabs, Tools panel and the ribbon (Specs 27 and 28)
 
-- **Explorer.** `ExplorerViewModel` builds three tab lists (Objects, Queries, Other) in one pass and shows the selected
-  one; group headings are gone. Search filters the current tab and `TabLabel` shows per-tab matches. Selecting an
+- **Explorer.** `ExplorerViewModel` builds six tab lists (Objects, Data, Documents, Logic, Apps, Other; Spec 39) in one pass and shows the selected
+  one. `ExplorerTabs.For(type)` picks a nonvisual type's tab from `ObjectTypeDefinition.ExplorerTab` (`data`, `documents`, `logic`, `apps`),
+  else the `ExplorerTabs.BuiltIn` table (document, texttable, statetable → documents; counter, variable, queue → logic; app → apps),
+  else connections and queries by the ribbon rule → Data, else Other (hidden while empty). Outside Objects, `AddGrouped` puts a
+  group row (`ExplorerNode.Group`, key `group:<typeKey>`) per type, unless the tab holds one type; the view draws the tabs as a vertical strip
+  with a `LayoutTransformControl` rotating each label. The remembered tab `Queries` reads as Data (`ExplorerTabs.Parse`). Search filters the current tab and `TabLabel` shows per-tab matches. Selecting an
   object switches to its tab (`_tabOf`). Tab and scroll are per world in `ShellLayout.ExplorerViews`; collapsed rows
   stay in `ExplorerCollapsed`.
 - **Tools panel.** `ToolsTreeViewModel` lists the ribbon's `create:` commands by category (`CategoryOrder`);

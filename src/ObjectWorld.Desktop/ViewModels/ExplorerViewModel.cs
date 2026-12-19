@@ -13,7 +13,7 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
     public string? CodeFile { get; init; }
 
     /// <summary>Whether the row stands for an object, rather than a code file.</summary>
-    public bool IsObject => CodeFile is null;
+    public bool IsObject => CodeFile is null && Group is null;
 
     /// <summary>Containers with children (spec 6 §2) show a chevron.</summary>
     public bool IsExpandable { get; init; }
@@ -24,22 +24,62 @@ public sealed record ExplorerNode(ObjectId Id, string TypeKey, string? Name, int
     public int DescendantCount { get; init; }
 
     /// <summary>" (12)" on a collapsed row, otherwise empty.</summary>
-    public string CountSuffix => IsExpandable && !IsExpanded ? $" ({DescendantCount})" : "";
+    public string CountSuffix => Group is null && IsExpandable && !IsExpanded ? $" ({DescendantCount})" : "";
 
     public string Display => (Name is null ? TypeName : $"{Name}  ({TypeName})") + CountSuffix;
 
     /// <summary>The key the collapsed state is kept by: the object's ID.</summary>
-    public string ExpandKey => CodeFile is { } file ? "code:" + file : Id.ToString();
+    public string ExpandKey => Group is { } group ? "group:" + group : CodeFile is { } file ? "code:" + file : Id.ToString();
+
+    /// <summary>For a group row (Spec 39 §3), the type key its objects share; otherwise null. A group isn't an object and can't be selected.</summary>
+    public string? Group { get; init; }
 
     public static ExplorerNode ForCodeFile(string name) => new(default, "", name, 0, "Code file", Icon: "Code") { CodeFile = name };
 }
 
-/// <summary>The explorer's tabs (Spec 27): the visual tree, the data sources with their connections, and the rest.</summary>
+/// <summary>The explorer's tabs (Spec 39): the visual tree, data, documents, logic, apps, and the rest (hidden while empty).</summary>
 public enum ExplorerTab
 {
     Objects,
-    Queries,
+    Data,
+    Documents,
+    Logic,
+    Apps,
     Other,
+}
+
+/// <summary>Which tab a type's objects are listed in, and how remembered tab names are read.</summary>
+public static class ExplorerTabs
+{
+    /// <summary>The old <c>Queries</c> tab is now Data; an unknown name is Objects.</summary>
+    public static ExplorerTab Parse(string? name) =>
+        name == "Queries" ? ExplorerTab.Data : Enum.TryParse<ExplorerTab>(name, out var tab) && Enum.IsDefined(tab) ? tab : ExplorerTab.Objects;
+
+    /// <summary>Built-in types by key; extensions set <see cref="Core.Schema.ObjectTypeDefinition.ExplorerTab"/> on their own.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Core.Schema.TypeKeys.Document] = "documents",
+        [Core.Schema.TypeKeys.TextTable] = "documents",
+        [Core.Schema.TypeKeys.StateTable] = "documents",
+        [Core.Schema.TypeKeys.Counter] = "logic",
+        [Core.Schema.TypeKeys.Variable] = "logic",
+        [Core.Schema.TypeKeys.Queue] = "logic",
+        [Core.Schema.TypeKeys.App] = "apps",
+    };
+
+    /// <summary>The tab for a nonvisual type: its own value, the built-in table, connections and queries by their ribbon group, else Other.</summary>
+    public static ExplorerTab For(Core.Schema.ObjectTypeDefinition type)
+    {
+        var name = type.ExplorerTab ?? (BuiltIn.TryGetValue(type.Key, out var known) ? known : null);
+        return name switch
+        {
+            "data" => ExplorerTab.Data,
+            "documents" => ExplorerTab.Documents,
+            "logic" => ExplorerTab.Logic,
+            "apps" => ExplorerTab.Apps,
+            _ => RibbonGroups.For(type) is RibbonGroups.Connections or RibbonGroups.Queries ? ExplorerTab.Data : ExplorerTab.Other,
+        };
+    }
 }
 
 /// <summary>Where a dragged row lands relative to the row under the pointer (spec 6 §5).</summary>
@@ -51,16 +91,16 @@ public enum ExplorerDropPosition
 }
 
 /// <summary>
-/// Lists the world's objects (spec 1 §5, spec 27) in three tabs: Objects (visual objects in their
-/// containment tree and z-order), Queries (connections, then queries) and Other (every other
-/// nonvisual object and the shared code files). The world root and the desktop are not listed.
+/// Lists the world's objects (spec 1 §5, spec 39) in tabs: Objects (visual objects in their
+/// containment tree and z-order), Data, Documents, Logic (with the shared code files), Apps and Other
+/// (hidden while empty). Outside Objects, objects are grouped under a node per type. The world root and the desktop are not listed.
 /// Containers collapse (spec 6); a search term switches the current tab to a flat list matched
 /// against name, type and ID, which ignores the collapsed state.
 /// </summary>
 public sealed class ExplorerViewModel : ObservableObject
 {
-    private const string Connections = RibbonGroups.Connections;
-    private const string Queries = RibbonGroups.Queries;
+    /// <summary>With this many objects or more in a tab, its groups start collapsed (Spec 39 §3).</summary>
+    public const int CrowdedTab = 30;
 
     private readonly ShellViewModel _shell;
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
@@ -71,6 +111,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private readonly Dictionary<ObjectId, ExplorerTab> _tabOf = [];
     private readonly Dictionary<ExplorerTab, int> _totals = [];
     private readonly Dictionary<ExplorerTab, int> _matches = [];
+    private readonly HashSet<string> _expandedGroups = new(StringComparer.Ordinal);
     private string _searchText = "";
     private ExplorerTab _selectedTab;
     private bool _comfortable;
@@ -151,8 +192,13 @@ public sealed class ExplorerViewModel : ObservableObject
     }
 
     /// <summary>The tab's name and count; while searching, the count is the matches in that tab.</summary>
-    public string TabLabel(ExplorerTab tab) =>
-        $"{tab} ({(IsSearching ? _matches : _totals).GetValueOrDefault(tab)})";
+    public string TabLabel(ExplorerTab tab) => $"{tab} ({TabCount(tab)})";
+
+    /// <summary>The count on a tab's badge: the matches while searching, otherwise everything in it.</summary>
+    public int TabCount(ExplorerTab tab) => (IsSearching ? _matches : _totals).GetValueOrDefault(tab);
+
+    /// <summary>The Other tab is hidden while it holds nothing.</summary>
+    public bool IsTabVisible(ExplorerTab tab) => tab != ExplorerTab.Other || _totals.GetValueOrDefault(ExplorerTab.Other) > 0;
 
     public string SearchText
     {
@@ -200,7 +246,11 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         if (!node.IsExpandable)
             return;
-        if (expanded ? _collapsed.Remove(node.ExpandKey) : _collapsed.Add(node.ExpandKey))
+        var key = node.ExpandKey;
+        var changed = expanded ? _collapsed.Remove(key) : _collapsed.Add(key);
+        if (node.Group is not null)
+            changed |= expanded ? _expandedGroups.Add(key) : _expandedGroups.Remove(key);
+        if (changed)
             Changed();
     }
 
@@ -211,15 +261,18 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         var before = _collapsed.Count;
         _collapsed.UnionWith(_expandable);
-        if (_collapsed.Count != before)
+        var groups = _expandedGroups.Count;
+        _expandedGroups.Clear();
+        if (_collapsed.Count != before || groups > 0)
             Changed();
     }
 
     public void ExpandAll()
     {
-        if (_collapsed.Count == 0)
+        if (_collapsed.Count == 0 && _expandedGroups.Count == _expandable.Count(k => k.StartsWith("group:", StringComparison.Ordinal)))
             return;
         _collapsed.Clear();
+        _expandedGroups.UnionWith(_expandable.Where(k => k.StartsWith("group:", StringComparison.Ordinal)));
         Changed();
     }
 
@@ -360,30 +413,24 @@ public sealed class ExplorerViewModel : ObservableObject
         _parents.Clear();
         _expandable.Clear();
         _tabOf.Clear();
-        var tabs = new Dictionary<ExplorerTab, List<ExplorerNode>>
-        {
-            [ExplorerTab.Objects] = [],
-            [ExplorerTab.Queries] = [],
-            [ExplorerTab.Other] = [],
-        };
+        var tabs = Enum.GetValues<ExplorerTab>().ToDictionary(t => t, _ => new List<ExplorerNode>());
         foreach (var child in snapshot.Objects[snapshot.DesktopId].Children)
             AddTree(snapshot, child, 0, ExplorerTab.Objects, "", tabs[ExplorerTab.Objects]);
 
-        var data = snapshot.Objects[snapshot.RootId].Children
+        var top = snapshot.Objects[snapshot.RootId].Children
             .Where(id => id != snapshot.DesktopId)
-            .GroupBy(id => Bucket(snapshot.Objects[id].TypeKey))
-            .ToDictionary(g => g.Key, g => g.ToList());
-        foreach (var (bucket, tab) in new[] { (Connections, ExplorerTab.Queries), (Queries, ExplorerTab.Queries), ("Other", ExplorerTab.Other) })
-            foreach (var id in data.GetValueOrDefault(bucket) ?? [])
-                AddTree(snapshot, id, 0, tab, "", tabs[tab]);
+            .Select(id => snapshot.Objects[id])
+            .GroupBy(o => _shell.World.Types.TryGet(o.TypeKey, out var type) ? ExplorerTabs.For(type) : ExplorerTab.Other);
+        foreach (var group in top)
+            AddGrouped(snapshot, group.Key, group.ToList(), tabs[group.Key]);
 
-        var files = snapshot.Root.Code.Select(f => ExplorerNode.ForCodeFile(f.Name)).ToList();
-        tabs[ExplorerTab.Other].AddRange(files);
+        var files = snapshot.Root.Code.Select(f => ExplorerNode.ForCodeFile(f.Name)).OrderBy(f => f.CodeFile, StringComparer.OrdinalIgnoreCase).ToList();
+        tabs[ExplorerTab.Logic].AddRange(files);
 
         _totals.Clear();
         _matches.Clear();
         foreach (var tab in tabs.Keys)
-            _totals[tab] = _tabOf.Values.Count(t => t == tab) + (tab == ExplorerTab.Other ? files.Count : 0);
+            _totals[tab] = _tabOf.Values.Count(t => t == tab) + (tab == ExplorerTab.Logic ? files.Count : 0);
 
         List<ExplorerNode> nodes;
         if (term.Length > 0)
@@ -396,11 +443,19 @@ public sealed class ExplorerViewModel : ObservableObject
             var foundFiles = files.Where(f => f.CodeFile!.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
             foreach (var o in found)
                 _matches[_tabOf[o.Id]] = _matches.GetValueOrDefault(_tabOf[o.Id]) + 1;
-            _matches[ExplorerTab.Other] = _matches.GetValueOrDefault(ExplorerTab.Other) + foundFiles.Count;
-            nodes = [.. found.Where(o => _tabOf[o.Id] == _selectedTab).Select(o => Node(o, 0)), .. _selectedTab == ExplorerTab.Other ? foundFiles : []];
+            _matches[ExplorerTab.Logic] = _matches.GetValueOrDefault(ExplorerTab.Logic) + foundFiles.Count;
+            nodes = [.. found.Where(o => _tabOf[o.Id] == _selectedTab).Select(o => Node(o, 0)), .. _selectedTab == ExplorerTab.Logic ? foundFiles : []];
         }
         else
             nodes = tabs[_selectedTab];
+
+        if (_selectedTab == ExplorerTab.Other && !IsTabVisible(ExplorerTab.Other))
+        {
+            // Other disappears when its last object leaves; show Objects instead.
+            _selectedTab = ExplorerTab.Objects;
+            nodes = tabs[ExplorerTab.Objects];
+            OnPropertyChanged(nameof(SelectedTab));
+        }
 
         OnPropertyChanged(nameof(TabLabel));
 
@@ -412,9 +467,47 @@ public sealed class ExplorerViewModel : ObservableObject
             Nodes.Add(node);
     }
 
-    /// <summary>Connections and queries by the ribbon's rule; every other nonvisual object is Other.</summary>
-    private string Bucket(string typeKey) =>
-        _shell.World.Types.TryGet(typeKey, out var type) && RibbonGroups.For(type) is var group && group is Connections or Queries ? group : "Other";
+    /// <summary>Lists a tab's top-level objects under a node per type, or directly when the tab holds one type only (Spec 39 §3).</summary>
+    private void AddGrouped(WorldSnapshot snapshot, ExplorerTab tab, List<ObjectSnapshot> objects, List<ExplorerNode> into)
+    {
+        var byType = objects.GroupBy(o => o.TypeKey, StringComparer.Ordinal)
+            .OrderBy(g => PluralName(g.Key), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var crowded = objects.Count >= CrowdedTab;
+        foreach (var group in byType)
+        {
+            var ordered = group.OrderBy(o => o.Name ?? "", StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Id.ToString(), StringComparer.Ordinal).ToList();
+            if (byType.Count == 1)
+            {
+                foreach (var o in ordered)
+                    AddTree(snapshot, o.Id, 0, tab, "", into);
+                continue;
+            }
+            var key = "group:" + group.Key;
+            var expanded = !_collapsed.Contains(key) && (!crowded || _expandedGroups.Contains(key));
+            var header = new ExplorerNode(default, "", null, 0, $"{PluralName(group.Key)} ({ordered.Count})", Icon: GroupIcon(group.Key))
+            {
+                Group = group.Key,
+                IsExpandable = true,
+                IsExpanded = expanded,
+            };
+            _expandable.Add(key);
+            _parents.Remove(key);
+            into.Add(header);
+            var children = expanded ? into : new List<ExplorerNode>();
+            foreach (var o in ordered)
+                AddTree(snapshot, o.Id, 1, tab, key, children);
+        }
+    }
+
+    private string GroupIcon(string typeKey) => _shell.World.Types.TryGet(typeKey, out var type) ? RibbonGroups.IconFor(type) : "Cube";
+
+    /// <summary>The type's display name in the plural, for a group row.</summary>
+    private string PluralName(string typeKey)
+    {
+        var name = TypeName(typeKey);
+        return name.EndsWith('s') ? name : name.EndsWith('y') && name.Length > 1 && !"aeiou".Contains(name[^2]) ? name[..^1] + "ies" : name + "s";
+    }
 
     private string TypeName(string typeKey) => _shell.World.Types.TryGet(typeKey, out var type) ? type.DisplayName : typeKey;
 

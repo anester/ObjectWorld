@@ -30,6 +30,7 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
     {
         Category = "Data",
         Icon = "Table",
+        ExplorerTab = "documents",
         Capabilities = [WorkbookCapability],
     };
 

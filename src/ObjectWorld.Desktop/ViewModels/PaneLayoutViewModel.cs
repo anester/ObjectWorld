@@ -307,7 +307,7 @@ public sealed class PaneLayoutViewModel : ObservableObject, IDisposable
         _explorerWorld = _shell.World.WorldId;
         _shell.Explorer.RestoreCollapsed(ExplorerCollapsed(_explorerWorld));
         var saved = ExplorerView(_explorerWorld);
-        _shell.Explorer.RestoreView(saved is not null && Enum.TryParse<ExplorerTab>(saved.Tab, out var tab) ? tab : ExplorerTab.Objects, saved?.Scroll ?? 0);
+        _shell.Explorer.RestoreView(saved is not null ? ExplorerTabs.Parse(saved.Tab) : ExplorerTab.Objects, saved?.Scroll ?? 0);
     }
 
     private void OnExplorerTabChanged(object? sender, EventArgs e) => SaveExplorerView();
