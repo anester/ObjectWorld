@@ -151,4 +151,91 @@ public class StructureTests
         Assert.False(g.InsertLines(false, 1));
         Assert.False(g.SetLineSize(true, 1, 1, 50));
     }
+
+    [Fact]
+    public void Dragging_a_header_border_resizes_all_selected_lines_as_one_undo_step()
+    {
+        var g = NewGrid();
+        g.Selection.SelectColumns(2, 3);
+        var border = new Point(SheetGridControl.RowHeaderWidth + 3 * 64, 10);
+        Assert.Equal(GridHit.ColumnBorder, g.HitTest(border, out var cell));
+        Assert.Equal(3, cell.Column);
+        g.Press(border);
+        g.Drag(new Point(border.X + 36, 10));
+        g.Release();
+        Assert.Equal(100, g.Geometry.ColumnWidth(2));
+        Assert.Equal(100, g.Geometry.ColumnWidth(3));
+        Assert.Equal(64, g.Geometry.ColumnWidth(4));
+        Assert.True(g.Undo());
+        Assert.Equal(64, g.Geometry.ColumnWidth(2));
+        Assert.Empty(g.Sheet.Columns);
+        Assert.True(g.Redo());
+        Assert.Equal(100, g.Geometry.ColumnWidth(3));
+    }
+
+    [Fact]
+    public void Dragging_a_row_border_resizes_one_row_and_a_click_changes_nothing()
+    {
+        var g = NewGrid();
+        var border = new Point(10, SheetGridControl.ColumnHeaderHeight + 2 * 20);
+        Assert.Equal(GridHit.RowBorder, g.HitTest(border, out var cell));
+        Assert.Equal(2, cell.Row);
+        g.Press(border);
+        g.Release();
+        Assert.False(g.Log.CanUndo);
+        g.Press(border);
+        g.Drag(new Point(10, border.Y + 10));
+        g.Release();
+        Assert.Equal(30, g.Geometry.RowHeight(2));
+        Assert.Equal(20, g.Geometry.RowHeight(1));
+    }
+
+    [Fact]
+    public void Frozen_panes_stay_put_while_the_rest_scrolls()
+    {
+        var g = NewGrid(s => Num(s, "A1", 1));
+        Assert.True(g.Freeze(2, 1));
+        Assert.Equal(40, g.FrozenHeight);
+        Assert.Equal(64, g.FrozenWidth);
+        g.SetScroll(128, 200);
+        Assert.Equal(SheetGridControl.RowHeaderWidth, g.ScreenX(1));
+        Assert.Equal(SheetGridControl.ColumnHeaderHeight + 20, g.ScreenY(2));
+        Assert.Equal(4, g.VisibleRange.FirstColumn);
+        Assert.Equal(GridHit.Cell, g.HitTest(new Point(SheetGridControl.RowHeaderWidth + 5, SheetGridControl.ColumnHeaderHeight + 5), out var frozenCell));
+        Assert.Equal(new CellAddress(1, 1), frozenCell);
+        g.HitTest(new Point(SheetGridControl.RowHeaderWidth + 64 + 5, SheetGridControl.ColumnHeaderHeight + 40 + 5), out var scrolled);
+        Assert.Equal(new CellAddress(13, 4), scrolled);
+        Assert.True(g.Undo());
+        Assert.Equal(0, g.FrozenWidth);
+    }
+
+    [Fact]
+    public void Freeze_at_the_active_cell_and_inserting_inside_frozen_rows_grows_them()
+    {
+        var g = NewGrid();
+        g.Selection.Select(new CellAddress(3, 2));
+        Assert.True(g.FreezeAtActive());
+        Assert.Equal(2, g.Sheet.FrozenRows);
+        Assert.Equal(1, g.Sheet.FrozenColumns);
+        Assert.True(g.InsertLines(false, 2, 1));
+        Assert.Equal(3, g.Sheet.FrozenRows);
+        Assert.True(g.DeleteLines(false, 1, 2));
+        Assert.Equal(1, g.Sheet.FrozenRows);
+        Assert.False(g.Freeze(5000, 0));
+    }
+
+    [Fact]
+    public void Keys_insert_delete_and_hide()
+    {
+        var g = NewGrid(s => Num(s, "A2", 2));
+        g.Selection.Select(new CellAddress(2, 1));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.OemPlus, Avalonia.Input.KeyModifiers.Control));
+        Assert.Equal("2", Text(g, "A3"));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.OemMinus, Avalonia.Input.KeyModifiers.Control));
+        Assert.Equal("2", Text(g, "A2"));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.D0, Avalonia.Input.KeyModifiers.Control));
+        Assert.Equal(0, g.Geometry.ColumnWidth(1));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.D0, Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Shift));
+        Assert.Equal(64, g.Geometry.ColumnWidth(1));
+    }
 }

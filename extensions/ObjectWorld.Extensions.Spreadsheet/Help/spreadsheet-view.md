@@ -34,4 +34,11 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - Drag the small square at the corner of the selection to fill. A series is continued (`1, 2` gives `3, 4`, `Mon`, `Jan`, `Item 1`); hold Ctrl to swap copy and series. Double-click the square to fill down beside the neighbouring column's data. Ctrl+D and Ctrl+R fill down and right.
 - Ctrl+Z and Ctrl+Y undo and redo (at least 100 steps; each paste, fill or typed cell is one step). Undo isn't kept after the world is closed.
 
+## Rows and columns
+
+- Drag a header border to resize (with several headers selected, all of them); double-click the border to autofit.
+- Right-click a header for Insert, Delete, Hide, Unhide and Autofit. Ctrl+Plus and Ctrl+Minus insert and delete the selected rows or columns, Ctrl+9 and Ctrl+0 hide rows and columns (add Shift to unhide). Formulas follow inserts and deletes; a reference to a deleted row or column becomes `#REF!` and a range shrinks.
+- **Freeze panes** (right-click menu): the rows above and the columns left of the active cell stay in place while the rest scrolls. Freeze top row, freeze first column and unfreeze are there too.
+- Every one of these is one undo step, and sizes, hidden lines and frozen panes are saved with the sheet.
+
 Formulas and the rest come in the next tasks of Spec 37.

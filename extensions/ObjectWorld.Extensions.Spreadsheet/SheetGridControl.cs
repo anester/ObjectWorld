@@ -6,7 +6,7 @@ using Avalonia.Media;
 
 namespace ObjectWorld.Extensions.Spreadsheet;
 
-public enum GridHit { None, Cell, ColumnHeader, RowHeader, Corner, FillHandle }
+public enum GridHit { None, Cell, ColumnHeader, RowHeader, Corner, FillHandle, ColumnBorder, RowBorder }
 
 /// <summary>
 /// The sheet, drawn on one surface (Spec 37 §3): only the cells on screen are visited, so a sheet of any size costs the same.
@@ -106,8 +106,16 @@ public sealed partial class SheetGridControl : Control
 
     /// <summary>The first and last row and column that are at least partly on screen.</summary>
     public CellRange VisibleRange => new(
-        new CellAddress(_geometry.RowAt(ScrollY), _geometry.ColumnAt(ScrollX)),
+        new CellAddress(_geometry.RowAt(ScrollY + FrozenHeight), _geometry.ColumnAt(ScrollX + FrozenWidth)),
         new CellAddress(_geometry.RowAt(ScrollY + ViewportHeight), _geometry.ColumnAt(ScrollX + ViewportWidth)));
+
+    /// <summary>The width of the frozen columns and the height of the frozen rows (they stay while the rest scrolls).</summary>
+    public double FrozenWidth => _sheet.FrozenColumns > 0 ? _geometry.ColumnLeft(_sheet.FrozenColumns + 1) : 0;
+    public double FrozenHeight => _sheet.FrozenRows > 0 ? _geometry.RowTop(_sheet.FrozenRows + 1) : 0;
+
+    /// <summary>Where a column or row starts on screen (frozen ones don't scroll).</summary>
+    public double ScreenX(int column) => RowHeaderWidth + _geometry.ColumnLeft(column) - (column <= _sheet.FrozenColumns ? 0 : ScrollX);
+    public double ScreenY(int row) => ColumnHeaderHeight + _geometry.RowTop(row) - (row <= _sheet.FrozenRows ? 0 : ScrollY);
 
     public void ScrollIntoView(CellAddress cell)
     {
@@ -117,10 +125,16 @@ public sealed partial class SheetGridControl : Control
         var bottom = top + _geometry.RowHeight(cell.Row);
         var x = ScrollX;
         var y = ScrollY;
-        if (left < x) x = left;
-        else if (right > x + ViewportWidth) x = right - ViewportWidth;
-        if (top < y) y = top;
-        else if (bottom > y + ViewportHeight) y = bottom - ViewportHeight;
+        if (cell.Column > _sheet.FrozenColumns)
+        {
+            if (left < x + FrozenWidth) x = left - FrozenWidth;
+            else if (right > x + ViewportWidth) x = right - ViewportWidth;
+        }
+        if (cell.Row > _sheet.FrozenRows)
+        {
+            if (top < y + FrozenHeight) y = top - FrozenHeight;
+            else if (bottom > y + ViewportHeight) y = bottom - ViewportHeight;
+        }
         SetScroll(x, y);
     }
 
@@ -136,13 +150,43 @@ public sealed partial class SheetGridControl : Control
         }
         var inColumnHeader = point.Y < ColumnHeaderHeight;
         var inRowHeader = point.X < RowHeaderWidth;
-        var column = _geometry.ColumnAt(ScrollX + Math.Max(0, point.X - RowHeaderWidth));
-        var row = _geometry.RowAt(ScrollY + Math.Max(0, point.Y - ColumnHeaderHeight));
+        if (inColumnHeader && !inRowHeader && BorderBefore(point.X, true) is { } borderColumn)
+        {
+            cell = new CellAddress(1, borderColumn);
+            return GridHit.ColumnBorder;
+        }
+        if (inRowHeader && !inColumnHeader && BorderBefore(point.Y, false) is { } borderRow)
+        {
+            cell = new CellAddress(borderRow, 1);
+            return GridHit.RowBorder;
+        }
+        var px = Math.Max(0, point.X - RowHeaderWidth);
+        var py = Math.Max(0, point.Y - ColumnHeaderHeight);
+        var column = _geometry.ColumnAt(px < FrozenWidth ? px : ScrollX + px);
+        var row = _geometry.RowAt(py < FrozenHeight ? py : ScrollY + py);
         cell = new CellAddress(inColumnHeader ? 1 : row, inRowHeader ? 1 : column);
         if (inColumnHeader && inRowHeader) return GridHit.Corner;
         if (inColumnHeader) return GridHit.ColumnHeader;
         if (inRowHeader) return GridHit.RowHeader;
         return GridHit.Cell;
+    }
+
+    /// <summary>The column or row whose far edge is within a few pixels of <paramref name="position"/> (a header border you can drag), or null.</summary>
+    private int? BorderBefore(double position, bool columns)
+    {
+        var offset = position - (columns ? RowHeaderWidth : ColumnHeaderHeight);
+        if (offset < 0) return null;
+        var frozen = columns ? FrozenWidth : FrozenHeight;
+        var scroll = columns ? ScrollX : ScrollY;
+        var at = offset < frozen ? offset : scroll + offset;
+        var index = columns ? _geometry.ColumnAt(at) : _geometry.RowAt(at);
+        for (var candidate = Math.Max(1, index - 1); candidate <= index; candidate++)
+        {
+            var edge = columns ? ScreenX(candidate) + _geometry.ColumnWidth(candidate) : ScreenY(candidate) + _geometry.RowHeight(candidate);
+            var size = columns ? _geometry.ColumnWidth(candidate) : _geometry.RowHeight(candidate);
+            if (size > 0 && Math.Abs(position - edge) <= 3) return candidate;
+        }
+        return null;
     }
 
     /// <summary>A pointer press: a cell selects it (Shift extends, Ctrl adds a range); a header selects its whole column or row; the corner selects everything.</summary>
@@ -157,6 +201,10 @@ public sealed partial class SheetGridControl : Control
         switch (hit)
         {
             case GridHit.FillHandle:
+                break;
+            case GridHit.ColumnBorder:
+            case GridHit.RowBorder:
+                BeginResize(point, hit == GridHit.ColumnBorder, hit == GridHit.ColumnBorder ? cell.Column : cell.Row);
                 break;
             case GridHit.Cell:
                 _dragAnchor = 0;
@@ -184,6 +232,11 @@ public sealed partial class SheetGridControl : Control
     public void Drag(Point point)
     {
         if (_dragKind is GridHit.None or GridHit.Corner) return;
+        if (_dragKind is GridHit.ColumnBorder or GridHit.RowBorder)
+        {
+            ResizeTo(point);
+            return;
+        }
         if (_dragKind == GridHit.FillHandle)
         {
             _ = HitTest(new Point(Math.Clamp(point.X, RowHeaderWidth + 1, Math.Max(RowHeaderWidth + 1, Bounds.Width - 1)), Math.Clamp(point.Y, ColumnHeaderHeight + 1, Math.Max(ColumnHeaderHeight + 1, Bounds.Height - 1))), out var over);
@@ -221,8 +274,8 @@ public sealed partial class SheetGridControl : Control
         get
         {
             if (ReadOnly || IsEditing || Selection.Last is not { IsWholeColumns: false, IsWholeRows: false } range) return null;
-            var x = RowHeaderWidth + _geometry.ColumnLeft(range.LastColumn + 1) - ScrollX;
-            var y = ColumnHeaderHeight + _geometry.RowTop(range.LastRow + 1) - ScrollY;
+            var x = ScreenX(range.LastColumn + 1);
+            var y = ScreenY(range.LastRow + 1);
             if (x < RowHeaderWidth + 3 || y < ColumnHeaderHeight + 3 || x > Bounds.Width || y > Bounds.Height) return null;
             return new Rect(x - 4, y - 4, 8, 8);
         }
@@ -232,6 +285,11 @@ public sealed partial class SheetGridControl : Control
     {
         var kind = _dragKind;
         _dragKind = GridHit.None;
+        if (kind is GridHit.ColumnBorder or GridHit.RowBorder)
+        {
+            EndResize();
+            return;
+        }
         if (kind != GridHit.FillHandle) return;
         var target = FillPreview;
         FillPreview = null;
@@ -242,6 +300,11 @@ public sealed partial class SheetGridControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+        {
+            PrepareContextMenu(e.GetPosition(this));
+            return;
+        }
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         Focus();
         e.Pointer.Capture(this);
@@ -249,6 +312,7 @@ public sealed partial class SheetGridControl : Control
         var hitAt = HitTest(e.GetPosition(this), out _);
         if (e.ClickCount == 2 && hitAt == GridHit.Cell) BeginEdit();
         else if (e.ClickCount == 2 && hitAt == GridHit.FillHandle) AutoFillDown();
+        else if (e.ClickCount == 2 && hitAt is GridHit.ColumnBorder or GridHit.RowBorder) AutoFitBorder(hitAt == GridHit.ColumnBorder);
         e.Handled = true;
     }
 
@@ -256,6 +320,13 @@ public sealed partial class SheetGridControl : Control
     {
         base.OnPointerMoved(e);
         if (e.Pointer.Captured == this) Drag(e.GetPosition(this));
+        else
+        {
+            var over = HitTest(e.GetPosition(this), out _);
+            Cursor = over == GridHit.ColumnBorder ? new Cursor(StandardCursorType.SizeWestEast)
+                : over == GridHit.RowBorder ? new Cursor(StandardCursorType.SizeNorthSouth)
+                : over == GridHit.FillHandle ? new Cursor(StandardCursorType.Cross) : null;
+        }
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -301,31 +372,29 @@ public sealed partial class SheetGridControl : Control
         if (Bounds.Width <= RowHeaderWidth || Bounds.Height <= ColumnHeaderHeight) return;
 
         var visible = VisibleRange;
-        double X(int column) => RowHeaderWidth + _geometry.ColumnLeft(column) - ScrollX;
-        double Y(int row) => ColumnHeaderHeight + _geometry.RowTop(row) - ScrollY;
+        double X(int column) => ScreenX(column);
+        double Y(int row) => ScreenY(row);
+        var frozenColumns = _sheet.FrozenColumns;
+        var frozenRows = _sheet.FrozenRows;
+        var bodyLeft = RowHeaderWidth;
+        var bodyTop = ColumnHeaderHeight;
+        var scrollLeft = bodyLeft + FrozenWidth;
+        var scrollTop = bodyTop + FrozenHeight;
 
         using (context.PushClip(new Rect(RowHeaderWidth, ColumnHeaderHeight, Bounds.Width - RowHeaderWidth, Bounds.Height - ColumnHeaderHeight)))
         {
-            for (var c = visible.FirstColumn; c <= visible.LastColumn; c++)
-            {
-                var w = _geometry.ColumnWidth(c);
-                if (w <= 0) continue;
-                var x = X(c);
-                if (ShowGridlines) context.DrawLine(GridPen, new Point(x + w, ColumnHeaderHeight), new Point(x + w, Bounds.Height));
-            }
-            for (var r = visible.FirstRow; r <= visible.LastRow; r++)
-            {
-                var h = _geometry.RowHeight(r);
-                if (h <= 0) continue;
-                var y = Y(r);
-                if (ShowGridlines) context.DrawLine(GridPen, new Point(RowHeaderWidth, y + h), new Point(Bounds.Width, y + h));
-                for (var c = visible.FirstColumn; c <= visible.LastColumn; c++)
-                {
-                    var w = _geometry.ColumnWidth(c);
-                    if (w <= 0 || _sheet.Get(new CellAddress(r, c)) is not { } cell || cell.Value.IsEmpty) continue;
-                    DrawCell(context, cell.Value, X(c), y, w, h, c, r, visible.LastColumn, ink);
-                }
-            }
+            var columnBands = new List<(int First, int Last, double Left, double Right)>();
+            if (frozenColumns > 0) columnBands.Add((1, frozenColumns, bodyLeft, scrollLeft));
+            columnBands.Add((visible.FirstColumn, visible.LastColumn, scrollLeft, Bounds.Width));
+            var rowBands = new List<(int First, int Last, double Top, double Bottom)>();
+            if (frozenRows > 0) rowBands.Add((1, frozenRows, bodyTop, scrollTop));
+            rowBands.Add((visible.FirstRow, visible.LastRow, scrollTop, Bounds.Height));
+            foreach (var rowBand in rowBands)
+                foreach (var columnBand in columnBands)
+                    using (context.PushClip(new Rect(columnBand.Left, rowBand.Top, Math.Max(0, columnBand.Right - columnBand.Left), Math.Max(0, rowBand.Bottom - rowBand.Top))))
+                        DrawBand(context, rowBand.First, rowBand.Last, columnBand.First, columnBand.Last, ink);
+            if (frozenColumns > 0) context.DrawLine(FreezePen, new Point(scrollLeft, bodyTop), new Point(scrollLeft, Bounds.Height));
+            if (frozenRows > 0) context.DrawLine(FreezePen, new Point(bodyLeft, scrollTop), new Point(Bounds.Width, scrollTop));
 
             foreach (var range in Selection.Ranges)
             {
@@ -355,6 +424,32 @@ public sealed partial class SheetGridControl : Control
         DrawHeaders(context, visible);
     }
 
+    private static readonly IPen FreezePen = new Pen(new SolidColorBrush(Color.FromRgb(0x80, 0x86, 0x8B)), 2);
+
+    private void DrawBand(DrawingContext context, int firstRow, int lastRow, int firstColumn, int lastColumn, IBrush ink)
+    {
+        for (var c = firstColumn; c <= lastColumn; c++)
+        {
+            var w = _geometry.ColumnWidth(c);
+            if (w <= 0) continue;
+            var x = ScreenX(c);
+            if (ShowGridlines) context.DrawLine(GridPen, new Point(x + w, ColumnHeaderHeight), new Point(x + w, Bounds.Height));
+        }
+        for (var r = firstRow; r <= lastRow; r++)
+        {
+            var h = _geometry.RowHeight(r);
+            if (h <= 0) continue;
+            var y = ScreenY(r);
+            if (ShowGridlines) context.DrawLine(GridPen, new Point(RowHeaderWidth, y + h), new Point(Bounds.Width, y + h));
+            for (var c = firstColumn; c <= lastColumn; c++)
+            {
+                var w = _geometry.ColumnWidth(c);
+                if (w <= 0 || _sheet.Get(new CellAddress(r, c)) is not { } cell || cell.Value.IsEmpty) continue;
+                DrawCell(context, cell.Value, ScreenX(c), y, w, h, c, r, lastColumn, ink);
+            }
+        }
+    }
+
     private void DrawEditor(DrawingContext context, Rect cell, IBrush ink)
     {
         var text = Text(EditText, 12, false, ink);
@@ -372,10 +467,10 @@ public sealed partial class SheetGridControl : Control
 
     private Rect RangeRect(CellRange range)
     {
-        var left = RowHeaderWidth + _geometry.ColumnLeft(range.FirstColumn) - ScrollX;
-        var right = RowHeaderWidth + _geometry.ColumnLeft(range.LastColumn + 1) - ScrollX;
-        var top = ColumnHeaderHeight + _geometry.RowTop(range.FirstRow) - ScrollY;
-        var bottom = ColumnHeaderHeight + _geometry.RowTop(range.LastRow + 1) - ScrollY;
+        var left = ScreenX(range.FirstColumn);
+        var right = ScreenX(range.LastColumn + 1);
+        var top = ScreenY(range.FirstRow);
+        var bottom = ScreenY(range.LastRow + 1);
         // Whole-grid ranges are far bigger than the screen; keep the numbers sane for the renderer.
         return new Rect(new Point(Math.Max(left, -10), Math.Max(top, -10)), new Point(Math.Min(right, Bounds.Width + 10), Math.Min(bottom, Bounds.Height + 10)));
     }
@@ -411,22 +506,22 @@ public sealed partial class SheetGridControl : Control
         var headerInk = new SolidColorBrush(Color.FromRgb(0x44, 0x47, 0x4B));
         context.FillRectangle(HeaderBrush, new Rect(0, 0, Bounds.Width, ColumnHeaderHeight));
         context.FillRectangle(HeaderBrush, new Rect(0, 0, RowHeaderWidth, Bounds.Height));
-        for (var c = visible.FirstColumn; c <= visible.LastColumn; c++)
+        foreach (var c in Enumerable.Range(1, _sheet.FrozenColumns).Concat(Enumerable.Range(visible.FirstColumn, visible.LastColumn - visible.FirstColumn + 1)))
         {
             var w = _geometry.ColumnWidth(c);
             if (w <= 0) continue;
-            var x = RowHeaderWidth + _geometry.ColumnLeft(c) - ScrollX;
+            var x = ScreenX(c);
             var selected = Selection.Ranges.Any(r => c >= r.FirstColumn && c <= r.LastColumn);
             if (selected) context.FillRectangle(HeaderActiveBrush, new Rect(x, 0, w, ColumnHeaderHeight));
             context.DrawLine(HeaderPen, new Point(x + w, 0), new Point(x + w, ColumnHeaderHeight));
             var t = Text(CellAddress.ColumnName(c), 11, selected, headerInk);
             context.DrawText(t, new Point(x + (w - t.Width) / 2, (ColumnHeaderHeight - t.Height) / 2));
         }
-        for (var r = visible.FirstRow; r <= visible.LastRow; r++)
+        foreach (var r in Enumerable.Range(1, _sheet.FrozenRows).Concat(Enumerable.Range(visible.FirstRow, visible.LastRow - visible.FirstRow + 1)))
         {
             var h = _geometry.RowHeight(r);
             if (h <= 0) continue;
-            var y = ColumnHeaderHeight + _geometry.RowTop(r) - ScrollY;
+            var y = ScreenY(r);
             var selected = Selection.Ranges.Any(g => r >= g.FirstRow && r <= g.LastRow);
             if (selected) context.FillRectangle(HeaderActiveBrush, new Rect(0, y, RowHeaderWidth, h));
             context.DrawLine(HeaderPen, new Point(0, y + h), new Point(RowHeaderWidth, y + h));

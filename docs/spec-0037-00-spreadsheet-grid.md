@@ -13,7 +13,7 @@ The two convert into each other (part 02).
 | 37.0.2 The grid control: drawing, scrolling, headers, selection | Done (Ctrl+End and keyboard movement come with 37.0.3; drag-scroll is per pointer move, not on a timer) |
 | 37.0.3 Keyboard and editing: cell edit, formula bar, name box | Done (not yet: point mode and reference colours while editing a formula, F4 cycling and the formula syntax check, which come with part 01; Ctrl+Z/Y with 37.0.4; Ctrl+F/H with 37.0.8) |
 | 37.0.4 Clipboard, fill, undo and redo | Done (not yet: a Paste Special dialog, Ctrl+Alt+V pastes values only, `PasteText` takes every mode; references in formulas are adjusted by a text scan until the parser of part 01; the ants and the fill drag are tested through the model only, not by UI Automation) |
-| 37.0.5 Rows and columns: size, insert, delete, hide, freeze | In progress (insert, delete, size, hide, autofit done as model and undoable steps; pointer resize, menus, keys and freeze panes next) |
+| 37.0.5 Rows and columns: size, insert, delete, hide, freeze | Done (not yet: the Width…/Height… dialogs; Ctrl+Plus/Minus on plain cells act on whole rows; defined names aren't rewritten on insert and delete; the self-drawn panes are tested through the model only, not by UI Automation) |
 | 37.0.6 Sheets (tabs) | Not started |
 | 37.0.7 Formatting and number formats | Not started |
 | 37.0.8 Sort, find and replace | Not started |

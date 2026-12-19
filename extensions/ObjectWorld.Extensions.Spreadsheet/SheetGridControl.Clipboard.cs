@@ -34,7 +34,18 @@ public sealed partial class SheetGridControl
     public CellRange? CopyOutline { get; private set; }
 
     /// <summary>A short message about why something was refused, or null.</summary>
-    public string? Notice { get; private set; }
+    public string? Notice
+    {
+        get;
+        private set
+        {
+            field = value;
+            if (value is not null) NoticeChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Raised when a refusal or hint is available in <see cref="Notice"/>.</summary>
+    public event Action? NoticeChanged;
 
     private void Put(CellAddress address, Cell cell) => Put(_sheet, address, cell);
 

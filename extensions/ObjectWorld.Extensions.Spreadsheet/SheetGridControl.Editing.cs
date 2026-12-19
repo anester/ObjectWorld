@@ -346,6 +346,10 @@ public sealed partial class SheetGridControl
             case Key.Y when ctrl: Redo(); return true;
             case Key.D when ctrl: FillDown(); return true;
             case Key.R when ctrl: FillRight(); return true;
+            case Key.OemPlus or Key.Add when ctrl: InsertForSelection(); return true;
+            case Key.OemMinus or Key.Subtract when ctrl: DeleteForSelection(); return true;
+            case Key.D9 when ctrl: HideForSelection(false, shift); return true;
+            case Key.D0 when ctrl: HideForSelection(true, shift); return true;
             case Key.B when ctrl: ToggleStyle('B'); return true;
             case Key.I when ctrl: ToggleStyle('I'); return true;
             case Key.U when ctrl: ToggleStyle('U'); return true;

@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace ObjectWorld.Extensions.Spreadsheet;
 
@@ -283,4 +285,145 @@ public sealed partial class SheetGridControl
     public bool HideSelected() => WithSelectedLines((c, f, l) => SetHidden(c, f, l, true));
     public bool UnhideSelected() => WithSelectedLines((c, f, l) => SetHidden(c, Math.Max(1, f - 1), Math.Min(c ? SpreadsheetLimits.MaxColumns : SpreadsheetLimits.MaxRows, l + 1), false));
     public bool AutoFitSelected() => WithSelectedLines(AutoFit);
+
+    // ---- Keys, freeze panes, resizing with the pointer, context menu ----
+
+    private (bool Columns, int First, int Last) LinesForSelection()
+    {
+        if (SelectedLines(out var columns, out var first, out var last)) return (columns, first, last);
+        var r = Selection.Last;
+        return (false, r.FirstRow, r.LastRow);
+    }
+
+    /// <summary>Ctrl+Plus: inserts before the selected whole rows or columns; with plain cells selected, before the selected rows.</summary>
+    public bool InsertForSelection()
+    {
+        var (columns, first, last) = LinesForSelection();
+        return InsertLines(columns, first, last - first + 1);
+    }
+
+    public bool DeleteForSelection()
+    {
+        var (columns, first, last) = LinesForSelection();
+        return DeleteLines(columns, first, last - first + 1);
+    }
+
+    /// <summary>Ctrl+9 hides the selected rows, Ctrl+0 the selected columns; with Shift they are unhidden (the neighbouring hidden ones too).</summary>
+    public bool HideForSelection(bool columns, bool unhide)
+    {
+        var r = Selection.Last;
+        var (first, last) = columns ? (r.FirstColumn, r.LastColumn) : (r.FirstRow, r.LastRow);
+        if (!unhide) return SetHidden(columns, first, last, true);
+        var max = columns ? SpreadsheetLimits.MaxColumns : SpreadsheetLimits.MaxRows;
+        return SetHidden(columns, Math.Max(1, first - 1), Math.Min(max, last + 1), false);
+    }
+
+    public bool Freeze(int rows, int columns)
+    {
+        if (rows < 0 || columns < 0 || rows > 1000 || columns > 100)
+        {
+            Notice = "Freeze at most 1,000 rows and 100 columns.";
+            return false;
+        }
+        return Structural(() =>
+        {
+            _sheet.FrozenRows = rows;
+            _sheet.FrozenColumns = columns;
+        });
+    }
+
+    /// <summary>Freezes the rows above and the columns left of the active cell.</summary>
+    public bool FreezeAtActive() => Freeze(Selection.Active.Row - 1, Selection.Active.Column - 1);
+
+    private LinesSnapshot? _resizeBefore;
+    private bool _resizeColumns;
+    private int _resizeIndex;
+    private double _resizeStart;
+    private double _resizeStartSize;
+    private bool _resizeMoved;
+
+    private void BeginResize(Point point, bool columns, int index)
+    {
+        _resizeBefore = LinesSnapshot.Of(_sheet);
+        _resizeColumns = columns;
+        _resizeIndex = index;
+        _resizeStart = columns ? point.X : point.Y;
+        _resizeStartSize = columns ? _geometry.ColumnWidth(index) : _geometry.RowHeight(index);
+        _resizeMoved = false;
+    }
+
+    /// <summary>The lines a resize applies to: all the selected ones when the resized line is one of several selected, else just it.</summary>
+    private (int First, int Last) ResizeTargets(bool columns, int index)
+    {
+        if (SelectedLines(out var selectedColumns, out var first, out var last) && selectedColumns == columns && index >= first && index <= last && last - first < 100_000)
+            return (first, last);
+        return (index, index);
+    }
+
+    private void ResizeTo(Point point)
+    {
+        if (_resizeBefore is null || ReadOnly) return;
+        var delta = (_resizeColumns ? point.X : point.Y) - _resizeStart;
+        var size = Math.Clamp(_resizeStartSize + delta, SpreadsheetLimits.MinLineSize, _resizeColumns ? SpreadsheetLimits.MaxColumnWidth : SpreadsheetLimits.MaxRowHeight);
+        var lines = LinesOf(_resizeColumns);
+        var (first, last) = ResizeTargets(_resizeColumns, _resizeIndex);
+        for (var i = first; i <= last; i++) Line(lines, i).Size = size;
+        _resizeMoved = true;
+        _geometry = new GridGeometry(_sheet);
+        InvalidateVisual();
+        ScrollChanged?.Invoke();
+    }
+
+    private void EndResize()
+    {
+        var before = _resizeBefore;
+        _resizeBefore = null;
+        if (before is null || !_resizeMoved) return;
+        var sheet = _sheet;
+        var lines = LinesOf(_resizeColumns);
+        foreach (var i in lines.Keys.ToList()) Tidy(lines, i);
+        var after = LinesSnapshot.Of(sheet);
+        Log.Run(() => Log.Record(() => before.Restore(sheet), () => after.Restore(sheet)));
+        Refresh();
+        CellsChanged?.Invoke();
+    }
+
+    private void AutoFitBorder(bool columns)
+    {
+        _resizeBefore = null;
+        var index = columns ? _resizeIndex : _resizeIndex;
+        var (first, last) = ResizeTargets(columns, index);
+        AutoFit(columns, first, last);
+    }
+
+    private void PrepareContextMenu(Point point)
+    {
+        var hit = HitTest(point, out var cell);
+        if (hit is GridHit.Cell && !Selection.IsSelected(cell)) Press(point);
+        if (hit is GridHit.ColumnHeader && !Selection.Ranges.Any(r => r.IsWholeColumns && cell.Column >= r.FirstColumn && cell.Column <= r.LastColumn)) Press(point);
+        if (hit is GridHit.RowHeader && !Selection.Ranges.Any(r => r.IsWholeRows && cell.Row >= r.FirstRow && cell.Row <= r.LastRow)) Press(point);
+        Release();
+        var wholeLines = SelectedLines(out _, out _, out _);
+        MenuItem Item(string header, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = enabled && !ReadOnly };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        var menu = new ContextMenu();
+        if (wholeLines)
+        {
+            menu.Items.Add(Item("Insert", () => InsertSelected()));
+            menu.Items.Add(Item("Delete", () => DeleteSelected()));
+            menu.Items.Add(Item("Hide", () => HideSelected()));
+            menu.Items.Add(Item("Unhide", () => UnhideSelected()));
+            menu.Items.Add(Item("Autofit", () => AutoFitSelected()));
+            menu.Items.Add(new Separator());
+        }
+        menu.Items.Add(Item("Freeze panes above and left of this cell", () => FreezeAtActive()));
+        menu.Items.Add(Item("Freeze top row", () => Freeze(1, 0)));
+        menu.Items.Add(Item("Freeze first column", () => Freeze(0, 1)));
+        menu.Items.Add(Item("Unfreeze panes", () => Freeze(0, 0), _sheet.FrozenRows > 0 || _sheet.FrozenColumns > 0));
+        ContextMenu = menu;
+    }
 }

@@ -62,6 +62,11 @@ public sealed class SpreadsheetView : ObjectView
         _formulaBar.KeyDown += OnFormulaBarKey;
         _grid.EditChanged += OnEditChanged;
         _grid.CellsChanged += Save;
+        _grid.NoticeChanged += () =>
+        {
+            _message.Text = _grid.Notice;
+            _message.IsVisible = true;
+        };
         Context.World.Changed += OnWorldChanged;
         OnSelectionChanged();
     }
@@ -169,6 +174,7 @@ public sealed class SpreadsheetView : ObjectView
     private void Save()
     {
         if (_workbook is null || _source is not { } id) return;
+        if (_grid.EditError is null && _message.IsVisible && _message.Text == _grid.Notice) _message.IsVisible = false;
         string text;
         try { text = WorkbookSerializer.Write(_workbook); }
         catch (WorkbookException ex)
