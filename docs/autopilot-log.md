@@ -1243,3 +1243,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Not done: menu and dialogs in the view, fods, borders in xlsx, checked-in sample files, streaming. Hand check needed: open an exported file in Excel or LibreOffice.
 - Next: push part 03, wait for the build, then Spec 39.
 
+
+- Spec 37 part 03 (partly, see above) pushed at 5fdbbac3baad1daab45d47ff2a0beb4527f6deba, build not confirmed yet.
