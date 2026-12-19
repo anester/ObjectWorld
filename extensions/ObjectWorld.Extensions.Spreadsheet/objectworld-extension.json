@@ -1,0 +1,11 @@
+{
+  "id": "objectworld.spreadsheet",
+  "name": "Spreadsheet",
+  "version": "0.1.0",
+  "publisher": "ObjectWorld",
+  "sdk": "1.4",
+  "assembly": "ObjectWorld.Extensions.Spreadsheet.dll",
+  "description": "A spreadsheet: sheets of cells with formulas and formatting, kept in the world.",
+  "types": ["spreadsheet.spreadsheet"],
+  "uses": []
+}

@@ -24,6 +24,7 @@ public sealed class ExtensionHelpTests
         ("ObjectWorld.Extensions.Postgres", "objectworld.postgres"),
         ("ObjectWorld.Extensions.Redis", "objectworld.redis"),
         ("ObjectWorld.Extensions.SqlTools", "objectworld.sqltools"),
+        ("ObjectWorld.Extensions.Spreadsheet", "objectworld.spreadsheet"),
     ];
 
     internal static readonly Lazy<WorldEnvironment> Environment = new(() =>

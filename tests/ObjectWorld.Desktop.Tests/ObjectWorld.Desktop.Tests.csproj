@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Kubernetes\ObjectWorld.Extensions.Kubernetes.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Observability\ObjectWorld.Extensions.Observability.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Files\ObjectWorld.Extensions.Files.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Spreadsheet\ObjectWorld.Extensions.Spreadsheet.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Redis\ObjectWorld.Extensions.Redis.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.MsSql\ObjectWorld.Extensions.MsSql.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Browser\ObjectWorld.Extensions.Browser.csproj" ReferenceOutputAssembly="false" Private="false" />

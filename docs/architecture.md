@@ -685,6 +685,15 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   Rendering was checked by capturing Skia frames of column, bar (with negatives), multi-series line
   (with a gap) and dense charts.
 
+## Spreadsheet (`objectworld.spreadsheet`, Spec 37)
+
+- **Model.** `Workbook` > `Sheet` > sparse `Cell` (value, formula, style number); styles are shared in a table. `CellAddress` is
+  one-based A1. All limits are in `SpreadsheetLimits`; `Sheet.Set` refuses past them and changes nothing.
+- **Storage.** `WorkbookSerializer` writes one JSON document (`objectworld-workbook`, version 1) in a fixed order, so equal workbooks
+  give equal text; unknown keys are kept; a newer version is refused (`WorkbookFormatException.IsNewer`). The `Spreadsheet` object's
+  `workbook` property holds it; reading it is strict and happens when a view or script needs the model, not in the property validator.
+- **Tests.** `Extensions.Spreadsheet.Tests` (model, storage, limits).
+
 ## Browser (`objectworld.browser`, SDK 1.4, Spec 11)
 
 - **Why an extension:** native (WebView2 in a child HWND), network-facing and Windows-only.

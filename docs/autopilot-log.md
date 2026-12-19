@@ -1173,3 +1173,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 36 build FAILED at 5a506f2 (step: dotnet test, Release). Could not reproduce on a fresh clone under %TEMP% (CI=true, two cores, affinity 2): full suite green. SPECS-DONE.md removed until the build is green. Re-pushing to see whether it was a flake (attempt 1).
 - Build green at 4b902e1 (the earlier failure was a flake). SPECS-DONE.md written again.
 - Spec 36 final build green (e00e249). All done.
+
+## 2026-12-19 (Spec 37.0.1)
+- 37.0.1 done: new extension `objectworld.spreadsheet` (project, manifest, solution, lock files, help, tests project, Desktop.Tests wiring and help test), `Spreadsheet` type (`workbook` JSON string, `readOnly`), `Workbook`/`Sheet`/`Cell`/`CellStyle` model, `WorkbookSerializer` (fixed order, shared styles, unknown keys kept, newer version refused, strict checks), `SpreadsheetLimits`, `CellAddress`. 37 tests; full suite green.
+- Simplest choices: the property validator only checks size (parsing 25 MB on every set would be slow); a workbook JSON must list `styles` before `sheets` (our writer does); output is compact JSON, not one cell per line; borders are kept as unknown style keys until 37.0.7 types them.
+- Next: 37.0.2 (the grid control: model for selection and scrolling first, then the drawing).
