@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -24,6 +25,11 @@ public sealed class SpreadsheetView : ObjectView
     private readonly ScrollBar _horizontal = new() { Orientation = Orientation.Horizontal, AllowAutoHide = false };
     private readonly TextBlock _status = new() { Margin = new Avalonia.Thickness(8, 2), FontSize = 11 };
     private readonly TextBlock _message = new() { Margin = new Avalonia.Thickness(8, 2), IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
+    private readonly Button _addSheet = new() { Content = "+", Padding = new Avalonia.Thickness(8, 2), Margin = new Avalonia.Thickness(4, 0, 0, 0) };
+    private Sheet? _active;
+    private Sheet? _pendingDelete;
+    private Sheet? _dragSheet;
     private ObjectId? _source;
     private string _loaded = "\0";
     private Workbook? _workbook;
@@ -49,8 +55,14 @@ public sealed class SpreadsheetView : ObjectView
         DockPanel.SetDock(_message, Dock.Top);
         root.Children.Add(_message);
         DockPanel.SetDock(_status, Dock.Bottom);
-        root.Children.Add(top);
         root.Children.Add(_status);
+        var tabBar = new DockPanel { Margin = new Avalonia.Thickness(4, 2) };
+        DockPanel.SetDock(_addSheet, Dock.Right);
+        tabBar.Children.Add(_addSheet);
+        tabBar.Children.Add(new ScrollViewer { Content = _tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+        DockPanel.SetDock(tabBar, Dock.Bottom);
+        root.Children.Add(tabBar);
+        root.Children.Add(top);
         root.Children.Add(body);
         SetContent(root);
 
@@ -61,6 +73,9 @@ public sealed class SpreadsheetView : ObjectView
         _nameBox.KeyDown += OnNameBoxKey;
         _formulaBar.KeyDown += OnFormulaBarKey;
         _grid.EditChanged += OnEditChanged;
+        _grid.SheetsChanged += OnSheetsChanged;
+        _grid.SheetSwitchRequested += SwitchSheet;
+        _addSheet.Click += (_, _) => AddSheetFromUi();
         _grid.CellsChanged += Save;
         _grid.NoticeChanged += () =>
         {
@@ -100,6 +115,8 @@ public sealed class SpreadsheetView : ObjectView
             _message.Text = "Pick a Spreadsheet as this view's workbook in the inspector.";
             _message.IsVisible = true;
             _grid.Show(Workbook.CreateEmpty().Sheets[0]);
+            _active = null;
+            RebuildTabs();
             return;
         }
         _grid.ReadOnly = snapshot.GetProperty(PropertyKeys.ReadOnly).AsBool();
@@ -111,7 +128,9 @@ public sealed class SpreadsheetView : ObjectView
         {
             _workbook = text.Length == 0 ? Workbook.CreateEmpty() : WorkbookSerializer.Read(text);
             _message.IsVisible = false;
-            _grid.Show(_workbook.Sheets[0]);
+            var keep = _active is null ? null : _workbook.FindSheet(_active.Name);
+            _active = keep is { Hidden: false } ? keep : _workbook.Sheets.FirstOrDefault(s => !s.Hidden) ?? _workbook.Sheets[0];
+            _grid.Show(_active);
         }
         catch (Exception ex) when (ex is WorkbookFormatException or WorkbookException)
         {
@@ -119,7 +138,9 @@ public sealed class SpreadsheetView : ObjectView
             _message.Text = "This workbook can't be shown: " + ex.Message;
             _message.IsVisible = true;
             _grid.Show(Workbook.CreateEmpty().Sheets[0]);
+            _active = null;
         }
+        RebuildTabs();
         OnSelectionChanged();
     }
 
@@ -230,6 +251,162 @@ public sealed class SpreadsheetView : ObjectView
         }
         _nameBox.Text = _grid.Selection.NameBoxText;
         return false;
+    }
+
+    // ---- Sheet tabs (37.0.6) ----
+
+    public string ActiveSheetName => _active?.Name ?? "";
+    public IReadOnlyList<string> TabNames => _workbook is null ? [] : [.. _workbook.Sheets.Where(s => !s.Hidden).Select(s => s.Name)];
+
+    /// <summary>Shows another sheet of the workbook (by name); its selection starts at A1 and scrolling at the top.</summary>
+    public bool SelectSheet(string name)
+    {
+        if (_workbook?.FindSheet(name) is not { Hidden: false } sheet) return false;
+        ShowSheet(sheet);
+        return true;
+    }
+
+    private void ShowSheet(Sheet sheet)
+    {
+        if (_grid.IsEditing && !_grid.Commit()) return;
+        _active = sheet;
+        _pendingDelete = null;
+        _grid.Show(sheet);
+        _grid.SetScroll(0, 0);
+        _grid.Selection.Select(new CellAddress(1, 1));
+        RebuildTabs();
+        OnSelectionChanged();
+    }
+
+    private void SwitchSheet(int delta)
+    {
+        if (_workbook is null || _active is null) return;
+        var visible = _workbook.Sheets.Where(s => !s.Hidden).ToList();
+        var at = visible.IndexOf(_active);
+        if (at < 0 || visible.Count == 0) return;
+        ShowSheet(visible[(at + delta + visible.Count) % visible.Count]);
+    }
+
+    /// <summary>The + button: adds a sheet after the last one and shows it.</summary>
+    public bool AddSheetFromUi()
+    {
+        if (_grid.AddSheet() is not { } sheet) return false;
+        ShowSheet(sheet);
+        return true;
+    }
+
+    /// <summary>Delete from the tab menu: a sheet with data asks to be deleted a second time (the message says what is lost).</summary>
+    public bool DeleteSheetFromUi(Sheet sheet)
+    {
+        var confirmed = ReferenceEquals(_pendingDelete, sheet);
+        if (_grid.DeleteSheet(sheet, confirmed))
+        {
+            _pendingDelete = null;
+            return true;
+        }
+        _pendingDelete = sheet.CellCount > 0 && !confirmed ? sheet : null;
+        return false;
+    }
+
+    private void OnSheetsChanged()
+    {
+        if (_workbook is null) return;
+        if (_active is null || !_workbook.Sheets.Contains(_active) || _active.Hidden)
+            ShowSheet(_workbook.Sheets.FirstOrDefault(s => !s.Hidden) ?? _workbook.Sheets[0]);
+        else RebuildTabs();
+    }
+
+    private void RebuildTabs()
+    {
+        _tabs.Children.Clear();
+        if (_workbook is null) return;
+        foreach (var sheet in _workbook.Sheets.Where(s => !s.Hidden))
+        {
+            var tab = new Button
+            {
+                Content = sheet.Name,
+                Padding = new Avalonia.Thickness(10, 2),
+                FontWeight = ReferenceEquals(sheet, _active) ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal,
+                BorderThickness = new Avalonia.Thickness(0, 0, 0, ReferenceEquals(sheet, _active) ? 3 : 1),
+                BorderBrush = TabBrush(sheet),
+                Tag = sheet,
+            };
+            AutomationProperties.SetName(tab, "Sheet " + sheet.Name);
+            tab.Click += (_, _) => { if (!ReferenceEquals(_active, sheet)) ShowSheet(sheet); };
+            tab.DoubleTapped += (_, _) => BeginRename(tab, sheet);
+            tab.PointerPressed += (_, e) => { if (e.GetCurrentPoint(tab).Properties.IsLeftButtonPressed) _dragSheet = sheet; };
+            tab.PointerReleased += (_, e) => EndTabDrag(e.GetPosition(_tabs));
+            tab.ContextMenu = TabMenu(sheet);
+            _tabs.Children.Add(tab);
+        }
+    }
+
+    private static Avalonia.Media.IBrush TabBrush(Sheet sheet) =>
+        sheet.TabColor is { } c && Avalonia.Media.Color.TryParse(c, out var color) ? new Avalonia.Media.SolidColorBrush(color) : Avalonia.Media.Brushes.Gray;
+
+    private void EndTabDrag(Avalonia.Point at)
+    {
+        var dragged = _dragSheet;
+        _dragSheet = null;
+        if (dragged is null || _workbook is null) return;
+        var visible = _workbook.Sheets.Where(s => !s.Hidden).ToList();
+        for (var i = 0; i < _tabs.Children.Count && i < visible.Count; i++)
+        {
+            var b = _tabs.Children[i].Bounds;
+            if (at.X >= b.Left && at.X < b.Right && !ReferenceEquals(visible[i], dragged))
+            {
+                _grid.MoveSheet(dragged, _workbook.Sheets.IndexOf(visible[i]));
+                return;
+            }
+        }
+    }
+
+    private void BeginRename(Button tab, Sheet sheet)
+    {
+        var box = new TextBox { Text = sheet.Name, MinWidth = 80 };
+        tab.Content = box;
+        box.AttachedToVisualTree += (_, _) => { box.Focus(); box.SelectAll(); };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                if (!_grid.RenameSheet(sheet, box.Text ?? "")) RebuildTabs();
+            }
+            else if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                RebuildTabs();
+            }
+        };
+        box.LostFocus += (_, _) => { if (tab.Content == box) RebuildTabs(); };
+    }
+
+    private ContextMenu TabMenu(Sheet sheet)
+    {
+        MenuItem Item(string header, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        var index = _workbook!.Sheets.IndexOf(sheet);
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("Insert", () => { if (_grid.AddSheet(index: index) is { } added) ShowSheet(added); }));
+        menu.Items.Add(Item("Delete", () => DeleteSheetFromUi(sheet)));
+        menu.Items.Add(Item("Rename", () => { if (_tabs.Children.OfType<Button>().FirstOrDefault(b => ReferenceEquals(b.Tag, sheet)) is { } b) BeginRename(b, sheet); }));
+        menu.Items.Add(Item("Move left", () => _grid.MoveSheet(sheet, index - 1), index > 0));
+        menu.Items.Add(Item("Move right", () => _grid.MoveSheet(sheet, index + 1), index < _workbook.Sheets.Count - 1));
+        var colour = new MenuItem { Header = "Tab colour" };
+        foreach (var (label, value) in new (string, string?)[] { ("None", null), ("Red", "#D93025"), ("Orange", "#F29900"), ("Green", "#1E8E3E"), ("Blue", "#1A73E8"), ("Purple", "#9334E6") })
+            colour.Items.Add(Item(label, () => _grid.SetTabColor(sheet, value)));
+        menu.Items.Add(colour);
+        menu.Items.Add(Item("Hide", () => _grid.SetSheetHidden(sheet, true)));
+        var unhide = new MenuItem { Header = "Unhide", IsEnabled = _workbook.Sheets.Any(s => s.Hidden) };
+        foreach (var hidden in _workbook.Sheets.Where(s => s.Hidden).ToList())
+            unhide.Items.Add(Item(hidden.Name, () => _grid.SetSheetHidden(hidden, false)));
+        menu.Items.Add(unhide);
+        return menu;
     }
 
     private void SyncScrollBars()

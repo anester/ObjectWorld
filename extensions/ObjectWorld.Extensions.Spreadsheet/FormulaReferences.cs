@@ -43,8 +43,16 @@ public static partial class FormulaReferences
                 second = new FormulaReference(sheet, column2, m.Groups["ca2"].Length > 0, row2, m.Groups["ra2"].Length > 0);
             }
             if (replace(first, second) is not { } result || !Valid(result.First) || (result.Second is { } s2 && !Valid(s2))) return "#REF!";
-            return prefix + Format(result.First) + (result.Second is { } s ? ":" + Format(s) : "");
+            var newPrefix = result.First.Sheet == sheet ? prefix : result.First.Sheet is { } renamed ? QuoteSheet(renamed) + "!" : "";
+            return newPrefix + Format(result.First) + (result.Second is { } s ? ":" + Format(s) : "");
         }));
+
+    /// <summary>A sheet name as written before the !, in quotes when it has spaces or other odd characters.</summary>
+    public static string QuoteSheet(string name) =>
+        SimpleName().IsMatch(name) ? name : "'" + name.Replace("'", "''") + "'";
+
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*$")]
+    private static partial Regex SimpleName();
 
     private static bool Valid(FormulaReference r) => r.Column is >= 1 and <= SpreadsheetLimits.MaxColumns && r.Row is >= 1 and <= SpreadsheetLimits.MaxRows;
 

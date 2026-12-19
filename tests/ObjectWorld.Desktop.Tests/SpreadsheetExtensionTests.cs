@@ -88,4 +88,37 @@ public class SpreadsheetExtensionTests
         shell.Dispatcher().RunPending();
         Assert.Contains("A1+A2", sheet.GetProperty("workbook").AsString());
     }
+
+    [AvaloniaFact]
+    public void Sheet_tabs_add_switch_rename_and_save_in_the_workbook()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        var view = world.Create("spreadsheet.view", "View");
+        sheet.SetProperty("workbook", Workbook);
+        view.SetReference("workbook", sheet);
+        shell.Dispatcher().RunPending();
+        var v = host.Views[view.Id];
+        Assert.Equal(["Sheet1"], Get<IReadOnlyList<string>>(v, "TabNames"));
+
+        Assert.True((bool)Call(v, "AddSheetFromUi")!);
+        shell.Dispatcher().RunPending();
+        Assert.Equal(["Sheet1", "Sheet2"], Get<IReadOnlyList<string>>(v, "TabNames"));
+        Assert.Equal("Sheet2", Get<string>(v, "ActiveSheetName"));
+        Assert.Contains("Sheet2", sheet.GetProperty("workbook").AsString());
+        Assert.Equal("Ready", Get<string>(v, "StatusText"));
+
+        Assert.True((bool)Call(v, "SelectSheet", "Sheet1")!);
+        Assert.Equal("A1", Get<string>(v, "NameBoxText"));
+        Assert.False((bool)Call(v, "SelectSheet", "Nope")!);
+
+        var grid = Get<object>(v, "GridControl");
+        Assert.True((bool)Call(grid, "Undo")!);
+        shell.Dispatcher().RunPending();
+        Assert.Equal(["Sheet1"], Get<IReadOnlyList<string>>(v, "TabNames"));
+        Assert.Equal("Sheet1", Get<string>(v, "ActiveSheetName"));
+        Assert.DoesNotContain("Sheet2", sheet.GetProperty("workbook").AsString());
+    }
 }

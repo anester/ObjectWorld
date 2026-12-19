@@ -1198,3 +1198,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 37.0.5 done: `SheetGridControl.Structure.cs` (insert/delete rows and columns with cells, sizes, frozen counts and formulas in every sheet following, #REF! and shrinking ranges; size, hide/unhide, autofit; freeze; all one undo step through `UndoLog.Record` side effects), pointer resize on header borders (several selected lines at once, double-click autofit, cursors), right-click menu, keys (Ctrl+Plus/Minus, Ctrl+9/0), frozen panes drawn in bands (`ScreenX/ScreenY`, `FrozenWidth/Height`), `Notice` shown above the grid. `FormulaReferences.Rewrite` now understands ranges. Tests in `StructureTests.cs`.
 - Simplest choices: no Width…/Height… dialogs; Ctrl+Plus on plain cells inserts whole rows; defined names aren't rewritten; autofit of a row means back to the default height until wrap text exists (37.0.7).
 - Next: 37.0.6 (sheet tabs).
+
+## 2026-12-19 (Spec 37.0.6)
+- 37.0.6 done: `SheetGridControl.Sheets.cs` (add, rename, delete with confirm, move, tab colour, hide; formulas and defined names follow renames and deletes; all undoable via `UndoLog.Record`), tab strip in `SpreadsheetView` (click, double-click rename, drag reorder, context menu, +, Ctrl+PageUp/Down), `FormulaReferences.QuoteSheet`. Tests in `SheetsTests.cs` and a Desktop view test.
+- Simplest choices: confirm for deleting a sheet with data is "choose Delete again"; selection and scroll reset when switching sheets.
+- Next: 37.0.7 (formatting and number formats).

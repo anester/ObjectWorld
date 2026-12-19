@@ -41,4 +41,10 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - **Freeze panes** (right-click menu): the rows above and the columns left of the active cell stay in place while the rest scrolls. Freeze top row, freeze first column and unfreeze are there too.
 - Every one of these is one undo step, and sizes, hidden lines and frozen panes are saved with the sheet.
 
+## Sheets
+
+- Tabs run along the bottom. Click to switch, double-click to rename, drag a tab to move it. Right-click a tab for Insert, Delete, Rename, Move left and right, Tab colour, Hide and Unhide. The **+** after the last tab adds a sheet. Ctrl+Page Up and Ctrl+Page Down switch sheets.
+- Sheet names are unique (capital letters don't matter), at most 31 characters, without `: \ / ? * [ ]`. A workbook has up to 32 sheets and at least one that is shown.
+- Renaming a sheet changes the formulas and names that use it. Deleting a sheet turns references to it into `#REF!`; a sheet with data asks you to choose Delete a second time. Every one of these is an undo step.
+
 Formulas and the rest come in the next tasks of Spec 37.

@@ -305,6 +305,8 @@ public sealed partial class SheetGridControl
             case Key.Home: MoveTo(new CellAddress(from.Row, 1), extend); return true;
             case Key.End when ctrl: MoveTo(GridNavigator.LastUsed(_sheet), extend); return true;
             case Key.End: _endMode = true; return true;
+            case Key.PageDown when ctrl: SheetSwitchRequested?.Invoke(1); return true;
+            case Key.PageUp when ctrl: SheetSwitchRequested?.Invoke(-1); return true;
             case Key.PageDown when alt: MoveTo(GridNavigator.Step(from, 0, PageColumns), extend); return true;
             case Key.PageUp when alt: MoveTo(GridNavigator.Step(from, 0, -PageColumns), extend); return true;
             case Key.PageDown: MoveTo(GridNavigator.Step(from, PageRows, 0), extend); return true;

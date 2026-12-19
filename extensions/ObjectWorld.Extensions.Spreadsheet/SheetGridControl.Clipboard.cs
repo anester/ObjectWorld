@@ -73,6 +73,7 @@ public sealed partial class SheetGridControl
         if (IsEditing) CancelEdit();
         if (!step()) return false;
         CopyOutline = null;
+        SheetsChanged?.Invoke();
         CellsChanged?.Invoke();
         Refresh();
         return true;
