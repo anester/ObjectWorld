@@ -12,6 +12,18 @@ more commits per task, and update the table's State column as you go (`Not start
    the document workspace sample without its pool of eight windows, then help, completion and checks.
    Read `docs/archive/specs-0032-0035-summary.md` and `docs/archive/spec-0034-00-documents.md` first,
    and `tests/ObjectWorld.Desktop.Tests/DocumentWorkspaceSampleTests.cs` (the sample it replaces).
+2. **Spec 37, the spreadsheet extension, in four parts, in this order. Each part counts as a spec for
+   the push-and-wait rule below.** Read `docs/spec-0037-00-spreadsheet-grid.md` first even when working on a later part.
+   - `docs/spec-0037-00-spreadsheet-grid.md`: the new extension `extensions/ObjectWorld.Extensions.Spreadsheet`
+     (copy how `ObjectWorld.Extensions.Charts` is wired: project, `objectworld-extension.json`, solution,
+     lock file, help, tests project), the workbook storage format, and the grid.
+   - `docs/spec-0037-01-spreadsheet-formulas.md`: the formula language and the basic function set.
+   - `docs/spec-0037-02-spreadsheet-in-the-world.md`: scripts, bindings, data sources, CSV, charts, sample.
+   - `docs/spec-0037-03-spreadsheet-xlsx.md`: xlsx read and write with `System.IO.Compression` and
+     `System.Xml` only (no new package). Task 37.3.5 (fods) is optional.
+   The grid draws itself, so nothing about it renders headless: test the model and raised events, and
+   check the real app only through UI Automation. Spec 37's limits are the spec's own numbers; keep them
+   in one `SpreadsheetLimits` class. Test files for xlsx are made up and small; never real data.
 
 `docs/spec-0021-00-bash-scripts.md` is **not agreed**: don't build it.
 
@@ -62,7 +74,7 @@ the final summary.
 
 ## When the spec is done, and at a good halfway point: commit, push, wait for a green build
 
-When the last task of a spec is Done (and also after task 36.3, the halfway point), before starting the next spec:
+When the last task of a spec is Done (and also after task 36.3, the halfway point; for Spec 37, after each of its four parts), before starting the next spec:
 
 1. Make sure the tree is clean and everything is committed, with a green local build and tests.
 2. `git push origin master`. Plain push only: **never** force, never `--no-verify`, never push another
@@ -87,7 +99,7 @@ When the last task of a spec is Done (and also after task 36.3, the halfway poin
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When Spec 36 is done, pushed and its build green, create `docs/SPECS-DONE.md` with a short summary of
+When Specs 36 and 37 (all four parts) are done, pushed and their builds green, create `docs/SPECS-DONE.md` with a short summary of
 what was built, anything deferred, any deviations from the spec, and what the user should check by hand
 (everything only tested against fakes, and every visual change), and commit and push it. Wait for that
 build too. That file ends the scheduled runs, so create it only when the work is truly complete.

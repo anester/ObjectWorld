@@ -1,6 +1,6 @@
 # Spec 37, part 1: Spreadsheet extension, formulas
 
-**Status:** draft 2026-12-19, for review. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs part 0's cells and edit box.
+**Status:** agreed 2026-12-19. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs part 0's cells and edit box.
 **Idea:** formulas that cover everyday sums and tidy-ups, and nothing fancy. Easy to extend later because functions are registered one by one.
 
 | Task | State |

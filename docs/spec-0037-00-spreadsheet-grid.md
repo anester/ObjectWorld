@@ -1,6 +1,6 @@
 # Spec 37, part 0: Spreadsheet extension, the grid
 
-**Status:** draft 2026-12-19, for review. Parts: 00 the grid (this file), [01 formulas](spec-0037-01-spreadsheet-formulas.md), [02 in the world](spec-0037-02-spreadsheet-in-the-world.md), [03 xlsx](spec-0037-03-spreadsheet-xlsx.md).
+**Status:** agreed 2026-12-19. Parts: 00 the grid (this file), [01 formulas](spec-0037-01-spreadsheet-formulas.md), [02 in the world](spec-0037-02-spreadsheet-in-the-world.md), [03 xlsx](spec-0037-03-spreadsheet-xlsx.md).
 **Idea:** a real spreadsheet, as its own extension. The grid is the main thing, and it should feel like Excel: you never add rows or columns, you just keep typing or scrolling.
 
 Spec 34's table document stays. It is a typed list of records (a table with a header and column types), good for data

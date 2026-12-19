@@ -1,6 +1,6 @@
 # Spec 37, part 2: Spreadsheet extension, in the world
 
-**Status:** draft 2026-12-19, for review. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs part 0 and 1.
+**Status:** agreed 2026-12-19. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs part 0 and 1.
 **Idea:** a spreadsheet is a part of the world like a document: scripts read and write it, bindings show it, and charts and grids use it as data.
 
 | Task | State |

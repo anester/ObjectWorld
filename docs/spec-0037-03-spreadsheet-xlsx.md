@@ -1,6 +1,6 @@
 # Spec 37, part 3: Spreadsheet extension, xlsx and open formats
 
-**Status:** draft 2026-12-19, for review. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs parts 0 and 1 (and 2 for the import dialog's look).
+**Status:** agreed 2026-12-19. Part of [Spec 37](spec-0037-00-spreadsheet-grid.md). Needs parts 0 and 1 (and 2 for the import dialog's look).
 **Idea:** open and save the open standard people already use, with formulas, and be honest about what is and isn't carried over.
 
 The format is **xlsx** (ECMA-376, also ISO/IEC 29500): a zip of XML files. It is read and written with .NET's own `System.IO.Compression`
