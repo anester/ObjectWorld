@@ -17,4 +17,13 @@ Shows the first sheet of the Spreadsheet in its `workbook` reference, as a grid 
 - Long text flows into empty cells on its right; numbers that don't fit show `####`.
 
 The selection and scroll position belong to the view, not the workbook, so several views of one Spreadsheet don't disturb each other.
-Editing, the formula bar and the rest come in the next tasks of Spec 37.
+## Keyboard and editing
+
+- Arrows move; Ctrl+Arrow jumps to the edge of a block of data; Shift extends; Home, Ctrl+Home, Ctrl+End, Page Up/Down (Alt for sideways), Ctrl+A, Ctrl+Space and Shift+Space select as in Excel.
+- Just type to replace a cell; F2 or double-click edits in place. Enter and Shift+Enter commit and move down and up, Tab and Shift+Tab right and left (Enter then returns to where the row started), Esc cancels, Alt+Enter adds a line, Ctrl+Enter fills the selection.
+- Delete clears the contents and keeps the format; Backspace clears and starts editing. Ctrl+; enters today's date, Ctrl+Shift+; the time; Ctrl+B, I, U change the font.
+- Typing is understood: `12`, `1,234`, `12%`, `$5.00` are numbers (with a matching format), `3/4/2026` a date, `TRUE` a boolean, `=...` a formula, a leading `'` forces text.
+- The **formula bar** next to the name box shows the cell as you would edit it; Enter stores what you typed in it.
+- A change that breaks a limit is refused with the reason shown above the grid, and the cell stays in edit mode.
+- A Spreadsheet with `readOnly` set can be looked at but not edited.
+Formulas, clipboard, undo and the rest come in the next tasks of Spec 37.

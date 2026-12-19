@@ -13,7 +13,7 @@ public enum GridHit { None, Cell, ColumnHeader, RowHeader, Corner }
 /// Scroll position and selection belong to this view, not to the workbook. All the input goes through public methods
 /// (<see cref="Press"/>, <see cref="Drag"/>, <see cref="Release"/>, <see cref="ScrollBy"/>) that the pointer events call, so tests drive the same code.
 /// </summary>
-public sealed class SheetGridControl : Control
+public sealed partial class SheetGridControl : Control
 {
     public const double RowHeaderWidth = 46;
     public const double ColumnHeaderHeight = 22;
@@ -143,6 +143,9 @@ public sealed class SheetGridControl : Control
     /// <summary>A pointer press: a cell selects it (Shift extends, Ctrl adds a range); a header selects its whole column or row; the corner selects everything.</summary>
     public void Press(Point point, bool shift = false, bool ctrl = false)
     {
+        if (IsEditing && !Commit()) return;
+        _tabStartColumn = 0;
+        _endMode = false;
         var hit = HitTest(point, out var cell);
         _dragKind = hit;
         switch (hit)
@@ -203,6 +206,7 @@ public sealed class SheetGridControl : Control
         Focus();
         e.Pointer.Capture(this);
         Press(e.GetPosition(this), e.KeyModifiers.HasFlag(KeyModifiers.Shift), e.KeyModifiers.HasFlag(KeyModifiers.Control));
+        if (e.ClickCount == 2 && HitTest(e.GetPosition(this), out _) == GridHit.Cell) BeginEdit();
         e.Handled = true;
     }
 
@@ -290,12 +294,28 @@ public sealed class SheetGridControl : Control
             var active = Selection.Active;
             var activeRect = new Rect(X(active.Column), Y(active.Row), _geometry.ColumnWidth(active.Column), _geometry.RowHeight(active.Row));
             context.FillRectangle(back, activeRect.Deflate(1));
-            if (_sheet.Get(active) is { } ac && !ac.Value.IsEmpty)
+            if (IsEditing) DrawEditor(context, activeRect, ink);
+            else if (_sheet.Get(active) is { } ac && !ac.Value.IsEmpty)
                 DrawCell(context, ac.Value, activeRect.X, activeRect.Y, activeRect.Width, activeRect.Height, active.Column, active.Row, visible.LastColumn, ink);
             context.DrawRectangle(null, new Pen(Accent, 2), activeRect);
         }
 
         DrawHeaders(context, visible);
+    }
+
+    private void DrawEditor(DrawingContext context, Rect cell, IBrush ink)
+    {
+        var text = Text(EditText, 12, false, ink);
+        var box = new Rect(cell.X, cell.Y, Math.Max(cell.Width, text.Width + 10), Math.Max(cell.Height, text.Height + 4));
+        context.FillRectangle(Brushes.White, box);
+        context.DrawRectangle(null, new Pen(Accent, 2), box);
+        context.DrawText(text, new Point(box.X + 3, box.Y + (box.Height - text.Height) / 2));
+        var caret = Text(EditText[..EditCaret], 12, false, ink);
+        var lines = EditText[..EditCaret].Split('\n');
+        var line = Text(lines[^1], 12, false, ink);
+        var lineHeight = caret.Height / lines.Length;
+        context.DrawLine(new Pen(ink, 1), new Point(box.X + 3 + line.WidthIncludingTrailingWhitespace, box.Y + (box.Height - text.Height) / 2 + (lines.Length - 1) * lineHeight),
+            new Point(box.X + 3 + line.WidthIncludingTrailingWhitespace, box.Y + (box.Height - text.Height) / 2 + lines.Length * lineHeight));
     }
 
     private Rect RangeRect(CellRange range)

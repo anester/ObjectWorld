@@ -144,6 +144,11 @@ public sealed class GridSelection
     public IReadOnlyList<CellRange> Ranges => _ranges;
     public CellRange Last => _ranges[^1];
 
+    /// <summary>The corner of the last range opposite the anchor: the cell Shift+Arrow moves.</summary>
+    public CellAddress ExtentEnd => new(
+        Last.FirstRow == _anchor.Row ? Last.LastRow : Last.FirstRow,
+        Last.FirstColumn == _anchor.Column ? Last.LastColumn : Last.FirstColumn);
+
     public event Action? Changed;
 
     /// <summary>Selects one cell, dropping other ranges.</summary>

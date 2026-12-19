@@ -60,4 +60,32 @@ public class SpreadsheetExtensionTests
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.Contains("can't be shown", Get<string>(v, "MessageText"));
     }
+
+    private static object? Call(object target, string method, params object[] args) =>
+        target.GetType().GetMethods().First(m => m.Name == method && m.GetParameters().Length == args.Length).Invoke(target, args);
+
+    [AvaloniaFact]
+    public void Typing_in_the_grid_is_saved_in_the_workbook_and_the_formula_bar_shows_it()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        var view = world.Create("spreadsheet.view", "View");
+        sheet.SetProperty("workbook", Workbook);
+        view.SetReference("workbook", sheet);
+        shell.Dispatcher().RunPending();
+        var v = host.Views[view.Id];
+        var grid = Get<object>(v, "GridControl");
+
+        Call(grid, "TypeText", "hello");
+        Call(grid, "Commit", 1, 0);
+        shell.Dispatcher().RunPending();
+        Assert.Contains("hello", sheet.GetProperty("workbook").AsString());
+        Assert.Equal("5", Get<string>(v, "FormulaBarText"));   // moved down to A2, which holds 5
+
+        Assert.True((bool)Call(v, "CommitFormulaBar", "=A1+A2")!);
+        shell.Dispatcher().RunPending();
+        Assert.Contains("A1+A2", sheet.GetProperty("workbook").AsString());
+    }
 }
