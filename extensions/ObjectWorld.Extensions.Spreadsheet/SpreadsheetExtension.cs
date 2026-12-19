@@ -4,6 +4,7 @@ using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Spreadsheet.SpreadsheetExtension))]
@@ -29,6 +30,20 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
     {
         Category = "Data",
         Icon = "Table",
+        Capabilities = [WorkbookCapability],
+    };
+
+    public const string ViewTypeKey = "spreadsheet.view";
+    public const string WorkbookCapability = "spreadsheet";
+
+    public static ObjectTypeDefinition ViewDefinition { get; } = new(ViewTypeKey, "Spreadsheet view", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+        [
+            .. BuiltInTypes.GeometryProperties(640, 400),
+        ])
+    {
+        Category = "Data",
+        Icon = "Table",
+        ReferenceSlots = [new ReferenceSlotDefinition("workbook") { Description = "The spreadsheet to show.", TargetCapability = WorkbookCapability }],
     };
 
     private static string? CheckSize(WorldValue value) =>
@@ -39,6 +54,8 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
     public void Register(IExtensionBuilder builder)
     {
         builder.AddType(Definition).WithHandle((world, id) => new SpreadsheetObject(world, id));
+        builder.AddType(ViewDefinition);
+        builder.AddRenderer(ViewTypeKey, (context, id) => new SpreadsheetView(context, id));
         builder.AddScriptImport("ObjectWorld.Extensions.Spreadsheet");
         builder.AddHelpResources(typeof(SpreadsheetExtension).Assembly);
     }

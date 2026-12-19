@@ -10,7 +10,7 @@ The two convert into each other (part 02).
 | Task | State |
 |---|---|
 | 37.0.1 Extension, Spreadsheet object, storage and limits | Done |
-| 37.0.2 The grid control: drawing, scrolling, headers, selection | Not started |
+| 37.0.2 The grid control: drawing, scrolling, headers, selection | Done (Ctrl+End and keyboard movement come with 37.0.3; drag-scroll is per pointer move, not on a timer) |
 | 37.0.3 Keyboard and editing: cell edit, formula bar, name box | Not started |
 | 37.0.4 Clipboard, fill, undo and redo | Not started |
 | 37.0.5 Rows and columns: size, insert, delete, hide, freeze | Not started |
