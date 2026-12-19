@@ -20,6 +20,20 @@ public sealed class Cell
     public SortedDictionary<string, JsonNode?>? Extra { get; set; }
 
     public bool IsStored => !Value.IsEmpty || Formula is not null || Style != 0;
+
+    public Cell Clone() => new()
+    {
+        Value = Value, Formula = Formula, Style = Style,
+        Extra = Extra is null ? null : new SortedDictionary<string, JsonNode?>(Extra.ToDictionary(e => e.Key, e => e.Value?.DeepClone()), StringComparer.Ordinal),
+    };
+
+    public bool SameAs(Cell? other)
+    {
+        if (other is null) return !IsStored;
+        return Value == other.Value && Formula == other.Formula && Style == other.Style
+            && (Extra?.Count ?? 0) == (other.Extra?.Count ?? 0)
+            && (Extra is null || Extra.All(e => other.Extra!.TryGetValue(e.Key, out var o) && e.Value?.ToJsonString() == o?.ToJsonString()));
+    }
 }
 
 /// <summary>Size, hidden state and format of a whole row or column.</summary>

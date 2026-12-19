@@ -26,4 +26,12 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - The **formula bar** next to the name box shows the cell as you would edit it; Enter stores what you typed in it.
 - A change that breaks a limit is refused with the reason shown above the grid, and the cell stays in edit mode.
 - A Spreadsheet with `readOnly` set can be looked at but not edited.
-Formulas, clipboard, undo and the rest come in the next tasks of Spec 37.
+
+## Clipboard, fill and undo
+
+- Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste a range. The system clipboard gets tab-separated text (it pastes into Excel and Notepad, and tab-separated text from anywhere pastes here). Inside the app a copy also carries formulas and formats; pasting adjusts relative references like Excel, and cutting makes references to the moved cells follow. A dashed outline marks what is copied until Esc.
+- Ctrl+Alt+V pastes values only. A paste that doesn't fit the grid or the limits is refused whole, with the reason, and nothing changes.
+- Drag the small square at the corner of the selection to fill. A series is continued (`1, 2` gives `3, 4`, `Mon`, `Jan`, `Item 1`); hold Ctrl to swap copy and series. Double-click the square to fill down beside the neighbouring column's data. Ctrl+D and Ctrl+R fill down and right.
+- Ctrl+Z and Ctrl+Y undo and redo (at least 100 steps; each paste, fill or typed cell is one step). Undo isn't kept after the world is closed.
+
+Formulas and the rest come in the next tasks of Spec 37.

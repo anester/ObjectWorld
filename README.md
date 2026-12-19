@@ -111,7 +111,7 @@ Shipped so far:
   - Colors come from a fixed, colorblind-checked palette.
   - For a full table of the same data, bind a grid to the same source.
 - **Spreadsheet** (`objectworld.spreadsheet`, Spec 37, in progress): a **Spreadsheet** object holds a workbook (up to 32 sheets of sparse cells,
-  shared styles, names) as JSON in its `workbook` property; Excel-sized grid, limits in `SpreadsheetLimits`. A **Spreadsheet view** shows a sheet as a self-drawn grid (headers, selection, name box, scrolling over the whole grid). Keyboard and cell editing work (arrows, Ctrl+Arrow, typing, F2, Enter/Tab, formula bar); clipboard, undo, rows and columns, sheets, formats and sort come next.
+  shared styles, names) as JSON in its `workbook` property; Excel-sized grid, limits in `SpreadsheetLimits`. A **Spreadsheet view** shows a sheet as a self-drawn grid (headers, selection, name box, scrolling over the whole grid). Keyboard and cell editing work (arrows, Ctrl+Arrow, typing, F2, Enter/Tab, formula bar), and so do copy, cut and paste (tab-separated text; formulas and formats inside the app), Paste Special, the fill handle (series), Ctrl+D/R and undo/redo; rows and columns, sheets, formats and sort come next.
 - **SQL Server** (`objectworld.mssql`) and **PostgreSQL** (`objectworld.postgres`): a *connection*
   object (`connectionString` is a secret name, `readOnly` defaults to true, plus a timeout and a row
   cap) and a *query* object (`sql`, `parameters`, a `connection` reference).

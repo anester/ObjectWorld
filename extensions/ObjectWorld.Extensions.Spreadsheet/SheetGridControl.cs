@@ -6,7 +6,7 @@ using Avalonia.Media;
 
 namespace ObjectWorld.Extensions.Spreadsheet;
 
-public enum GridHit { None, Cell, ColumnHeader, RowHeader, Corner }
+public enum GridHit { None, Cell, ColumnHeader, RowHeader, Corner, FillHandle }
 
 /// <summary>
 /// The sheet, drawn on one surface (Spec 37 §3): only the cells on screen are visited, so a sheet of any size costs the same.
@@ -129,6 +129,11 @@ public sealed partial class SheetGridControl : Control
     {
         cell = default;
         if (point.X < 0 || point.Y < 0) return GridHit.None;
+        if (FillHandleRect is { } handle && handle.Contains(point))
+        {
+            cell = Selection.Last is var last ? new CellAddress(last.LastRow, last.LastColumn) : default;
+            return GridHit.FillHandle;
+        }
         var inColumnHeader = point.Y < ColumnHeaderHeight;
         var inRowHeader = point.X < RowHeaderWidth;
         var column = _geometry.ColumnAt(ScrollX + Math.Max(0, point.X - RowHeaderWidth));
@@ -148,8 +153,11 @@ public sealed partial class SheetGridControl : Control
         _endMode = false;
         var hit = HitTest(point, out var cell);
         _dragKind = hit;
+        FillPreview = null;
         switch (hit)
         {
+            case GridHit.FillHandle:
+                break;
             case GridHit.Cell:
                 _dragAnchor = 0;
                 if (shift) Selection.Extend(cell);
@@ -176,6 +184,13 @@ public sealed partial class SheetGridControl : Control
     public void Drag(Point point)
     {
         if (_dragKind is GridHit.None or GridHit.Corner) return;
+        if (_dragKind == GridHit.FillHandle)
+        {
+            _ = HitTest(new Point(Math.Clamp(point.X, RowHeaderWidth + 1, Math.Max(RowHeaderWidth + 1, Bounds.Width - 1)), Math.Clamp(point.Y, ColumnHeaderHeight + 1, Math.Max(ColumnHeaderHeight + 1, Bounds.Height - 1))), out var over);
+            FillPreview = over;
+            InvalidateVisual();
+            return;
+        }
         var dx = point.X < RowHeaderWidth ? point.X - RowHeaderWidth : point.X > Bounds.Width ? point.X - Bounds.Width : 0;
         var dy = point.Y < ColumnHeaderHeight ? point.Y - ColumnHeaderHeight : point.Y > Bounds.Height ? point.Y - Bounds.Height : 0;
         if (_dragKind == GridHit.ColumnHeader) dy = 0;
@@ -197,7 +212,32 @@ public sealed partial class SheetGridControl : Control
         }
     }
 
-    public void Release() => _dragKind = GridHit.None;
+    /// <summary>The cell the fill handle is being dragged over, or null.</summary>
+    public CellAddress? FillPreview { get; private set; }
+
+    /// <summary>The little square at the bottom right of the selection, in control coordinates (null when it isn't on screen or the selection is whole rows or columns).</summary>
+    public Rect? FillHandleRect
+    {
+        get
+        {
+            if (ReadOnly || IsEditing || Selection.Last is not { IsWholeColumns: false, IsWholeRows: false } range) return null;
+            var x = RowHeaderWidth + _geometry.ColumnLeft(range.LastColumn + 1) - ScrollX;
+            var y = ColumnHeaderHeight + _geometry.RowTop(range.LastRow + 1) - ScrollY;
+            if (x < RowHeaderWidth + 3 || y < ColumnHeaderHeight + 3 || x > Bounds.Width || y > Bounds.Height) return null;
+            return new Rect(x - 4, y - 4, 8, 8);
+        }
+    }
+
+    public void Release(bool ctrl = false)
+    {
+        var kind = _dragKind;
+        _dragKind = GridHit.None;
+        if (kind != GridHit.FillHandle) return;
+        var target = FillPreview;
+        FillPreview = null;
+        if (target is { } t) FillTo(t, ctrl);
+        InvalidateVisual();
+    }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -206,7 +246,9 @@ public sealed partial class SheetGridControl : Control
         Focus();
         e.Pointer.Capture(this);
         Press(e.GetPosition(this), e.KeyModifiers.HasFlag(KeyModifiers.Shift), e.KeyModifiers.HasFlag(KeyModifiers.Control));
-        if (e.ClickCount == 2 && HitTest(e.GetPosition(this), out _) == GridHit.Cell) BeginEdit();
+        var hitAt = HitTest(e.GetPosition(this), out _);
+        if (e.ClickCount == 2 && hitAt == GridHit.Cell) BeginEdit();
+        else if (e.ClickCount == 2 && hitAt == GridHit.FillHandle) AutoFillDown();
         e.Handled = true;
     }
 
@@ -220,7 +262,7 @@ public sealed partial class SheetGridControl : Control
     {
         base.OnPointerReleased(e);
         if (e.Pointer.Captured == this) e.Pointer.Capture(null);
-        Release();
+        Release(e.KeyModifiers.HasFlag(KeyModifiers.Control));
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -291,6 +333,15 @@ public sealed partial class SheetGridControl : Control
                 context.FillRectangle(SelectionFill, rect);
                 context.DrawRectangle(null, new Pen(Accent, 1), rect);
             }
+            if (CopyOutline is { } ants)
+                context.DrawRectangle(null, new Pen(Accent, 1.5, new DashStyle([4, 3], 0)), RangeRect(ants));
+            if (FillPreview is { } preview)
+            {
+                var last = Selection.Last;
+                var span = new CellRange(new CellAddress(Math.Min(last.FirstRow, preview.Row), Math.Min(last.FirstColumn, preview.Column)),
+                    new CellAddress(Math.Max(last.LastRow, preview.Row), Math.Max(last.LastColumn, preview.Column)));
+                context.DrawRectangle(null, new Pen(Brushes.Black, 1, new DashStyle([3, 3], 0)), RangeRect(span));
+            }
             var active = Selection.Active;
             var activeRect = new Rect(X(active.Column), Y(active.Row), _geometry.ColumnWidth(active.Column), _geometry.RowHeight(active.Row));
             context.FillRectangle(back, activeRect.Deflate(1));
@@ -298,6 +349,7 @@ public sealed partial class SheetGridControl : Control
             else if (_sheet.Get(active) is { } ac && !ac.Value.IsEmpty)
                 DrawCell(context, ac.Value, activeRect.X, activeRect.Y, activeRect.Width, activeRect.Height, active.Column, active.Row, visible.LastColumn, ink);
             context.DrawRectangle(null, new Pen(Accent, 2), activeRect);
+            if (FillHandleRect is { } handle) context.DrawRectangle(Accent, new Pen(Brushes.White, 1), handle.Deflate(1));
         }
 
         DrawHeaders(context, visible);

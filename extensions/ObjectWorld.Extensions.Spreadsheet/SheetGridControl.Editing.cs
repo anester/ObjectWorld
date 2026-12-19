@@ -76,7 +76,8 @@ public sealed partial class SheetGridControl
         if (!IsEditing) return true;
         try
         {
-            SetCell(Selection.Active, CellInput.Parse(EditText));
+            var parsed = CellInput.Parse(EditText);
+            Log.Run(() => SetCell(Selection.Active, parsed));
         }
         catch (WorkbookException ex)
         {
@@ -100,8 +101,11 @@ public sealed partial class SheetGridControl
         var parsed = CellInput.Parse(EditText);
         try
         {
-            foreach (var range in Selection.Ranges)
-                foreach (var a in CellsIn(range)) SetCell(a, parsed);
+            Log.Run(() =>
+            {
+                foreach (var range in Selection.Ranges)
+                    foreach (var a in CellsIn(range)) SetCell(a, parsed);
+            });
         }
         catch (WorkbookException ex)
         {
@@ -129,7 +133,7 @@ public sealed partial class SheetGridControl
         }
         var cell = new Cell { Value = input.Value, Formula = input.Formula, Style = style };
         if (old?.Extra is { } extra) cell.Extra = new SortedDictionary<string, System.Text.Json.Nodes.JsonNode?>(extra);
-        _sheet.Set(address, cell);
+        Put(address, cell);
     }
 
     /// <summary>The cells of a range, but never more than the grid can hold in a sheet's worth; whole-column or whole-row ranges walk the stored cells only.</summary>
@@ -150,12 +154,15 @@ public sealed partial class SheetGridControl
     {
         if (ReadOnly) return;
         var changed = false;
-        foreach (var (address, cell) in _sheet.Cells.ToList())
+        Log.Run(() =>
         {
-            if (!Selection.IsSelected(address) || (cell.Value.IsEmpty && cell.Formula is null)) continue;
-            _sheet.Set(address, new Cell { Style = cell.Style, Extra = cell.Extra });
-            changed = true;
-        }
+            foreach (var (address, cell) in _sheet.Cells.ToList())
+            {
+                if (!Selection.IsSelected(address) || (cell.Value.IsEmpty && cell.Formula is null)) continue;
+                Put(address, new Cell { Style = cell.Style, Extra = cell.Extra });
+                changed = true;
+            }
+        });
         if (changed) CellsChanged?.Invoke();
         InvalidateVisual();
     }
@@ -167,18 +174,21 @@ public sealed partial class SheetGridControl
         var styles = _sheet.Owner.Styles;
         var current = styles[_sheet.Get(Selection.Active)?.Style ?? 0];
         var turnOn = which switch { 'B' => !current.Bold, 'I' => !current.Italic, _ => !current.Underline };
-        foreach (var range in Selection.Ranges)
-            foreach (var a in CellsIn(range))
-            {
-                var old = _sheet.Get(a);
-                var s = styles[old?.Style ?? 0].Clone();
-                if (which == 'B') s.Bold = turnOn;
-                else if (which == 'I') s.Italic = turnOn;
-                else s.Underline = turnOn;
-                var cell = old ?? new Cell();
-                cell.Style = _sheet.Owner.InternStyle(s);
-                _sheet.Set(a, cell);
-            }
+        Log.Run(() =>
+        {
+            foreach (var range in Selection.Ranges)
+                foreach (var a in CellsIn(range))
+                {
+                    var old = _sheet.Get(a);
+                    var s = styles[old?.Style ?? 0].Clone();
+                    if (which == 'B') s.Bold = turnOn;
+                    else if (which == 'I') s.Italic = turnOn;
+                    else s.Underline = turnOn;
+                    var cell = old?.Clone() ?? new Cell();
+                    cell.Style = _sheet.Owner.InternStyle(s);
+                    Put(a, cell);
+                }
+        });
         CellsChanged?.Invoke();
         InvalidateVisual();
     }
@@ -190,7 +200,7 @@ public sealed partial class SheetGridControl
         var input = time
             ? new ParsedInput(CellValue.Of(now.TimeOfDay.TotalDays), null, "h:mm AM/PM")
             : new ParsedInput(CellValue.Of(CellInput.ToSerial(now.Date)), null, "m/d/yyyy");
-        SetCell(Selection.Active, input);
+        Log.Run(() => SetCell(Selection.Active, input));
         CellsChanged?.Invoke();
         InvalidateVisual();
     }
@@ -327,7 +337,15 @@ public sealed partial class SheetGridControl
                 }
             case Key.Delete: ClearContents(); return true;
             case Key.Back: if (!ReadOnly) BeginEdit(true, ""); return true;
-            case Key.Escape: _endMode = false; return true;
+            case Key.Escape: _endMode = false; ClearCopyOutline(); return true;
+            case Key.C when ctrl: _ = CopyToClipboardAsync(false); return true;
+            case Key.X when ctrl: _ = CopyToClipboardAsync(true); return true;
+            case Key.V when ctrl && alt: _ = PasteFromClipboardAsync(PasteMode.Values); return true;
+            case Key.V when ctrl: _ = PasteFromClipboardAsync(PasteMode.All); return true;
+            case Key.Z when ctrl: Undo(); return true;
+            case Key.Y when ctrl: Redo(); return true;
+            case Key.D when ctrl: FillDown(); return true;
+            case Key.R when ctrl: FillRight(); return true;
             case Key.B when ctrl: ToggleStyle('B'); return true;
             case Key.I when ctrl: ToggleStyle('I'); return true;
             case Key.U when ctrl: ToggleStyle('U'); return true;
