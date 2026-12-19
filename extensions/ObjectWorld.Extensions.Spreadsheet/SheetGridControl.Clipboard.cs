@@ -111,7 +111,7 @@ public sealed partial class SheetGridControl
                 var cell = _sheet.Get(new CellAddress(range.FirstRow + r, range.FirstColumn + c));
                 cells[r, c] = cell?.Clone();
                 styles[r, c] = _sheet.Owner.Styles[cell?.Style ?? 0].Clone();
-                text.Append(Quote(cell is null ? "" : DisplayText(cell.Value)));
+                text.Append(Quote(cell is null ? "" : CellText(cell)));
             }
         }
         AppClip = new CellClip { Source = _sheet, Range = range, Cells = cells, Styles = styles, IsCut = cut, Text = text.ToString() };

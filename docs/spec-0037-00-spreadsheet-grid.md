@@ -15,8 +15,8 @@ The two convert into each other (part 02).
 | 37.0.4 Clipboard, fill, undo and redo | Done (not yet: a Paste Special dialog, Ctrl+Alt+V pastes values only, `PasteText` takes every mode; references in formulas are adjusted by a text scan until the parser of part 01; the ants and the fill drag are tested through the model only, not by UI Automation) |
 | 37.0.5 Rows and columns: size, insert, delete, hide, freeze | Done (not yet: the Width…/Height… dialogs; Ctrl+Plus/Minus on plain cells act on whole rows; defined names aren't rewritten on insert and delete; the self-drawn panes are tested through the model only, not by UI Automation) |
 | 37.0.6 Sheets (tabs) | Done (not yet: the confirm for deleting a sheet with data is a second Delete, not a dialog; each sheet's selection starts at A1 when you switch back; no UI Automation walk) |
-| 37.0.7 Formatting and number formats | Not started |
-| 37.0.8 Sort, find and replace | Not started |
+| 37.0.7 Formatting and number formats | Done (not yet: the Format cells… dialog (the toolbar has every option, and a box for a custom pattern); the default colours are fixed white and black, not taken from the theme; the drawing is checked only by a headless render that must not throw, not by UI Automation) |
+| 37.0.8 Sort, find and replace | Done (the multi-column sort is a small box taking `B, C desc` in the toolbar's Sort… flyout, not a dialog; Find All lists the first 500 results; no UI Automation walk) |
 
 ## 1. The extension and the object
 

@@ -201,7 +201,6 @@ public static class NumberFormat
     private static string FormatNumber(double abs, string pattern, bool minus)
     {
         // Tokens: literal text, digit placeholders (0 # ?), the point, thousands commas, percent signs and an exponent.
-        var literal = new StringBuilder();
         var tokens = new List<(char Kind, string Text)>(); // L literal, D digit, . point, , comma, % percent, E exponent
         for (var i = 0; i < pattern.Length; i++)
         {

@@ -30,7 +30,7 @@ public sealed partial class SheetGridControl
         if (ReadOnly) return;
         IsEditing = true;
         EditError = null;
-        EditText = text ?? CellInput.EditText(_sheet.Get(Selection.Active));
+        EditText = text ?? CellInput.EditText(_sheet.Get(Selection.Active), _sheet.Owner.Styles[_sheet.Get(Selection.Active)?.Style ?? 0].NumFmt);
         EditCaret = atEnd ? EditText.Length : 0;
         ScrollIntoView(Selection.Active);
         InvalidateVisual();
@@ -124,7 +124,7 @@ public sealed partial class SheetGridControl
     private void SetCell(CellAddress address, ParsedInput input)
     {
         var old = _sheet.Get(address);
-        var style = old?.Style ?? 0;
+        var style = old?.Style ?? LineStyleAt(address);
         if (input.NumFmt is { } fmt && _sheet.Owner.Styles[style].NumFmt is null or "General")
         {
             var s = _sheet.Owner.Styles[style].Clone();
@@ -167,30 +167,18 @@ public sealed partial class SheetGridControl
         InvalidateVisual();
     }
 
-    /// <summary>Ctrl+B, I, U: sets the style on the selection to the opposite of what the active cell has.</summary>
+    /// <summary>Ctrl+B, I, U (and S for strikethrough): sets the style on the selection to the opposite of what the active cell has.</summary>
     public void ToggleStyle(char which)
     {
-        if (ReadOnly) return;
-        var styles = _sheet.Owner.Styles;
-        var current = styles[_sheet.Get(Selection.Active)?.Style ?? 0];
-        var turnOn = which switch { 'B' => !current.Bold, 'I' => !current.Italic, _ => !current.Underline };
-        Log.Run(() =>
+        var current = _sheet.Owner.Styles[_sheet.Get(Selection.Active)?.Style ?? 0];
+        var turnOn = which switch { 'B' => !current.Bold, 'I' => !current.Italic, 'S' => !current.Strike, _ => !current.Underline };
+        FormatCells((s, _, _) =>
         {
-            foreach (var range in Selection.Ranges)
-                foreach (var a in CellsIn(range))
-                {
-                    var old = _sheet.Get(a);
-                    var s = styles[old?.Style ?? 0].Clone();
-                    if (which == 'B') s.Bold = turnOn;
-                    else if (which == 'I') s.Italic = turnOn;
-                    else s.Underline = turnOn;
-                    var cell = old?.Clone() ?? new Cell();
-                    cell.Style = _sheet.Owner.InternStyle(s);
-                    Put(a, cell);
-                }
+            if (which == 'B') s.Bold = turnOn;
+            else if (which == 'I') s.Italic = turnOn;
+            else if (which == 'S') s.Strike = turnOn;
+            else s.Underline = turnOn;
         });
-        CellsChanged?.Invoke();
-        InvalidateVisual();
     }
 
     private void EnterNow(bool time)
@@ -346,6 +334,8 @@ public sealed partial class SheetGridControl
             case Key.V when ctrl: _ = PasteFromClipboardAsync(PasteMode.All); return true;
             case Key.Z when ctrl: Undo(); return true;
             case Key.Y when ctrl: Redo(); return true;
+            case Key.F when ctrl: FindRequested?.Invoke(false); return true;
+            case Key.H when ctrl: FindRequested?.Invoke(true); return true;
             case Key.D when ctrl: FillDown(); return true;
             case Key.R when ctrl: FillRight(); return true;
             case Key.OemPlus or Key.Add when ctrl: InsertForSelection(); return true;
@@ -355,6 +345,7 @@ public sealed partial class SheetGridControl
             case Key.B when ctrl: ToggleStyle('B'); return true;
             case Key.I when ctrl: ToggleStyle('I'); return true;
             case Key.U when ctrl: ToggleStyle('U'); return true;
+            case Key.D5 when ctrl: ToggleStyle('S'); return true;
             case Key.OemSemicolon when ctrl: EnterNow(shift); return true;
         }
         return false;

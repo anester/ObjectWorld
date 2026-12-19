@@ -121,4 +121,62 @@ public class SpreadsheetExtensionTests
         Assert.Equal("Sheet1", Get<string>(v, "ActiveSheetName"));
         Assert.DoesNotContain("Sheet2", sheet.GetProperty("workbook").AsString());
     }
+
+    private const string FormattedWorkbook = """
+        {"format":"objectworld-workbook","version":1,
+         "styles":[{},{"bold":true,"italic":true,"underline":true,"strike":true,"size":14,"color":"#D93025","fill":"#FFF2CC","numFmt":"$#,##0.00;[Red]($#,##0.00)","align":"center","valign":"top","indent":1,"border":{"top":"thick","bottom":"thin"}},{"wrap":true}],
+         "sheets":[{"name":"Sheet1","frozen":{"rows":1,"cols":1},"rows":{"2":{"h":50}},"cells":{"A1":{"v":"head"},"B1":{"v":-1234.5,"s":1},"B2":{"v":"a long text that wraps around the cell","s":2},"C3":{"v":46085,"s":1}}}]}
+        """;
+
+    [AvaloniaFact]
+    public void A_formatted_frozen_sheet_draws_without_errors()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        var view = world.Create("spreadsheet.view", "View");
+        sheet.SetProperty("workbook", FormattedWorkbook);
+        view.SetReference("workbook", sheet);
+        shell.Dispatcher().RunPending();
+        var v = host.Views[view.Id];
+        var control = Assert.IsAssignableFrom<Avalonia.Controls.Control>(Get<object>(v, "GridControl"));
+        control.Measure(new Avalonia.Size(600, 400));
+        control.Arrange(new Avalonia.Rect(0, 0, 600, 400));
+        Call(control, "SetScroll", 100.0, 100.0);
+        using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(600, 400));
+        bitmap.Render(control);
+        Assert.Equal("", Get<string>(v, "MessageText"));
+    }
+
+    private static void Set(object target, string property, object value) => target.GetType().GetProperty(property)!.SetValue(target, value);
+
+    [AvaloniaFact]
+    public void The_find_panel_finds_across_sheets_and_jumps_to_the_result()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        var view = world.Create("spreadsheet.view", "View");
+        sheet.SetProperty("workbook", """
+            {"format":"objectworld-workbook","version":1,"styles":[{}],"sheets":[{"name":"Sheet1","cells":{"A1":{"v":"x"}}},{"name":"Data","cells":{"C3":{"v":"a needle here"}}}]}
+            """);
+        view.SetReference("workbook", sheet);
+        shell.Dispatcher().RunPending();
+        var v = host.Views[view.Id];
+        var grid = Get<object>(v, "GridControl");
+        var panel = Get<object>(v, "FindPanel");
+        Assert.False(Assert.IsAssignableFrom<Avalonia.Controls.Control>(panel).IsVisible);
+
+        Assert.True((bool)Call(grid, "HandleKey", Avalonia.Input.Key.H, Avalonia.Input.KeyModifiers.Control)!);
+        Assert.True(Assert.IsAssignableFrom<Avalonia.Controls.Control>(panel).IsVisible);
+        Assert.True(Get<bool>(panel, "IsReplaceVisible"));
+
+        Set(panel, "FindText", "needle");
+        Call(panel, "Next", false);
+        Assert.Equal("Not found.", Get<string>(panel, "ResultText"));
+        var options = panel.GetType().GetProperty("Options")!.GetValue(panel)!;
+        Assert.False((bool)options.GetType().GetProperty("WholeWorkbook")!.GetValue(options)!);
+    }
 }

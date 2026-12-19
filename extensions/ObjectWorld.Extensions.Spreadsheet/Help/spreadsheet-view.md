@@ -47,4 +47,16 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - Sheet names are unique (capital letters don't matter), at most 31 characters, without `: \ / ? * [ ]`. A workbook has up to 32 sheets and at least one that is shown.
 - Renaming a sheet changes the formulas and names that use it. Deleting a sheet turns references to it into `#REF!`; a sheet with data asks you to choose Delete a second time. Every one of these is an undo step.
 
+## Formatting
+
+- The toolbar above the formula bar: bold, italic, underline, strikethrough, font size, text and fill colour, borders (outline, thick outline, all, none, one side), alignment (left, centre, right, top, middle, bottom, indent), wrap text, number format, format painter and clear format. Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+5 work in the grid.
+- **Number formats** change how a value is shown, never the value: General, Number, Currency, Percent, Date, Time, Date and time, Scientific and Text, or your own pattern in the *Custom number format* box. A pattern uses `0`, `#`, `,`, `.`, `%`, quoted text, the date letters `yyyy mm dd hh ss` and `AM/PM`; give `positive;negative;zero` sections, and `[Red]` for a colour (`$#,##0.00;[Red]($#,##0.00)`).
+- Select whole columns or rows to format them: cells typed there later get the format. Wrapped rows grow to fit.
+- The **Painter** button takes the active cell's format and puts it on the next selection you make.
+
+## Sort, find and replace
+
+- **Sort A-Z** and **Sort Z-A** sort the selection, or the block of filled cells around the active cell, by the active cell's column. A first row of titles is detected and stays. **Sort…** takes several columns (`B, C desc`) and lets you say whether the first row is titles. Numbers come before text, then true and false; empty cells go last; equal rows keep their order; formulas move with their row.
+- **Ctrl+F** opens the find panel, **Ctrl+H** the find and replace panel; neither blocks the grid. Options: match case, whole cell, in formulas, whole workbook. *Find all* lists the cells, and clicking one jumps to it. *Replace all* is one undo step and says how many cells changed. Replaced text is read as if typed, so replacing `1` with `42` makes a number.
+
 Formulas and the rest come in the next tasks of Spec 37.

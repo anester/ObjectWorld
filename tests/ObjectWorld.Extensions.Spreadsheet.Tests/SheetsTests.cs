@@ -96,7 +96,7 @@ public class SheetsTests
         Assert.Equal(1, data.CellCount);
         var empty = g.AddSheet("Empty")!;
         Assert.True(g.DeleteSheet(empty));
-        Assert.True(g.DeleteSheet(g.Sheet.Owner.Sheets[1]));
+        Assert.True(g.DeleteSheet(g.Sheet.Owner.Sheets[1], true));
         Assert.False(g.DeleteSheet(g.Sheet.Owner.Sheets[0], true));
     }
 

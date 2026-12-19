@@ -25,6 +25,8 @@ public sealed class SpreadsheetView : ObjectView
     private readonly ScrollBar _horizontal = new() { Orientation = Orientation.Horizontal, AllowAutoHide = false };
     private readonly TextBlock _status = new() { Margin = new Avalonia.Thickness(8, 2), FontSize = 11 };
     private readonly TextBlock _message = new() { Margin = new Avalonia.Thickness(8, 2), IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly SpreadsheetToolbar _toolbar;
+    private readonly SpreadsheetFindPanel _findPanel;
     private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
     private readonly Button _addSheet = new() { Content = "+", Padding = new Avalonia.Thickness(8, 2), Margin = new Avalonia.Thickness(4, 0, 0, 0) };
     private Sheet? _active;
@@ -37,6 +39,8 @@ public sealed class SpreadsheetView : ObjectView
 
     public SpreadsheetView(IRenderContext context, ObjectId id) : base(context, id)
     {
+        _toolbar = new SpreadsheetToolbar(_grid);
+        _findPanel = new SpreadsheetFindPanel(_grid, JumpTo);
         var top = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(_nameBox, Dock.Left);
         top.Children.Add(_nameBox);
@@ -51,8 +55,12 @@ public sealed class SpreadsheetView : ObjectView
         body.Children.Add(_horizontal);
 
         var root = new DockPanel();
+        DockPanel.SetDock(_findPanel, Dock.Top);
+        DockPanel.SetDock(_toolbar, Dock.Top);
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(_message, Dock.Top);
+        root.Children.Add(_findPanel);
+        root.Children.Add(_toolbar);
         root.Children.Add(_message);
         DockPanel.SetDock(_status, Dock.Bottom);
         root.Children.Add(_status);
@@ -74,6 +82,7 @@ public sealed class SpreadsheetView : ObjectView
         _formulaBar.KeyDown += OnFormulaBarKey;
         _grid.EditChanged += OnEditChanged;
         _grid.SheetsChanged += OnSheetsChanged;
+        _grid.FindRequested += replace => _findPanel.Show(replace);
         _grid.SheetSwitchRequested += SwitchSheet;
         _addSheet.Click += (_, _) => AddSheetFromUi();
         _grid.CellsChanged += Save;
@@ -144,6 +153,15 @@ public sealed class SpreadsheetView : ObjectView
         OnSelectionChanged();
     }
 
+    public SpreadsheetFindPanel FindPanel => _findPanel;
+
+    /// <summary>Shows the sheet and cell of a find result.</summary>
+    private void JumpTo(FoundCell found)
+    {
+        if (!ReferenceEquals(found.Sheet, _active) && !found.Sheet.Hidden) ShowSheet(found.Sheet);
+        _grid.Selection.Select(found.Address);
+    }
+
     public string FormulaBarText => _formulaBar.Text ?? "";
 
     /// <summary>The formula bar's action: Enter stores the text in the active cell, Escape puts the cell's own text back.</summary>
@@ -189,7 +207,11 @@ public sealed class SpreadsheetView : ObjectView
         else if (_workbook is not null) _message.IsVisible = false;
     }
 
-    private void ShowActiveCellText() => _formulaBar.Text = CellInput.EditText(_grid.Sheet.Get(_grid.Selection.Active));
+    private void ShowActiveCellText()
+    {
+        var cell = _grid.Sheet.Get(_grid.Selection.Active);
+        _formulaBar.Text = CellInput.EditText(cell, _grid.Sheet.Owner.Styles[cell?.Style ?? 0].NumFmt);
+    }
 
     /// <summary>Writes the workbook back to the object. The view doesn't reload what it just wrote, so scroll and selection stay.</summary>
     private void Save()
@@ -219,6 +241,7 @@ public sealed class SpreadsheetView : ObjectView
     {
         if (_grid.IsEditing) _grid.Commit();
         ShowActiveCellText();
+        _toolbar.SyncToActiveCell();
         _nameBox.Text = _grid.Selection.NameBoxText;
         var stats = SelectionStats.Of(_grid.Sheet, _grid.Selection);
         _status.Text = stats.Count == 0

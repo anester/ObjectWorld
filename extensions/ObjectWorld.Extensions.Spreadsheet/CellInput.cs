@@ -75,9 +75,17 @@ public static class CellInput
     }
 
     /// <summary>The text shown when a cell is edited: the formula with its =, a number as typed, and a ' in front of text that would otherwise be read as something else.</summary>
-    public static string EditText(Cell? cell)
+    public static string EditText(Cell? cell, string? numFmt = null)
     {
         if (cell is null) return "";
+        if (cell.Formula is null && cell.Value.Kind == CellValueKind.Number && numFmt is not null)
+        {
+            var n = cell.Value.Number;
+            if (NumberFormat.IsDate(numFmt) && n >= 0 && n < 2958466 && Math.Abs(n - Math.Floor(n)) < 1e-9)
+                return NumberFormat.Format(cell.Value, "m/d/yyyy").Text;
+            if (numFmt.Contains('%') && !numFmt.Contains('"'))
+                return (n * 100).ToString("R", CultureInfo.InvariantCulture) + "%";
+        }
         if (cell.Formula is { } f) return "=" + f;
         var v = cell.Value;
         switch (v.Kind)

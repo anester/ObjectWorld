@@ -51,6 +51,21 @@ public sealed partial class SheetGridControl
 
     private double Measure(string text) => text.Length == 0 ? 0 : MeasureText is { } m ? m(text) : Text(text, 12, false, Avalonia.Media.Brushes.Black).Width;
 
+    /// <summary>The height a row needs for its wrapped text, or null when nothing in it wraps (it then goes back to the default height).</summary>
+    private double? RowFitHeight(int row)
+    {
+        var lines = 0;
+        foreach (var (address, cell) in _sheet.Cells.Where(c => c.Key.Row == row && c.Value.Style != 0))
+        {
+            var style = _sheet.Owner.Styles[cell.Style];
+            if (!style.Wrap || cell.Value.IsEmpty) continue;
+            var available = Math.Max(10, _geometry.ColumnWidth(address.Column) - 6);
+            var count = CellText(cell).Split('\n').Sum(part => Math.Max(1, (int)Math.Ceiling(Measure(part) / available)));
+            lines = Math.Max(lines, count);
+        }
+        return lines <= 1 ? null : Math.Min(SpreadsheetLimits.MaxRowHeight, lines * 16 + 4);
+    }
+
     private SortedDictionary<int, LineInfo> LinesOf(bool columns) => columns ? _sheet.Columns : _sheet.Rows;
 
     /// <summary>Runs a change to sizes and cells as one undo step, with the lines put back if it is undone.</summary>
@@ -247,11 +262,13 @@ public sealed partial class SheetGridControl
         {
             if (!columns)
             {
-                if (lines.TryGetValue(i, out var row)) { row.Size = null; Tidy(lines, i); }
+                var fit = RowFitHeight(i);
+                if (fit is null) { if (lines.TryGetValue(i, out var row)) { row.Size = null; Tidy(lines, i); } }
+                else Line(lines, i).Size = fit;
                 continue;
             }
-            var widest = _sheet.Cells.Where(c => c.Key.Column == i && !c.Value.Value.IsEmpty)
-                .Select(c => Measure(DisplayText(c.Value.Value))).DefaultIfEmpty(0).Max();
+            var widest = _sheet.Cells.Where(c => c.Key.Column == i && !c.Value.Value.IsEmpty && !_sheet.Owner.Styles[c.Value.Style].Wrap)
+                .Select(c => Measure(CellText(c.Value))).DefaultIfEmpty(0).Max();
             var width = widest == 0 ? SpreadsheetLimits.DefaultColumnWidth : Math.Clamp(Math.Ceiling(widest) + 12, 20, SpreadsheetLimits.MaxColumnWidth);
             Line(lines, i).Size = width;
             Tidy(lines, i);

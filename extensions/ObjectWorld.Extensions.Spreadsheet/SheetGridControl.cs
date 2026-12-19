@@ -285,6 +285,7 @@ public sealed partial class SheetGridControl : Control
     {
         var kind = _dragKind;
         _dragKind = GridHit.None;
+        if (kind is GridHit.Cell or GridHit.ColumnHeader or GridHit.RowHeader && _painter is not null) PaintFormat();
         if (kind is GridHit.ColumnBorder or GridHit.RowBorder)
         {
             EndResize();
@@ -352,17 +353,49 @@ public sealed partial class SheetGridControl : Control
         ScrollChanged?.Invoke();
     }
 
-    /// <summary>How a value is shown. (Number formats arrive with 37.0.7: for now General.)</summary>
-    public static string DisplayText(CellValue value) => value.Kind switch
-    {
-        CellValueKind.Number => value.Number.ToString("G10", CultureInfo.InvariantCulture),
-        CellValueKind.Text or CellValueKind.Error => value.Text,
-        CellValueKind.Boolean => value.Flag ? "TRUE" : "FALSE",
-        _ => "",
-    };
+    /// <summary>How a value is shown with no format (General).</summary>
+    public static string DisplayText(CellValue value) => NumberFormat.Format(value, null).Text;
+
+    /// <summary>How a cell is shown: its value in its number format.</summary>
+    public string CellText(Cell cell) => NumberFormat.Format(cell.Value, _sheet.Owner.Styles[cell.Style].NumFmt).Text;
 
     private FormattedText Text(string text, double size, bool bold, IBrush brush) =>
         new(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Face.FontFamily, FontStyle.Normal, bold ? FontWeight.SemiBold : FontWeight.Normal), size, brush);
+
+    private static readonly Dictionary<string, IBrush?> Brushes_ = [];
+
+    private static IBrush? BrushFor(string? color)
+    {
+        if (string.IsNullOrEmpty(color)) return null;
+        if (Brushes_.TryGetValue(color, out var known)) return known;
+        var brush = Color.TryParse(color, out var c) ? new SolidColorBrush(c) : null;
+        if (Brushes_.Count < 256) Brushes_[color] = brush;
+        return brush;
+    }
+
+    private CellStyle StyleAt(CellAddress a, Cell? cell)
+    {
+        var index = cell?.Style ?? 0;
+        if (cell is null)
+        {
+            if (_sheet.Columns.TryGetValue(a.Column, out var column) && column.Style != 0) index = column.Style;
+            else if (_sheet.Rows.TryGetValue(a.Row, out var row)) index = row.Style;
+        }
+        return _sheet.Owner.Styles[index];
+    }
+
+    /// <summary>Fill, text and borders of one cell at a place on screen.</summary>
+    private void DrawCellFull(DrawingContext context, int row, int column, double x, double y, double w, double h, int lastVisibleColumn, IBrush ink)
+    {
+        var address = new CellAddress(row, column);
+        var cell = _sheet.Get(address);
+        var style = StyleAt(address, cell);
+        if (cell is null && style.Fill is null && style.GetBorder("top") is null && style.GetBorder("bottom") is null && style.GetBorder("left") is null && style.GetBorder("right") is null) return;
+        if (BrushFor(style.Fill) is { } fill) context.FillRectangle(fill, new Rect(x, y, w, h));
+        if (cell is not null && !cell.Value.IsEmpty) DrawCell(context, cell.Value, style, x, y, w, h, column, row, lastVisibleColumn, ink);
+        foreach (var (side, from, to) in new[] { ("top", new Point(x, y), new Point(x + w, y)), ("bottom", new Point(x, y + h), new Point(x + w, y + h)), ("left", new Point(x, y), new Point(x, y + h)), ("right", new Point(x + w, y), new Point(x + w, y + h)) })
+            if (style.GetBorder(side) is { } weight) context.DrawLine(new Pen(Brushes.Black, weight == "thick" ? 2.5 : 1), from, to);
+    }
 
     public override void Render(DrawingContext context)
     {
@@ -415,8 +448,7 @@ public sealed partial class SheetGridControl : Control
             var activeRect = new Rect(X(active.Column), Y(active.Row), _geometry.ColumnWidth(active.Column), _geometry.RowHeight(active.Row));
             context.FillRectangle(back, activeRect.Deflate(1));
             if (IsEditing) DrawEditor(context, activeRect, ink);
-            else if (_sheet.Get(active) is { } ac && !ac.Value.IsEmpty)
-                DrawCell(context, ac.Value, activeRect.X, activeRect.Y, activeRect.Width, activeRect.Height, active.Column, active.Row, visible.LastColumn, ink);
+            else DrawCellFull(context, active.Row, active.Column, activeRect.X, activeRect.Y, activeRect.Width, activeRect.Height, visible.LastColumn, ink);
             context.DrawRectangle(null, new Pen(Accent, 2), activeRect);
             if (FillHandleRect is { } handle) context.DrawRectangle(Accent, new Pen(Brushes.White, 1), handle.Deflate(1));
         }
@@ -444,8 +476,8 @@ public sealed partial class SheetGridControl : Control
             for (var c = firstColumn; c <= lastColumn; c++)
             {
                 var w = _geometry.ColumnWidth(c);
-                if (w <= 0 || _sheet.Get(new CellAddress(r, c)) is not { } cell || cell.Value.IsEmpty) continue;
-                DrawCell(context, cell.Value, ScreenX(c), y, w, h, c, r, lastColumn, ink);
+                if (w <= 0) continue;
+                DrawCellFull(context, r, c, ScreenX(c), y, w, h, lastColumn, ink);
             }
         }
     }
@@ -475,18 +507,36 @@ public sealed partial class SheetGridControl : Control
         return new Rect(new Point(Math.Max(left, -10), Math.Max(top, -10)), new Point(Math.Min(right, Bounds.Width + 10), Math.Min(bottom, Bounds.Height + 10)));
     }
 
-    private void DrawCell(DrawingContext context, CellValue value, double x, double y, double w, double h, int column, int row, int lastVisibleColumn, IBrush ink)
+    private void DrawCell(DrawingContext context, CellValue value, CellStyle style, double x, double y, double w, double h, int column, int row, int lastVisibleColumn, IBrush ink)
     {
-        var text = DisplayText(value);
-        var formatted = Text(text, 12, false, value.Kind == CellValueKind.Error ? Brushes.Firebrick : ink);
+        var shown = NumberFormat.Format(value, style.NumFmt);
+        var brush = value.Kind == CellValueKind.Error ? Brushes.Firebrick
+            : BrushFor(shown.Color is { } named ? named : style.Color) ?? ink;
+        var size = style.Size is { } points ? points * 12 / 11 : 12;
         var padded = w - 6;
-        var numeric = value.Kind == CellValueKind.Number;
-        if (numeric && formatted.Width > padded)
+        var typeface = new Typeface(Face.FontFamily, style.Italic ? FontStyle.Italic : FontStyle.Normal, style.Bold ? FontWeight.Bold : FontWeight.Normal);
+        var formatted = new FormattedText(shown.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush);
+        if (style.Underline || style.Strike)
         {
-            formatted = Text("####", 12, false, ink);
+            var decorations = new TextDecorationCollection();
+            if (style.Underline) decorations.Add(new TextDecoration { Location = TextDecorationLocation.Underline });
+            if (style.Strike) decorations.Add(new TextDecoration { Location = TextDecorationLocation.Strikethrough });
+            formatted.SetTextDecorations(decorations);
+        }
+        var numeric = value.Kind == CellValueKind.Number;
+        var align = style.Align is "left" or "center" or "right" ? style.Align : numeric ? "right" : value.Kind == CellValueKind.Boolean ? "center" : "left";
+        if (style.Wrap && !numeric)
+        {
+            formatted.MaxTextWidth = Math.Max(1, padded);
+            formatted.MaxTextHeight = Math.Max(1, h);
+        }
+        else if (numeric && formatted.Width > padded)
+        {
+            formatted = new FormattedText("####", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush);
         }
         var room = padded;
-        if (!numeric && value.Kind != CellValueKind.Boolean)
+        var flows = !numeric && !style.Wrap && align == "left" && value.Kind != CellValueKind.Boolean;
+        if (flows)
         {
             // Long text flows into the empty cells to its right.
             for (var c = column + 1; c <= lastVisibleColumn + 1 && room < formatted.Width; c++)
@@ -495,10 +545,22 @@ public sealed partial class SheetGridControl : Control
                 room += _geometry.ColumnWidth(c);
             }
         }
+        var indent = (style.Indent ?? 0) * 9;
         var clip = new Rect(x + 1, y, Math.Min(room + 4, Math.Max(w, formatted.Width + 6)), h);
-        var left = numeric ? x + w - 3 - formatted.Width : value.Kind == CellValueKind.Boolean ? x + (w - formatted.Width) / 2 : x + 3;
+        var left = align switch
+        {
+            "right" => x + w - 3 - formatted.Width,
+            "center" => x + (w - formatted.Width) / 2,
+            _ => x + 3 + indent,
+        };
+        var top = style.VAlign switch
+        {
+            "top" => y + 2,
+            "bottom" => y + h - formatted.Height - 2,
+            _ => y + (h - formatted.Height) / 2,
+        };
         using (context.PushClip(clip))
-            context.DrawText(formatted, new Point(left, y + (h - formatted.Height) / 2));
+            context.DrawText(formatted, new Point(left, top));
     }
 
     private void DrawHeaders(DrawingContext context, CellRange visible)

@@ -1203,3 +1203,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 37.0.6 done: `SheetGridControl.Sheets.cs` (add, rename, delete with confirm, move, tab colour, hide; formulas and defined names follow renames and deletes; all undoable via `UndoLog.Record`), tab strip in `SpreadsheetView` (click, double-click rename, drag reorder, context menu, +, Ctrl+PageUp/Down), `FormulaReferences.QuoteSheet`. Tests in `SheetsTests.cs` and a Desktop view test.
 - Simplest choices: confirm for deleting a sheet with data is "choose Delete again"; selection and scroll reset when switching sheets.
 - Next: 37.0.7 (formatting and number formats).
+
+## 2026-12-19 (Spec 37.0.7)
+- 37.0.7 done: `NumberFormat` (General, digit patterns, thousands, percent, scientific, quoted text, sections with `[Red]`, dates and times with AM/PM, `@`), cells drawn with their style (font, colour, fill, borders, alignment, indent, wrap, `####`), `SheetGridControl.Format.cs` (`FormatCells` and the named operations, whole rows/columns keep a line style that later typing inherits, format painter, row autofit for wrapped text), `SpreadsheetToolbar`, copy gives formatted text, edit text shows `12%` and dates as typed. Tests: `NumberFormatTests`, `FormattingTests`, a headless render test in Desktop.Tests.
+- Simplest choices: no Format cells… dialog (toolbar plus a custom-pattern box); default colours aren't theme-aware; borders are `thin` or `thick` black; wrap sets row height once (no live regrow when a column is resized); `?` in patterns acts like `#`.
+- Next: 37.0.8 (sort, find and replace), then push part 00 and wait for the build.
+
+## 2026-12-19 (Spec 37.0.8)
+- 37.0.8 done: `SheetGridControl.Sort.cs` (current region, header detection, stable multi-key sort, formulas shift with their row, one undo step), `SheetGridControl.Find.cs` (find all/next/previous, whole cell, case, formulas, workbook, replace one/all as one step, typed replacement values), `SpreadsheetFindPanel`, Sort buttons and flyout in the toolbar, Ctrl+F/H. Tests in `SortFindTests.cs` and a Desktop panel test.
+- Simplest choices: multi-column sort is a text box (`B, C desc`) in a flyout; Find All shows 500 results at most; sorting formulas only shifts relative row references (the parser of part 01 may refine).
+- Spec 37 part 00 is complete. Next: full tests, push, wait for the build, then part 01 (formulas).
