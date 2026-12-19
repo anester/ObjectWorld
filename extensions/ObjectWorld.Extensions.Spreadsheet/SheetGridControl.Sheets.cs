@@ -1,3 +1,5 @@
+using ObjectWorld.Extensions.Spreadsheet.Formulas;
+
 namespace ObjectWorld.Extensions.Spreadsheet;
 
 // Sheets of the workbook (Spec 37 §7): add, rename, delete, move, tab colour, hide. Each is one undo step, and formulas that name a sheet follow.
@@ -9,7 +11,7 @@ public sealed partial class SheetGridControl
     /// <summary>Raised by Ctrl+Page Up and Ctrl+Page Down: -1 or +1.</summary>
     public event Action<int>? SheetSwitchRequested;
 
-    private Workbook Book => _sheet.Owner;
+    public Workbook Book => _sheet.Owner;
 
     private bool SheetStep(Action change)
     {
@@ -26,6 +28,7 @@ public sealed partial class SheetGridControl
             return false;
         }
         CopyOutline = null;
+        Engine.RecalculateAll();
         SheetsChanged?.Invoke();
         CellsChanged?.Invoke();
         InvalidateVisual();

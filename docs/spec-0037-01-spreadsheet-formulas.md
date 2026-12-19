@@ -5,11 +5,11 @@
 
 | Task | State |
 |---|---|
-| 37.1.1 Parser and evaluator: operators, references, ranges, errors | Not started |
-| 37.1.2 Dependency graph and recalculation | Not started |
-| 37.1.3 The basic function set | Not started |
-| 37.1.4 References that move: copy, fill, insert, delete, sort | Not started |
-| 37.1.5 Names, other sheets, and the function help | Not started |
+| 37.1.1 Parser and evaluator: operators, references, ranges, errors | Done |
+| 37.1.2 Dependency graph and recalculation | Done |
+| 37.1.3 The basic function set | Done |
+| 37.1.4 References that move: copy, fill, insert, delete, sort | Done |
+| 37.1.5 Names, other sheets, and the function help | Done |
 
 ## 1. Syntax
 

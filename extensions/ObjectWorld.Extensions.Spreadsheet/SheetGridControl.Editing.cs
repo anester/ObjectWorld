@@ -13,6 +13,8 @@ public sealed partial class SheetGridControl
     public string EditText { get; private set; } = "";
     public int EditCaret { get; private set; }
 
+    public void SetEditCaret(int caret) { EditCaret = Math.Clamp(caret, 0, EditText.Length); InvalidateVisual(); }
+
     /// <summary>Why the last commit was refused (and the cell is still being edited), or null.</summary>
     public string? EditError { get; private set; }
 
@@ -30,6 +32,8 @@ public sealed partial class SheetGridControl
         if (ReadOnly) return;
         IsEditing = true;
         EditError = null;
+        _pointLength = 0;
+        _pointSheet = _sheet;
         EditText = text ?? CellInput.EditText(_sheet.Get(Selection.Active), _sheet.Owner.Styles[_sheet.Get(Selection.Active)?.Style ?? 0].NumFmt);
         EditCaret = atEnd ? EditText.Length : 0;
         ScrollIntoView(Selection.Active);
@@ -53,6 +57,7 @@ public sealed partial class SheetGridControl
         if (!IsEditing) BeginEdit(true, "");
         EditText = EditText.Insert(EditCaret, text);
         EditCaret += text.Length;
+        _pointLength = 0;
         EditError = null;
         InvalidateVisual();
         EditChanged?.Invoke();
@@ -121,8 +126,14 @@ public sealed partial class SheetGridControl
     }
 
     /// <summary>Stores typed content in one cell, keeping its format (and giving it the format the typing implies, such as % or a date, when it has none).</summary>
-    private void SetCell(CellAddress address, ParsedInput input)
+    private void SetCell(CellAddress address, ParsedInput input, bool lenient = false)
     {
+        if (input.Formula is { } formula)
+        {
+            if (Formulas.FormulaParser.TryParse(formula, out var node, out var problem)) input = input with { Formula = Formulas.FormulaWriter.Write(node) };
+            else if (lenient) input = new ParsedInput(CellValue.Of("=" + formula), null, null);
+            else throw new WorkbookException("This formula can't be read: " + problem);
+        }
         var old = _sheet.Get(address);
         var style = old?.Style ?? LineStyleAt(address);
         if (input.NumFmt is { } fmt && _sheet.Owner.Styles[style].NumFmt is null or "General")
@@ -244,6 +255,11 @@ public sealed partial class SheetGridControl
                     return true;
                 }
             case Key.Escape: CancelEdit(); return true;
+            case Key.F4: return CycleReference();
+            case Key.Up when PointMove(-1, 0, shift): return true;
+            case Key.Down when PointMove(1, 0, shift): return true;
+            case Key.Left when PointMove(0, -1, shift): return true;
+            case Key.Right when PointMove(0, 1, shift): return true;
             case Key.Left: EditCaret = Math.Max(0, EditCaret - 1); InvalidateVisual(); return true;
             case Key.Right: EditCaret = Math.Min(EditText.Length, EditCaret + 1); InvalidateVisual(); return true;
             case Key.Home: EditCaret = 0; InvalidateVisual(); return true;

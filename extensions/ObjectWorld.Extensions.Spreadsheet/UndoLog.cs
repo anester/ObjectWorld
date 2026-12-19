@@ -30,6 +30,17 @@ public sealed class UndoLog
         private static long Size(Cell? c) => c is null ? 0 : 2L * ((c.Value.Text?.Length ?? 0) + (c.Formula?.Length ?? 0));
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Workbook, UndoLog> Logs = [];
+
+    /// <summary>The log of a workbook (made on first use), shared by every view of it.</summary>
+    public static UndoLog For(Workbook book) => Logs.GetValue(book, _ => new UndoLog());
+
+    /// <summary>Raised after cells changed (an action, an undo or a redo), with the cells, so the formulas that read them can be worked out again.</summary>
+    public event Action<IReadOnlyList<(Sheet Sheet, CellAddress Address)>>? Changed;
+
+    /// <summary>True when the last undo or redo also changed something that isn't a cell (sheets, sizes, frozen panes).</summary>
+    public bool LastStepHadEffects { get; private set; }
+
     private readonly List<Step> _undo = [];
     private readonly List<Step> _redo = [];
     private List<Change>? _open;
@@ -89,6 +100,7 @@ public sealed class UndoLog
         if (changes.Count == 0 && effects.Count == 0) return;
         _undo.Add(new Step(changes, effects));
         _redo.Clear();
+        Changed?.Invoke([.. changes.Select(c => (c.Sheet, c.Address))]);
         long total = _undo.Sum(s => s.Bytes);
         while (_undo.Count > SpreadsheetLimits.MinUndoSteps && total > SpreadsheetLimits.MaxUndoBytes)
         {
@@ -105,6 +117,8 @@ public sealed class UndoLog
         for (var i = step.Effects.Count - 1; i >= 0; i--) step.Effects[i].Undo();
         for (var i = step.Changes.Count - 1; i >= 0; i--) Restore(step.Changes[i].Sheet, step.Changes[i].Address, step.Changes[i].Before);
         _redo.Add(step);
+        LastStepHadEffects = step.Effects.Count > 0;
+        Changed?.Invoke([.. step.Changes.Select(c => (c.Sheet, c.Address))]);
         return true;
     }
 
@@ -116,6 +130,8 @@ public sealed class UndoLog
         foreach (var c in step.Changes) Restore(c.Sheet, c.Address, c.After);
         foreach (var e in step.Effects) e.Redo();
         _undo.Add(step);
+        LastStepHadEffects = step.Effects.Count > 0;
+        Changed?.Invoke([.. step.Changes.Select(c => (c.Sheet, c.Address))]);
         return true;
     }
 

@@ -1215,3 +1215,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 37 part 00 is complete. Next: full tests, push, wait for the build, then part 01 (formulas).
 
 - Spec 37 part 00 (37.0.1-37.0.8) pushed at 0e0a080a13872ff19eec14e64853d5846b70b914, build not confirmed yet.
+
+- Spec 37 part 00 build green (e9b8351).
+
+## 2026-12-19 (Spec 37.1.1-37.1.5)
+- Done: `Formulas/` (parser with positions, standard-form writer, evaluator, 58 functions, `WorkbookEngine` with dependency graph, topological recalculation, `#CIRCULAR!`, 10,000 chain limit, volatile functions), `FormulaReferences` on the AST (copy, fill, cut, insert, delete, sort, sheet rename), names from the name box, `FormulaHelp` (suggestions and argument marker), F4, pointing, reference outlines. Tests: `FormulaTests`, `EngineTests`, `NamesAndHelpTests`; full solution tests green.
+- Simplest choices: calculation is synchronous (no Calculating mark; 50,000 formulas are fast); whole-column ranges are exempt from the 1,000,000-cell range limit (only stored cells are visited); the 50,000-formula test is not chained because of the 10,000 chain limit (a separate 12,000 chain test checks the limit); everything is recalculated on load; formulas are stored in standard form; pointing with a mouse drag extends the range, arrow keys move one cell (no shift-extend).
+- Next: push part 01, wait for the build, then part 02.
+

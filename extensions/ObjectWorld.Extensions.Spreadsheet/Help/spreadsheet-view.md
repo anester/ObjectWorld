@@ -59,4 +59,4 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - **Sort A-Z** and **Sort Z-A** sort the selection, or the block of filled cells around the active cell, by the active cell's column. A first row of titles is detected and stays. **Sort…** takes several columns (`B, C desc`) and lets you say whether the first row is titles. Numbers come before text, then true and false; empty cells go last; equal rows keep their order; formulas move with their row.
 - **Ctrl+F** opens the find panel, **Ctrl+H** the find and replace panel; neither blocks the grid. Options: match case, whole cell, in formulas, whole workbook. *Find all* lists the cells, and clicking one jumps to it. *Replace all* is one undo step and says how many cells changed. Replaced text is read as if typed, so replacing `1` with `42` makes a number.
 
-Formulas and the rest come in the next tasks of Spec 37.
+See [Formulas](help:objectworld.spreadsheet/formulas).

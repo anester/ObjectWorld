@@ -57,6 +57,7 @@ public sealed partial class SheetGridControl : Control
     public void Show(Sheet sheet)
     {
         _sheet = sheet;
+        _ = Engine;
         _geometry = new GridGeometry(sheet);
         SetScroll(ScrollX, ScrollY);
         InvalidateVisual();
@@ -192,6 +193,13 @@ public sealed partial class SheetGridControl : Control
     /// <summary>A pointer press: a cell selects it (Shift extends, Ctrl adds a range); a header selects its whole column or row; the corner selects everything.</summary>
     public void Press(Point point, bool shift = false, bool ctrl = false)
     {
+        if (IsEditing && CanPoint && HitTest(point, out var pointed) == GridHit.Cell)
+        {
+            PointAt(pointed);
+            _dragKind = GridHit.Cell;
+            _dragAnchor = -1;
+            return;
+        }
         if (IsEditing && !Commit()) return;
         _tabStartColumn = 0;
         _endMode = false;
@@ -253,6 +261,9 @@ public sealed partial class SheetGridControl : Control
         _ = HitTest(clamped, out var cell);
         switch (_dragKind)
         {
+            case GridHit.Cell when _dragAnchor == -1 && IsEditing:
+                PointAt(_pointAnchor, cell);
+                break;
             case GridHit.Cell:
                 Selection.Extend(cell);
                 break;
@@ -323,7 +334,8 @@ public sealed partial class SheetGridControl : Control
         if (e.Pointer.Captured == this) Drag(e.GetPosition(this));
         else
         {
-            var over = HitTest(e.GetPosition(this), out _);
+            var over = HitTest(e.GetPosition(this), out var overCell);
+            ToolTip.SetTip(this, over == GridHit.Cell && _sheet.Get(overCell) is { Value.Kind: CellValueKind.Error } ? Engine.MessageFor(_sheet, overCell) : null);
             Cursor = over == GridHit.ColumnBorder ? new Cursor(StandardCursorType.SizeWestEast)
                 : over == GridHit.RowBorder ? new Cursor(StandardCursorType.SizeNorthSouth)
                 : over == GridHit.FillHandle ? new Cursor(StandardCursorType.Cross) : null;
@@ -444,6 +456,9 @@ public sealed partial class SheetGridControl : Control
                     new CellAddress(Math.Max(last.LastRow, preview.Row), Math.Max(last.LastColumn, preview.Column)));
                 context.DrawRectangle(null, new Pen(Brushes.Black, 1, new DashStyle([3, 3], 0)), RangeRect(span));
             }
+            var colour = 0;
+            foreach (var reference in EditedReferences())
+                context.DrawRectangle(null, new Pen(ReferenceColours[colour++ % ReferenceColours.Length], 1.5, new DashStyle([3, 2], 0)), RangeRect(reference));
             var active = Selection.Active;
             var activeRect = new Rect(X(active.Column), Y(active.Row), _geometry.ColumnWidth(active.Column), _geometry.RowHeight(active.Row));
             context.FillRectangle(back, activeRect.Deflate(1));
@@ -455,6 +470,9 @@ public sealed partial class SheetGridControl : Control
 
         DrawHeaders(context, visible);
     }
+
+    private static readonly IBrush[] ReferenceColours =
+        [Brushes.RoyalBlue, Brushes.Crimson, Brushes.SeaGreen, Brushes.DarkOrange, Brushes.MediumOrchid, Brushes.Teal];
 
     private static readonly IPen FreezePen = new Pen(new SolidColorBrush(Color.FromRgb(0x80, 0x86, 0x8B)), 2);
 

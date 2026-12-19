@@ -24,6 +24,7 @@ public sealed class SpreadsheetView : ObjectView
     private readonly ScrollBar _vertical = new() { Orientation = Orientation.Vertical, AllowAutoHide = false };
     private readonly ScrollBar _horizontal = new() { Orientation = Orientation.Horizontal, AllowAutoHide = false };
     private readonly TextBlock _status = new() { Margin = new Avalonia.Thickness(8, 2), FontSize = 11 };
+    private readonly TextBlock _hint = new() { Margin = new Avalonia.Thickness(8, 0), FontSize = 11, IsVisible = false, Foreground = Avalonia.Media.Brushes.DimGray };
     private readonly TextBlock _message = new() { Margin = new Avalonia.Thickness(8, 2), IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly SpreadsheetToolbar _toolbar;
     private readonly SpreadsheetFindPanel _findPanel;
@@ -55,6 +56,7 @@ public sealed class SpreadsheetView : ObjectView
         body.Children.Add(_horizontal);
 
         var root = new DockPanel();
+        DockPanel.SetDock(_hint, Dock.Top);
         DockPanel.SetDock(_findPanel, Dock.Top);
         DockPanel.SetDock(_toolbar, Dock.Top);
         DockPanel.SetDock(top, Dock.Top);
@@ -71,6 +73,7 @@ public sealed class SpreadsheetView : ObjectView
         DockPanel.SetDock(tabBar, Dock.Bottom);
         root.Children.Add(tabBar);
         root.Children.Add(top);
+        root.Children.Add(_hint);
         root.Children.Add(body);
         SetContent(root);
 
@@ -81,6 +84,8 @@ public sealed class SpreadsheetView : ObjectView
         _nameBox.KeyDown += OnNameBoxKey;
         _formulaBar.KeyDown += OnFormulaBarKey;
         _grid.EditChanged += OnEditChanged;
+        _formulaBar.TextChanged += (_, _) => ShowHint(_formulaBar.Text ?? "", _formulaBar.CaretIndex);
+        _formulaBar.KeyUp += (_, _) => ShowHint(_formulaBar.Text ?? "", _formulaBar.CaretIndex);
         _grid.SheetsChanged += OnSheetsChanged;
         _grid.FindRequested += replace => _findPanel.Show(replace);
         _grid.SheetSwitchRequested += SwitchSheet;
@@ -137,6 +142,7 @@ public sealed class SpreadsheetView : ObjectView
         {
             _workbook = text.Length == 0 ? Workbook.CreateEmpty() : WorkbookSerializer.Read(text);
             _message.IsVisible = false;
+            Formulas.WorkbookEngine.For(_workbook).RecalculateAll();
             var keep = _active is null ? null : _workbook.FindSheet(_active.Name);
             _active = keep is { Hidden: false } ? keep : _workbook.Sheets.FirstOrDefault(s => !s.Hidden) ?? _workbook.Sheets[0];
             _grid.Show(_active);
@@ -190,8 +196,18 @@ public sealed class SpreadsheetView : ObjectView
         }
     }
 
+    private void ShowHint(string text, int caret)
+    {
+        var hint = Formulas.FormulaHelp.Hint(text, caret);
+        _hint.Text = hint ?? "";
+        _hint.IsVisible = hint is not null;
+    }
+
+    public string HintText => _hint.IsVisible ? _hint.Text ?? "" : "";
+
     private void OnEditChanged()
     {
+        if (_grid.IsEditing) ShowHint(_grid.EditText, _grid.EditCaret);
         if (_grid.IsEditing && _formulaBar.Text != _grid.EditText) _formulaBar.Text = _grid.EditText;
         else if (!_grid.IsEditing) ShowActiveCellText();
         ShowEditError();
@@ -271,6 +287,23 @@ public sealed class SpreadsheetView : ObjectView
             _grid.Selection.SelectRange(range);
             _grid.Focus();
             return true;
+        }
+        if (_workbook is not null && !string.IsNullOrWhiteSpace(text))
+        {
+            var name = text.Trim();
+            if (_grid.NameTargetOf(name) is { } target)
+            {
+                if (!ReferenceEquals(target.Sheet, _active) && !target.Sheet.Hidden) ShowSheet(target.Sheet);
+                _grid.Selection.SelectRange(target.Range);
+                _grid.Focus();
+                return true;
+            }
+            if (_grid.DefineName(name))
+            {
+                _nameBox.Text = name;
+                _grid.Focus();
+                return true;
+            }
         }
         _nameBox.Text = _grid.Selection.NameBoxText;
         return false;

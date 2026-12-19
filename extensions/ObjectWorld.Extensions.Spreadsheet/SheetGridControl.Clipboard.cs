@@ -1,7 +1,8 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+
+using ObjectWorld.Extensions.Spreadsheet.Formulas;
 
 namespace ObjectWorld.Extensions.Spreadsheet;
 
@@ -23,12 +24,14 @@ public sealed class CellClip
 // Clipboard, fill and undo (Spec 37 §6).
 public sealed partial class SheetGridControl
 {
-    private static readonly ConditionalWeakTable<Workbook, UndoLog> Logs = [];
 
     /// <summary>The last Copy or Cut made inside the app. Shared by all views, so a copy can be pasted into another spreadsheet.</summary>
     public static CellClip? AppClip { get; set; }
 
-    public UndoLog Log => Logs.GetValue(_sheet.Owner, _ => new UndoLog());
+    public UndoLog Log => UndoLog.For(_sheet.Owner);
+
+    /// <summary>Works out formulas for this workbook (made on first use).</summary>
+    public WorkbookEngine Engine => WorkbookEngine.For(_sheet.Owner);
 
     /// <summary>The range with marching ants (copied or cut), or null.</summary>
     public CellRange? CopyOutline { get; private set; }
@@ -73,6 +76,7 @@ public sealed partial class SheetGridControl
         if (IsEditing) CancelEdit();
         if (!step()) return false;
         CopyOutline = null;
+        if (Log.LastStepHadEffects) Engine.RecalculateAll();
         SheetsChanged?.Invoke();
         CellsChanged?.Invoke();
         Refresh();
@@ -294,7 +298,7 @@ public sealed partial class SheetGridControl
         if (origin.Column + width - 1 > SpreadsheetLimits.MaxColumns) throw new WorkbookException($"That doesn't fit: pasting here would run {origin.Column + width - 1 - SpreadsheetLimits.MaxColumns:N0} columns past the last column.");
         for (var r = 0; r < rows.Count; r++)
             for (var c = 0; c < width; c++)
-                SetCell(new CellAddress(origin.Row + r, origin.Column + c), CellInput.Parse(c < rows[r].Count ? rows[r][c] : ""));
+                SetCell(new CellAddress(origin.Row + r, origin.Column + c), CellInput.Parse(c < rows[r].Count ? rows[r][c] : ""), lenient: true);
         return new CellRange(origin, new CellAddress(origin.Row + rows.Count - 1, origin.Column + width - 1));
     }
 
