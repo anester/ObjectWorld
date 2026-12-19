@@ -14,48 +14,40 @@ namespace ObjectWorld.Desktop.Tests;
 
 /// <summary>
 /// The document workspace sample (samples/document-workspace.oworld.json): a launcher to create, open and delete
-/// documents, each shown in a window of its own, from a pool of eight. Made-up content only.
+/// documents, each shown in a window of its own, copied from a hidden template. Made-up content only.
 /// Regenerate with OBJECTWORLD_REGENERATE_SAMPLES=1.
 /// </summary>
 public class DocumentWorkspaceSampleTests
 {
-    private const int Pool = 8;
-
     private static readonly Lazy<WorldEnvironment> Environment = new(() => new WorldEnvironment(new ManualDispatcher(),
         ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source])));
 
     private static ObjectId Id(int n) => new(Guid.Parse($"d0c5a000-0000-4000-8000-{n:D12}"));
 
-    // The part of each script that finds a window for a document, shown once and used by New and Open.
+    // The part of each script that finds or makes a window for a document, shown once and used by New and Open.
     private const string OpenDocument = """
+        IEnumerable<DocumentEditorObject> Editors() =>
+            World.ListObjects().OfType<DocumentEditorObject>().Where(e => e.Name != "TemplateEditor");
+
         void OpenDocument(DocumentObject doc)
         {
             var status = World.Find<LabelObject>("Status");
-            DocumentEditorObject? slot = null;
-            for (var i = 1; i <= 8; i++)
+            var existing = Editors().FirstOrDefault(e => e.Document == doc.Id);
+            if (existing is not null)
             {
-                var editor = World.Find<DocumentEditorObject>($"Doc{i}Editor");
-                if (editor.Document == doc.Id) { slot = editor; break; }
-            }
-            for (var i = 1; slot is null && i <= 8; i++)
-            {
-                var editor = World.Find<DocumentEditorObject>($"Doc{i}Editor");
-                if (editor.Document is null) slot = editor;
-            }
-            for (var i = 1; slot is null && i <= 8; i++)
-            {
-                var editor = World.Find<DocumentEditorObject>($"Doc{i}Editor");
-                if (!World.Find<WindowObject>($"Doc{i}").Visible) slot = editor;
-            }
-            if (slot is null)
-            {
-                status.Text = "Eight documents are open. Close one of the windows first.";
+                var open = World.Get<WindowObject>(existing.ParentId!.Value);
+                open.WindowState = "normal";
+                open.Show();
+                status.Text = $"Opened {doc.Name}.";
                 return;
             }
-            var window = World.Get<WindowObject>(slot.ParentId!.Value);
-            slot.SetReference("document", doc);
+            var window = (WindowObject)World.Clone(World.Find<WindowObject>("DocTemplate"), $"Window {doc.Name}");
+            var editor = window.Children.OfType<DocumentEditorObject>().Single();
+            editor.SetReference("document", doc);
             window.Title = $"{doc.Name} ({doc.Kind})";
-            window.WindowState = "normal";
+            var step = Editors().Count() % 8;
+            window.X = 380 + 28 * step;
+            window.Y = 20 + 28 * step;
             window.Show();
             status.Text = $"Opened {doc.Name}.";
         }
@@ -130,15 +122,8 @@ public class DocumentWorkspaceSampleTests
             var list = World.Find<ListObject>("DocList");
             if (list.Selected == "") { status.Text = "Pick a document in the list first."; return; }
             var doc = World.Find<DocumentObject>(list.Selected);
-            for (var i = 1; i <= 8; i++)
-            {
-                var editor = World.Find<DocumentEditorObject>($"Doc{i}Editor");
-                if (editor.Document != doc.Id) continue;
-                editor.ClearReference("document");
-                var window = World.Find<WindowObject>($"Doc{i}");
-                window.Visible = false;
-                window.Title = "Free";
-            }
+            foreach (var editor in Editors().Where(e => e.Document == doc.Id).ToList())
+                World.Get<WindowObject>(editor.ParentId!.Value).Close();
             var name = doc.Name;
             World.Delete(doc.Id);
             list.Selected = "";
@@ -146,20 +131,15 @@ public class DocumentWorkspaceSampleTests
             status.Text = $"Deleted {name}. An earlier version of the world brings it back.";
             """));
 
-        // The pool: one window with one editor each, closed until a document takes it.
-        for (var i = 1; i <= Pool; i++)
-        {
-            Place(40 + i * 2, TypeKeys.Window, $"Doc{i}", null, 380 + 28 * (i - 1), 20 + 28 * (i - 1), 520, 400,
-                (PropertyKeys.Title, "Free"), (PropertyKeys.Visible, false));
-            Add(41 + i * 2, TypeKeys.DocumentEditor, $"Doc{i}Editor", 40 + i * 2, (PropertyKeys.Dock, DockModes.Fill));
-        }
-        // Welcome starts open, so the sample shows what a document window looks like.
+        // The template: a hidden window with one editor, copied for each document. Closing a copy deletes it.
+        Place(40, TypeKeys.Window, "DocTemplate", null, 380, 20, 520, 400,
+            (PropertyKeys.Title, "Template"), (PropertyKeys.Visible, false), (PropertyKeys.CloseAction, CloseActions.Delete));
+        Add(41, TypeKeys.DocumentEditor, "TemplateEditor", 40, (PropertyKeys.Dock, DockModes.Fill));
+        // Welcome starts open, so the sample shows what a document window looks like (and shows that open windows are saved).
+        Place(42, TypeKeys.Window, "Window Welcome", null, 380, 20, 520, 400,
+            (PropertyKeys.Title, "Welcome (markdown)"), (PropertyKeys.CloseAction, CloseActions.Delete));
+        Add(43, TypeKeys.DocumentEditor, "TemplateEditor 2", 42, (PropertyKeys.Dock, DockModes.Fill));
         world.ExecuteOrThrow(new SetReferenceCommand(Id(43), "document", Id(11)));
-        world.ExecuteOrThrow(new SetPropertiesCommand(Id(42), new Dictionary<string, WorldValue>
-        {
-            [PropertyKeys.Title] = WorldValue.Of("Welcome (markdown)"),
-            [PropertyKeys.Visible] = WorldValue.Of(true),
-        }));
         return world;
     }
 
@@ -201,7 +181,7 @@ public class DocumentWorkspaceSampleTests
         var (shell, scripting) = Open();
         using var _ = scripting;
         var world = shell.World;
-        string[] Shown() => [.. Enumerable.Range(1, Pool).Select(i => world.Find<WindowObject>($"Doc{i}")).Where(w => w.Visible).Select(w => w.Title)];
+        string[] Shown() => [.. world.ListObjects().OfType<WindowObject>().Where(w => w.Visible && w.Name != "Documents").Select(w => w.Title)];
 
         Assert.Equal(["Welcome (markdown)"], Shown());
 
@@ -221,13 +201,19 @@ public class DocumentWorkspaceSampleTests
         shell.PumpUntil(() => world.Find<LabelObject>("Status").Text.Contains("already used"));
         Assert.Single(world.ListObjects().OfType<DocumentObject>(), d => d.Name == "Plan");
 
-        // Close its window (hide), then Open brings the same document back.
-        var planWindow = Enumerable.Range(1, Pool).Select(i => world.Find<WindowObject>($"Doc{i}")).Single(w => w.Title == "Plan (table)");
-        planWindow.Visible = false;
+        // Closing its window deletes the window, not the document; Open makes a new one.
+        world.ListObjects().OfType<WindowObject>().Single(w => w.Title == "Plan (table)").Close();
+        Assert.DoesNotContain("Plan (table)", Shown());
+        Assert.Single(world.ListObjects().OfType<DocumentObject>(), d => d.Name == "Plan");
         world.Find<ListObject>("DocList").Selected = "Plan";
         Click(shell, "Open");
         shell.PumpUntil(() => Shown().Contains("Plan (table)"));
         Assert.Equal(2, Shown().Length);
+
+        // Opening a document that has a window raises that window instead of making another.
+        Click(shell, "Open");
+        shell.PumpUntil(() => world.Find<LabelObject>("Status").Text == "Opened Plan.");
+        Assert.Single(Shown(), t => t == "Plan (table)");
 
         // Another document opens in a different window.
         world.Find<ListObject>("DocList").Selected = "Shopping";
@@ -235,7 +221,7 @@ public class DocumentWorkspaceSampleTests
         shell.PumpUntil(() => Shown().Contains("Shopping (table)"));
         Assert.Equal(3, Shown().Length);
 
-        // Delete removes the document and frees its window.
+        // Delete closes the document's windows and removes the document.
         world.Find<ListObject>("DocList").Selected = "Plan";
         Click(shell, "Delete");
         // The script deletes, then rebuilds the index and sets the status: wait for the whole of it.
@@ -245,21 +231,37 @@ public class DocumentWorkspaceSampleTests
     }
 
     [Fact]
-    public void Sample_SaysSo_WhenEveryWindowIsInUse()
+    public void Sample_HasNoLimitOfEightWindows()
     {
         var (shell, scripting) = Open();
         using var _ = scripting;
         var world = shell.World;
-        for (var i = 1; i <= Pool; i++)
+        for (var i = 1; i <= 9; i++)
         {
             world.Find<LabelObject>("Status").Text = "";
             world.Find<TextBoxObject>("NewName").Text = $"Note{i}";
             Click(shell, "New");
             shell.PumpUntil(() => world.Find<LabelObject>("Status").Text != "");
         }
-        // Welcome held one window, so the eighth new document found none free.
-        Assert.StartsWith("Eight documents are open", world.Find<LabelObject>("Status").Text);
-        Assert.Equal(Pool, Enumerable.Range(1, Pool).Count(i => world.Find<WindowObject>($"Doc{i}").Visible));
+        Assert.Equal(10, world.ListObjects().OfType<WindowObject>().Count(w => w.Visible && w.Name != "Documents"));
+    }
+
+    [Fact]
+    public void Sample_OpenWindowsComeBackWhenTheWorldIsOpenedAgain()
+    {
+        var (shell, scripting) = Open();
+        using var _ = scripting;
+        var world = shell.World;
+        world.Find<TextBoxObject>("NewName").Text = "Plan";
+        Click(shell, "New");
+        shell.PumpUntil(() => world.Find<LabelObject>("Status").Text == "Opened Plan.");
+
+        var bytes = WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        var loaded = WorldDocumentSerializer.Deserialize(bytes, Environment.Value.Catalog.CreateTypeRegistry);
+        var again = WorldRuntime.Restore(loaded.Snapshot, shell.Dispatcher(), loaded.Registry);
+
+        var editor = again.ListObjects().OfType<DocumentEditorObject>().Single(e => e.Document == again.Find<DocumentObject>("Plan").Id);
+        Assert.Equal("Plan (markdown)", again.Get<WindowObject>(editor.ParentId!.Value).Title);
     }
 
     [Fact]

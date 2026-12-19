@@ -1015,3 +1015,11 @@ live in a `kv(scope, key, value)` table with scopes `obj:<id>`, `workspace` and 
 (`ScriptState`, `StateTable`); only trusted worlds have it. App sessions get no state (island rule, tested).
 `WorldLibrary` copies the file on Duplicate and deletes it on Delete forever; export is `VACUUM INTO`, import checks the file
 (`Inspect`) and then restores it with the backup API. The host's World menu has World state…, Export state… and Import state….
+
+## Scripted containers (Spec 36)
+
+`World.Create(..., parent)` and `handle.MoveTo(parent, index)` go through the existing `CreateObjectCommand` and
+`ReparentCommand`, so the containment rules and their messages are the editor's. `World.Clone` and the editor's
+Paste share `SubtreeCopy` (core): new IDs, references inside the copy follow the copies, references outside are
+kept, and a clone is one `RestoreObjectsCommand` (one undo step) with limits of 500 objects per clone and 20,000
+per world.

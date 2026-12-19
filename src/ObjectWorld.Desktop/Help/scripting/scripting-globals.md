@@ -72,6 +72,31 @@ Event.Cancel = World.Find<CounterObject>("Unsaved").Value > 0;
 | `FindAll(name)` | Every object with this name. |
 | `Get<T>(id)` | The object with this ID, as `T`. |
 | `Create<T>(name)` | A new object. Visual objects go on the desktop. |
+| `Create<T>(name, parent)` | A new object inside a container, such as a window or panel. Throws, changing nothing, when the parent refuses it ("A label cannot contain a window"). |
+| `Clone(source, name, parent)` | A copy of an object and everything inside it, with its behaviors enabled and references inside the copy pointing at the copies. |
 | `Delete(id)` | Deletes an object and its children. |
 | `ListObjects()` | Every object in the world. |
 | `Root`, `Desktop` | The world itself and the desktop. |
+
+## Making and moving objects inside containers
+
+```csharp
+var window = World.Create<WindowObject>("Notes");
+var label = World.Create<LabelObject>(null, window);   // an unnamed label inside the window
+var other = World.Create<PanelObject>("Other");
+label.MoveTo(other);                                   // keeps its properties; x and y stay as they are
+var first = window.Children[0];                        // a container's Children are handles, back to front
+```
+
+`handle.MoveTo(parent, index)` refuses to move an object into itself or one of its own children.
+
+To make a window for each document, build one hidden window as a **template** (turn `visible` off, set
+`closeAction` to `delete`) and copy it with `World.Clone`. A clone makes at most 500 objects, a world holds at most
+20,000, and a clone is one undo step. Names inside the copy get a number (`Editor`, `Editor 2`), so find the
+parts of a copy through `Children`, not by name:
+
+```csharp
+var window = (WindowObject)World.Clone(World.Find("Template"), "Window for Plan");
+var editor = window.Children.OfType<DocumentEditorObject>().Single();
+window.Show();
+```

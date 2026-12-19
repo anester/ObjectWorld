@@ -122,6 +122,13 @@ public sealed class WorldCompletionTests : IDisposable
     }
 
     [Fact]
+    public async Task World_OffersCloneAndMoveTo()
+    {
+        Assert.Contains("Clone", Names(await At<WorkspaceGlobals>("World.|")));
+        Assert.Contains("MoveTo", Names(await At<WorkspaceGlobals>("World.Find(\"Go\").|")));
+    }
+
+    [Fact]
     public void AnOpeningQuote_Triggers()
     {
         var document = _service.Open<WorkspaceGlobals>();

@@ -770,8 +770,8 @@ Submitted behavior, and read-only YAML). It needs no extension.
 Document editor, and a label bound to the note. It needs no extension.
 
 `samples/document-workspace.oworld.json` is a small document manager. Its **Documents** window makes (text, Markdown,
-HTML, XML or table), opens and deletes documents; each open document is shown in a window of its own, from a pool of
-eight. Closing a window puts the document away, and **Open** brings it back. Documents are part of the world, which saves
+HTML, XML or table), opens and deletes documents; each open document is shown in a window of its own, made by copying a
+hidden template window (`World.Clone`). Closing a window deletes it, and **Open** makes a new one. Documents are part of the world, which saves
 itself a few seconds after each change, so there is no separate save step. It needs no extension.
 
 ## Appearance

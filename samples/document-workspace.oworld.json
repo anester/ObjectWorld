@@ -4,7 +4,7 @@
   "worldId": "d0c5a000-0000-4000-8000-000000000000",
   "rootId": "d0c5a000-0000-4000-8000-000000000001",
   "desktopId": "d0c5a000-0000-4000-8000-000000000002",
-  "revision": 38,
+  "revision": 25,
   "savedAt": "1970-01-01T00:00:00+00:00",
   "requires": [],
   "metadata": {
@@ -52,16 +52,10 @@
       "parentId": "d0c5a000-0000-4000-8000-000000000001",
       "children": [
         "d0c5a000-0000-4000-8000-000000000020",
-        "d0c5a000-0000-4000-8000-000000000042",
-        "d0c5a000-0000-4000-8000-000000000044",
-        "d0c5a000-0000-4000-8000-000000000046",
-        "d0c5a000-0000-4000-8000-000000000048",
-        "d0c5a000-0000-4000-8000-000000000050",
-        "d0c5a000-0000-4000-8000-000000000052",
-        "d0c5a000-0000-4000-8000-000000000054",
-        "d0c5a000-0000-4000-8000-000000000056"
+        "d0c5a000-0000-4000-8000-000000000040",
+        "d0c5a000-0000-4000-8000-000000000042"
       ],
-      "revision": 10,
+      "revision": 4,
       "properties": {
         "height": {
           "kind": "double",
@@ -501,7 +495,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "void OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    DocumentEditorObject? slot = null;\n    for (var i = 1; i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document == doc.Id) { slot = editor; break; }\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document is null) slot = editor;\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (!World.Find\u003CWindowObject\u003E($\u0022Doc{i}\u0022).Visible) slot = editor;\n    }\n    if (slot is null)\n    {\n        status.Text = \u0022Eight documents are open. Close one of the windows first.\u0022;\n        return;\n    }\n    var window = World.Get\u003CWindowObject\u003E(slot.ParentId!.Value);\n    slot.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    window.WindowState = \u0022normal\u0022;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text.Trim();\nvar kind = World.Find\u003CDropdownObject\u003E(\u0022NewKind\u0022).Selected;\nif (name.Length == 0) { status.Text = \u0022Give the document a name.\u0022; return; }\nif (name.IndexOfAny([\u0027,\u0027, \u0027\u0022\u0027, \u0027\\n\u0027, \u0027\\r\u0027]) \u003E= 0) { status.Text = \u0022A name can\u0027t hold commas, quotes or line breaks.\u0022; return; }\nif (World.FindAll(name).Count \u003E 0) { status.Text = $\u0022The name \u0027{name}\u0027 is already used.\u0022; return; }\nvar doc = World.Create\u003CDocumentObject\u003E(name);\ndoc.Kind = kind == \u0022\u0022 ? \u0022markdown\u0022 : kind;\nif (doc.Kind == \u0022table\u0022) doc.Columns = \u0022item:text\\nnote:text\u0022;\nListDocuments();\nWorld.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected = name;\nWorld.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text = \u0022\u0022;\nOpenDocument(doc);",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text.Trim();\nvar kind = World.Find\u003CDropdownObject\u003E(\u0022NewKind\u0022).Selected;\nif (name.Length == 0) { status.Text = \u0022Give the document a name.\u0022; return; }\nif (name.IndexOfAny([\u0027,\u0027, \u0027\u0022\u0027, \u0027\\n\u0027, \u0027\\r\u0027]) \u003E= 0) { status.Text = \u0022A name can\u0027t hold commas, quotes or line breaks.\u0022; return; }\nif (World.FindAll(name).Count \u003E 0) { status.Text = $\u0022The name \u0027{name}\u0027 is already used.\u0022; return; }\nvar doc = World.Create\u003CDocumentObject\u003E(name);\ndoc.Kind = kind == \u0022\u0022 ? \u0022markdown\u0022 : kind;\nif (doc.Kind == \u0022table\u0022) doc.Columns = \u0022item:text\\nnote:text\u0022;\nListDocuments();\nWorld.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected = name;\nWorld.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text = \u0022\u0022;\nOpenDocument(doc);",
           "enabled": true
         }
       }
@@ -691,7 +685,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "void OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    DocumentEditorObject? slot = null;\n    for (var i = 1; i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document == doc.Id) { slot = editor; break; }\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document is null) slot = editor;\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (!World.Find\u003CWindowObject\u003E($\u0022Doc{i}\u0022).Visible) slot = editor;\n    }\n    if (slot is null)\n    {\n        status.Text = \u0022Eight documents are open. Close one of the windows first.\u0022;\n        return;\n    }\n    var window = World.Get\u003CWindowObject\u003E(slot.ParentId!.Value);\n    slot.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    window.WindowState = \u0022normal\u0022;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected;\nif (name == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nOpenDocument(World.Find\u003CDocumentObject\u003E(name));",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected;\nif (name == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nOpenDocument(World.Find\u003CDocumentObject\u003E(name));",
           "enabled": true
         }
       }
@@ -757,7 +751,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "void OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    DocumentEditorObject? slot = null;\n    for (var i = 1; i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document == doc.Id) { slot = editor; break; }\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (editor.Document is null) slot = editor;\n    }\n    for (var i = 1; slot is null \u0026\u0026 i \u003C= 8; i\u002B\u002B)\n    {\n        var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n        if (!World.Find\u003CWindowObject\u003E($\u0022Doc{i}\u0022).Visible) slot = editor;\n    }\n    if (slot is null)\n    {\n        status.Text = \u0022Eight documents are open. Close one of the windows first.\u0022;\n        return;\n    }\n    var window = World.Get\u003CWindowObject\u003E(slot.ParentId!.Value);\n    slot.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    window.WindowState = \u0022normal\u0022;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar list = World.Find\u003CListObject\u003E(\u0022DocList\u0022);\nif (list.Selected == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nvar doc = World.Find\u003CDocumentObject\u003E(list.Selected);\nfor (var i = 1; i \u003C= 8; i\u002B\u002B)\n{\n    var editor = World.Find\u003CDocumentEditorObject\u003E($\u0022Doc{i}Editor\u0022);\n    if (editor.Document != doc.Id) continue;\n    editor.ClearReference(\u0022document\u0022);\n    var window = World.Find\u003CWindowObject\u003E($\u0022Doc{i}\u0022);\n    window.Visible = false;\n    window.Title = \u0022Free\u0022;\n}\nvar name = doc.Name;\nWorld.Delete(doc.Id);\nlist.Selected = \u0022\u0022;\nListDocuments();\nstatus.Text = $\u0022Deleted {name}. An earlier version of the world brings it back.\u0022;",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar list = World.Find\u003CListObject\u003E(\u0022DocList\u0022);\nif (list.Selected == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nvar doc = World.Find\u003CDocumentObject\u003E(list.Selected);\nforeach (var editor in Editors().Where(e =\u003E e.Document == doc.Id).ToList())\n    World.Get\u003CWindowObject\u003E(editor.ParentId!.Value).Close();\nvar name = doc.Name;\nWorld.Delete(doc.Id);\nlist.Selected = \u0022\u0022;\nListDocuments();\nstatus.Text = $\u0022Deleted {name}. An earlier version of the world brings it back.\u0022;",
           "enabled": true
         }
       }
@@ -828,15 +822,15 @@
       "behaviors": {}
     },
     {
-      "id": "d0c5a000-0000-4000-8000-000000000042",
+      "id": "d0c5a000-0000-4000-8000-000000000040",
       "type": "window",
       "typeVersion": 1,
-      "name": "Doc1",
+      "name": "DocTemplate",
       "parentId": "d0c5a000-0000-4000-8000-000000000002",
       "children": [
-        "d0c5a000-0000-4000-8000-000000000043"
+        "d0c5a000-0000-4000-8000-000000000041"
       ],
-      "revision": 3,
+      "revision": 2,
       "properties": {
         "canClose": {
           "kind": "bool",
@@ -860,7 +854,185 @@
         },
         "closeAction": {
           "kind": "string",
-          "value": "hide"
+          "value": "delete"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 400
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Window"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "iconX": {
+          "kind": "null"
+        },
+        "iconY": {
+          "kind": "null"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 80
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "restoreState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Template"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "visible": {
+          "kind": "bool",
+          "value": false
+        },
+        "width": {
+          "kind": "double",
+          "value": 520
+        },
+        "windowState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "x": {
+          "kind": "double",
+          "value": 380
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000041",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "TemplateEditor",
+      "parentId": "d0c5a000-0000-4000-8000-000000000040",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 320
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 480
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000042",
+      "type": "window",
+      "typeVersion": 1,
+      "name": "Window Welcome",
+      "parentId": "d0c5a000-0000-4000-8000-000000000002",
+      "children": [
+        "d0c5a000-0000-4000-8000-000000000043"
+      ],
+      "revision": 2,
+      "properties": {
+        "canClose": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMaximize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMinimize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMove": {
+          "kind": "bool",
+          "value": true
+        },
+        "canResize": {
+          "kind": "bool",
+          "value": true
+        },
+        "closeAction": {
+          "kind": "string",
+          "value": "delete"
         },
         "dock": {
           "kind": "string",
@@ -952,7 +1124,7 @@
       "id": "d0c5a000-0000-4000-8000-000000000043",
       "type": "documenteditor",
       "typeVersion": 1,
-      "name": "Doc1Editor",
+      "name": "TemplateEditor 2",
       "parentId": "d0c5a000-0000-4000-8000-000000000042",
       "children": [],
       "revision": 2,
@@ -1005,1252 +1177,6 @@
       "references": {
         "document": "d0c5a000-0000-4000-8000-000000000011"
       },
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000044",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc2",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000045"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 408
-        },
-        "y": {
-          "kind": "double",
-          "value": 48
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000045",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc2Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000044",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000046",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc3",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000047"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 436
-        },
-        "y": {
-          "kind": "double",
-          "value": 76
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000047",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc3Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000046",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000048",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc4",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000049"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 464
-        },
-        "y": {
-          "kind": "double",
-          "value": 104
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000049",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc4Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000048",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000050",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc5",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000051"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 492
-        },
-        "y": {
-          "kind": "double",
-          "value": 132
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000051",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc5Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000050",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000052",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc6",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000053"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 520
-        },
-        "y": {
-          "kind": "double",
-          "value": 160
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000053",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc6Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000052",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000054",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc7",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000055"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 548
-        },
-        "y": {
-          "kind": "double",
-          "value": 188
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000055",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc7Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000054",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000056",
-      "type": "window",
-      "typeVersion": 1,
-      "name": "Doc8",
-      "parentId": "d0c5a000-0000-4000-8000-000000000002",
-      "children": [
-        "d0c5a000-0000-4000-8000-000000000057"
-      ],
-      "revision": 2,
-      "properties": {
-        "canClose": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMaximize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMinimize": {
-          "kind": "bool",
-          "value": true
-        },
-        "canMove": {
-          "kind": "bool",
-          "value": true
-        },
-        "canResize": {
-          "kind": "bool",
-          "value": true
-        },
-        "closeAction": {
-          "kind": "string",
-          "value": "hide"
-        },
-        "dock": {
-          "kind": "string",
-          "value": "none"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 400
-        },
-        "icon": {
-          "kind": "string",
-          "value": "Window"
-        },
-        "iconPath": {
-          "kind": "string",
-          "value": ""
-        },
-        "iconX": {
-          "kind": "null"
-        },
-        "iconY": {
-          "kind": "null"
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "minHeight": {
-          "kind": "double",
-          "value": 80
-        },
-        "minWidth": {
-          "kind": "double",
-          "value": 120
-        },
-        "padding": {
-          "kind": "double",
-          "value": 0
-        },
-        "restoreState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "scroll": {
-          "kind": "string",
-          "value": "none"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "title": {
-          "kind": "string",
-          "value": "Free"
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "visible": {
-          "kind": "bool",
-          "value": false
-        },
-        "width": {
-          "kind": "double",
-          "value": 520
-        },
-        "windowState": {
-          "kind": "string",
-          "value": "normal"
-        },
-        "x": {
-          "kind": "double",
-          "value": 576
-        },
-        "y": {
-          "kind": "double",
-          "value": 216
-        }
-      },
-      "references": {},
-      "behaviors": {}
-    },
-    {
-      "id": "d0c5a000-0000-4000-8000-000000000057",
-      "type": "documenteditor",
-      "typeVersion": 1,
-      "name": "Doc8Editor",
-      "parentId": "d0c5a000-0000-4000-8000-000000000056",
-      "children": [],
-      "revision": 1,
-      "properties": {
-        "dock": {
-          "kind": "string",
-          "value": "fill"
-        },
-        "enabled": {
-          "kind": "bool",
-          "value": true
-        },
-        "height": {
-          "kind": "double",
-          "value": 320
-        },
-        "margin": {
-          "kind": "double",
-          "value": 0
-        },
-        "mode": {
-          "kind": "string",
-          "value": "split"
-        },
-        "tab": {
-          "kind": "int",
-          "value": 0
-        },
-        "tooltip": {
-          "kind": "string",
-          "value": ""
-        },
-        "width": {
-          "kind": "double",
-          "value": 480
-        },
-        "wordWrap": {
-          "kind": "bool",
-          "value": true
-        },
-        "x": {
-          "kind": "double",
-          "value": 0
-        },
-        "y": {
-          "kind": "double",
-          "value": 0
-        }
-      },
-      "references": {},
       "behaviors": {}
     },
     {

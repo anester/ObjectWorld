@@ -1165,3 +1165,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: halfway push (after this commit), wait for build, then 36.4 (sample without the pool).
 
 - Spec 36 halfway (36.1-36.3) pushed at c73be9c5a32413dc6095f5086da25adbb5a3f4d6, build not confirmed yet.
+
+- Halfway build green (c73be9c).
+- 36.4 and 36.5 done: sample rebuilt around a hidden `DocTemplate` window cloned per document (tests: make/open/close/reopen/delete, ninth window, save and reopen); help + architecture + completion test. No UI Automation walk.
+- Next: push, wait for the build, then SPECS-DONE.md was written with this commit.
