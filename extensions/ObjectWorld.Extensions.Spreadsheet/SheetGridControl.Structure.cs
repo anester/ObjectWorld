@@ -1,0 +1,286 @@
+using System.Text.Json.Nodes;
+
+namespace ObjectWorld.Extensions.Spreadsheet;
+
+// Rows and columns (Spec 37 §5): insert, delete, size, hide, autofit. Every operation is one undo step.
+public sealed partial class SheetGridControl
+{
+    /// <summary>The sizes, hidden state and frozen panes of a sheet at one moment, so a step can be taken back.</summary>
+    private sealed class LinesSnapshot
+    {
+        private readonly Dictionary<int, LineInfo> _rows;
+        private readonly Dictionary<int, LineInfo> _columns;
+        private readonly int _frozenRows;
+        private readonly int _frozenColumns;
+
+        private LinesSnapshot(Sheet sheet)
+        {
+            _rows = sheet.Rows.ToDictionary(e => e.Key, e => Copy(e.Value));
+            _columns = sheet.Columns.ToDictionary(e => e.Key, e => Copy(e.Value));
+            _frozenRows = sheet.FrozenRows;
+            _frozenColumns = sheet.FrozenColumns;
+        }
+
+        public static LinesSnapshot Of(Sheet sheet) => new(sheet);
+
+        public void Restore(Sheet sheet)
+        {
+            Fill(sheet.Rows, _rows);
+            Fill(sheet.Columns, _columns);
+            sheet.FrozenRows = _frozenRows;
+            sheet.FrozenColumns = _frozenColumns;
+        }
+
+        private static LineInfo Copy(LineInfo i) => new()
+        {
+            Size = i.Size, Hidden = i.Hidden, Style = i.Style,
+            Extra = i.Extra is null ? null : new SortedDictionary<string, JsonNode?>(i.Extra.ToDictionary(e => e.Key, e => e.Value?.DeepClone()), StringComparer.Ordinal),
+        };
+
+        private static void Fill(SortedDictionary<int, LineInfo> target, Dictionary<int, LineInfo> source)
+        {
+            target.Clear();
+            foreach (var (k, v) in source) target[k] = Copy(v);
+        }
+    }
+
+    /// <summary>The width of a text in pixels, as drawn. Replaceable so tests need no fonts.</summary>
+    public Func<string, double>? MeasureText { get; set; }
+
+    private double Measure(string text) => text.Length == 0 ? 0 : MeasureText is { } m ? m(text) : Text(text, 12, false, Avalonia.Media.Brushes.Black).Width;
+
+    private SortedDictionary<int, LineInfo> LinesOf(bool columns) => columns ? _sheet.Columns : _sheet.Rows;
+
+    /// <summary>Runs a change to sizes and cells as one undo step, with the lines put back if it is undone.</summary>
+    private bool Structural(Action change)
+    {
+        Notice = null;
+        if (ReadOnly) { Notice = "This sheet is read-only."; return false; }
+        if (IsEditing && !Commit()) return false;
+        var sheet = _sheet;
+        try
+        {
+            Log.Run(() =>
+            {
+                var before = LinesSnapshot.Of(sheet);
+                change();
+                var after = LinesSnapshot.Of(sheet);
+                Log.Record(() => before.Restore(sheet), () => after.Restore(sheet));
+            });
+        }
+        catch (WorkbookException ex)
+        {
+            Notice = ex.Message;
+            return false;
+        }
+        CopyOutline = null;
+        Refresh();
+        CellsChanged?.Invoke();
+        return true;
+    }
+
+    private static void Tidy(SortedDictionary<int, LineInfo> lines, int index)
+    {
+        if (lines.TryGetValue(index, out var info) && info is { Size: null, Hidden: false, Style: 0 } && (info.Extra is null || info.Extra.Count == 0)) lines.Remove(index);
+    }
+
+    private static LineInfo Line(SortedDictionary<int, LineInfo> lines, int index)
+    {
+        if (!lines.TryGetValue(index, out var info)) lines[index] = info = new LineInfo();
+        return info;
+    }
+
+    // ---- Insert and delete ----
+
+    /// <summary>Inserts <paramref name="count"/> empty rows or columns before <paramref name="at"/>; the cells below or to the right move, and formulas follow.</summary>
+    public bool InsertLines(bool columns, int at, int count = 1)
+    {
+        var max = columns ? SpreadsheetLimits.MaxColumns : SpreadsheetLimits.MaxRows;
+        if (count < 1 || at < 1 || at > max) return false;
+        return Structural(() =>
+        {
+            int Index(CellAddress a) => columns ? a.Column : a.Row;
+            CellAddress At(CellAddress a, int i) => columns ? new CellAddress(a.Row, i) : new CellAddress(i, a.Column);
+            var moving = _sheet.Cells.Where(c => Index(c.Key) >= at).OrderByDescending(c => Index(c.Key)).Select(c => (c.Key, c.Value)).ToList();
+            if (moving.Count > 0 && Index(moving[0].Key) + count > max)
+                throw new WorkbookException($"Can't insert here: filled cells would be pushed past the last {(columns ? "column" : "row")}.");
+            foreach (var (address, cell) in moving)
+            {
+                var copy = cell.Clone();
+                Put(address, new Cell());
+                Put(At(address, Index(address) + count), copy);
+            }
+            var lines = LinesOf(columns);
+            var shifted = lines.Where(l => l.Key >= at).ToList();
+            foreach (var (k, _) in shifted) lines.Remove(k);
+            foreach (var (k, v) in shifted) if (k + count <= max) lines[k + count] = v;
+            if (columns) { if (at <= _sheet.FrozenColumns) _sheet.FrozenColumns += count; }
+            else if (at <= _sheet.FrozenRows) _sheet.FrozenRows += count;
+            FollowStructure(columns, at, count, insert: true);
+        }) && SelectInserted(columns, at, count);
+    }
+
+    private bool SelectInserted(bool columns, int at, int count)
+    {
+        var last = at + count - 1;
+        if (columns) Selection.SelectColumns(at, last);
+        else Selection.SelectRows(at, last);
+        return true;
+    }
+
+    /// <summary>Deletes rows or columns; the cells after them move up or left, and references into the deleted ones become #REF!.</summary>
+    public bool DeleteLines(bool columns, int at, int count = 1)
+    {
+        var max = columns ? SpreadsheetLimits.MaxColumns : SpreadsheetLimits.MaxRows;
+        if (count < 1 || at < 1 || at > max) return false;
+        count = Math.Min(count, max - at + 1);
+        var end = at + count - 1;
+        return Structural(() =>
+        {
+            int Index(CellAddress a) => columns ? a.Column : a.Row;
+            CellAddress At(CellAddress a, int i) => columns ? new CellAddress(a.Row, i) : new CellAddress(i, a.Column);
+            foreach (var (address, _) in _sheet.Cells.Where(c => Index(c.Key) >= at && Index(c.Key) <= end).ToList()) Put(address, new Cell());
+            foreach (var (address, cell) in _sheet.Cells.Where(c => Index(c.Key) > end).OrderBy(c => Index(c.Key)).Select(c => (c.Key, c.Value)).ToList())
+            {
+                var copy = cell.Clone();
+                Put(address, new Cell());
+                Put(At(address, Index(address) - count), copy);
+            }
+            var lines = LinesOf(columns);
+            var moved = lines.Where(l => l.Key >= at).ToList();
+            foreach (var (k, _) in moved) lines.Remove(k);
+            foreach (var (k, v) in moved) if (k > end) lines[k - count] = v;
+            var frozen = columns ? _sheet.FrozenColumns : _sheet.FrozenRows;
+            var inFrozen = Math.Max(0, Math.Min(end, frozen) - at + 1);
+            if (columns) _sheet.FrozenColumns -= inFrozen; else _sheet.FrozenRows -= inFrozen;
+            FollowStructure(columns, at, count, insert: false);
+        });
+    }
+
+    /// <summary>Rewrites every formula of the workbook for rows or columns that were inserted or deleted on this sheet.</summary>
+    private void FollowStructure(bool columns, int at, int count, bool insert)
+    {
+        var end = at + count - 1;
+        int Of(FormulaReference r) => columns ? r.Column : r.Row;
+        FormulaReference With(FormulaReference r, int i) => columns ? r with { Column = i } : r with { Row = i };
+        (FormulaReference, FormulaReference?)? Move(FormulaReference first, FormulaReference? second)
+        {
+            if (insert)
+                return (Of(first) >= at ? With(first, Of(first) + count) : first, second is { } s ? Of(s) >= at ? With(s, Of(s) + count) : s : null);
+            if (second is not { } other)
+            {
+                var c = Of(first);
+                if (c < at) return (first, null);
+                return c <= end ? null : (With(first, c - count), null);
+            }
+            var c1 = Of(first);
+            var c2 = Of(other);
+            var lo = Math.Min(c1, c2);
+            var hi = Math.Max(c1, c2);
+            if (lo >= at && hi <= end) return null;
+            var newLo = lo < at ? lo : lo <= end ? at : lo - count;
+            var newHi = hi < at ? hi : hi <= end ? at - 1 : hi - count;
+            return c1 <= c2 ? (With(first, newLo), With(other, newHi)) : (With(first, newHi), With(other, newLo));
+        }
+        foreach (var sheet in _sheet.Owner.Sheets)
+            foreach (var (address, cell) in sheet.Cells.ToList())
+            {
+                if (cell.Formula is not { } formula) continue;
+                var rewritten = FormulaReferences.Rewrite(formula, (first, second) =>
+                    string.Equals(first.Sheet ?? sheet.Name, _sheet.Name, StringComparison.OrdinalIgnoreCase) ? Move(first, second) : (first, second));
+                if (rewritten == formula) continue;
+                var copy = cell.Clone();
+                copy.Formula = rewritten;
+                Put(sheet, address, copy);
+            }
+    }
+
+    // ---- Size, hide, autofit ----
+
+    public bool SetLineSize(bool columns, int first, int last, double size)
+    {
+        var (min, max) = (SpreadsheetLimits.MinLineSize, columns ? SpreadsheetLimits.MaxColumnWidth : SpreadsheetLimits.MaxRowHeight);
+        if (!(size >= min && size <= max))
+        {
+            Notice = $"A {(columns ? "width" : "height")} is between {min:0} and {max:0}.";
+            return false;
+        }
+        if (last - first >= 100_000)
+        {
+            Notice = "Size at most 100,000 rows or columns at a time.";
+            return false;
+        }
+        return Structural(() =>
+        {
+            var lines = LinesOf(columns);
+            for (var i = first; i <= last; i++)
+            {
+                Line(lines, i).Size = size;
+                Tidy(lines, i);
+            }
+        });
+    }
+
+    public bool SetHidden(bool columns, int first, int last, bool hidden) => Structural(() =>
+    {
+        var lines = LinesOf(columns);
+        if (!hidden)
+        {
+            foreach (var i in lines.Keys.Where(k => k >= first && k <= last).ToList())
+            {
+                lines[i].Hidden = false;
+                Tidy(lines, i);
+            }
+            return;
+        }
+        if (last - first >= 100_000) throw new WorkbookException("Hide at most 100,000 rows or columns at a time.");
+        for (var i = first; i <= last; i++) Line(lines, i).Hidden = true;
+    });
+
+    /// <summary>Sizes columns to their widest text (a row goes back to the default height).</summary>
+    public bool AutoFit(bool columns, int first, int last) => Structural(() =>
+    {
+        var lines = LinesOf(columns);
+        for (var i = first; i <= Math.Min(last, first + 16_384); i++)
+        {
+            if (!columns)
+            {
+                if (lines.TryGetValue(i, out var row)) { row.Size = null; Tidy(lines, i); }
+                continue;
+            }
+            var widest = _sheet.Cells.Where(c => c.Key.Column == i && !c.Value.Value.IsEmpty)
+                .Select(c => Measure(DisplayText(c.Value.Value))).DefaultIfEmpty(0).Max();
+            var width = widest == 0 ? SpreadsheetLimits.DefaultColumnWidth : Math.Clamp(Math.Ceiling(widest) + 12, 20, SpreadsheetLimits.MaxColumnWidth);
+            Line(lines, i).Size = width;
+            Tidy(lines, i);
+        }
+    });
+
+    /// <summary>What the selection covers when it is whole rows or whole columns.</summary>
+    public bool SelectedLines(out bool columns, out int first, out int last)
+    {
+        columns = false;
+        first = last = 0;
+        if (Selection.Ranges.Count != 1) return false;
+        var r = Selection.Last;
+        if (r.IsWholeColumns) { columns = true; first = r.FirstColumn; last = r.LastColumn; return true; }
+        if (r.IsWholeRows) { first = r.FirstRow; last = r.LastRow; return true; }
+        return false;
+    }
+
+    private bool WithSelectedLines(Func<bool, int, int, bool> action)
+    {
+        if (!SelectedLines(out var columns, out var first, out var last))
+        {
+            Notice = "Select whole rows or whole columns first (click their headers).";
+            return false;
+        }
+        return action(columns, first, last);
+    }
+
+    public bool InsertSelected() => WithSelectedLines((c, f, l) => InsertLines(c, f, l - f + 1));
+    public bool DeleteSelected() => WithSelectedLines((c, f, l) => DeleteLines(c, f, l - f + 1));
+    public bool HideSelected() => WithSelectedLines((c, f, l) => SetHidden(c, f, l, true));
+    public bool UnhideSelected() => WithSelectedLines((c, f, l) => SetHidden(c, Math.Max(1, f - 1), Math.Min(c ? SpreadsheetLimits.MaxColumns : SpreadsheetLimits.MaxRows, l + 1), false));
+    public bool AutoFitSelected() => WithSelectedLines(AutoFit);
+}

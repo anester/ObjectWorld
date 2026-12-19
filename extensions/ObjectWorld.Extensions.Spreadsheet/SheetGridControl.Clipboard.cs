@@ -63,7 +63,7 @@ public sealed partial class SheetGridControl
         if (!step()) return false;
         CopyOutline = null;
         CellsChanged?.Invoke();
-        InvalidateVisual();
+        Refresh();
         return true;
     }
 

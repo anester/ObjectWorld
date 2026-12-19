@@ -17,6 +17,9 @@ public static class SpreadsheetLimits
     public const int MaxUndoBytes = 20 * 1024 * 1024;
     public const double DefaultColumnWidth = 64;
     public const double DefaultRowHeight = 20;
+    public const double MinLineSize = 2;
+    public const double MaxColumnWidth = 2000;
+    public const double MaxRowHeight = 1000;
 
     public static string TooMany(string what, long count, long limit) =>
         $"Too many {what}: {count:N0} is {count - limit:N0} over the limit of {limit:N0}.";
