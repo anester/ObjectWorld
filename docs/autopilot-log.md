@@ -1213,3 +1213,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 37.0.8 done: `SheetGridControl.Sort.cs` (current region, header detection, stable multi-key sort, formulas shift with their row, one undo step), `SheetGridControl.Find.cs` (find all/next/previous, whole cell, case, formulas, workbook, replace one/all as one step, typed replacement values), `SpreadsheetFindPanel`, Sort buttons and flyout in the toolbar, Ctrl+F/H. Tests in `SortFindTests.cs` and a Desktop panel test.
 - Simplest choices: multi-column sort is a text box (`B, C desc`) in a flyout; Find All shows 500 results at most; sorting formulas only shifts relative row references (the parser of part 01 may refine).
 - Spec 37 part 00 is complete. Next: full tests, push, wait for the build, then part 01 (formulas).
+
+- Spec 37 part 00 (37.0.1-37.0.8) pushed at 0e0a080a13872ff19eec14e64853d5846b70b914, build not confirmed yet.
