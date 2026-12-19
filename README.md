@@ -413,7 +413,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   Buttons do not fire and text cannot be edited.
 - **Interact mode** (Mode menu → Interact mode): buttons click and run their Click behavior, and text boxes
   and notes edit.
-- **Controls** ([docs/spec-2-controls.md](docs/spec-2-controls.md)) are built in, so a world that
+- **Controls** ([docs/archive/spec-0002-00-controls.md](docs/archive/spec-0002-00-controls.md)) are built in, so a world that
   uses them opens on any install. Each input control has a `Changed` slot that fires when the *user*
   changes its value in interact mode, with the new value in `Event.Data`; a script setting the value
   does not fire it, so behaviors can't loop through each other.
@@ -769,6 +769,11 @@ Submitted behavior, and read-only YAML). It needs no extension.
 `samples/documents.oworld.json` shows Spec 34 with made-up data: a Markdown note and a table of tasks, each in a
 Document editor, and a label bound to the note. It needs no extension.
 
+`samples/document-workspace.oworld.json` is a small document manager. Its **Documents** window makes (text, Markdown,
+HTML, XML or table), opens and deletes documents; each open document is shown in a window of its own, from a pool of
+eight. Closing a window puts the document away, and **Open** brings it back. Documents are part of the world, which saves
+itself a few seconds after each change, so there is no separate save step. It needs no extension.
+
 ## Appearance
 
 Every object on the canvas has `enabled` (greyed out and taking no input when false) and `tooltip`.
@@ -974,7 +979,7 @@ Check these by hand on a real window:
 
 ## Run mode
 
-Run mode ([docs/spec-3-run-mode.md](docs/spec-3-run-mode.md)) shows only the world, in interact
+Run mode ([docs/archive/spec-0003-00-run-mode.md](docs/archive/spec-0003-00-run-mode.md)) shows only the world, in interact
 mode, for using it rather than editing it.
 
 - **View → Run mode** (F5) switches the open world into run mode; **Esc** or **F5** returns to the
@@ -1003,7 +1008,7 @@ mode, for using it rather than editing it.
 
 ## Full screen
 
-Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
+Full screen ([docs/archive/spec-0008-00-full-screen.md](docs/archive/spec-0008-00-full-screen.md)):
 
 - **View → Full screen** (F11), or ☰ → Full screen in run mode, gives the monitor the window is on
   to the app. F11 again returns to the normal or maximized window you had; the saved window size and
@@ -1027,7 +1032,7 @@ Full screen ([docs/spec-8-full-screen.md](docs/spec-8-full-screen.md)):
 
 ## Docking
 
-Docking ([docs/spec-9-docking.md](docs/spec-9-docking.md)) lets layouts follow the size of their
+Docking ([docs/archive/spec-0009-00-docking.md](docs/archive/spec-0009-00-docking.md)) lets layouts follow the size of their
 container instead of fixed `x`/`y` positions:
 
 - Every visual object has `dock` (in the inspector's Layout section): `none` (placed by `x`/`y`, the
@@ -1058,7 +1063,7 @@ container instead of fixed `x`/`y` positions:
 
 ## Windows
 
-The **Window** container ([docs/spec-10-window-container.md](docs/spec-10-window-container.md),
+The **Window** container ([docs/archive/spec-0010-00-window-container.md](docs/archive/spec-0010-00-window-container.md),
 ribbon Controls → Window) has a title bar with its icon, title and minimize, maximize and close
 buttons (each only when its `canMinimize`, `canMaximize`, `canClose` is true), above a client area
 for its children, which can be docked in it. The frontmost window shown is active and has an accent
@@ -1130,7 +1135,7 @@ powershell.exe -NoProfile -File scripts\uia-check-apps.ps1 -Exe src\ObjectWorld.
 ## The world library
 
 All worlds live in one library folder, `Documents\ObjectWorld`
-([docs/spec-1b-world-library.md](docs/spec-1b-world-library.md)). You never choose where to save.
+([docs/archive/spec-0001-01-world-library.md](docs/archive/spec-0001-01-world-library.md)). You never choose where to save.
 
 - **New world** (Ctrl+N) creates "Untitled world" in the library. Rename it with **File → Rename
   world…**, or with the Title in the inspector when nothing is selected. An untitled world you leave

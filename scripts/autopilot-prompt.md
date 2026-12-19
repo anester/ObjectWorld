@@ -7,20 +7,16 @@ Finish the agreed specs, in this order (a spec that is already Done is skipped).
 more commits per task, and update the table's State column as you go (`Not started` → `In progress` →
 `Done`, or `Deferred: <reason>`).
 
-1. `docs/spec-32-state-finish.md`: state bindings, a state table as a data source, export with
-   state, the state page, and the explorer's remembered state moving into state.
-2. `docs/spec-33-ribbon-sections-and-menus.md`: right-click on the canvas in both modes, custom ribbon
-   sections, dropping tools into a section, and the deferred menu parts. Read `docs/specs-27-31-summary.md`,
-   `docs/spec-28-tools-and-ribbon.md` and `docs/spec-30-context-menus.md` first.
-3. `docs/spec-34-documents.md`: documents inside the world (text, markdown, HTML, XML, tables), their
-   editors, and documents as data.
-4. `docs/spec-35-forms.md`: the Form control, validation, submit to a table document or a behavior,
-   editing the selected row. It needs Spec 34's table documents.
+1. `docs/spec-0036-00-scripted-containers.md`: create objects inside containers from scripts
+   (`World.Create(..., parent)`, `MoveTo`, `World.Clone` with children and behaviors), then rebuild
+   the document workspace sample without its pool of eight windows, then help, completion and checks.
+   Read `docs/archive/specs-0032-0035-summary.md` and `docs/archive/spec-0034-00-documents.md` first,
+   and `tests/ObjectWorld.Desktop.Tests/DocumentWorkspaceSampleTests.cs` (the sample it replaces).
 
-`docs/spec-21-bash-scripts.md` is **not agreed**: don't build it.
+`docs/spec-0021-00-bash-scripts.md` is **not agreed**: don't build it.
 
-Specs 1 to 31 are done (the `docs/specs-*-summary.md` files); don't rework them unless a step needs
-it. Spec 32 finishes what Spec 29 deferred; read `docs/specs-27-31-summary.md` and `docs/spec-29-state.md`.
+Specs 1 to 35 are done (the `docs/archive/specs-*-summary.md` files); don't rework them unless a step needs
+it.
 
 The island rule (Spec 12 §6) still holds. Only the message bus crosses between the world and an app;
 state, bindings and alerts lists don't, and need a test that they don't.
@@ -66,7 +62,7 @@ the final summary.
 
 ## When the spec is done, and at a good halfway point: commit, push, wait for a green build
 
-When the last task of a spec is Done (and, for Spec 32, also after task 32.3), before starting the next spec:
+When the last task of a spec is Done (and also after task 36.3, the halfway point), before starting the next spec:
 
 1. Make sure the tree is clean and everything is committed, with a green local build and tests.
 2. `git push origin master`. Plain push only: **never** force, never `--no-verify`, never push another
@@ -91,11 +87,10 @@ When the last task of a spec is Done (and, for Spec 32, also after task 32.3), b
 The only things you may send to GitHub are that `git push` to `origin` and the unauthenticated GET
 requests in `wait-for-build.ps1`. No other network use, no sign-in, no tokens.
 
-When **all four specs** (32 to 35) are done, pushed and their builds green, create
-`docs/SPECS-DONE.md` with a short summary of what was built, anything deferred, any deviations from
-the specs, and what the user should check by hand (everything only tested against fakes, and every
-visual change), and commit and push it. Wait for that build too. That file ends the scheduled runs, so
-create it only when the work is truly complete.
+When Spec 36 is done, pushed and its build green, create `docs/SPECS-DONE.md` with a short summary of
+what was built, anything deferred, any deviations from the spec, and what the user should check by hand
+(everything only tested against fakes, and every visual change), and commit and push it. Wait for that
+build too. That file ends the scheduled runs, so create it only when the work is truly complete.
 
 ## The boundary (the most important rule)
 
@@ -125,7 +120,7 @@ Reading build tools and SDKs that the build itself uses is fine.
 - Tests that use git do it only with repositories you create under `%TEMP%`, with
   `GIT_CONFIG_GLOBAL` set to a file there and `GIT_TERMINAL_PROMPT=0`.
 
-## State (Specs 29 and 32)
+## State
 
 State files live in the library's `state` folder. In every test and real-app check, the library is a
 folder under `%TEMP%`. Never read or write `Documents\ObjectWorld`. Never put secrets in state.

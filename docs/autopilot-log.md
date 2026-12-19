@@ -5,7 +5,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-04
 
 - Started: no log yet, clean tree, no `ObjectWorld.Desktop` running.
-- Added a status table to `docs/spec-2-controls.md` to track progress.
+- Added a status table to `docs/archive/spec-0002-00-controls.md` to track progress.
 - Note: `dotnet test` reports 24 skipped tests. They are the existing SQL and Redis integration
   tests, which skip unless the k3s test databases are up; they were skipped before this work too.
 - **Check box** (Spec 2 §3): `checkbox` type with `text`, `checked`, `style = checkbox | switch`,
@@ -78,9 +78,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 ## 2026-12-06: Specs 4-7 agreed
 
-- Specs 2 and 3's summary moved to `docs/specs-2-3-summary.md`, so the scheduled runs resume.
-- New work, in order: `docs/spec-6-explorer-tree.md`, `docs/spec-7-files-extension.md`,
-  `docs/spec-5-help.md`, `docs/spec-4-intellisense.md`. Each has a task table.
+- Specs 2 and 3's summary moved to `docs/archive/specs-0002-0003-summary.md`, so the scheduled runs resume.
+- New work, in order: `docs/archive/spec-0006-00-explorer-tree.md`, `docs/archive/spec-0007-00-files-extension.md`,
+  `docs/archive/spec-0005-00-help.md`, `docs/archive/spec-0004-00-intellisense.md`. Each has a task table.
 - Next: Spec 6, task 6.1.
 
 
@@ -347,9 +347,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 ## 2026-12-09: new batch, Specs 8 to 12 (set up by hand, not an autopilot run)
 
-- Agreed: `docs/spec-8-full-screen.md`, `docs/spec-9-docking.md`,
-  `docs/spec-10-window-container.md`, `docs/spec-11-browser.md`, `docs/spec-12-apps.md`.
-- The old `docs/SPECS-DONE.md` is now `docs/specs-4-7-summary.md`, so the scheduled runs start
+- Agreed: `docs/archive/spec-0008-00-full-screen.md`, `docs/archive/spec-0009-00-docking.md`,
+  `docs/archive/spec-0010-00-window-container.md`, `docs/archive/spec-0011-00-browser.md`, `docs/archive/spec-0012-00-apps.md`.
+- The old `docs/SPECS-DONE.md` is now `docs/archive/specs-0004-0007-summary.md`, so the scheduled runs start
   again. `scripts/autopilot-prompt.md` lists the new specs and the browser's loopback-only and
   profile rules.
 - This machine has the WebView2 Runtime (158.0.4370.61).
@@ -557,7 +557,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-11: new batch, Specs 13 to 16 (set up by hand, not an autopilot run)
 
 - Specs 13 (shared code), 14 (message bus), 15 (taskbar) and 16 (sharing apps) agreed and committed.
-- `docs/SPECS-DONE.md` renamed to `docs/specs-8-12-summary.md`, so scheduled runs start again.
+- `docs/SPECS-DONE.md` renamed to `docs/archive/specs-0008-0012-summary.md`, so scheduled runs start again.
 - `scripts/autopilot-prompt.md` updated for the new specs.
 - Build clean and full suite green before the batch starts.
 - Next: 13.1, the shared code spike.
@@ -662,7 +662,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   the explicit act and the app's delete is one undoable step); undo brings back the object, not the messages.
 - Choice: the chain limit reuses the behavior limit's number (8) as its own constant.
 - Full suite green, 0 warnings.
-- Next: Spec 15 (taskbar). Read docs/spec-15-taskbar.md.
+- Next: Spec 15 (taskbar). Read docs/archive/spec-0015-00-taskbar.md.
 
 ## 2026-12-11: Spec 15.1
 
@@ -680,7 +680,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
   `scripts/uia-check-taskbar.ps1`: 7/7 passed (scratch under %TEMP%, deleted afterwards; the user's published
   copy was left running and untouched).
 - Full suite green, 0 warnings.
-- Next: Spec 16 (sharing apps). Read docs/spec-16-sharing-apps.md.
+- Next: Spec 16 (sharing apps). Read docs/archive/spec-0016-00-sharing-apps.md.
 
 ## 2026-12-11: Spec 16 (done)
 
@@ -705,7 +705,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Specs 17 (dashboard foundations), 18 (Kubernetes), 19 (operations) and 20 (observability) agreed.
   Spec 21 (bash) is a draft and not part of this batch.
-- `docs/SPECS-DONE.md` renamed to `docs/specs-13-16-summary.md`, so scheduled runs start again.
+- `docs/SPECS-DONE.md` renamed to `docs/archive/specs-0013-0016-summary.md`, so scheduled runs start again.
 - `scripts/autopilot-prompt.md` updated, with stricter rules for the cluster.
 - Next: 17.1, bindings.
 
@@ -881,7 +881,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 ## 2026-12-14: Specs 22 to 26 agreed
 
-- `docs/SPECS-DONE.md` renamed to `docs/specs-17-20-summary.md`, so scheduled runs start again.
+- `docs/SPECS-DONE.md` renamed to `docs/archive/specs-0017-0020-summary.md`, so scheduled runs start again.
 - Next: Spec 22.1, completion when adding a binding.
 
 ## 2026-12-14: Spec 22.1 (binding completion) done

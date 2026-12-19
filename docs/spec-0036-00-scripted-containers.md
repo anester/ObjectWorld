@@ -1,6 +1,6 @@
 # Spec 36: Create objects inside containers from scripts
 
-**Status:** draft 2026-12-18, for review.
+**Status:** agreed 2026-12-19.
 **Idea:** a script can make a window (or a panel) and put things inside it, so a window can be made for each document, container, host or record. No ready-made pool of hidden windows.
 
 Today `World.Create<T>(name)` puts a visual object on the desktop and anything else under the world root.

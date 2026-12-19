@@ -1,6 +1,6 @@
 # Spec 33: Ribbon sections and right-click, finished
 
-**Status:** agreed 2026-12-15. Finishes Spec 28 (ribbon) and Spec 30 (menus), whose deferred parts are in `docs/specs-27-31-summary.md`.
+**Status:** agreed 2026-12-15. Finishes Spec 28 (ribbon) and Spec 30 (menus), whose deferred parts are in `docs/archive/specs-0027-0031-summary.md`.
 **Idea:** build the ribbon from sections you make yourself, and right-click anywhere on the canvas.
 
 | Task | State |

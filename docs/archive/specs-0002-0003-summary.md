@@ -4,7 +4,7 @@ Finished 2026-12-04 by the scheduled autopilot runs. Each step is in `docs/autop
 commit. The build is clean (warnings are errors), and all 14 test assemblies pass with nothing
 skipped. Both UI Automation checks pass in the real app.
 
-## Spec 2: controls (`docs/spec-2-controls.md`)
+## Spec 2: controls (`docs/archive/spec-0002-00-controls.md`)
 
 - **Controls (§3)**: date picker, image, hyperlink, group box, tabs, stat tile and list are new. The
   text box gained placeholder, multiline, read-only and `changeOn`; panels can scroll. Each control
@@ -17,7 +17,7 @@ skipped. Both UI Automation checks pass in the real app.
 - **Tests**: unit and headless tests. `scripts/uia-check-controls.ps1` passes 29 of 29 checks.
 - **Bindings (§6)** were out of scope and were not done.
 
-## Spec 3: run mode (`docs/spec-3-run-mode.md`)
+## Spec 3: run mode (`docs/archive/spec-0003-00-run-mode.md`)
 
 - `ShellMode` Edit/Run in the main window. In run mode only the canvas shows, in interact mode,
   under a thin bar: the title, the trust state with a Trust button, Reload, and a ☰ menu (Open…,

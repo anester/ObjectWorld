@@ -5,9 +5,9 @@ its commit. The build is clean (warnings are errors) and all 15 test assemblies 
 skipped tests are the SQL and Redis integration tests, which need the k3s test databases and were
 skipped before this work too. Every spec's UI Automation check passes in the real app. Each run used
 a scratch library and settings under %TEMP% and touched no user instance of the app. (Specs 2 and 3
-are summarized in `docs/specs-2-3-summary.md`.)
+are summarized in `docs/archive/specs-0002-0003-summary.md`.)
 
-## Spec 6: collapsible explorer (`docs/spec-6-explorer-tree.md`)
+## Spec 6: collapsible explorer (`docs/archive/spec-0006-00-explorer-tree.md`)
 
 - Chevrons with child counts, Collapse all / Expand all, keyboard navigation, and revealing the
   selection.
@@ -16,7 +16,7 @@ are summarized in `docs/specs-2-3-summary.md`.)
   inside the list rather than system drag and drop, and drops become a `ReparentCommand`.
 - `scripts/uia-check-explorer.ps1`: 11 of 11 checks pass.
 
-## Spec 7: files and folders extension (`docs/spec-7-files-extension.md`)
+## Spec 7: files and folders extension (`docs/archive/spec-0007-00-files-extension.md`)
 
 - Inspector path hints with a Browse… button.
 - `extensions/ObjectWorld.Extensions.Files` (SDK 1.3) adds:
@@ -31,7 +31,7 @@ are summarized in `docs/specs-2-3-summary.md`.)
 - **Deviation:** the File handle uses `FileName` and `FileExists`, because `ObjectHandle` already
   defines `Name` and `Exists`.
 
-## Spec 5: help (`docs/spec-5-help.md`)
+## Spec 5: help (`docs/archive/spec-0005-00-help.md`)
 
 - SDK 1.4 adds `HelpTopic`, `IHelpProvider`, `AddHelp` and embedded Markdown resources.
 - `HelpCatalog : IHelp` collects the topics, searches them, and generates a reference topic per type
@@ -44,7 +44,7 @@ are summarized in `docs/specs-2-3-summary.md`.)
 - **Deviation:** `help-image:` images aren't resolved, because nothing ships images yet. Their alt
   text is shown instead.
 
-## Spec 4: IntelliSense (`docs/spec-4-intellisense.md`)
+## Spec 4: IntelliSense (`docs/archive/spec-0004-00-intellisense.md`)
 
 - **Editor:** AvaloniaEdit 12.0.0 (`CodeEditor`) in the workspace, the behavior editors and
   Multiline properties.

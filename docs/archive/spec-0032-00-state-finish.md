@@ -1,6 +1,6 @@
 # Spec 32: State, the rest
 
-**Status:** agreed 2026-12-15. Finishes Spec 29, whose deferred parts are listed in `docs/specs-27-31-summary.md`.
+**Status:** agreed 2026-12-15. Finishes Spec 29, whose deferred parts are listed in `docs/archive/specs-0027-0031-summary.md`.
 **Idea:** show stored values and tables on the canvas, and take state along with a world.
 
 | Task | State |
