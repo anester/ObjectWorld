@@ -1170,3 +1170,4 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 36.4 and 36.5 done: sample rebuilt around a hidden `DocTemplate` window cloned per document (tests: make/open/close/reopen/delete, ninth window, save and reopen); help + architecture + completion test. No UI Automation walk.
 - Next: push, wait for the build, then SPECS-DONE.md was written with this commit.
 - Spec 36 pushed at 5a506f29efc3042de021e1651a2671c05885068e, build not confirmed yet.
+- Spec 36 build FAILED at 5a506f2 (step: dotnet test, Release). Could not reproduce on a fresh clone under %TEMP% (CI=true, two cores, affinity 2): full suite green. SPECS-DONE.md removed until the build is green. Re-pushing to see whether it was a flake (attempt 1).
