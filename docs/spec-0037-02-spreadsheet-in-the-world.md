@@ -5,11 +5,11 @@
 
 | Task | State |
 |---|---|
-| 37.2.1 Scripting: `Sheets`, cells, ranges, events | Not started |
-| 37.2.2 Bindings and data sources | Not started |
-| 37.2.3 Import and export: CSV, tab-separated, table documents | Not started |
-| 37.2.4 Charts from a range | Not started |
-| 37.2.5 Sample world, help, checks | Not started |
+| 37.2.1 Scripting: `Sheets`, cells, ranges, events | Partly: handle with sheets, cells, ranges, values, fill, clear, format; no `Sheets` global (use `World.Find<SpreadsheetObject>`), no `Changed` event |
+| 37.2.2 Bindings and data sources | Deferred (needs a binding hook in Core) |
+| 37.2.3 Import and export: CSV, tab-separated, table documents | Partly: CSV and tab in and out for scripts (`CsvFormat`, `ImportCsv`, `ExportCsv`); no dialog, no table-document conversion |
+| 37.2.4 Charts from a range | Deferred (depends on 37.2.2) |
+| 37.2.5 Sample world, help, checks | Partly: help topic and tests; no sample world |
 
 ## 1. Scripting (37.2.1)
 

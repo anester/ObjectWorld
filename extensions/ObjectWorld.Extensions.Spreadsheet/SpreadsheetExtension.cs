@@ -60,10 +60,3 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
         builder.AddHelpResources(typeof(SpreadsheetExtension).Assembly);
     }
 }
-
-/// <summary>Script handle for a Spreadsheet.</summary>
-public sealed class SpreadsheetObject(WorldRuntime world, ObjectId id) : ObjectHandle(world, id)
-{
-    /// <summary>The workbook as saved (JSON). Read it with <see cref="WorkbookSerializer.Read"/>.</summary>
-    public string Workbook => GetString("workbook");
-}

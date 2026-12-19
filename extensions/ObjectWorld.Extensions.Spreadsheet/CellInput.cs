@@ -100,4 +100,6 @@ public static class CellInput
     }
 
     public static double ToSerial(DateTime date) => (date - Epoch).TotalDays;
+
+    public static DateTime FromSerial(double serial) => Epoch.AddDays(serial);
 }

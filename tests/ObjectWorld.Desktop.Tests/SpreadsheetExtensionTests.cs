@@ -179,4 +179,42 @@ public class SpreadsheetExtensionTests
         var options = panel.GetType().GetProperty("Options")!.GetValue(panel)!;
         Assert.False((bool)options.GetType().GetProperty("WholeWorkbook")!.GetValue(options)!);
     }
+
+    [AvaloniaFact]
+    public void Scripts_read_and_write_cells_and_ranges_through_the_handle()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        dynamic book = shell.World.Create("spreadsheet.spreadsheet", "Budget");
+        dynamic q1 = book.Sheet("Sheet1");
+        q1.Set("A1", 2);
+        q1.Set("A2", 5);
+        q1.Set("A3", "=SUM(A1:A2)");
+        Assert.Equal(7.0, (double)q1.Get("A3"));
+        Assert.Equal("A1:A3", (string)q1.UsedRange);
+        var grid = new object?[,] { { 1.0, "x" }, { true, null } };
+        q1.Range("C1:D2").Values = grid;
+        object?[,] back = q1.Range("C1:D2").Values;
+        Assert.Equal("x", back[0, 1]);
+        Assert.Equal(true, back[1, 0]);
+        q1.Range("C1:D2").Clear();
+        Assert.Equal("A1:A3", (string)q1.UsedRange);
+        q1.Range("A1:A2").Fill(9);
+        Assert.Equal(18.0, (double)q1.Get("A3"));
+        var ex = Assert.ThrowsAny<Exception>(() => { q1.Set("B1", "=1+"); });
+        Assert.Contains("can't be read", ex.Message);
+        dynamic csv = book.AddSheet("Csv");
+        Assert.Equal(3, (int)csv.ImportCsv("a,b\n\"x,y\",=1+1\n1.5,2026-01-02"));
+        Assert.Equal("=1+1", (string)csv.Get("B2"));
+        Assert.Equal("a,b\r\n\"x,y\",=1+1\r\n1.5,2026-01-02\r\n", (string)csv.ExportCsv());
+        var big = new object?[500, 200];
+        for (var r = 0; r < 500; r++) for (var c = 0; c < 200; c++) big[r, c] = r * c;
+        csv.Range("A1:GR500").Values = big;
+        Assert.Equal(498.0 * 199, (double)csv.Get("GR499"));
+        book.RemoveSheet("Csv");
+        book.AddSheet("Q2");
+        Assert.Equal(2, ((IReadOnlyList<string>)book.SheetNames).Count);
+        book.RemoveSheet("Q2");
+        Assert.Throws<Microsoft.CSharp.RuntimeBinder.RuntimeBinderException>(() => { object x = q1.Nope; });
+    }
 }

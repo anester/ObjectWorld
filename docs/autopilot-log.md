@@ -1227,3 +1227,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 37 part 01 (37.1.1-37.1.5) pushed at c75d98ce0008bc986a3515f53fa2dfc711a3ebdf, build not confirmed yet.
 
 - Spec 37 part 01 build green (6af9503).
+
+## 2026-12-19 (Spec 37 part 02, partly)
+- Done: `SpreadsheetScripting.cs` (`SpreadsheetObject` handle: `Sheet`, `AddSheet`, `RemoveSheet`, `SheetNames`; `SheetHandle`: `Get`, `Set`, `Range`, `UsedRange`, `ImportCsv`, `ExportCsv`; `RangeHandle`: `Values`, `Clear`, `Fill`, `Format`), `CsvFormat` (quotes, line breaks, BOM, tab), help topic `spreadsheet-scripting`. Tests: `CsvTests`, a Desktop test driving the handle (all members, a 100,000-cell write).
+- Deferred and why: bindings `{sheet:...}`, data sources and charts from a range need a binding/data-source hook in Core that doesn't exist (`{doc:}` is hard-coded there); the `Sheets` global and `Changed` event need plumbing through three script engines; CSV import dialog, table-document conversion, sample world and the Document workspace kind were not done. Simplest choice: scripts use `World.Find<SpreadsheetObject>(name)`.
+- Next: part 03 (xlsx), then Spec 39.
+
