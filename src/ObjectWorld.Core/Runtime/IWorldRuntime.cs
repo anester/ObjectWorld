@@ -21,6 +21,10 @@ public interface IWorldRuntime
     T Create<T>(string? name = null) where T : ObjectHandle;
     ObjectHandle Create(string typeKey, string? name = null);
 
+    /// <summary>Creates an object inside a container; throws a <see cref="WorldException"/> when the parent refuses it.</summary>
+    T Create<T>(string? name, ObjectHandle parent) where T : ObjectHandle;
+    ObjectHandle Create(string typeKey, string? name, ObjectHandle parent);
+
     IReadOnlyList<ObjectHandle> ListObjects();
     void Delete(ObjectId id);
 

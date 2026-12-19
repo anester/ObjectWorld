@@ -30,6 +30,13 @@ public class ObjectHandle : IEquatable<ObjectHandle>
     public ObjectId? ParentId => Snapshot.ParentId;
     public IReadOnlyList<ObjectId> Children => Snapshot.Children;
 
+    /// <summary>Moves this object into a container (appended, or at <paramref name="index"/> in z-order). x and y are kept.</summary>
+    public void MoveTo(ObjectHandle parent, int? index = null)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        Run(new ReparentCommand(Id, parent.Id, index));
+    }
+
     public string? Name
     {
         get => Snapshot.Name;

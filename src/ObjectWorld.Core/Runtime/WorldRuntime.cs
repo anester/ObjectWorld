@@ -468,6 +468,19 @@ public sealed class WorldRuntime : IWorldRuntime
             ? (T)Create(typeKey, name)
             : throw new WorldException($"{typeof(T).Name} is not registered as a creatable handle type.");
 
+    public ObjectHandle Create(string typeKey, string? name, ObjectHandle parent)
+    {
+        ThrowIfClosed();
+        ArgumentNullException.ThrowIfNull(parent);
+        var result = InvokeOrThrow(new CreateObjectCommand(typeKey, name, parent.Id));
+        return Get(result.ObjectId!.Value);
+    }
+
+    public T Create<T>(string? name, ObjectHandle parent) where T : ObjectHandle =>
+        Handles.TryGetTypeKey(typeof(T), out var typeKey)
+            ? (T)Create(typeKey, name, parent)
+            : throw new WorldException($"{typeof(T).Name} is not registered as a creatable handle type.");
+
     public IReadOnlyList<ObjectHandle> ListObjects()
     {
         ThrowIfClosed();

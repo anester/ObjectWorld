@@ -1156,3 +1156,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 35 pushed at ce363d9cfe27a50c06a534ccc7f45c738966f0c3, build not confirmed yet.
 
 - Spec 35 build green (ce363d9). SPECS-DONE.md written.
+
+## 2026-12-19 (Spec 36)
+- 36.1 and 36.2 done: `World.Create(..., parent)` (both forms), `ContainerObject.Children` (handles; hides the id list on containers, two Dock tests now use `Snapshot.Children`), `handle.MoveTo(parent, index)` using the existing create/reparent commands. Tests in `ScriptedContainerTests`.
+- Next: 36.3 (Clone; move Copy/Paste logic from Desktop into core).

@@ -11,8 +11,8 @@ from scripts, and then makes copying a prepared window possible.
 
 | Task | State |
 |---|---|
-| 36.1 Create under a parent | Not started |
-| 36.2 Move into a container | Not started |
+| 36.1 Create under a parent | Done |
+| 36.2 Move into a container | Done |
 | 36.3 Clone a prepared object, with its children | Not started |
 | 36.4 Document workspace sample without the pool | Not started |
 | 36.5 Help, completion, checks | Not started |

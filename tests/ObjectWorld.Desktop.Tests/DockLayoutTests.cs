@@ -97,7 +97,7 @@ public class DockLayoutTests
         far.X = 900;
         var bar = In<LabelObject>(world, panel);
         bar.SetProperty(PropertyKeys.Dock, DockModes.Bottom);
-        var children = panel.Children.Select(world.GetSnapshot).ToList();
+        var children = panel.Snapshot.Children.Select(world.GetSnapshot).ToList();
         var placements = DockLayout.Arrange(world.GetSnapshot(panel.Id), children, 300, 200);
         Assert.Equal(new DockRect(0, 176, 300, 24), placements[bar.Id].Bounds);
         Assert.Equal(900, placements[far.Id].Bounds.X);
@@ -115,7 +115,7 @@ public class DockLayoutTests
         second.Tab = 1;
         second.SetProperty(PropertyKeys.Dock, DockModes.Left);
         second.Width = 80;
-        var children = tabs.Children.Select(world.GetSnapshot).ToList();
+        var children = tabs.Snapshot.Children.Select(world.GetSnapshot).ToList();
         var placements = DockLayout.Arrange(world.GetSnapshot(tabs.Id), children, 400, 300);
         Assert.Equal(new DockRect(4, 4, 392, 292), placements[first.Id].Bounds);
         Assert.False(placements[second.Id].NoRoom); // the fill on page 0 doesn't crowd page 1

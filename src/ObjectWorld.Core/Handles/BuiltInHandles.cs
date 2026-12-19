@@ -96,6 +96,9 @@ public abstract class ContainerObject : VisualObject
 {
     protected ContainerObject(WorldRuntime world, ObjectId id) : base(world, id) { }
 
+    /// <summary>The objects inside, in z-order (back to front).</summary>
+    public new IReadOnlyList<ObjectHandle> Children => [.. base.Children.Select(World.Get)];
+
     /// <summary>Space kept inside the edges for docked children, in pixels.</summary>
     public double Padding
     {
