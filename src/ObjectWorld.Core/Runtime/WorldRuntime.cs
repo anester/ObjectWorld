@@ -246,6 +246,10 @@ public sealed class WorldRuntime : IWorldRuntime
         return TryGetSnapshot(id) ?? throw new ObjectNotFoundException($"Object {id} does not exist in this world.");
     }
 
+    /// <summary>The names of all named objects.</summary>
+    internal IEnumerable<string> ListObjectNames() =>
+        _state.Objects.Values.Where(o => o.Name is not null).Select(o => o.Name!);
+
     public bool Contains(ObjectId id) => _state.Objects.ContainsKey(id);
 
     // ---- Mutation ----
@@ -480,6 +484,43 @@ public sealed class WorldRuntime : IWorldRuntime
         Handles.TryGetTypeKey(typeof(T), out var typeKey)
             ? (T)Create(typeKey, name, parent)
             : throw new WorldException($"{typeof(T).Name} is not registered as a creatable handle type.");
+
+    public ObjectHandle Clone(ObjectHandle source, string? name = null, ObjectHandle? parent = null)
+    {
+        ThrowIfClosed();
+        ArgumentNullException.ThrowIfNull(source);
+        var snapshot = CaptureSnapshot();
+        if (!snapshot.Objects.ContainsKey(source.Id))
+            throw new ObjectNotFoundException($"Object {source.Id} does not exist in this world.");
+        if (source.Id == RootId || source.Id == DesktopId)
+            throw new WorldException("The world root and desktop cannot be cloned.");
+
+        var count = 0;
+        void Count(ObjectId id)
+        {
+            count++;
+            foreach (var child in snapshot.Objects[id].Children)
+                Count(child);
+        }
+        Count(source.Id);
+        if (count > SubtreeCopy.MaxCloneObjects)
+            throw new WorldException($"A clone can make at most {SubtreeCopy.MaxCloneObjects} objects; this one has {count}.");
+        if (snapshot.Objects.Count + count > SubtreeCopy.MaxWorldObjects)
+            throw new WorldException($"A world can hold at most {SubtreeCopy.MaxWorldObjects} objects.");
+
+        var parentId = parent?.Id ?? snapshot.Objects[source.Id].ParentId!.Value;
+        if (!snapshot.Objects.TryGetValue(parentId, out var parentSnapshot))
+            throw new ObjectNotFoundException($"Object {parentId} does not exist in this world.");
+        var objects = SubtreeCopy.Build(this, snapshot, source.Id, parentId, new SubtreeCopyOptions
+        {
+            UniqueNames = true,
+            EnableCode = true,
+            RootVisible = true,
+            RootName = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
+        });
+        var result = InvokeOrThrow(new RestoreObjectsCommand(objects, parentSnapshot.Children.Length));
+        return Get(result.ObjectId!.Value);
+    }
 
     public IReadOnlyList<ObjectHandle> ListObjects()
     {

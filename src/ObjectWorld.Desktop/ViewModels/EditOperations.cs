@@ -123,15 +123,6 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             return null;
         }
 
-        var newIds = new Dictionary<ObjectId, ObjectId>();
-        void Map(ObjectId id)
-        {
-            newIds[id] = ObjectId.New();
-            foreach (var child in source.Objects[id].Children)
-                Map(child);
-        }
-        Map(fragment.Root);
-
         ObjectId targetParent;
         if (!topType.IsVisual)
             targetParent = world.RootId;
@@ -144,41 +135,19 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             targetParent = world.DesktopId;
 
         var foreign = fragment.SourceWorld != world.WorldId;
-        var external = fragment.ExternalReferences.Where(r => world.Contains(r.Target)).ToLookup(r => r.Source);
-        var objects = new List<ObjectSnapshot>();
-        foreach (var (oldId, newId) in newIds)
+        var objects = SubtreeCopy.Build(world, source, fragment.Root, targetParent, new SubtreeCopyOptions
         {
-            var obj = source.Objects[oldId];
-            var references = obj.References.ToImmutableSortedDictionary(r => r.Key, r => newIds.GetValueOrDefault(r.Value, r.Value), StringComparer.Ordinal);
-            foreach (var (_, name, target) in external[oldId])
-                references = references.SetItem(name, target);
-            var properties = obj.Properties;
-            if (oldId == fragment.Root && topType.IsVisual && properties.ContainsKey(PropertyKeys.X))
-            {
-                properties = properties
-                    .SetItem(PropertyKeys.X, WorldValue.Of(properties[PropertyKeys.X].AsDouble() + PasteOffset * offsetSteps))
-                    .SetItem(PropertyKeys.Y, WorldValue.Of(properties[PropertyKeys.Y].AsDouble() + PasteOffset * offsetSteps));
-                // Pasted into Tabs: onto the page being shown.
-                if (properties.ContainsKey(PropertyKeys.Tab) && world.TryGetSnapshot(targetParent) is { TypeKey: TypeKeys.Tabs } tabs)
-                    properties = properties.SetItem(PropertyKeys.Tab, tabs.GetProperty(PropertyKeys.SelectedIndex));
-            }
-            objects.Add((foreign ? obj.WithCodeEnabled(false) : obj) with
-            {
-                Id = newId,
-                ParentId = oldId == fragment.Root ? targetParent : newIds[obj.ParentId!.Value],
-                Children = [.. obj.Children.Select(c => newIds[c])],
-                References = references,
-                Properties = properties,
-                App = foreign ? obj.App?.WithBehaviorsDisabled() : obj.App,
-                Revision = 0,
-            });
-        }
+            Foreign = foreign,
+            Offset = PasteOffset * offsetSteps,
+            ExternalReferences = fragment.ExternalReferences,
+        });
+        var pastedRoot = objects[0].Id;
 
         var index = world.GetSnapshot(targetParent).Children.Length;
         var result = shell.Run(new RestoreObjectsCommand(objects, index));
         if (!result.Succeeded)
             return null;
-        var pasted = newIds[fragment.Root];
+        var pasted = pastedRoot;
         shell.SelectedId = pasted;
         if (foreign && objects.Any(o => o.CodeCount > 0 || o.App?.HasBehaviors == true))
             shell.ShowStatus("Pasted from another world: its behaviors are disabled until you enable them in the inspector.");

@@ -1160,3 +1160,6 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-19 (Spec 36)
 - 36.1 and 36.2 done: `World.Create(..., parent)` (both forms), `ContainerObject.Children` (handles; hides the id list on containers, two Dock tests now use `Snapshot.Children`), `handle.MoveTo(parent, index)` using the existing create/reparent commands. Tests in `ScriptedContainerTests`.
 - Next: 36.3 (Clone; move Copy/Paste logic from Desktop into core).
+
+- 36.3 done: `SubtreeCopy` in core (new IDs, inside references follow, external kept, code enabled/disabled, unique names, offset); `EditOperations.Paste` now calls it; `World.Clone(source, name, parent)` (one `RestoreObjectsCommand` = one undo step; 500-object clone limit, 20,000 world limit). Simplest choices: the 2,000 app limit isn't checked in Clone itself (the existing app-document validation still applies when an app is saved); an explicit clone name is also made unique with a suffix.
+- Next: halfway push (after this commit), wait for build, then 36.4 (sample without the pool).

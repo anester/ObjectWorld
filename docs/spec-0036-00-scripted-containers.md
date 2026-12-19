@@ -13,7 +13,7 @@ from scripts, and then makes copying a prepared window possible.
 |---|---|
 | 36.1 Create under a parent | Done |
 | 36.2 Move into a container | Done |
-| 36.3 Clone a prepared object, with its children | Not started |
+| 36.3 Clone a prepared object, with its children | Done |
 | 36.4 Document workspace sample without the pool | Not started |
 | 36.5 Help, completion, checks | Not started |
 

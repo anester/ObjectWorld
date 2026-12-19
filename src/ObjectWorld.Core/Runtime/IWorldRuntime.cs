@@ -25,6 +25,13 @@ public interface IWorldRuntime
     T Create<T>(string? name, ObjectHandle parent) where T : ObjectHandle;
     ObjectHandle Create(string typeKey, string? name, ObjectHandle parent);
 
+    /// <summary>
+    /// Copies an object and everything inside it (properties, bindings, behaviors, references inside the copy),
+    /// next to the original or inside <paramref name="parent"/>. The copy is visible and its behaviors are enabled;
+    /// names get a numeric suffix so they stay unique. One clone makes at most 500 objects.
+    /// </summary>
+    ObjectHandle Clone(ObjectHandle source, string? name = null, ObjectHandle? parent = null);
+
     IReadOnlyList<ObjectHandle> ListObjects();
     void Delete(ObjectId id);
 
