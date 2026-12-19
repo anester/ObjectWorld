@@ -1163,3 +1163,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - 36.3 done: `SubtreeCopy` in core (new IDs, inside references follow, external kept, code enabled/disabled, unique names, offset); `EditOperations.Paste` now calls it; `World.Clone(source, name, parent)` (one `RestoreObjectsCommand` = one undo step; 500-object clone limit, 20,000 world limit). Simplest choices: the 2,000 app limit isn't checked in Clone itself (the existing app-document validation still applies when an app is saved); an explicit clone name is also made unique with a suffix.
 - Next: halfway push (after this commit), wait for build, then 36.4 (sample without the pool).
+
+- Spec 36 halfway (36.1-36.3) pushed at c73be9c5a32413dc6095f5086da25adbb5a3f4d6, build not confirmed yet.
