@@ -1285,3 +1285,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-20 (40.6)
 - 40.6 done: `samples/spreadsheet.oworld.json` (made-up budget: Plan and Log sheets, formulas, formats, a name, a chart on a range, a label bound to the Total, a button that appends an expense) with a generator test and a test that runs the button; the document workspace sample's New list has `spreadsheet` (a hidden `SheetTemplate` window cloned per spreadsheet; scripts use generic handles, so they compile without the extension), with a test for make, open, raise, close and delete.
 - Group B (40.2 to 40.6) is complete. Next: full tests, push, wait for the build, then group C (40.7).
+
+- Group B (40.2-40.6) pushed at 4b6d73ea757bc9c7aeeff2ccf8cf574aaf1044a8, build not confirmed yet.
