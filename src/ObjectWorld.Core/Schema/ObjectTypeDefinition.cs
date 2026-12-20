@@ -91,7 +91,7 @@ public sealed class ObjectTypeDefinition
     /// The explorer tab the type's objects are listed in (Spec 39): <c>data</c>, <c>documents</c>, <c>logic</c> or <c>apps</c>.
     /// Null or unknown means the Other tab, except for built-in types the explorer knows and connection and query types it finds by their ribbon group.
     /// </summary>
-    public string? ExplorerTab { get; init; }
+    public string? ExplorerTab { get; set; }
 
     /// <summary>Palette grouping, e.g. "Data" or "Controls". Null for the default group.</summary>
     public string? Category { get; init; }

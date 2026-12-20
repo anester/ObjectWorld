@@ -19,8 +19,12 @@ public sealed partial record ExtensionManifest(
     IReadOnlyList<string> Types,
     IReadOnlyList<string> Uses,
     ExtensionKind Kind = ExtensionKind.Extension,
-    IReadOnlyList<string>? Imports = null)
+    IReadOnlyList<string>? Imports = null,
+    IReadOnlyDictionary<string, string>? ExplorerTabs = null)
 {
+    /// <summary>The explorer tabs a manifest may name (Spec 40.12).</summary>
+    public static readonly IReadOnlyList<string> TabNames = ["data", "documents", "logic", "apps"];
+
     public const string FileName = "objectworld-extension.json";
     private const int MaxManifestBytes = 64 * 1024;
 
@@ -79,6 +83,8 @@ public sealed partial record ExtensionManifest(
         else if (imports.Count > 0)
             throw new ExtensionManifestException("'imports' is only for code libraries (\"kind\": \"library\"); an extension adds imports in Register.");
 
+        var tabs = ExplorerTabMap(root, types);
+
         return new ExtensionManifest(
             id,
             Optional(root, "name") ?? id,
@@ -90,7 +96,8 @@ public sealed partial record ExtensionManifest(
             types,
             StringList(root, "uses"),
             kind,
-            imports);
+            imports,
+            tabs);
     }
 
     public string AssemblyPath(string folder) => Path.GetFullPath(Path.Combine(folder, Assembly));
@@ -102,6 +109,26 @@ public sealed partial record ExtensionManifest(
         !root.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null ? null
         : value.ValueKind == JsonValueKind.String ? value.GetString()
         : throw new ExtensionManifestException($"'{name}' must be a string.");
+
+    /// <summary>"explorerTabs": { "vendor.type": "data" }: the tab for the extension's own types, used when the type doesn't set one itself.</summary>
+    private static IReadOnlyDictionary<string, string> ExplorerTabMap(JsonElement root, IReadOnlyList<string> types)
+    {
+        if (!root.TryGetProperty("explorerTabs", out var value) || value.ValueKind == JsonValueKind.Null)
+            return new Dictionary<string, string>();
+        if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(p => p.Value.ValueKind != JsonValueKind.String))
+            throw new ExtensionManifestException("'explorerTabs' must be an object of type key to tab name.");
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var property in value.EnumerateObject())
+        {
+            if (!types.Contains(property.Name))
+                throw new ExtensionManifestException($"'explorerTabs' names '{property.Name}', which is not one of this extension's 'types'.");
+            var tab = property.Value.GetString()!;
+            if (!TabNames.Contains(tab))
+                throw new ExtensionManifestException($"'explorerTabs' gives '{property.Name}' the tab '{tab}'; use {string.Join(", ", TabNames)}.");
+            map[property.Name] = tab;
+        }
+        return map;
+    }
 
     private static IReadOnlyList<string> StringList(JsonElement root, string name)
     {

@@ -1312,3 +1312,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Group C pushed at 543bc9b7d189e5b45a997e507792fb130bdbcdd0, build not confirmed yet.
 - Group C build green (543bc9b). Next: group D (40.12 explorerTab in manifests).
+
+## 2026-12-20 (40.12)
+- 40.12 done: `explorerTabs` in the manifest (type key to tab, validated against `types`), carried on `ExtensionSource` and applied by the catalog when the type sets no `ExplorerTab` itself (`ExplorerTab` is now `set`, not `init`). Test: every registered non-visual type lands in a real tab except `world`, `files.file`, `files.folder` (listed as deliberately Other).
+- Simplest choice: shipped extensions still set the tab in code; the manifest key is for authors who prefer it.
+- Next: 40.13.

@@ -158,7 +158,7 @@ public static class ExtensionHost
                 else
                 {
                     var (assembly, extension) = ExtensionLoadContext.LoadExtension(m.Id, m.AssemblyPath(d.Folder));
-                    sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types, Version: m.Version));
+                    sources.Add(new ExtensionSource(m.Id, extension, assembly, DeclaredTypes: m.Types, Version: m.Version, ExplorerTabs: m.ExplorerTabs));
                 }
                 loading[m.Id] = d;
             }

@@ -6,6 +6,7 @@ using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.ViewModels;
 using ObjectWorld.Desktop.Views;
+using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop.Tests;
 
@@ -126,5 +127,67 @@ public class ExplorerSectionsTests
         Assert.Equal(ExplorerTab.Documents, _shell.Explorer.SelectedTab);
         Assert.True(buttons["ExplorerTabDocuments"].IsChecked);
         window.Close();
+    }
+
+    // ---- Spec 40.12: the manifest names a type's tab ----
+
+    private static ExtensionManifest ManifestWith(string tabs)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "objectworld-tests", "manifest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, ExtensionManifest.FileName),
+            $$"""{ "id": "demo.things", "version": "1", "sdk": "1.0", "assembly": "demo.dll", "types": ["demo.a", "demo.b"], "explorerTabs": {{tabs}} }""");
+        return ExtensionManifest.Load(folder);
+    }
+
+    [Fact]
+    public void A_manifest_gives_its_types_tabs()
+    {
+        var manifest = ManifestWith("""{ "demo.a": "data", "demo.b": "logic" }""");
+        Assert.Equal("data", manifest.ExplorerTabs!["demo.a"]);
+        Assert.Equal("logic", manifest.ExplorerTabs["demo.b"]);
+        Assert.Empty(ManifestWith("{}").ExplorerTabs!);
+    }
+
+    [Theory]
+    [InlineData("""{ "demo.a": "elsewhere" }""")]
+    [InlineData("""{ "other.type": "data" }""")]
+    [InlineData("""{ "demo.a": 3 }""")]
+    [InlineData("""["data"]""")]
+    public void A_manifest_with_a_bad_tab_is_refused(string tabs) =>
+        Assert.Throws<ExtensionManifestException>(() => ManifestWith(tabs));
+
+    [Fact]
+    public void The_catalog_applies_the_manifest_tab_unless_the_type_sets_its_own()
+    {
+        var sources = new[]
+        {
+            new ExtensionSource("demo.things", new TabbedExtension(), DeclaredTypes: ["demo.a", "demo.b"],
+                ExplorerTabs: new Dictionary<string, string> { ["demo.a"] = "data", ["demo.b"] = "logic" }),
+        };
+        var registry = ExtensionCatalog.Build(sources).CreateTypeRegistry();
+        Assert.Equal(ExplorerTab.Data, ExplorerTabs.For(registry.Get("demo.a")));
+        Assert.Equal(ExplorerTab.Apps, ExplorerTabs.For(registry.Get("demo.b")));
+    }
+
+    private sealed class TabbedExtension : ObjectWorld.Extensibility.IObjectWorldExtension
+    {
+        public void Register(ObjectWorld.Extensibility.IExtensionBuilder builder)
+        {
+            builder.AddType(new ObjectTypeDefinition("demo.a", "A", isVisual: false, isUserCreatable: true, ContainmentKind.None, []));
+            builder.AddType(new ObjectTypeDefinition("demo.b", "B", isVisual: false, isUserCreatable: true, ContainmentKind.None, []) { ExplorerTab = "apps" });
+        }
+    }
+
+    /// <summary>Every nonvisual type any shipped extension or the host registers lands in a real tab, unless it is on this short list of types that belong in Other.</summary>
+    [Fact]
+    public void No_registered_type_lands_in_Other_by_accident()
+    {
+        var deliberately = new HashSet<string>(StringComparer.Ordinal) { "world", "files.file", "files.folder" };
+        var registry = ExtensionHelpTests.Environment.Value.Catalog.CreateTypeRegistry();
+        var stray = registry.All
+            .Where(t => !t.IsVisual && ExplorerTabs.For(t) == ExplorerTab.Other && !deliberately.Contains(t.Key))
+            .Select(t => t.Key).Order(StringComparer.Ordinal).ToList();
+        Assert.True(stray.Count == 0, "These types have no explorer tab (set ExplorerTab or name one in the manifest): " + string.Join(", ", stray));
     }
 }

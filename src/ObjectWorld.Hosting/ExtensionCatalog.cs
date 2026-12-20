@@ -16,7 +16,8 @@ public sealed record ExtensionSource(
     Assembly? Assembly = null,
     bool IsBuiltIn = false,
     IReadOnlyList<string>? DeclaredTypes = null,
-    string Version = "0.0.0");
+    string Version = "0.0.0",
+    IReadOnlyDictionary<string, string>? ExplorerTabs = null);
 
 public enum ExtensionStatus
 {
@@ -104,6 +105,8 @@ public sealed partial class ExtensionCatalog
         // Validated: apply everything at once.
         foreach (var registration in builder.Types)
         {
+            if (registration.Definition.ExplorerTab is null && source.ExplorerTabs?.GetValueOrDefault(registration.Definition.Key) is { } tab)
+                registration.Definition.ExplorerTab = tab;
             _types.Add((registration.Definition, source.IsBuiltIn ? null : new TypeOwner(source.Id, source.Version)));
             registration.ApplyHandle?.Invoke(Handles);
             if (registration.RuntimeFactory is { } runtime)

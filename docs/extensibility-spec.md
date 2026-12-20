@@ -453,6 +453,7 @@ describe, approve or reject an extension without running it:
 
 - `sdk`: the SDK major.minor the extension was built against. Same major and host minor ≥ required
   → load. Otherwise → skip with an explanation.
+- `explorerTabs` (optional): an object of type key to explorer tab (`data`, `documents`, `logic` or `apps`) for the extension's own types, used when the type's `ExplorerTab` is not set in code. A key that is not in `types`, or a tab name that is not one of the four, refuses the manifest. A type with no tab is listed under Other.
 - `types`: declared up front, so the host can explain placeholders ("this world needs Acme data
   tools") even when the extension is missing or disabled. At load time the registered types must
   match the declaration.

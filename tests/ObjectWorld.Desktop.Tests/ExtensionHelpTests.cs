@@ -36,7 +36,7 @@ public sealed class ExtensionHelpTests
             var folder = TestApp.InstallExtension(Path.Combine("extensions", project), root, id);
             var manifest = ExtensionManifest.Load(folder);
             var (assembly, extension) = ExtensionLoadContext.LoadExtension(manifest.Id, manifest.AssemblyPath(folder));
-            sources.Add(new ExtensionSource(manifest.Id, extension, assembly, DeclaredTypes: manifest.Types, Version: manifest.Version));
+            sources.Add(new ExtensionSource(manifest.Id, extension, assembly, DeclaredTypes: manifest.Types, Version: manifest.Version, ExplorerTabs: manifest.ExplorerTabs));
         }
         var catalog = ExtensionCatalog.Build(sources);
         Assert.All(catalog.Extensions, e => Assert.Equal(ExtensionStatus.Registered, e.Status));
