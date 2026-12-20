@@ -108,6 +108,7 @@ public sealed class ExplorerViewModel : ObservableObject
     // expandable key, hidden or not.
     private readonly Dictionary<string, string> _parents = new(StringComparer.Ordinal);
     private readonly HashSet<string> _expandable = new(StringComparer.Ordinal);
+    private readonly Dictionary<ExplorerTab, HashSet<string>> _expandableByTab = [];
     private readonly Dictionary<ObjectId, ExplorerTab> _tabOf = [];
     private readonly Dictionary<ExplorerTab, int> _totals = [];
     private readonly Dictionary<ExplorerTab, int> _matches = [];
@@ -226,13 +227,23 @@ public sealed class ExplorerViewModel : ObservableObject
     /// objects are dropped here, when the state is saved.
     /// </summary>
     public IReadOnlyList<string> CollapsedKeysToSave() =>
-        [.. _collapsed.Where(k => _expandable.Contains(k)).Order(StringComparer.Ordinal)];
+        [.. _collapsed.Where(k => _expandable.Contains(k)).Concat(_expandedGroups.Where(k => _expandable.Contains(k)).Select(k => OpenPrefix + k)).Order(StringComparer.Ordinal)];
+
+    /// <summary>Groups opened in a crowded tab (where groups start closed) are remembered as <c>open:group:…</c> next to the collapsed keys.</summary>
+    private const string OpenPrefix = "open:";
 
     /// <summary>Replaces the collapsed state, e.g. with the one remembered for this world.</summary>
     public void RestoreCollapsed(IEnumerable<string> keys)
     {
         _collapsed.Clear();
-        _collapsed.UnionWith(keys);
+        _expandedGroups.Clear();
+        foreach (var key in keys)
+        {
+            if (key.StartsWith(OpenPrefix, StringComparison.Ordinal))
+                _expandedGroups.Add(key[OpenPrefix.Length..]);
+            else
+                _collapsed.Add(key);
+        }
         Rebuild();
     }
 
@@ -256,24 +267,35 @@ public sealed class ExplorerViewModel : ObservableObject
 
     public void Toggle(ExplorerNode node) => SetExpanded(node, !node.IsExpanded);
 
-    /// <summary>Collapses every container (spec 6 §3).</summary>
+    private IReadOnlyCollection<string> CurrentTabKeys => _expandableByTab.GetValueOrDefault(_selectedTab) ?? [];
+
+    /// <summary>Collapses every container and group in the current tab (spec 6 §3, Spec 40.13); other tabs keep their state.</summary>
     public void CollapseAll()
     {
-        var before = _collapsed.Count;
-        _collapsed.UnionWith(_expandable);
-        var groups = _expandedGroups.Count;
-        _expandedGroups.Clear();
-        if (_collapsed.Count != before || groups > 0)
+        var keys = CurrentTabKeys;
+        var changed = false;
+        foreach (var key in keys)
+        {
+            changed |= _collapsed.Add(key);
+            changed |= _expandedGroups.Remove(key);
+        }
+        if (changed)
             Changed();
     }
 
+    /// <summary>Expands every container and group in the current tab; other tabs keep their state.</summary>
     public void ExpandAll()
     {
-        if (_collapsed.Count == 0 && _expandedGroups.Count == _expandable.Count(k => k.StartsWith("group:", StringComparison.Ordinal)))
-            return;
-        _collapsed.Clear();
-        _expandedGroups.UnionWith(_expandable.Where(k => k.StartsWith("group:", StringComparison.Ordinal)));
-        Changed();
+        var keys = CurrentTabKeys;
+        var changed = false;
+        foreach (var key in keys)
+        {
+            changed |= _collapsed.Remove(key);
+            if (key.StartsWith("group:", StringComparison.Ordinal))
+                changed |= _expandedGroups.Add(key);
+        }
+        if (changed)
+            Changed();
     }
 
     /// <summary>The keypad * key: expands the row and everything under it.</summary>
@@ -412,6 +434,7 @@ public sealed class ExplorerViewModel : ObservableObject
         // while searching.
         _parents.Clear();
         _expandable.Clear();
+        _expandableByTab.Clear();
         _tabOf.Clear();
         var tabs = Enum.GetValues<ExplorerTab>().ToDictionary(t => t, _ => new List<ExplorerNode>());
         foreach (var child in snapshot.Objects[snapshot.DesktopId].Children)
@@ -491,13 +514,21 @@ public sealed class ExplorerViewModel : ObservableObject
                 IsExpandable = true,
                 IsExpanded = expanded,
             };
-            _expandable.Add(key);
+            MarkExpandable(tab, key);
             _parents.Remove(key);
             into.Add(header);
             var children = expanded ? into : new List<ExplorerNode>();
             foreach (var o in ordered)
                 AddTree(snapshot, o.Id, 1, tab, key, children);
         }
+    }
+
+    private void MarkExpandable(ExplorerTab tab, string key)
+    {
+        _expandable.Add(key);
+        if (!_expandableByTab.TryGetValue(tab, out var keys))
+            _expandableByTab[tab] = keys = new HashSet<string>(StringComparer.Ordinal);
+        keys.Add(key);
     }
 
     private string GroupIcon(string typeKey) => _shell.World.Types.TryGet(typeKey, out var type) ? RibbonGroups.IconFor(type) : "Cube";
@@ -532,7 +563,7 @@ public sealed class ExplorerViewModel : ObservableObject
         else
             _parents.Remove(node.ExpandKey);
         if (expandable)
-            _expandable.Add(node.ExpandKey);
+            MarkExpandable(tab, node.ExpandKey);
         var expanded = !expandable || !_collapsed.Contains(node.ExpandKey);
         var index = into.Count;
         into.Add(node);

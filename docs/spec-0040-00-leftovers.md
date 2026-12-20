@@ -24,7 +24,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.11 fods export and import (optional) | Skipped (optional) |
 | **D. Explorer (Spec 39)** | |
 | 40.12 `explorerTab` in extension manifests, a test for unmapped types | Done |
-| 40.13 Collapse/Expand all per tab, remember expanded groups, icons-only when short, 5,000-object test | Not started |
+| 40.13 Collapse/Expand all per tab, remember expanded groups, icons-only when short, 5,000-object test | Done |
 | **E. Charts (Spec 31)** | |
 | 40.14 Scatter and bubble, histogram, gauge and stat | Not started |
 | 40.15 Chart sample world, Tools panel shortcuts per kind, `showValues` | Not started |

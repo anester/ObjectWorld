@@ -131,6 +131,14 @@ public sealed class ExplorerView : DockPanel
         Children.Add(_list);
     }
 
+    private Action? _fitLabels;
+
+    /// <summary>True while the tab strip shows icons only because the explorer is too short for the rotated names.</summary>
+    public bool IconsOnly { get; private set; }
+
+    /// <summary>Works out again whether the tab names fit (tests call this after setting a height).</summary>
+    public void FitTabLabels() => _fitLabels?.Invoke();
+
     private bool _restoringScroll;
 
     private void ScrollTo(double offset)
@@ -184,6 +192,7 @@ public sealed class ExplorerView : DockPanel
         var explorer = _shell.Explorer;
         var strip = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 4, 0), Spacing = 2 };
         var buttons = new Dictionary<ExplorerTab, (ToggleButton Button, TextBlock Badge, TextBlock Label)>();
+        var labels = new List<Control>();
         foreach (var tab in Enum.GetValues<ExplorerTab>())
         {
             var badge = new TextBlock { FontSize = 10, Foreground = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center };
@@ -218,7 +227,17 @@ public sealed class ExplorerView : DockPanel
                 }
             };
             ToolTip.SetTip(button, tab.ToString());
+            var thisTab = tab;
+            var menu = new ContextMenu();
+            var collapse = new MenuItem { Header = "Collapse all in " + tab };
+            collapse.Click += (_, _) => { explorer.SelectedTab = thisTab; explorer.CollapseAll(); };
+            var expand = new MenuItem { Header = "Expand all in " + tab };
+            expand.Click += (_, _) => { explorer.SelectedTab = thisTab; explorer.ExpandAll(); };
+            menu.Items.Add(collapse);
+            menu.Items.Add(expand);
+            button.ContextMenu = menu;
             buttons[tab] = (button, badge, label);
+            labels.Add(rotated);
             strip.Children.Add(button);
         }
         void Refresh()
@@ -237,7 +256,20 @@ public sealed class ExplorerView : DockPanel
         }
         explorer.PropertyChanged += (_, _) => Refresh();
         Refresh();
-        return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = strip };
+        var scroller = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = strip };
+        // Spec 40.13: when the labels don't fit the height, the strip shows icons only (names stay as tooltips and automation names).
+        void FitLabels()
+        {
+            foreach (var l in labels) l.IsVisible = true;
+            strip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var tooTall = scroller.Bounds.Height > 0 && strip.DesiredSize.Height > scroller.Bounds.Height;
+            foreach (var l in labels) l.IsVisible = !tooTall;
+            IconsOnly = tooTall;
+        }
+        scroller.SizeChanged += (_, _) => FitLabels();
+        explorer.PropertyChanged += (_, _) => FitLabels();
+        _fitLabels = FitLabels;
+        return scroller;
     }
 
     private static Button HeaderButton(string icon, string tip, Action action)

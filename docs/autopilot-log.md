@@ -1317,3 +1317,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.12 done: `explorerTabs` in the manifest (type key to tab, validated against `types`), carried on `ExtensionSource` and applied by the catalog when the type sets no `ExplorerTab` itself (`ExplorerTab` is now `set`, not `init`). Test: every registered non-visual type lands in a real tab except `world`, `files.file`, `files.folder` (listed as deliberately Other).
 - Simplest choice: shipped extensions still set the tab in code; the manifest key is for authors who prefer it.
 - Next: 40.13.
+
+## 2026-12-20 (40.13)
+- 40.13 done: Collapse all and Expand all act on the current tab (also from a right-click on the tab button); groups opened in a crowded tab are saved with the collapsed keys as `open:group:...` entries (no storage change); the tab strip drops the rotated names and keeps icons when the explorer is too short (`ExplorerView.IconsOnly`, buttons keep their automation names and tooltips). Test with 5,000 objects.
+- Observed, not fixed: the explorer rebuilds on every structural change, so creating 5,000 objects one by one takes about 20 s (O(n squared)); one rebuild after a bulk load is fast. Worth coalescing later.
+- Next: group D is done; run the full build and tests, push, wait for the build. Then group E (40.14).

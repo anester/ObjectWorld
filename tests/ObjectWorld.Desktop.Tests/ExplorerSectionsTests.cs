@@ -129,6 +129,88 @@ public class ExplorerSectionsTests
         window.Close();
     }
 
+    // ---- Spec 40.13: collapse and expand per tab, remembered groups, a short strip ----
+
+    [Fact]
+    public void Collapse_all_and_expand_all_act_on_the_current_tab_only()
+    {
+        _shell.World.Create<DocumentObject>("D");
+        _shell.World.Create<TextTableObject>("T");
+        _shell.World.Create<CounterObject>("C");
+        _shell.World.Create<VariableObject>("V");
+        _shell.Explorer.SelectedTab = ExplorerTab.Documents;
+        _shell.Explorer.CollapseAll();
+        Assert.Equal(2, _shell.Explorer.Nodes.Count); // two group rows, no objects
+        Assert.All(_shell.Explorer.Nodes, n => Assert.False(n.IsExpanded));
+
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
+        Assert.Equal(4, _shell.Explorer.Nodes.Count); // untouched: group rows are still open
+        _shell.Explorer.CollapseAll();
+        Assert.Equal(2, _shell.Explorer.Nodes.Count);
+
+        _shell.Explorer.SelectedTab = ExplorerTab.Documents;
+        _shell.Explorer.ExpandAll();
+        Assert.Equal(4, _shell.Explorer.Nodes.Count);
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
+        Assert.Equal(2, _shell.Explorer.Nodes.Count); // Logic stays collapsed
+    }
+
+    [Fact]
+    public void Groups_opened_in_a_crowded_tab_are_remembered()
+    {
+        for (var i = 0; i < ExplorerViewModel.CrowdedTab; i++) _shell.World.Create<DocumentObject>("D" + i);
+        _shell.World.Create<TextTableObject>("T");
+        _shell.Explorer.SelectedTab = ExplorerTab.Documents;
+        _shell.Explorer.Toggle(_shell.Explorer.Nodes[0]);
+        var saved = _shell.Explorer.CollapsedKeysToSave();
+        Assert.Contains("open:group:" + TypeKeys.Document, saved);
+
+        _shell.Explorer.RestoreCollapsed([]);
+        Assert.Equal(2, _shell.Explorer.Nodes.Count); // crowded again: closed
+        _shell.Explorer.RestoreCollapsed(saved);
+        Assert.Equal(2 + ExplorerViewModel.CrowdedTab, _shell.Explorer.Nodes.Count);
+    }
+
+    [Fact]
+    public void Five_thousand_objects_list_and_collapse_without_trouble()
+    {
+        var setup = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 5000; i++) _shell.World.Create<CounterObject>("C" + i);
+        _shell.World.Create<VariableObject>("V");
+        System.Console.Error.WriteLine("setup " + setup.Elapsed);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        _shell.Explorer.SelectedTab = ExplorerTab.Logic;
+        Assert.Equal(2, _shell.Explorer.Nodes.Count); // crowded: two closed groups
+        _shell.Explorer.ExpandAll();
+        Assert.Equal(5003, _shell.Explorer.Nodes.Count);
+        _shell.Explorer.CollapseAll();
+        Assert.Equal(2, _shell.Explorer.Nodes.Count);
+        Assert.Equal(5001, _shell.Explorer.TabCount(ExplorerTab.Logic));
+        if (System.Environment.GetEnvironmentVariable("CI") is null)
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"took {watch.Elapsed}");
+    }
+
+    [AvaloniaFact]
+    public void A_short_explorer_shows_icons_only_and_the_tabs_keep_their_names()
+    {
+        var shell = TestApp.CreateShell();
+        var view = new ExplorerView(shell);
+        var window = new Window { Width = 400, Height = 800, Content = view };
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        view.FitTabLabels();
+        Assert.False(view.IconsOnly);
+
+        window.Height = 120;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        view.FitTabLabels();
+        Assert.True(view.IconsOnly);
+        var names = view.GetVisualDescendants().OfType<ToggleButton>().Select(b => Avalonia.Automation.AutomationProperties.GetName(b)).ToList();
+        Assert.Contains("Objects", names);
+        Assert.Contains("Data", names);
+        window.Close();
+    }
+
     // ---- Spec 40.12: the manifest names a type's tab ----
 
     private static ExtensionManifest ManifestWith(string tabs)

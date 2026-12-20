@@ -342,7 +342,7 @@ Package versions are pinned centrally in `Directory.Packages.props`. Warnings ar
   - **Layout** and window placement are remembered per user.
 - **Explorer** lists objects in tabs down its left edge (vertical buttons with the name turned to read upwards, an icon and a count): Objects (visual
   objects, nested in their panels), Data (connections, queries), Documents (documents, spreadsheets), Logic (counters, variables, queues and
-  the shared code files), Apps, and Other (shown only when something is in it). A type chooses its tab with `ExplorerTab`. Outside Objects the
+  the shared code files), Apps, and Other (shown only when something is in it). A type chooses its tab with `ExplorerTab` (in code) or `explorerTabs` (in the extension manifest). Collapse all and Expand all (the header buttons, and a right-click on a tab button) act on the current tab only; groups opened in a crowded tab are remembered per world; when the explorer is too short for the rotated names the strip shows icons only. Outside Objects the
   objects sit under a node per type (not when the tab has one type; groups start collapsed from 30 objects). `Ctrl+Alt+1`...`6` choose a tab. Selecting or creating an object switches to
   its tab; search filters the current tab and the badges show matches per tab. The ▸/▾ chevron on a container with children collapses it; a
   collapsed row shows how many objects it hides, e.g. `Orders panel (12)`. Collapsing is view state
