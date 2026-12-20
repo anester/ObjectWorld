@@ -113,6 +113,7 @@ public sealed class ChartView : ObjectView
         }
         var model = new ChartModel(_result, s.GetProperty("xColumn").AsString(), s.GetProperty("yColumns").AsString(),
             ChartsExtension.ParseAggregate(s.GetProperty("aggregate").AsString()), ChartsExtension.ParseKind(s.GetProperty("kind").AsString()));
+        _plot.ShowValues = s.GetProperty("showValues").AsBool();
         _plot.Show(model, ChartsExtension.ParseKind(s.GetProperty("kind").AsString()));
 
         var title = s.GetProperty("title").AsString();

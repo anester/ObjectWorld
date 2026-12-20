@@ -27,7 +27,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.13 Collapse/Expand all per tab, remember expanded groups, icons-only when short, 5,000-object test | Done |
 | **E. Charts (Spec 31)** | |
 | 40.14 Scatter and bubble, histogram, gauge and stat | Done |
-| 40.15 Chart sample world, Tools panel shortcuts per kind, `showValues` | Not started |
+| 40.15 Chart sample world, Tools panel shortcuts per kind, `showValues` | Partly done: sample and showValues; Tools panel shortcuts and the chart right-click actions are with 40.16 |
 | **F. Menus (Specs 30, 33)** | |
 | 40.16 An extension command API, then the menu actions that need it | Not started |
 | 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Not started |

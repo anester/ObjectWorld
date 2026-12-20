@@ -1,0 +1,1653 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "c4a27e10-0000-4000-8000-000000000000",
+  "rootId": "c4a27e10-0000-4000-8000-000000000001",
+  "desktopId": "c4a27e10-0000-4000-8000-000000000002",
+  "revision": 51,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.charts",
+      "version": "1.1.0",
+      "types": [
+        "charts.chart"
+      ]
+    },
+    {
+      "extension": "objectworld.spreadsheet",
+      "version": "0.1.0",
+      "types": [
+        "spreadsheet.range",
+        "spreadsheet.spreadsheet"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "c4a27e10-0000-4000-8000-000000000002",
+        "c4a27e10-0000-4000-8000-000000000010",
+        "c4a27e10-0000-4000-8000-000000000100",
+        "c4a27e10-0000-4000-8000-000000000101",
+        "c4a27e10-0000-4000-8000-000000000102",
+        "c4a27e10-0000-4000-8000-000000000103",
+        "c4a27e10-0000-4000-8000-000000000104",
+        "c4a27e10-0000-4000-8000-000000000105",
+        "c4a27e10-0000-4000-8000-000000000106",
+        "c4a27e10-0000-4000-8000-000000000107",
+        "c4a27e10-0000-4000-8000-000000000108",
+        "c4a27e10-0000-4000-8000-000000000109",
+        "c4a27e10-0000-4000-8000-000000000110",
+        "c4a27e10-0000-4000-8000-000000000111"
+      ],
+      "revision": 15,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Charts sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [
+        "c4a27e10-0000-4000-8000-000000000200",
+        "c4a27e10-0000-4000-8000-000000000201",
+        "c4a27e10-0000-4000-8000-000000000202",
+        "c4a27e10-0000-4000-8000-000000000203",
+        "c4a27e10-0000-4000-8000-000000000204",
+        "c4a27e10-0000-4000-8000-000000000205",
+        "c4a27e10-0000-4000-8000-000000000206",
+        "c4a27e10-0000-4000-8000-000000000207",
+        "c4a27e10-0000-4000-8000-000000000208",
+        "c4a27e10-0000-4000-8000-000000000209",
+        "c4a27e10-0000-4000-8000-000000000210",
+        "c4a27e10-0000-4000-8000-000000000211"
+      ],
+      "revision": 13,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000200",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Column",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "column"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": true
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Sales by month"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Month"
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Online"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000100"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000201",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Bar",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "bar"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Sales by month (bars)"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 360
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Month"
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Online"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000101"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000202",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Line",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "line"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Sales trend"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 700
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Month"
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Online, Store"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000102"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000203",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Area",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "area"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Sales area"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 1040
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Month"
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Online"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000103"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000204",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Stacked",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "stackedColumn"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Both channels together"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Month"
+        },
+        "y": {
+          "kind": "double",
+          "value": 270
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Online, Store"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000104"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000205",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Pie",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "pie"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Orders by channel"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 360
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Channel"
+        },
+        "y": {
+          "kind": "double",
+          "value": 270
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Orders"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000105"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000206",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Donut",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "donut"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Orders by channel (donut)"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 700
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Channel"
+        },
+        "y": {
+          "kind": "double",
+          "value": 270
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Orders"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000106"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000207",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Scatter",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "scatter"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Revenue by spend"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 1040
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Spend"
+        },
+        "y": {
+          "kind": "double",
+          "value": 270
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Revenue"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000107"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000208",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Bubble",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "bubble"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": "Customers"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Revenue by spend, sized by customers"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Spend"
+        },
+        "y": {
+          "kind": "double",
+          "value": 520
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Revenue"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000108"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000209",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Histogram",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 8
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "histogram"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Order values"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 360
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "y": {
+          "kind": "double",
+          "value": 520
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Value"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000109"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000210",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Gauge",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": "60,85"
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "gauge"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Server load"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 700
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "y": {
+          "kind": "double",
+          "value": 520
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Load"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000110"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000211",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "Stat",
+      "parentId": "c4a27e10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 230
+        },
+        "kind": {
+          "kind": "string",
+          "value": "stat"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Load now"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 320
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 1040
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "y": {
+          "kind": "double",
+          "value": 520
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Load"
+        }
+      },
+      "references": {
+        "source": "c4a27e10-0000-4000-8000-000000000111"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000010",
+      "type": "spreadsheet.spreadsheet",
+      "typeVersion": 1,
+      "name": "ChartData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "workbook": {
+          "kind": "string",
+          "value": "{\u0022format\u0022:\u0022objectworld-workbook\u0022,\u0022version\u0022:1,\u0022styles\u0022:[{},{\u0022bold\u0022:true,\u0022fill\u0022:\u0022#CFE2F3\u0022}],\u0022sheets\u0022:[{\u0022name\u0022:\u0022Sales\u0022,\u0022cells\u0022:{\u0022A1\u0022:{\u0022v\u0022:\u0022Month\u0022,\u0022s\u0022:1},\u0022B1\u0022:{\u0022v\u0022:\u0022Online\u0022,\u0022s\u0022:1},\u0022C1\u0022:{\u0022v\u0022:\u0022Store\u0022,\u0022s\u0022:1},\u0022A2\u0022:{\u0022v\u0022:\u0022Jan\u0022},\u0022B2\u0022:{\u0022v\u0022:120},\u0022C2\u0022:{\u0022v\u0022:200},\u0022A3\u0022:{\u0022v\u0022:\u0022Feb\u0022},\u0022B3\u0022:{\u0022v\u0022:135},\u0022C3\u0022:{\u0022v\u0022:190},\u0022A4\u0022:{\u0022v\u0022:\u0022Mar\u0022},\u0022B4\u0022:{\u0022v\u0022:150},\u0022C4\u0022:{\u0022v\u0022:185},\u0022A5\u0022:{\u0022v\u0022:\u0022Apr\u0022},\u0022B5\u0022:{\u0022v\u0022:170},\u0022C5\u0022:{\u0022v\u0022:180},\u0022A6\u0022:{\u0022v\u0022:\u0022May\u0022},\u0022B6\u0022:{\u0022v\u0022:160},\u0022C6\u0022:{\u0022v\u0022:175},\u0022A7\u0022:{\u0022v\u0022:\u0022Jun\u0022},\u0022B7\u0022:{\u0022v\u0022:190},\u0022C7\u0022:{\u0022v\u0022:170}}},{\u0022name\u0022:\u0022Channels\u0022,\u0022cells\u0022:{\u0022A1\u0022:{\u0022v\u0022:\u0022Channel\u0022,\u0022s\u0022:1},\u0022B1\u0022:{\u0022v\u0022:\u0022Orders\u0022,\u0022s\u0022:1},\u0022A2\u0022:{\u0022v\u0022:\u0022Web\u0022},\u0022B2\u0022:{\u0022v\u0022:420},\u0022A3\u0022:{\u0022v\u0022:\u0022Phone\u0022},\u0022B3\u0022:{\u0022v\u0022:90},\u0022A4\u0022:{\u0022v\u0022:\u0022Shop\u0022},\u0022B4\u0022:{\u0022v\u0022:310},\u0022A5\u0022:{\u0022v\u0022:\u0022Partner\u0022},\u0022B5\u0022:{\u0022v\u0022:140}}},{\u0022name\u0022:\u0022Points\u0022,\u0022cells\u0022:{\u0022A1\u0022:{\u0022v\u0022:\u0022Spend\u0022,\u0022s\u0022:1},\u0022B1\u0022:{\u0022v\u0022:\u0022Revenue\u0022,\u0022s\u0022:1},\u0022C1\u0022:{\u0022v\u0022:\u0022Customers\u0022,\u0022s\u0022:1},\u0022A2\u0022:{\u0022v\u0022:10},\u0022B2\u0022:{\u0022v\u0022:21},\u0022C2\u0022:{\u0022v\u0022:5},\u0022A3\u0022:{\u0022v\u0022:17},\u0022B3\u0022:{\u0022v\u0022:56.7},\u0022C3\u0022:{\u0022v\u0022:18},\u0022A4\u0022:{\u0022v\u0022:24},\u0022B4\u0022:{\u0022v\u0022:69.4},\u0022C4\u0022:{\u0022v\u0022:31},\u0022A5\u0022:{\u0022v\u0022:31},\u0022B5\u0022:{\u0022v\u0022:105.1},\u0022C5\u0022:{\u0022v\u0022:44},\u0022A6\u0022:{\u0022v\u0022:38},\u0022B6\u0022:{\u0022v\u0022:117.8},\u0022C6\u0022:{\u0022v\u0022:17},\u0022A7\u0022:{\u0022v\u0022:45},\u0022B7\u0022:{\u0022v\u0022:130.5},\u0022C7\u0022:{\u0022v\u0022:30},\u0022A8\u0022:{\u0022v\u0022:52},\u0022B8\u0022:{\u0022v\u0022:166.2},\u0022C8\u0022:{\u0022v\u0022:43},\u0022A9\u0022:{\u0022v\u0022:59},\u0022B9\u0022:{\u0022v\u0022:178.9},\u0022C9\u0022:{\u0022v\u0022:16},\u0022A10\u0022:{\u0022v\u0022:66},\u0022B10\u0022:{\u0022v\u0022:214.6},\u0022C10\u0022:{\u0022v\u0022:29},\u0022A11\u0022:{\u0022v\u0022:73},\u0022B11\u0022:{\u0022v\u0022:227.3},\u0022C11\u0022:{\u0022v\u0022:42},\u0022A12\u0022:{\u0022v\u0022:80},\u0022B12\u0022:{\u0022v\u0022:240},\u0022C12\u0022:{\u0022v\u0022:15},\u0022A13\u0022:{\u0022v\u0022:87},\u0022B13\u0022:{\u0022v\u0022:275.7},\u0022C13\u0022:{\u0022v\u0022:28}}},{\u0022name\u0022:\u0022Orders\u0022,\u0022cells\u0022:{\u0022A1\u0022:{\u0022v\u0022:\u0022Value\u0022,\u0022s\u0022:1},\u0022A2\u0022:{\u0022v\u0022:20},\u0022A3\u0022:{\u0022v\u0022:56},\u0022A4\u0022:{\u0022v\u0022:79},\u0022A5\u0022:{\u0022v\u0022:54},\u0022A6\u0022:{\u0022v\u0022:77},\u0022A7\u0022:{\u0022v\u0022:52},\u0022A8\u0022:{\u0022v\u0022:75},\u0022A9\u0022:{\u0022v\u0022:50},\u0022A10\u0022:{\u0022v\u0022:73},\u0022A11\u0022:{\u0022v\u0022:48},\u0022A12\u0022:{\u0022v\u0022:71},\u0022A13\u0022:{\u0022v\u0022:46},\u0022A14\u0022:{\u0022v\u0022:69},\u0022A15\u0022:{\u0022v\u0022:31},\u0022A16\u0022:{\u0022v\u0022:67},\u0022A17\u0022:{\u0022v\u0022:29},\u0022A18\u0022:{\u0022v\u0022:65},\u0022A19\u0022:{\u0022v\u0022:27},\u0022A20\u0022:{\u0022v\u0022:63},\u0022A21\u0022:{\u0022v\u0022:25},\u0022A22\u0022:{\u0022v\u0022:61},\u0022A23\u0022:{\u0022v\u0022:84},\u0022A24\u0022:{\u0022v\u0022:59},\u0022A25\u0022:{\u0022v\u0022:82},\u0022A26\u0022:{\u0022v\u0022:57},\u0022A27\u0022:{\u0022v\u0022:80},\u0022A28\u0022:{\u0022v\u0022:42},\u0022A29\u0022:{\u0022v\u0022:78},\u0022A30\u0022:{\u0022v\u0022:40},\u0022A31\u0022:{\u0022v\u0022:76},\u0022A32\u0022:{\u0022v\u0022:38},\u0022A33\u0022:{\u0022v\u0022:74},\u0022A34\u0022:{\u0022v\u0022:36},\u0022A35\u0022:{\u0022v\u0022:72},\u0022A36\u0022:{\u0022v\u0022:34},\u0022A37\u0022:{\u0022v\u0022:70},\u0022A38\u0022:{\u0022v\u0022:32},\u0022A39\u0022:{\u0022v\u0022:68},\u0022A40\u0022:{\u0022v\u0022:30},\u0022A41\u0022:{\u0022v\u0022:53}}},{\u0022name\u0022:\u0022Load\u0022,\u0022cells\u0022:{\u0022A1\u0022:{\u0022v\u0022:\u0022Load\u0022,\u0022s\u0022:1},\u0022A2\u0022:{\u0022v\u0022:48},\u0022A3\u0022:{\u0022v\u0022:55},\u0022A4\u0022:{\u0022v\u0022:63},\u0022A5\u0022:{\u0022v\u0022:71.5}}}]}"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000100",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "ColumnData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Sales!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000101",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "BarData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Sales!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000102",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "LineData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Sales!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000103",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "AreaData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Sales!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000104",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "StackedData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Sales!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000105",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "PieData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Channels!A1:B5"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000106",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "DonutData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Channels!A1:B5"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000107",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "ScatterData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Points!A1:C13"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000108",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "BubbleData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Points!A1:C13"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000109",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "HistogramData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Orders!A1:A41"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000110",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "GaugeData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Load!A1:A5"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "c4a27e10-0000-4000-8000-000000000111",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "StatData",
+      "parentId": "c4a27e10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Load!A1:A5"
+        }
+      },
+      "references": {
+        "workbook": "c4a27e10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    }
+  ]
+}

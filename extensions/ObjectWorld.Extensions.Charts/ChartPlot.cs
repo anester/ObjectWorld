@@ -26,6 +26,9 @@ public sealed class ChartPlot : Control
 
     public event Action<int>? CategoryClicked;
 
+    /// <summary>Spec 40.15: write each bar's value at its end (column and bar charts; skipped when the bars are too thin to carry a label).</summary>
+    public bool ShowValues { get; set; }
+
     public ChartModel Model => _model;
     public ChartKind Kind => _kind;
 
@@ -160,6 +163,14 @@ public sealed class ChartPlot : Control
                 var offset = start + s * (thickness + BarGap);
                 var end = ValueAt(value);
                 context.DrawGeometry(ChartPalette.Series(s), null, BarGeometry(offset, thickness, zero, end));
+                if (ShowValues && thickness >= 8)
+                {
+                    var label = Text(ChartModel.Compact(value), ChartPalette.Secondary);
+                    var above = value >= 0;
+                    context.DrawText(label, Horizontal
+                        ? new Point(above ? end + 3 : end - 3 - label.Width, offset + (thickness - label.Height) / 2)
+                        : new Point(offset + (thickness - label.Width) / 2, above ? end - label.Height - 1 : end + 1));
+                }
             }
         }
     }

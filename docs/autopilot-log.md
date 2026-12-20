@@ -1330,3 +1330,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.14 done: chart kinds `scatter`, `bubble`, `histogram`, `gauge`, `stat` with properties `sizeColumn`, `bins`, `min`, `max`, `bands`; models in `ChartShapes.cs` (`ScatterModel`, `HistogramModel`, `GaugeModel`, `StatModel`) drawn by hand by `ShapePlot` (no new package). Tests: `ChartShapeTests` (bins, scales, clipping, bands, trend) and a Desktop test that switches every new kind over a fake source and renders it without throwing.
 - Simplest choices: gauge bands are one or two thresholds (good, warning, bad), not arbitrary coloured ranges; stat's trend is the change from the previous row; scatter, bubble and histogram don't raise `PointSelected` yet. Nothing renders headless, so the drawing is for the user's hand check.
 - Next: 40.15.
+
+## 2026-12-20 (40.15)
+- 40.15 partly done: `samples/charts.oworld.json` (one chart of each of 12 kinds over made-up numbers in a Spreadsheet, each reading a `spreadsheet.range`; generated and checked by `ChartsSampleTests`), and `showValues` (value labels at the ends of column and bar charts, skipped when the bars are under 8 px thick). 
+- Deferred to 40.16 because they need the extension command API: the chart right-click actions (Copy as image, Change kind, Clear selection). Tools panel shortcuts per kind are not built (the palette already creates a chart, and `kind` is one dropdown in the inspector).
+- Next: 40.16.

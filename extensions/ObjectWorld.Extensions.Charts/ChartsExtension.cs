@@ -54,6 +54,10 @@ public sealed class ChartsExtension : IObjectWorldExtension
             {
                 Description = "Time charts: empty shows all data; 15m, 6h or 7d the last so long before the newest point; from..to a fixed span.",
             },
+            new PropertyDefinition("showValues", ValueKind.Bool, WorldValue.Of(false))
+            {
+                Description = "Column and bar charts: write each bar's value at its end.",
+            },
             new PropertyDefinition("sizeColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
             {
                 Description = "Bubble charts: the numeric column whose value sets each point's size. Empty uses the next numeric column.",
@@ -168,6 +172,13 @@ public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(
     {
         get => GetString("aggregate");
         set => Set("aggregate", WorldValue.Of(value));
+    }
+
+    /// <summary>Column and bar charts: write each bar's value at its end.</summary>
+    public bool ShowValues
+    {
+        get => GetBool("showValues");
+        set => Set("showValues", WorldValue.Of(value));
     }
 
     /// <summary>Bubble charts: the column that sets each point's size.</summary>
