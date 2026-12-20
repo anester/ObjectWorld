@@ -434,6 +434,45 @@ public class SpreadsheetExtensionTests
     }
 
     [AvaloniaFact]
+    public void An_xlsx_file_adds_its_sheets_or_replaces_the_workbook_in_one_undo_step()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var view = world.Create("spreadsheet.view", "View");
+        view.SetReference("workbook", book);
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var v = host.Views[view.Id];
+        var asm = v.GetType().Assembly;
+        var workbookType = asm.GetType("ObjectWorld.Extensions.Spreadsheet.Workbook")!;
+        var other = workbookType.GetMethod("CreateEmpty")!.Invoke(null, null)!;
+        var sheets = (System.Collections.IList)workbookType.GetProperty("Sheets")!.GetValue(other)!;
+        sheets[0]!.GetType().GetProperty("Name")!.SetValue(sheets[0], "Imported");
+        var bytes = (byte[])asm.GetType("ObjectWorld.Extensions.Spreadsheet.Xlsx")!.GetMethod("Write")!.Invoke(null, [other])!;
+
+        var report = (string?)Call(v, "ImportXlsx", bytes, "other.xlsx", false);
+        shell.Dispatcher().RunPending();
+        Assert.NotNull(report);
+        Assert.Contains("other.xlsx: added 'Imported'", report);
+        var saved = world.GetSnapshot(book.Id).GetProperty("workbook").AsString();
+        Assert.Contains("Imported", saved);
+        Assert.Contains("Sheet1", saved);
+
+        // Garbage is refused, nothing changes.
+        Assert.Null(Call(v, "ImportXlsx", new byte[] { 1, 2, 3 }, "bad.xlsx", true));
+        Assert.Equal(saved, world.GetSnapshot(book.Id).GetProperty("workbook").AsString());
+
+        Assert.NotNull(Call(v, "ImportXlsx", bytes, "other.xlsx", true));
+        shell.Dispatcher().RunPending();
+        var replaced = world.GetSnapshot(book.Id).GetProperty("workbook").AsString();
+        Assert.Contains("Imported", replaced);
+        Assert.DoesNotContain("Sheet1", replaced);
+    }
+
+    [AvaloniaFact]
     public void Table_documents_come_from_the_selection_and_fill_the_sheet_and_the_import_dialog_previews()
     {
         var (shell, host) = Create();

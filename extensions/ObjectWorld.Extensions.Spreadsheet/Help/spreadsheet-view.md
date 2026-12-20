@@ -69,7 +69,7 @@ It needs the Charts extension and at least one column of numbers.
 
 ## The Data menu
 
-- **Import CSV…** picks a file, then asks for the encoding (UTF-8, UTF-16 or Western European), the separator (detected, comma, semicolon, tab or bar),
+- **Import…** picks a file. An **xlsx** file asks whether to add its sheets (a name already taken gets " (2)") or replace the workbook, then shows a report you can copy: sheets, cells, formulas, formulas kept as plain values and what was skipped. Macros are never loaded. **Export workbook (xlsx)…** and **Export this sheet (xlsx)…** write through a temporary name, so a failure never leaves half a file. For a **CSV, TSV or text** file: it asks then asks for the encoding (UTF-8, UTF-16 or Western European), the separator (detected, comma, semicolon, tab or bar),
   the quote, whether the first row is titles, and which columns stay text (`1, C`), with a preview of the first 50 rows. The text goes in at the active cell as one undo step.
   Numbers, true/false and dates become values; a field that starts with `=` stays text, because a CSV file never makes a formula. A file over 20 MB or one that doesn't fit is refused whole.
 - **Make table document from selection** makes a table document (typed columns: number, true/false, date or text) from the selected cells, or from the used range when one cell is selected.

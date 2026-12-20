@@ -114,6 +114,9 @@ public sealed class SpreadsheetToolbar : WrapPanel
     /// <summary>Set by the view: opens the CSV import dialog (Spec 40.5).</summary>
     public Action? ImportCsvRequested { get; set; }
 
+    /// <summary>Set by the view: exports to xlsx; true for the whole workbook, false for the current sheet.</summary>
+    public Action<bool>? ExportRequested { get; set; }
+
     /// <summary>Set by the view: makes a table document from the selected cells.</summary>
     public Action? MakeTableRequested { get; set; }
 
@@ -126,12 +129,18 @@ public sealed class SpreadsheetToolbar : WrapPanel
     private Button DataButton()
     {
         var flyout = new MenuFlyout();
-        var import = new MenuItem { Header = "Import CSV…" };
+        var import = new MenuItem { Header = "Import…" };
         import.Click += (_, _) => ImportCsvRequested?.Invoke();
         var make = new MenuItem { Header = "Make table document from selection" };
         make.Click += (_, _) => MakeTableRequested?.Invoke();
         var fill = new MenuItem { Header = "Fill from table document" };
+        var exportWhole = new MenuItem { Header = "Export workbook (xlsx)…" };
+        exportWhole.Click += (_, _) => ExportRequested?.Invoke(true);
+        var exportSheet = new MenuItem { Header = "Export this sheet (xlsx)…" };
+        exportSheet.Click += (_, _) => ExportRequested?.Invoke(false);
         flyout.Items.Add(import);
+        flyout.Items.Add(exportWhole);
+        flyout.Items.Add(exportSheet);
         flyout.Items.Add(make);
         flyout.Items.Add(fill);
         flyout.Opening += (_, _) =>

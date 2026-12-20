@@ -20,8 +20,8 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.7 Formula editing: point mode, reference colours, F4, syntax check | Done |
 | 40.8 Dialogs: Paste Special, Width/Height, Format cells, multi-column sort, delete-sheet confirm | Done |
 | 40.9 Smaller grid items: names on insert/delete, theme colours, selection per sheet | Done |
-| 40.10 xlsx in the view: Import and Export menu, report dialog, borders, temp-file write, checked-in sample files | Not started |
-| 40.11 fods export and import (optional) | Not started |
+| 40.10 xlsx in the view: Import and Export menu, report dialog, borders, temp-file write, checked-in sample files | Done (see log: Add menu entry and checked-in files deferred) |
+| 40.11 fods export and import (optional) | Skipped (optional) |
 | **D. Explorer (Spec 39)** | |
 | 40.12 `explorerTab` in extension manifests, a test for unmapped types | Not started |
 | 40.13 Collapse/Expand all per tab, remember expanded groups, icons-only when short, 5,000-object test | Not started |

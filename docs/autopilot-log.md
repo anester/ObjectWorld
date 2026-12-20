@@ -1304,3 +1304,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.9 done: defined names are rewritten on insert and delete of rows and columns (undoable; a deleted target shows `#REF!`); `GridColours` light and dark sets chosen from the theme (`DarkOverride` for tests); each sheet keeps its selection and scroll in the view; a timer keeps scrolling while the pointer is held past the edge. Also fixed a bug found on the way: extending a selection by dragging used to scroll straight back to the anchor cell (`ScrollIntoView` on every change), so dragging past the edge never scrolled.
 - Simplest choices: the remembered selection is the last range (not every Ctrl range); the headless renderer keeps no pixels, so the dark colours are checked by property, and drawing doesn't throw.
 - Next: 40.10 (xlsx in the view).
+
+## 2026-12-20 (40.10)
+- 40.10 done: borders are read and written in xlsx (thick and medium become thick, other lines thin; colours are not kept). Data menu: Import… (xlsx adds sheets or replaces, as one undo step; csv/tsv/text go to the CSV dialog), Export workbook / this sheet, an import report dialog with Copy, safe write through a temporary name. A 250,000-cell round trip test passes without a memory problem, so no streaming.
+- Deviations: the rejects (`../` entry, compression bomb, macro file) were already tested with in-memory files in `XlsxTests`, so no binary xlsx files are checked in. "Spreadsheet from file…" in the Add menu is not built (needs the shell's Add menu); import into an existing spreadsheet covers it. 
+- Next: 40.11 is optional and skipped; run the full build and tests, then push group C.

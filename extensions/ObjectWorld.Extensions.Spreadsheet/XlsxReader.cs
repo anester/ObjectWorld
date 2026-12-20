@@ -207,7 +207,8 @@ public static partial class Xlsx
         var numFmts = new Dictionary<int, string>();
         var fonts = new List<CellStyle>();
         var fills = new List<string?>();
-        var xfs = new List<(int NumFmt, int Font, int Fill, string? Align, bool Wrap, int Indent)>();
+        var borders = new List<Dictionary<string, string>>();
+        var xfs = new List<(int NumFmt, int Font, int Fill, string? Align, bool Wrap, int Indent, int Border)>();
         using var r = Open(data);
         var section = "";
         while (r.Read())
@@ -215,10 +216,11 @@ public static partial class Xlsx
             if (r.NodeType != XmlNodeType.Element) continue;
             switch (r.LocalName)
             {
-                case "numFmts" or "fonts" or "fills" or "cellXfs" or "cellStyleXfs": section = r.LocalName; break;
+                case "numFmts" or "fonts" or "fills" or "borders" or "cellXfs" or "cellStyleXfs": section = r.LocalName; break;
                 case "numFmt": numFmts[Int(r, "numFmtId")] = r.GetAttribute("formatCode") ?? ""; break;
                 case "font" when section == "fonts": fonts.Add(ReadFont(r)); break;
                 case "fill" when section == "fills": fills.Add(ReadFill(r)); break;
+                case "border" when section == "borders": borders.Add(ReadBorder(r)); break;
                 case "xf" when section == "cellXfs":
                     string? align = null;
                     var wrap = false;
@@ -226,6 +228,7 @@ public static partial class Xlsx
                     var numFmt = Int(r, "numFmtId");
                     var font = Int(r, "fontId");
                     var fill = Int(r, "fillId");
+                    var border = Int(r, "borderId");
                     if (!r.IsEmptyElement)
                     {
                         var depth = r.Depth;
@@ -237,7 +240,7 @@ public static partial class Xlsx
                                 indent = Int(r, "indent");
                             }
                     }
-                    xfs.Add((numFmt, font, fill, align, wrap, indent));
+                    xfs.Add((numFmt, font, fill, align, wrap, indent, border));
                     break;
             }
         }
@@ -247,6 +250,8 @@ public static partial class Xlsx
             var s = new CellStyle();
             if (xf.Font < fonts.Count) s.CopyFrom(fonts[xf.Font]);
             if (xf.Fill < fills.Count) s.Fill = fills[xf.Fill];
+            if (xf.Border < borders.Count)
+                foreach (var (side, weight) in borders[xf.Border]) s.SetBorder(side, weight);
             s.NumFmt = xf.NumFmt == 0 ? null : numFmts.TryGetValue(xf.NumFmt, out var code) ? code : BuiltIn.GetValueOrDefault(xf.NumFmt);
             s.Align = xf.Align is "left" or "center" or "right" ? xf.Align : null;
             s.Wrap = xf.Wrap;
@@ -275,6 +280,22 @@ public static partial class Xlsx
             }
         }
         return s;
+    }
+
+    /// <summary>The sides with a line: thick lines stay thick, every other kind of line becomes thin.</summary>
+    private static Dictionary<string, string> ReadBorder(XmlReader r)
+    {
+        var sides = new Dictionary<string, string>();
+        if (r.IsEmptyElement) return sides;
+        var depth = r.Depth;
+        while (r.Read() && r.Depth > depth)
+            if (r.NodeType == XmlNodeType.Element && r.LocalName is "left" or "start" or "right" or "end" or "top" or "bottom"
+                && r.GetAttribute("style") is { Length: > 0 } style && style != "none")
+            {
+                var side = r.LocalName switch { "start" => "left", "end" => "right", var other => other };
+                sides[side] = style is "thick" or "medium" ? "thick" : "thin";
+            }
+        return sides;
     }
 
     private static string? ReadFill(XmlReader r)

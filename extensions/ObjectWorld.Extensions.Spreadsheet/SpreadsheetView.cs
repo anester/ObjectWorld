@@ -96,7 +96,8 @@ public sealed class SpreadsheetView : ObjectView
         _grid.LineSizeRequested = (columns, first, last) => _ = LineSizeAsync(columns, first, last);
         _grid.SortRequested = () => _ = SortAsync();
         _grid.FormatCellsRequested = () => _ = FormatCellsAsync();
-        _toolbar.ImportCsvRequested = () => _ = ImportCsvFromUiAsync();
+        _toolbar.ImportCsvRequested = () => _ = ImportFileFromUiAsync();
+        _toolbar.ExportRequested = whole => _ = ExportFromUiAsync(whole);
         _toolbar.MakeTableRequested = () => MakeTableDocument();
         _toolbar.TableNames = TableDocumentNames;
         _toolbar.FillFromTableRequested = name => FillFromTableDocument(name);
@@ -308,34 +309,102 @@ public sealed class SpreadsheetView : ObjectView
         return DeleteSheetFromUi(sheet);
     }
 
-    /// <summary>Data ▸ Import CSV…: asks for a file, then for the options, then puts it at the active cell.</summary>
-    private async Task ImportCsvFromUiAsync()
+    /// <summary>Data ▸ Import…: an xlsx file adds its sheets or replaces the workbook; csv, tsv and text go to the CSV dialog.</summary>
+    private async Task ImportFileFromUiAsync()
     {
         if (TopLevel.GetTopLevel(this) is not { } top) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
         {
-            Title = "Import CSV",
+            Title = "Import",
             AllowMultiple = false,
-            FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("CSV and text") { Patterns = ["*.csv", "*.tsv", "*.txt"] }],
+            FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Spreadsheets and text") { Patterns = ["*.xlsx", "*.csv", "*.tsv", "*.txt"] }],
         });
         if (files.Count == 0) return;
-        byte[] bytes;
-        await using (var stream = await files[0].OpenReadAsync())
+        var bytes = await ReadLimitedAsync(files[0]);
+        if (bytes is null) return;
+        if (!files[0].Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            if (stream.CanSeek && stream.Length > SpreadsheetLimits.MaxImportFileBytes)
-            {
-                Context.ReportError(SpreadsheetLimits.TooLong("The file", stream.Length, SpreadsheetLimits.MaxImportFileBytes));
-                return;
-            }
-            using var copy = new MemoryStream();
-            await stream.CopyToAsync(copy);
-            bytes = copy.ToArray();
+            if (top is not Window owner) return;
+            var csv = new CsvImportDialog(bytes, files[0].Name);
+            await csv.ShowDialog(owner);
+            if (csv.Accepted) ImportCsvText(csv.Text, csv.Settings);
+            return;
         }
-        if (top is not Window owner) return;
-        var dialog = new CsvImportDialog(bytes, files[0].Name);
-        await dialog.ShowDialog(owner);
-        if (!dialog.Accepted) return;
-        ImportCsvText(dialog.Text, dialog.Settings);
+        if (await SheetDialog.AskAsync(this, new ImportModeDialog(files[0].Name)) is not { } mode) return;
+        var report = ImportXlsx(bytes, files[0].Name, mode.Replace);
+        if (report is not null) await SheetDialog.AskAsync(this, new ImportReportDialog("Import report", report));
+    }
+
+    private async Task<byte[]?> ReadLimitedAsync(Avalonia.Platform.Storage.IStorageFile file)
+    {
+        await using var stream = await file.OpenReadAsync();
+        if (stream.CanSeek && stream.Length > SpreadsheetLimits.MaxImportFileBytes)
+        {
+            Context.ReportError(SpreadsheetLimits.TooLong("The file", stream.Length, SpreadsheetLimits.MaxImportFileBytes), Id);
+            return null;
+        }
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        return copy.ToArray();
+    }
+
+    /// <summary>Puts the sheets of an xlsx file into the workbook as one undo step. Returns the report text, or null (with the reason in the message bar) when nothing changed.</summary>
+    public string? ImportXlsx(byte[] bytes, string fileName, bool replace)
+    {
+        if (_workbook is null || _source is not { } id) return null;
+        if (_grid.ReadOnly) { Context.ReportError("This spreadsheet is read-only.", Id); return null; }
+        if (_grid.IsEditing && !_grid.Commit()) return null;
+        try
+        {
+            var imported = Xlsx.Read(bytes, out var report);
+            string how;
+            Workbook result;
+            if (replace) { result = imported; how = "replaced this workbook"; }
+            else
+            {
+                result = WorkbookSerializer.Read(WorkbookSerializer.Write(_workbook));
+                var names = XlsxFiles.AddSheets(result, imported);
+                how = "added " + string.Join(", ", names.Select(n => "'" + n + "'"));
+            }
+            var text = WorkbookSerializer.Write(result);
+            var run = Context.RunUserEdit(new SetPropertyCommand(id, "workbook", WorldValue.Of(text)));
+            if (!run.Succeeded) { Context.ReportError(run.Error ?? "The import was refused.", Id); return null; }
+            return XlsxFiles.Describe(fileName, report, how);
+        }
+        catch (Exception ex) when (ex is XlsxException or WorkbookException or WorkbookFormatException)
+        {
+            Context.ReportError("Can't import " + fileName + ": " + ex.Message, Id);
+            return null;
+        }
+    }
+
+    /// <summary>Data ▸ Export…: the whole workbook or the current sheet as xlsx, written through a temporary name.</summary>
+    private async Task ExportFromUiAsync(bool whole)
+    {
+        if (_workbook is null || TopLevel.GetTopLevel(this) is not { } top) return;
+        var file = await top.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+        {
+            Title = whole ? "Export workbook" : "Export sheet",
+            SuggestedFileName = (whole ? "workbook" : _grid.Sheet.Name) + ".xlsx",
+            DefaultExtension = "xlsx",
+            FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType("Excel workbook") { Patterns = ["*.xlsx"] }],
+        });
+        if (file is null) return;
+        try
+        {
+            var bytes = XlsxFiles.Export(_workbook, whole ? null : _grid.Sheet);
+            if (file.Path is { IsAbsoluteUri: true, IsFile: true } uri && uri.LocalPath is { } path) XlsxFiles.WriteAtomically(path, bytes);
+            else
+            {
+                await using var stream = await file.OpenWriteAsync();
+                await stream.WriteAsync(bytes);
+            }
+            Context.ShowInfo("Exported " + file.Name + ".");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorkbookException)
+        {
+            Context.ReportError("Can't export: " + ex.Message, Id);
+        }
     }
 
     /// <summary>Puts CSV text at the active cell; a refusal is shown in the message bar.</summary>

@@ -229,10 +229,24 @@ public static partial class Xlsx
         }
         w.WriteEndElement();
         w.WriteStartElement("borders");
-        w.WriteAttributeString("count", "1");
-        w.WriteStartElement("border");
-        foreach (var side in new[] { "left", "right", "top", "bottom", "diagonal" }) Element(w, side);
-        w.WriteEndElement();
+        w.WriteAttributeString("count", N(xfs.Count));
+        foreach (var (style, _) in xfs)
+        {
+            var s = book.Styles[style];
+            w.WriteStartElement("border");
+            foreach (var side in new[] { "left", "right", "top", "bottom" })
+            {
+                w.WriteStartElement(side);
+                if (s.GetBorder(side) is { } weight)
+                {
+                    w.WriteAttributeString("style", weight == "thick" ? "thick" : "thin");
+                    Element(w, "color", ("rgb", "FF000000"));
+                }
+                w.WriteEndElement();
+            }
+            Element(w, "diagonal");
+            w.WriteEndElement();
+        }
         w.WriteEndElement();
         w.WriteStartElement("cellStyleXfs");
         w.WriteAttributeString("count", "1");
@@ -247,8 +261,9 @@ public static partial class Xlsx
             w.WriteAttributeString("numFmtId", N(xfs[i].Format));
             w.WriteAttributeString("fontId", N(i));
             w.WriteAttributeString("fillId", N(i + 2));
-            w.WriteAttributeString("borderId", "0");
+            w.WriteAttributeString("borderId", N(i));
             w.WriteAttributeString("xfId", "0");
+            if (new[] { "left", "right", "top", "bottom" }.Any(side => s.GetBorder(side) is not null)) w.WriteAttributeString("applyBorder", "1");
             if (xfs[i].Format != 0) w.WriteAttributeString("applyNumberFormat", "1");
             if (s.Align is not null || s.Wrap || s.Indent is > 0)
             {

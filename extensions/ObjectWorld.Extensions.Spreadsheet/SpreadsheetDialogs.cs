@@ -1,3 +1,4 @@
+using Avalonia.Input.Platform;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -174,4 +175,43 @@ public sealed class SortDialog : SheetDialog
     }
 
     protected override bool Check() => Keys.Count > 0;
+}
+
+/// <summary>Import: add the file's sheets to this workbook, or replace the workbook.</summary>
+public sealed class ImportModeDialog : SheetDialog
+{
+    private readonly RadioButton _add = new() { Content = "Add its sheets to this workbook", IsChecked = true, GroupName = "mode" };
+    private readonly RadioButton _replace = new() { Content = "Replace this workbook (undo brings it back)", GroupName = "mode" };
+
+    public ImportModeDialog(string fileName) : base("Import " + fileName, "Import")
+    {
+        AutomationProperties.SetName(_add, "Add sheets");
+        AutomationProperties.SetName(_replace, "Replace workbook");
+        var body = new StackPanel { Spacing = 4 };
+        body.Children.Add(new TextBlock { Text = "What should happen to the sheets already here?", Margin = new Thickness(0, 0, 0, 6) });
+        body.Children.Add(_add);
+        body.Children.Add(_replace);
+        Content = Frame(body);
+    }
+
+    public bool Replace { get => _replace.IsChecked == true; set { _replace.IsChecked = value; _add.IsChecked = !value; } }
+}
+
+/// <summary>The import report: what came across, what was kept as values, what was skipped, with a Copy button.</summary>
+public sealed class ImportReportDialog : SheetDialog
+{
+    public string Text { get; }
+
+    public ImportReportDialog(string title, string text) : base(title, "Close")
+    {
+        Text = text;
+        Cancel.IsVisible = false;
+        var copy = new Button { Content = "Copy", MinWidth = 80 };
+        AutomationProperties.SetName(copy, "Copy report");
+        copy.Click += async (_, _) => { if (Clipboard is { } clipboard) await clipboard.SetTextAsync(Text); };
+        var body = new StackPanel { Spacing = 8 };
+        body.Children.Add(new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, MinWidth = 420, MinHeight = 120, MaxHeight = 320 });
+        body.Children.Add(copy);
+        Content = Frame(body);
+    }
 }
