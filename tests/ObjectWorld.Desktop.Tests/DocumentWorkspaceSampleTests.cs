@@ -19,8 +19,20 @@ namespace ObjectWorld.Desktop.Tests;
 /// </summary>
 public class DocumentWorkspaceSampleTests
 {
-    private static readonly Lazy<WorldEnvironment> Environment = new(() => new WorldEnvironment(new ManualDispatcher(),
-        ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source])));
+    // The Spreadsheet extension is loaded because New can make a spreadsheet too; the scripts use only the generic handles,
+    // so they compile without it.
+    private static readonly Lazy<WorldEnvironment> Environment = new(() =>
+    {
+        var root = Path.Combine(Path.GetTempPath(), "objectworld-tests", "workspace-sample", Guid.NewGuid().ToString("N"));
+        var folder = TestApp.InstallExtension(Path.Combine("extensions", "ObjectWorld.Extensions.Spreadsheet"), root, "objectworld.spreadsheet");
+        var manifest = ExtensionManifest.Load(folder);
+        var (assembly, extension) = ExtensionLoadContext.LoadExtension(manifest.Id, manifest.AssemblyPath(folder));
+        return new WorldEnvironment(new ManualDispatcher(), ExtensionCatalog.Build(
+        [
+            BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source,
+            new ExtensionSource(manifest.Id, extension, assembly, DeclaredTypes: manifest.Types, Version: manifest.Version),
+        ]));
+    });
 
     private static ObjectId Id(int n) => new(Guid.Parse($"d0c5a000-0000-4000-8000-{n:D12}"));
 
@@ -52,9 +64,35 @@ public class DocumentWorkspaceSampleTests
             status.Text = $"Opened {doc.Name}.";
         }
 
+        const string SheetType = "spreadsheet.spreadsheet";
+
+        void OpenSheet(ObjectHandle book)
+        {
+            var status = World.Find<LabelObject>("Status");
+            var title = $"{book.Name} (spreadsheet)";
+            var existing = World.ListObjects().OfType<WindowObject>().FirstOrDefault(w => w.Title == title);
+            if (existing is not null)
+            {
+                existing.WindowState = "normal";
+                existing.Show();
+                status.Text = $"Opened {book.Name}.";
+                return;
+            }
+            var window = (WindowObject)World.Clone(World.Find<WindowObject>("SheetTemplate"), $"Window {book.Name}");
+            World.ListObjects().Single(o => o.TypeKey == "spreadsheet.view" && o.ParentId == window.Id).SetReference("workbook", book);
+            window.Title = title;
+            var step = World.ListObjects().OfType<WindowObject>().Count(w => w.Visible) % 8;
+            window.X = 380 + 28 * step;
+            window.Y = 20 + 28 * step;
+            window.Show();
+            status.Text = $"Opened {book.Name}.";
+        }
+
         void ListDocuments()
         {
-            var rows = World.ListObjects().OfType<DocumentObject>().OrderBy(d => d.Name).Select(d => $"{d.Name},{d.Kind}");
+            var rows = World.ListObjects().OfType<DocumentObject>().Select(d => (d.Name, Kind: d.Kind))
+                .Concat(World.ListObjects().Where(o => o.TypeKey == SheetType).Select(o => (o.Name, Kind: "spreadsheet")))
+                .OrderBy(d => d.Name).Select(d => $"{d.Name},{d.Kind}");
             World.Find<TextTableObject>("Index").Csv = "name,kind\n" + string.Join("\n", rows);
         }
         """;
@@ -87,7 +125,7 @@ public class DocumentWorkspaceSampleTests
         Place(22, TypeKeys.TextBox, "NewName", 20, 16, 38, 308, 30, (PropertyKeys.Placeholder, "Name"));
         Place(23, TypeKeys.Dropdown, "NewKind", 20, 16, 74, 190, 30, (PropertyKeys.Selected, "markdown"));
         world.ExecuteOrThrow(new SetPropertyCommand(Id(23), PropertyKeys.Items, WorldValue.List(
-            new[] { "text", "markdown", "html", "xml", "table" }.Select(WorldValue.Of))));
+            new[] { "text", "markdown", "html", "xml", "table", "spreadsheet" }.Select(WorldValue.Of))));
         Place(24, TypeKeys.Button, "New", 20, 218, 74, 106, 30, (PropertyKeys.Text, "Create"));
         Place(25, TypeKeys.Label, "ListHeading", 20, 16, 120, 300, 22, (PropertyKeys.Text, "Your documents"));
         Place(26, TypeKeys.List, "DocList", 20, 16, 146, 308, 190, (PropertyKeys.Column, "name"));
@@ -103,6 +141,15 @@ public class DocumentWorkspaceSampleTests
             if (name.Length == 0) { status.Text = "Give the document a name."; return; }
             if (name.IndexOfAny([',', '"', '\n', '\r']) >= 0) { status.Text = "A name can't hold commas, quotes or line breaks."; return; }
             if (World.FindAll(name).Count > 0) { status.Text = $"The name '{name}' is already used."; return; }
+            if (kind == "spreadsheet")
+            {
+                var book = World.Create(SheetType, name);
+                ListDocuments();
+                World.Find<ListObject>("DocList").Selected = name;
+                World.Find<TextBoxObject>("NewName").Text = "";
+                OpenSheet(book);
+                return;
+            }
             var doc = World.Create<DocumentObject>(name);
             doc.Kind = kind == "" ? "markdown" : kind;
             if (doc.Kind == "table") doc.Columns = "item:text\nnote:text";
@@ -115,15 +162,21 @@ public class DocumentWorkspaceSampleTests
             var status = World.Find<LabelObject>("Status");
             var name = World.Find<ListObject>("DocList").Selected;
             if (name == "") { status.Text = "Pick a document in the list first."; return; }
-            OpenDocument(World.Find<DocumentObject>(name));
+            var target = World.Find(name);
+            if (target.TypeKey == SheetType) OpenSheet(target);
+            else OpenDocument(World.Find<DocumentObject>(name));
             """));
         Behave(28, SlotNames.Click, Script("""
             var status = World.Find<LabelObject>("Status");
             var list = World.Find<ListObject>("DocList");
             if (list.Selected == "") { status.Text = "Pick a document in the list first."; return; }
-            var doc = World.Find<DocumentObject>(list.Selected);
-            foreach (var editor in Editors().Where(e => e.Document == doc.Id).ToList())
-                World.Get<WindowObject>(editor.ParentId!.Value).Close();
+            var doc = World.Find(list.Selected);
+            if (doc.TypeKey == SheetType)
+                foreach (var window in World.ListObjects().OfType<WindowObject>().Where(w => w.Title == $"{doc.Name} (spreadsheet)").ToList())
+                    window.Close();
+            else
+                foreach (var editor in Editors().Where(e => e.Document == doc.Id).ToList())
+                    World.Get<WindowObject>(editor.ParentId!.Value).Close();
             var name = doc.Name;
             World.Delete(doc.Id);
             list.Selected = "";
@@ -135,6 +188,9 @@ public class DocumentWorkspaceSampleTests
         Place(40, TypeKeys.Window, "DocTemplate", null, 380, 20, 520, 400,
             (PropertyKeys.Title, "Template"), (PropertyKeys.Visible, false), (PropertyKeys.CloseAction, CloseActions.Delete));
         Add(41, TypeKeys.DocumentEditor, "TemplateEditor", 40, (PropertyKeys.Dock, DockModes.Fill));
+        Place(44, TypeKeys.Window, "SheetTemplate", null, 380, 20, 640, 420,
+            (PropertyKeys.Title, "Template"), (PropertyKeys.Visible, false), (PropertyKeys.CloseAction, CloseActions.Delete));
+        Add(45, "spreadsheet.view", "TemplateSheet", 44, (PropertyKeys.Dock, DockModes.Fill));
         // Welcome starts open, so the sample shows what a document window looks like (and shows that open windows are saved).
         Place(42, TypeKeys.Window, "Window Welcome", null, 380, 20, 520, 400,
             (PropertyKeys.Title, "Welcome (markdown)"), (PropertyKeys.CloseAction, CloseActions.Delete));
@@ -277,5 +333,40 @@ public class DocumentWorkspaceSampleTests
         Click(shell, "New");
         shell.PumpUntil(() => world.Find<LabelObject>("Status").Text.StartsWith("A name can't"));
         Assert.Equal(2, world.ListObjects().OfType<DocumentObject>().Count());
+    }
+
+    [Fact]
+    public void Sample_MakesOpensAndDeletesSpreadsheets_InTheSameList()
+    {
+        var (shell, scripting) = Open();
+        using var _ = scripting;
+        var world = shell.World;
+        string[] Shown() => [.. world.ListObjects().OfType<WindowObject>().Where(w => w.Visible && w.Name != "Documents").Select(w => w.Title)];
+
+        world.Find<TextBoxObject>("NewName").Text = "Budget";
+        world.Find<DropdownObject>("NewKind").Selected = "spreadsheet";
+        Click(shell, "New");
+        shell.PumpUntil(() => Shown().Contains("Budget (spreadsheet)"));
+        var book = world.Find("Budget");
+        Assert.Equal("spreadsheet.spreadsheet", book.TypeKey);
+        Assert.Contains("Budget,spreadsheet", world.Find<TextTableObject>("Index").Csv);
+        var view = world.ListObjects().Single(o => o.TypeKey == "spreadsheet.view" && o.Name != "TemplateSheet");
+        Assert.Equal(book.Id, view.GetReference("workbook"));
+
+        // Open again raises the window it has; closing it and opening makes a new one.
+        world.Find<ListObject>("DocList").Selected = "Budget";
+        Click(shell, "Open");
+        shell.PumpUntil(() => world.Find<LabelObject>("Status").Text == "Opened Budget.");
+        Assert.Single(Shown(), t => t == "Budget (spreadsheet)");
+        world.ListObjects().OfType<WindowObject>().Single(w => w.Title == "Budget (spreadsheet)").Close();
+        Assert.DoesNotContain("Budget (spreadsheet)", Shown());
+        Click(shell, "Open");
+        shell.PumpUntil(() => Shown().Contains("Budget (spreadsheet)"));
+
+        Click(shell, "Delete");
+        shell.PumpUntil(() => world.Find<LabelObject>("Status").Text.StartsWith("Deleted Budget"));
+        Assert.DoesNotContain("Budget (spreadsheet)", Shown());
+        Assert.DoesNotContain("Budget,spreadsheet", world.Find<TextTableObject>("Index").Csv);
+        Assert.Empty(world.FindAll("Budget"));
     }
 }

@@ -1,0 +1,413 @@
+{
+  "format": "objectworld",
+  "formatVersion": 5,
+  "worldId": "5b7e4c10-0000-4000-8000-000000000000",
+  "rootId": "5b7e4c10-0000-4000-8000-000000000001",
+  "desktopId": "5b7e4c10-0000-4000-8000-000000000002",
+  "revision": 13,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.charts",
+      "version": "1.1.0",
+      "types": [
+        "charts.chart"
+      ]
+    },
+    {
+      "extension": "objectworld.spreadsheet",
+      "version": "0.1.0",
+      "types": [
+        "spreadsheet.range",
+        "spreadsheet.spreadsheet",
+        "spreadsheet.view"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "5b7e4c10-0000-4000-8000-000000000002",
+        "5b7e4c10-0000-4000-8000-000000000010",
+        "5b7e4c10-0000-4000-8000-000000000011"
+      ],
+      "revision": 4,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Spreadsheet sample"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000001",
+      "children": [
+        "5b7e4c10-0000-4000-8000-000000000020",
+        "5b7e4c10-0000-4000-8000-000000000021",
+        "5b7e4c10-0000-4000-8000-000000000022",
+        "5b7e4c10-0000-4000-8000-000000000023"
+      ],
+      "revision": 5,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000020",
+      "type": "spreadsheet.view",
+      "typeVersion": 1,
+      "name": "Grid",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 360
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 560
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {
+        "workbook": "5b7e4c10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000021",
+      "type": "charts.chart",
+      "typeVersion": 1,
+      "name": "PlanChart",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "aggregate": {
+          "kind": "string",
+          "value": "none"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 300
+        },
+        "kind": {
+          "kind": "string",
+          "value": "column"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "seriesColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Planned and actual"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "window": {
+          "kind": "string",
+          "value": ""
+        },
+        "x": {
+          "kind": "double",
+          "value": 600
+        },
+        "xColumn": {
+          "kind": "string",
+          "value": "Category"
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        },
+        "yColumns": {
+          "kind": "string",
+          "value": "Planned, Actual"
+        }
+      },
+      "references": {
+        "source": "5b7e4c10-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000022",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Spent",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "x": {
+          "kind": "double",
+          "value": 600
+        },
+        "y": {
+          "kind": "double",
+          "value": 340
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "Spent so far: {sheet:Budget!Total}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000023",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "AddExpense",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 36
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Add an expense"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 160
+        },
+        "x": {
+          "kind": "double",
+          "value": 20
+        },
+        "y": {
+          "kind": "double",
+          "value": 400
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var log = Sheets[\u0022Budget\u0022].Sheet(\u0022Log\u0022);\nstring used = log.UsedRange;\nvar row = int.Parse(used.Substring(used.LastIndexOf(\u0027B\u0027) \u002B 1)) \u002B 1;\nvar items = new[] { \u0022Coffee\u0022, \u0022Bus pass\u0022, \u0022Books\u0022, \u0022Lunch\u0022 };\nlog.Range($\u0022A{row}:B{row}\u0022).Values = new object?[,] { { items[row % items.Length], row * 1.25 } };",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000010",
+      "type": "spreadsheet.spreadsheet",
+      "typeVersion": 1,
+      "name": "Budget",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "readOnly": {
+          "kind": "bool",
+          "value": false
+        },
+        "workbook": {
+          "kind": "string",
+          "value": "{\u0022format\u0022:\u0022objectworld-workbook\u0022,\u0022version\u0022:1,\u0022names\u0022:{\u0022Total\u0022:\u0022Plan!$C$8\u0022},\n \u0022styles\u0022:[{},{\u0022bold\u0022:true,\u0022fill\u0022:\u0022#CFE2F3\u0022},{\u0022numFmt\u0022:\u0022#,##0.00\u0022},{\u0022bold\u0022:true,\u0022numFmt\u0022:\u0022#,##0.00\u0022},{\u0022bold\u0022:true}],\n \u0022sheets\u0022:[\n  {\u0022name\u0022:\u0022Plan\u0022,\u0022tab\u0022:\u0022#1A73E8\u0022,\u0022frozen\u0022:{\u0022rows\u0022:1,\u0022cols\u0022:0},\u0022cols\u0022:{\u0022A\u0022:{\u0022w\u0022:130},\u0022B\u0022:{\u0022w\u0022:90},\u0022C\u0022:{\u0022w\u0022:90},\u0022D\u0022:{\u0022w\u0022:90}},\u0022cells\u0022:{\n    \u0022A1\u0022:{\u0022v\u0022:\u0022Category\u0022,\u0022s\u0022:1},\u0022B1\u0022:{\u0022v\u0022:\u0022Planned\u0022,\u0022s\u0022:1},\u0022C1\u0022:{\u0022v\u0022:\u0022Actual\u0022,\u0022s\u0022:1},\u0022D1\u0022:{\u0022v\u0022:\u0022Difference\u0022,\u0022s\u0022:1},\n    \u0022A2\u0022:{\u0022v\u0022:\u0022Rent\u0022},\u0022B2\u0022:{\u0022v\u0022:1200,\u0022s\u0022:2},\u0022C2\u0022:{\u0022v\u0022:1200,\u0022s\u0022:2},\u0022D2\u0022:{\u0022f\u0022:\u0022C2-B2\u0022,\u0022s\u0022:2},\n    \u0022A3\u0022:{\u0022v\u0022:\u0022Food\u0022},\u0022B3\u0022:{\u0022v\u0022:400,\u0022s\u0022:2},\u0022C3\u0022:{\u0022v\u0022:455.5,\u0022s\u0022:2},\u0022D3\u0022:{\u0022f\u0022:\u0022C3-B3\u0022,\u0022s\u0022:2},\n    \u0022A4\u0022:{\u0022v\u0022:\u0022Transport\u0022},\u0022B4\u0022:{\u0022v\u0022:120,\u0022s\u0022:2},\u0022C4\u0022:{\u0022v\u0022:98,\u0022s\u0022:2},\u0022D4\u0022:{\u0022f\u0022:\u0022C4-B4\u0022,\u0022s\u0022:2},\n    \u0022A5\u0022:{\u0022v\u0022:\u0022Fun\u0022},\u0022B5\u0022:{\u0022v\u0022:150,\u0022s\u0022:2},\u0022C5\u0022:{\u0022v\u0022:210.25,\u0022s\u0022:2},\u0022D5\u0022:{\u0022f\u0022:\u0022C5-B5\u0022,\u0022s\u0022:2},\n    \u0022A6\u0022:{\u0022v\u0022:\u0022Savings\u0022},\u0022B6\u0022:{\u0022v\u0022:300,\u0022s\u0022:2},\u0022C6\u0022:{\u0022v\u0022:300,\u0022s\u0022:2},\u0022D6\u0022:{\u0022f\u0022:\u0022C6-B6\u0022,\u0022s\u0022:2},\n    \u0022A7\u0022:{\u0022v\u0022:\u0022Extras\u0022},\u0022B7\u0022:{\u0022v\u0022:50,\u0022s\u0022:2},\u0022C7\u0022:{\u0022f\u0022:\u0022SUM(Log!B2:B500)\u0022,\u0022s\u0022:2},\u0022D7\u0022:{\u0022f\u0022:\u0022C7-B7\u0022,\u0022s\u0022:2},\n    \u0022A8\u0022:{\u0022v\u0022:\u0022Total\u0022,\u0022s\u0022:4},\u0022B8\u0022:{\u0022f\u0022:\u0022SUM(B2:B7)\u0022,\u0022s\u0022:3},\u0022C8\u0022:{\u0022f\u0022:\u0022SUM(C2:C7)\u0022,\u0022s\u0022:3},\u0022D8\u0022:{\u0022f\u0022:\u0022C8-B8\u0022,\u0022s\u0022:3}}},\n  {\u0022name\u0022:\u0022Log\u0022,\u0022tab\u0022:\u0022#F29900\u0022,\u0022frozen\u0022:{\u0022rows\u0022:1,\u0022cols\u0022:0},\u0022cols\u0022:{\u0022A\u0022:{\u0022w\u0022:160}},\u0022cells\u0022:{\n    \u0022A1\u0022:{\u0022v\u0022:\u0022Item\u0022,\u0022s\u0022:1},\u0022B1\u0022:{\u0022v\u0022:\u0022Amount\u0022,\u0022s\u0022:1},\n    \u0022A2\u0022:{\u0022v\u0022:\u0022Coffee\u0022},\u0022B2\u0022:{\u0022v\u0022:3.5,\u0022s\u0022:2},\n    \u0022A3\u0022:{\u0022v\u0022:\u0022Bus pass\u0022},\u0022B3\u0022:{\u0022v\u0022:40,\u0022s\u0022:2}}}]}"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "5b7e4c10-0000-4000-8000-000000000011",
+      "type": "spreadsheet.range",
+      "typeVersion": 1,
+      "name": "PlanData",
+      "parentId": "5b7e4c10-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "header": {
+          "kind": "bool",
+          "value": true
+        },
+        "range": {
+          "kind": "string",
+          "value": "Plan!A1:C7"
+        }
+      },
+      "references": {
+        "workbook": "5b7e4c10-0000-4000-8000-000000000010"
+      },
+      "behaviors": {}
+    }
+  ]
+}

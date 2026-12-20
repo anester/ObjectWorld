@@ -776,7 +776,9 @@ Document editor, and a label bound to the note. It needs no extension.
 `samples/document-workspace.oworld.json` is a small document manager. Its **Documents** window makes (text, Markdown,
 HTML, XML or table), opens and deletes documents; each open document is shown in a window of its own, made by copying a
 hidden template window (`World.Clone`). Closing a window deletes it, and **Open** makes a new one. Documents are part of the world, which saves
-itself a few seconds after each change, so there is no separate save step. It needs no extension.
+itself a few seconds after each change, so there is no separate save step. **New** can also make a spreadsheet (it then needs the Spreadsheet extension, which comes with the app; documents need none).
+
+`samples/spreadsheet.oworld.json` is a made-up household budget: a Spreadsheet with a Plan and a Log sheet (formulas, formats, a name, a frozen header row), a grid view, a chart on a range of it, a label bound with `{sheet:Budget!Total}`, and a button that appends a made-up expense to the Log with `Sheets["Budget"]`. It needs the Spreadsheet and Charts extensions.
 
 ## Appearance
 

@@ -1281,3 +1281,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.5 done: `CsvImport` (decode with BOM and UTF-8, UTF-16, Windows-1252, Latin-1; separator detection; text columns; 50-row preview), `CsvImportDialog`, `SheetGridControl.ImportCsvText` and `PutInputs` (one undo step, refused whole when it doesn't fit, fields starting with `=` stay text), `SheetTables` (range to table document with typed columns and back), a "Data" button in the toolbar (Import CSV, Make table document from selection, Fill from table document). Tests: `CsvImportTests` and a Desktop test.
 - Simplest choices: a table's first row is a header only when all of it is text; the used range is taken when one cell is selected; the file picker isn't tested (hand check).
 - Next: 40.6 (sample world, then the document-workspace Spreadsheet kind).
+
+## 2026-12-20 (40.6)
+- 40.6 done: `samples/spreadsheet.oworld.json` (made-up budget: Plan and Log sheets, formulas, formats, a name, a chart on a range, a label bound to the Total, a button that appends an expense) with a generator test and a test that runs the button; the document workspace sample's New list has `spreadsheet` (a hidden `SheetTemplate` window cloned per spreadsheet; scripts use generic handles, so they compile without the extension), with a test for make, open, raise, close and delete.
+- Group B (40.2 to 40.6) is complete. Next: full tests, push, wait for the build, then group C (40.7).

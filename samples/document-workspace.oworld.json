@@ -4,9 +4,17 @@
   "worldId": "d0c5a000-0000-4000-8000-000000000000",
   "rootId": "d0c5a000-0000-4000-8000-000000000001",
   "desktopId": "d0c5a000-0000-4000-8000-000000000002",
-  "revision": 25,
+  "revision": 27,
   "savedAt": "1970-01-01T00:00:00+00:00",
-  "requires": [],
+  "requires": [
+    {
+      "extension": "objectworld.spreadsheet",
+      "version": "0.1.0",
+      "types": [
+        "spreadsheet.view"
+      ]
+    }
+  ],
   "metadata": {
     "workspace": ""
   },
@@ -53,9 +61,10 @@
       "children": [
         "d0c5a000-0000-4000-8000-000000000020",
         "d0c5a000-0000-4000-8000-000000000040",
+        "d0c5a000-0000-4000-8000-000000000044",
         "d0c5a000-0000-4000-8000-000000000042"
       ],
-      "revision": 4,
+      "revision": 5,
       "properties": {
         "height": {
           "kind": "double",
@@ -391,6 +400,10 @@
             {
               "kind": "string",
               "value": "table"
+            },
+            {
+              "kind": "string",
+              "value": "spreadsheet"
             }
           ]
         },
@@ -495,7 +508,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text.Trim();\nvar kind = World.Find\u003CDropdownObject\u003E(\u0022NewKind\u0022).Selected;\nif (name.Length == 0) { status.Text = \u0022Give the document a name.\u0022; return; }\nif (name.IndexOfAny([\u0027,\u0027, \u0027\u0022\u0027, \u0027\\n\u0027, \u0027\\r\u0027]) \u003E= 0) { status.Text = \u0022A name can\u0027t hold commas, quotes or line breaks.\u0022; return; }\nif (World.FindAll(name).Count \u003E 0) { status.Text = $\u0022The name \u0027{name}\u0027 is already used.\u0022; return; }\nvar doc = World.Create\u003CDocumentObject\u003E(name);\ndoc.Kind = kind == \u0022\u0022 ? \u0022markdown\u0022 : kind;\nif (doc.Kind == \u0022table\u0022) doc.Columns = \u0022item:text\\nnote:text\u0022;\nListDocuments();\nWorld.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected = name;\nWorld.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text = \u0022\u0022;\nOpenDocument(doc);",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nconst string SheetType = \u0022spreadsheet.spreadsheet\u0022;\n\nvoid OpenSheet(ObjectHandle book)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var title = $\u0022{book.Name} (spreadsheet)\u0022;\n    var existing = World.ListObjects().OfType\u003CWindowObject\u003E().FirstOrDefault(w =\u003E w.Title == title);\n    if (existing is not null)\n    {\n        existing.WindowState = \u0022normal\u0022;\n        existing.Show();\n        status.Text = $\u0022Opened {book.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022SheetTemplate\u0022), $\u0022Window {book.Name}\u0022);\n    World.ListObjects().Single(o =\u003E o.TypeKey == \u0022spreadsheet.view\u0022 \u0026\u0026 o.ParentId == window.Id).SetReference(\u0022workbook\u0022, book);\n    window.Title = title;\n    var step = World.ListObjects().OfType\u003CWindowObject\u003E().Count(w =\u003E w.Visible) % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {book.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().Select(d =\u003E (d.Name, Kind: d.Kind))\n        .Concat(World.ListObjects().Where(o =\u003E o.TypeKey == SheetType).Select(o =\u003E (o.Name, Kind: \u0022spreadsheet\u0022)))\n        .OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text.Trim();\nvar kind = World.Find\u003CDropdownObject\u003E(\u0022NewKind\u0022).Selected;\nif (name.Length == 0) { status.Text = \u0022Give the document a name.\u0022; return; }\nif (name.IndexOfAny([\u0027,\u0027, \u0027\u0022\u0027, \u0027\\n\u0027, \u0027\\r\u0027]) \u003E= 0) { status.Text = \u0022A name can\u0027t hold commas, quotes or line breaks.\u0022; return; }\nif (World.FindAll(name).Count \u003E 0) { status.Text = $\u0022The name \u0027{name}\u0027 is already used.\u0022; return; }\nif (kind == \u0022spreadsheet\u0022)\n{\n    var book = World.Create(SheetType, name);\n    ListDocuments();\n    World.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected = name;\n    World.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text = \u0022\u0022;\n    OpenSheet(book);\n    return;\n}\nvar doc = World.Create\u003CDocumentObject\u003E(name);\ndoc.Kind = kind == \u0022\u0022 ? \u0022markdown\u0022 : kind;\nif (doc.Kind == \u0022table\u0022) doc.Columns = \u0022item:text\\nnote:text\u0022;\nListDocuments();\nWorld.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected = name;\nWorld.Find\u003CTextBoxObject\u003E(\u0022NewName\u0022).Text = \u0022\u0022;\nOpenDocument(doc);",
           "enabled": true
         }
       }
@@ -685,7 +698,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected;\nif (name == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nOpenDocument(World.Find\u003CDocumentObject\u003E(name));",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nconst string SheetType = \u0022spreadsheet.spreadsheet\u0022;\n\nvoid OpenSheet(ObjectHandle book)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var title = $\u0022{book.Name} (spreadsheet)\u0022;\n    var existing = World.ListObjects().OfType\u003CWindowObject\u003E().FirstOrDefault(w =\u003E w.Title == title);\n    if (existing is not null)\n    {\n        existing.WindowState = \u0022normal\u0022;\n        existing.Show();\n        status.Text = $\u0022Opened {book.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022SheetTemplate\u0022), $\u0022Window {book.Name}\u0022);\n    World.ListObjects().Single(o =\u003E o.TypeKey == \u0022spreadsheet.view\u0022 \u0026\u0026 o.ParentId == window.Id).SetReference(\u0022workbook\u0022, book);\n    window.Title = title;\n    var step = World.ListObjects().OfType\u003CWindowObject\u003E().Count(w =\u003E w.Visible) % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {book.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().Select(d =\u003E (d.Name, Kind: d.Kind))\n        .Concat(World.ListObjects().Where(o =\u003E o.TypeKey == SheetType).Select(o =\u003E (o.Name, Kind: \u0022spreadsheet\u0022)))\n        .OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar name = World.Find\u003CListObject\u003E(\u0022DocList\u0022).Selected;\nif (name == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nvar target = World.Find(name);\nif (target.TypeKey == SheetType) OpenSheet(target);\nelse OpenDocument(World.Find\u003CDocumentObject\u003E(name));",
           "enabled": true
         }
       }
@@ -751,7 +764,7 @@
       "references": {},
       "behaviors": {
         "Click": {
-          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar list = World.Find\u003CListObject\u003E(\u0022DocList\u0022);\nif (list.Selected == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nvar doc = World.Find\u003CDocumentObject\u003E(list.Selected);\nforeach (var editor in Editors().Where(e =\u003E e.Document == doc.Id).ToList())\n    World.Get\u003CWindowObject\u003E(editor.ParentId!.Value).Close();\nvar name = doc.Name;\nWorld.Delete(doc.Id);\nlist.Selected = \u0022\u0022;\nListDocuments();\nstatus.Text = $\u0022Deleted {name}. An earlier version of the world brings it back.\u0022;",
+          "source": "IEnumerable\u003CDocumentEditorObject\u003E Editors() =\u003E\n    World.ListObjects().OfType\u003CDocumentEditorObject\u003E().Where(e =\u003E e.Name != \u0022TemplateEditor\u0022);\n\nvoid OpenDocument(DocumentObject doc)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var existing = Editors().FirstOrDefault(e =\u003E e.Document == doc.Id);\n    if (existing is not null)\n    {\n        var open = World.Get\u003CWindowObject\u003E(existing.ParentId!.Value);\n        open.WindowState = \u0022normal\u0022;\n        open.Show();\n        status.Text = $\u0022Opened {doc.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022DocTemplate\u0022), $\u0022Window {doc.Name}\u0022);\n    var editor = window.Children.OfType\u003CDocumentEditorObject\u003E().Single();\n    editor.SetReference(\u0022document\u0022, doc);\n    window.Title = $\u0022{doc.Name} ({doc.Kind})\u0022;\n    var step = Editors().Count() % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {doc.Name}.\u0022;\n}\n\nconst string SheetType = \u0022spreadsheet.spreadsheet\u0022;\n\nvoid OpenSheet(ObjectHandle book)\n{\n    var status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\n    var title = $\u0022{book.Name} (spreadsheet)\u0022;\n    var existing = World.ListObjects().OfType\u003CWindowObject\u003E().FirstOrDefault(w =\u003E w.Title == title);\n    if (existing is not null)\n    {\n        existing.WindowState = \u0022normal\u0022;\n        existing.Show();\n        status.Text = $\u0022Opened {book.Name}.\u0022;\n        return;\n    }\n    var window = (WindowObject)World.Clone(World.Find\u003CWindowObject\u003E(\u0022SheetTemplate\u0022), $\u0022Window {book.Name}\u0022);\n    World.ListObjects().Single(o =\u003E o.TypeKey == \u0022spreadsheet.view\u0022 \u0026\u0026 o.ParentId == window.Id).SetReference(\u0022workbook\u0022, book);\n    window.Title = title;\n    var step = World.ListObjects().OfType\u003CWindowObject\u003E().Count(w =\u003E w.Visible) % 8;\n    window.X = 380 \u002B 28 * step;\n    window.Y = 20 \u002B 28 * step;\n    window.Show();\n    status.Text = $\u0022Opened {book.Name}.\u0022;\n}\n\nvoid ListDocuments()\n{\n    var rows = World.ListObjects().OfType\u003CDocumentObject\u003E().Select(d =\u003E (d.Name, Kind: d.Kind))\n        .Concat(World.ListObjects().Where(o =\u003E o.TypeKey == SheetType).Select(o =\u003E (o.Name, Kind: \u0022spreadsheet\u0022)))\n        .OrderBy(d =\u003E d.Name).Select(d =\u003E $\u0022{d.Name},{d.Kind}\u0022);\n    World.Find\u003CTextTableObject\u003E(\u0022Index\u0022).Csv = \u0022name,kind\\n\u0022 \u002B string.Join(\u0022\\n\u0022, rows);\n}\n\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nvar list = World.Find\u003CListObject\u003E(\u0022DocList\u0022);\nif (list.Selected == \u0022\u0022) { status.Text = \u0022Pick a document in the list first.\u0022; return; }\nvar doc = World.Find(list.Selected);\nif (doc.TypeKey == SheetType)\n    foreach (var window in World.ListObjects().OfType\u003CWindowObject\u003E().Where(w =\u003E w.Title == $\u0022{doc.Name} (spreadsheet)\u0022).ToList())\n        window.Close();\nelse\n    foreach (var editor in Editors().Where(e =\u003E e.Document == doc.Id).ToList())\n        World.Get\u003CWindowObject\u003E(editor.ParentId!.Value).Close();\nvar name = doc.Name;\nWorld.Delete(doc.Id);\nlist.Selected = \u0022\u0022;\nListDocuments();\nstatus.Text = $\u0022Deleted {name}. An earlier version of the world brings it back.\u0022;",
           "enabled": true
         }
       }
@@ -986,6 +999,176 @@
         "wordWrap": {
           "kind": "bool",
           "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 0
+        },
+        "y": {
+          "kind": "double",
+          "value": 0
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000044",
+      "type": "window",
+      "typeVersion": 1,
+      "name": "SheetTemplate",
+      "parentId": "d0c5a000-0000-4000-8000-000000000002",
+      "children": [
+        "d0c5a000-0000-4000-8000-000000000045"
+      ],
+      "revision": 2,
+      "properties": {
+        "canClose": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMaximize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMinimize": {
+          "kind": "bool",
+          "value": true
+        },
+        "canMove": {
+          "kind": "bool",
+          "value": true
+        },
+        "canResize": {
+          "kind": "bool",
+          "value": true
+        },
+        "closeAction": {
+          "kind": "string",
+          "value": "delete"
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 420
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Window"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "iconX": {
+          "kind": "null"
+        },
+        "iconY": {
+          "kind": "null"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 80
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "restoreState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Template"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "visible": {
+          "kind": "bool",
+          "value": false
+        },
+        "width": {
+          "kind": "double",
+          "value": 640
+        },
+        "windowState": {
+          "kind": "string",
+          "value": "normal"
+        },
+        "x": {
+          "kind": "double",
+          "value": 380
+        },
+        "y": {
+          "kind": "double",
+          "value": 20
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000045",
+      "type": "spreadsheet.view",
+      "typeVersion": 1,
+      "name": "TemplateSheet",
+      "parentId": "d0c5a000-0000-4000-8000-000000000044",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "fill"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 400
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 640
         },
         "x": {
           "kind": "double",

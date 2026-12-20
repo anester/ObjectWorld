@@ -15,7 +15,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.3 `{sheet:…}` bindings, a binding hook in Core, and range data sources | Done |
 | 40.4 Charts from a range | Done |
 | 40.5 CSV import dialog, table-document conversion | Done |
-| 40.6 Sample world, and a Spreadsheet kind in the document workspace sample | Not started |
+| 40.6 Sample world, and a Spreadsheet kind in the document workspace sample | Done |
 | **C. The spreadsheet in the app (Specs 37.0, 37.3)** | |
 | 40.7 Formula editing: point mode, reference colours, F4, syntax check | Not started |
 | 40.8 Dialogs: Paste Special, Width/Height, Format cells, multi-column sort, delete-sheet confirm | Not started |
