@@ -1347,3 +1347,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-20 (40.18)
 - 40.18 done: the Bind... dialog completes `{state:` with object names and `shared`, then, after the dot, the keys stored for that object (`BindingCompletion.At(..., state)`; keys only, no value is read; in an app, with no state, only the names). A state table as a grid's or chart's `source` already worked (it is a data source); a test now says so. Writable state bindings are out of scope, as the spec says.
 - Next: 40.19.
+
+## 2026-12-20 (40.19)
+- 40.19 done in the document editor's table grid: Import CSV button (a file picker, read only, up to 20 MB; comma, semicolon or tab found from the first line; the first line names the columns; a column of numbers becomes a number column; replaces an empty table, otherwise replaces when the table has no rows and adds under the rows when the width matches), `ImportCsv`, `CopyRange` and `PasteAt` (tab-separated, all or nothing; Ctrl+V in a cell pastes a range when the clipboard holds tabs or lines), column rename and move left/right (right-click a column title), and a Freeze first column toggle.
+- Deviation: the Spreadsheet's CSV import dialog (with preview) lives in the Spreadsheet extension and the Desktop can't use it, so the table document has the button without a preview dialog. The grid has no cell selection, so range copy is a method (and the Export CSV button) rather than Ctrl+C over a drag. Hand check: the frozen column's rows line up with the others (fixed 34 px rows).
+- Next: 40.20.
