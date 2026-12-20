@@ -1256,3 +1256,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-20
 - Committed the leftover from an interrupted run (right-click inside a running app, two Desktop tests); full solution tests green.
 - Spec 39 (with the Spec 36/37 commits ahead of origin) pushed, build not confirmed yet. Next: Spec 40, task 40.1 (flaky test).
+
+## 2026-12-20 (40.1)
+- The Spec 39 push failed CI on the known flaky test (`Imports_AreUntrusted_...`): it wrote files into `objectworld-tests\library`, a shared folder that only exists when some other test creates it. Fix: `DocumentTests` now has its own `_scratch` folder (unique, created and deleted by the class). `SharedFolderGuardTests` fails if a test uses a fixed folder under `objectworld-tests` or a `".."` parent. Desktop tests green 5 times, and once with `CI=true` on two processors.
+- Next: push, wait for the build, then 40.2.

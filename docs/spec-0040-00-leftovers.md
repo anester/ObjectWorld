@@ -9,7 +9,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | Task | State |
 |---|---|
 | **A. Tests and tooling** | |
-| 40.1 The flaky shared-folder test, and the same pattern elsewhere | Not started |
+| 40.1 The flaky shared-folder test, and the same pattern elsewhere | Done |
 | **B. The spreadsheet in the world (Spec 37.2)** | |
 | 40.2 `Sheets` global and the `Changed` event | Not started |
 | 40.3 `{sheet:…}` bindings, a binding hook in Core, and range data sources | Not started |

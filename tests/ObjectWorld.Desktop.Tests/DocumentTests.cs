@@ -63,11 +63,15 @@ public sealed class DocumentTests : IDisposable
     private readonly FakeDialogs _dialogs = new();
     private readonly List<IDisposable> _cleanup = [];
 
+    /// <summary>This test class's own folder for files made outside the library: nothing shared that another test could delete.</summary>
+    private readonly string _scratch = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "objectworld-tests", "library-files", Guid.NewGuid().ToString("N"))).FullName;
+
     public void Dispose()
     {
         foreach (var item in _cleanup)
             item.Dispose();
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        try { Directory.Delete(_scratch, recursive: true); } catch (IOException) { }
     }
 
     private sealed record App(ShellViewModel Shell, ScriptingViewModel Scripting, DocumentViewModel Document)
@@ -167,7 +171,7 @@ public sealed class DocumentTests : IDisposable
         var source = TestApp.CreateShell();
         var button = source.World.Create<ButtonObject>("Go");
         button.SetBehavior(SlotNames.Click, "Print(1);");
-        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}.oworld.json");
+        var file = Path.Combine(_scratch, $"{Guid.NewGuid():N}.oworld.json");
         File.WriteAllBytes(file, WorldDocumentSerializer.Serialize(source.World.CaptureSnapshot(), WorldMetadata.Empty, _time.GetUtcNow()));
 
         var app = Start();
@@ -234,7 +238,7 @@ public sealed class DocumentTests : IDisposable
         Assert.Equal("Report copy", app.Document.Title);
         Assert.NotNull(app.Shell.World.Find("Body"));
 
-        var exported = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        var exported = Path.Combine(_scratch, $"{Guid.NewGuid():N}");
         _dialogs.SavePaths.Enqueue(exported);
         Assert.True(await app.Document.ExportAsync());
         Assert.True(File.Exists(exported + ".oworld.json")); // the extension is added
@@ -251,7 +255,7 @@ public sealed class DocumentTests : IDisposable
         app.Document.Rename("Stateful");
         app.Scripting.State.SetValue("shared", "k", "\"kept\"");
         app.Scripting.State.Insert("log", new Dictionary<string, object?> { ["n"] = 5L });
-        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        var file = Path.Combine(_scratch, $"{Guid.NewGuid():N}");
         _dialogs.SavePaths.Enqueue(file);
         _dialogs.Confirms.Enqueue(true); // include state
         Assert.True(await app.Document.ExportAsync());
@@ -272,7 +276,7 @@ public sealed class DocumentTests : IDisposable
     {
         var app = Start();
         app.Scripting.State.SetValue("shared", "k", "1");
-        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        var file = Path.Combine(_scratch, $"{Guid.NewGuid():N}");
         _dialogs.SavePaths.Enqueue(file);
         _dialogs.Confirms.Enqueue(false);
         Assert.True(await app.Document.ExportAsync());
@@ -291,7 +295,7 @@ public sealed class DocumentTests : IDisposable
         var app = Start();
         app.Scripting.State.SetValue("shared", "k", "1");
         app.Scripting.State.Insert("log", new Dictionary<string, object?> { ["n"] = 5L });
-        var file = Path.Combine(_root, "..", $"{Guid.NewGuid():N}");
+        var file = Path.Combine(_scratch, $"{Guid.NewGuid():N}");
         _dialogs.SavePaths.Enqueue(file);
         Assert.True(await app.Document.ExportStateAsync());
         Assert.True(File.Exists(file + ".oworld-state"));
