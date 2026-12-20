@@ -134,13 +134,25 @@ public sealed partial class SheetGridControl
             await clipboard.SetTextAsync(text);
     }
 
-    public async Task PasteFromClipboardAsync(PasteMode mode)
+    public async Task PasteFromClipboardAsync(PasteMode mode, bool transpose = false)
     {
         string? text = null;
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
             text = await clipboard.TryGetTextAsync();
-        PasteText(text, mode);
+        PasteText(text, mode, transpose);
     }
+
+    /// <summary>Set by the view: opens the Paste Special dialog (Ctrl+Alt+V). Without it Ctrl+Alt+V pastes values.</summary>
+    public Action? PasteSpecialRequested { get; set; }
+
+    /// <summary>Set by the view: asks for a column width or row height for these lines (Column width… and Row height… in the menu).</summary>
+    public Action<bool, int, int>? LineSizeRequested { get; set; }
+
+    /// <summary>Set by the view: opens the Sort dialog.</summary>
+    public Action? SortRequested { get; set; }
+
+    /// <summary>Set by the view: opens the Format cells dialog (Ctrl+1).</summary>
+    public Action? FormatCellsRequested { get; set; }
 
     // ---- Paste ----
 
@@ -162,7 +174,7 @@ public sealed partial class SheetGridControl
         try
         {
             target = default;
-            Log.Run(() => target = useClip ? PasteClip(clip!, mode, transpose) : PasteGrid(ParseTabs(text!)));
+            Log.Run(() => target = useClip ? PasteClip(clip!, mode, transpose) : PasteGrid(transpose ? Transposed(ParseTabs(text!)) : ParseTabs(text!)));
         }
         catch (WorkbookException ex)
         {
@@ -287,6 +299,12 @@ public sealed partial class SheetGridControl
         }
         if (field.Length > 0 || row.Count > 0) { row.Add(field.ToString()); rows.Add(row); }
         return rows;
+    }
+
+    private static List<List<string>> Transposed(List<List<string>> rows)
+    {
+        var width = rows.Count == 0 ? 0 : rows.Max(r => r.Count);
+        return [.. Enumerable.Range(0, width).Select(c => rows.Select(r => c < r.Count ? r[c] : "").ToList())];
     }
 
     private CellRange PasteGrid(List<List<string>> rows)

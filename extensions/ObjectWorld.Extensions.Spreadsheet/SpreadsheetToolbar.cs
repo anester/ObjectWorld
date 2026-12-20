@@ -8,7 +8,7 @@ namespace ObjectWorld.Extensions.Spreadsheet;
 /// <summary>The formatting toolbar above the grid (Spec 37 §7). Each button calls one of the grid's format methods, so tests call those directly.</summary>
 public sealed class SpreadsheetToolbar : WrapPanel
 {
-    private static readonly (string Name, string? Color)[] Palette =
+    internal static readonly (string Name, string? Color)[] Palette =
     [
         ("None", null), ("Black", "#000000"), ("White", "#FFFFFF"), ("Grey", "#D9D9D9"), ("Red", "#D93025"), ("Orange", "#F29900"),
         ("Yellow", "#FFF2CC"), ("Green", "#1E8E3E"), ("Blue", "#1A73E8"), ("Light blue", "#CFE2F3"), ("Purple", "#9334E6"),
@@ -105,22 +105,8 @@ public sealed class SpreadsheetToolbar : WrapPanel
 
     private Button SortButton()
     {
-        var spec = new TextBox { Width = 160, PlaceholderText = "B, C desc" };
-        AutomationProperties.SetName(spec, "Sort by columns");
-        var header = new CheckBox { Content = "First row is titles", IsChecked = null, IsThreeState = true };
-        var go = new Button { Content = "Sort" };
-        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(6) };
-        panel.Children.Add(new TextBlock { Text = "Columns, in order; add desc for Z to A" });
-        panel.Children.Add(spec);
-        panel.Children.Add(header);
-        panel.Children.Add(go);
-        var flyout = new Flyout { Content = panel };
-        go.Click += (_, _) =>
-        {
-            if (SheetGridControl.ParseSortSpec(spec.Text) is { } keys) _grid.Sort(keys, header.IsChecked);
-            flyout.Hide();
-        };
-        var button = new Button { Content = "Sort…", MinHeight = 26, Padding = new Thickness(8, 2), Flyout = flyout };
+        var button = new Button { Content = "Sort…", MinHeight = 26, Padding = new Thickness(8, 2) };
+        button.Click += (_, _) => _grid.SortRequested?.Invoke();
         AutomationProperties.SetName(button, "Sort by several columns");
         return button;
     }

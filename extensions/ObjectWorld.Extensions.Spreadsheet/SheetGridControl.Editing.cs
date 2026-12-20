@@ -346,7 +346,11 @@ public sealed partial class SheetGridControl
             case Key.Escape: _endMode = false; ClearCopyOutline(); return true;
             case Key.C when ctrl: _ = CopyToClipboardAsync(false); return true;
             case Key.X when ctrl: _ = CopyToClipboardAsync(true); return true;
-            case Key.V when ctrl && alt: _ = PasteFromClipboardAsync(PasteMode.Values); return true;
+            case Key.V when ctrl && alt:
+                if (PasteSpecialRequested is { } pasteSpecial) pasteSpecial();
+                else _ = PasteFromClipboardAsync(PasteMode.Values);
+                return true;
+            case Key.D1 when ctrl && FormatCellsRequested is { } formatCells: formatCells(); return true;
             case Key.V when ctrl: _ = PasteFromClipboardAsync(PasteMode.All); return true;
             case Key.Z when ctrl: Undo(); return true;
             case Key.Y when ctrl: Redo(); return true;

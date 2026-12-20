@@ -67,6 +67,12 @@ public sealed partial class SheetGridControl
         };
     }
 
+    /// <summary>The cells a sort would work on: the selection, or the block of filled cells around the active cell when one cell is selected.</summary>
+    public CellRange SortRange => Selection.Ranges.Count == 1 && !Selection.Last.IsSingleCell ? Clamped(Selection.Last) : CurrentRegion(_sheet, Selection.Active);
+
+    /// <summary>Whether the first row of <see cref="SortRange"/> looks like titles.</summary>
+    public bool SortRangeHasHeader => LooksLikeHeader(_sheet, SortRange);
+
     /// <summary>
     /// Sorts the selected range (or the region around the active cell when one cell is selected) by the keys, in one undo step.
     /// <paramref name="hasHeader"/> says whether the first row is titles that stay put; null looks at the cells.
@@ -77,7 +83,7 @@ public sealed partial class SheetGridControl
         if (ReadOnly) { Notice = "This sheet is read-only."; return false; }
         if (keys.Count == 0) return false;
         if (IsEditing && !Commit()) return false;
-        var range = Selection.Ranges.Count == 1 && !Selection.Last.IsSingleCell ? Clamped(Selection.Last) : CurrentRegion(_sheet, Selection.Active);
+        var range = SortRange;
         if (range.IsSingleCell) { Notice = "There is nothing to sort here."; return false; }
         var header = hasHeader ?? LooksLikeHeader(_sheet, range);
         var first = range.FirstRow + (header ? 1 : 0);

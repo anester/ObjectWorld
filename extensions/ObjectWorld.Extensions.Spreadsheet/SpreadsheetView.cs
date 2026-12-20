@@ -92,6 +92,10 @@ public sealed class SpreadsheetView : ObjectView
         _addSheet.Click += (_, _) => AddSheetFromUi();
         _grid.CellsChanged += Save;
         _grid.InsertChartRequested = InsertChart;
+        _grid.PasteSpecialRequested = () => _ = PasteSpecialAsync();
+        _grid.LineSizeRequested = (columns, first, last) => _ = LineSizeAsync(columns, first, last);
+        _grid.SortRequested = () => _ = SortAsync();
+        _grid.FormatCellsRequested = () => _ = FormatCellsAsync();
         _toolbar.ImportCsvRequested = () => _ = ImportCsvFromUiAsync();
         _toolbar.MakeTableRequested = () => MakeTableDocument();
         _toolbar.TableNames = TableDocumentNames;
@@ -256,6 +260,52 @@ public sealed class SpreadsheetView : ObjectView
             _message.Text = result.Error ?? "The change was refused.";
             _message.IsVisible = true;
         }
+    }
+
+    // ---- Dialogs (Spec 40.8) ----
+
+    private async Task PasteSpecialAsync()
+    {
+        if (await SheetDialog.AskAsync(this, new PasteSpecialDialog()) is { } dialog)
+            await _grid.PasteFromClipboardAsync(dialog.Mode, dialog.Transpose);
+        _grid.Focus();
+    }
+
+    private async Task LineSizeAsync(bool columns, int first, int last)
+    {
+        if (await SheetDialog.AskAsync(this, new LineSizeDialog(columns, _grid.LineSize(columns, first))) is { Size: { } size })
+            _grid.SetLineSize(columns, first, last, size);
+        _grid.Focus();
+    }
+
+    private async Task SortAsync()
+    {
+        var range = _grid.SortRange;
+        var titles = Enumerable.Range(range.FirstColumn, Math.Min(range.LastColumn - range.FirstColumn + 1, 200))
+            .Select(c => _grid.Sheet.Get(new CellAddress(range.FirstRow, c)) is { } cell ? SheetGridControl.DisplayText(cell.Value) : "").ToList();
+        if (await SheetDialog.AskAsync(this, new SortDialog(range, titles, _grid.SortRangeHasHeader)) is { } dialog)
+            _grid.Sort(dialog.Keys, dialog.HasHeader);
+        if (_grid.Notice is { Length: > 0 } notice) Context.ReportError(notice, Id);
+        _grid.Focus();
+    }
+
+    private async Task FormatCellsAsync()
+    {
+        if (await SheetDialog.AskAsync(this, new FormatCellsDialog(_grid.CurrentFormat())) is { } dialog)
+            _grid.ApplyFormat(dialog.Settings);
+        _grid.Focus();
+    }
+
+    /// <summary>Delete from the tab menu: a sheet with data asks first, saying what is lost; an empty one just goes.</summary>
+    public async Task<bool> RequestDeleteSheetAsync(Sheet sheet)
+    {
+        if (sheet.CellCount > 0)
+        {
+            var message = $"Delete the sheet '{sheet.Name}'? It has {sheet.CellCount:N0} filled cells, which go with it. Undo brings them back.";
+            if (await SheetDialog.AskAsync(this, new ConfirmDialog("Delete sheet", message, "Delete")) is null) return false;
+            _pendingDelete = sheet;
+        }
+        return DeleteSheetFromUi(sheet);
     }
 
     /// <summary>Data ▸ Import CSV…: asks for a file, then for the options, then puts it at the active cell.</summary>
@@ -586,7 +636,7 @@ public sealed class SpreadsheetView : ObjectView
         var index = _workbook!.Sheets.IndexOf(sheet);
         var menu = new ContextMenu();
         menu.Items.Add(Item("Insert", () => { if (_grid.AddSheet(index: index) is { } added) ShowSheet(added); }));
-        menu.Items.Add(Item("Delete", () => DeleteSheetFromUi(sheet)));
+        menu.Items.Add(Item("Delete", () => _ = RequestDeleteSheetAsync(sheet)));
         menu.Items.Add(Item("Rename", () => { if (_tabs.Children.OfType<Button>().FirstOrDefault(b => ReferenceEquals(b.Tag, sheet)) is { } b) BeginRename(b, sheet); }));
         menu.Items.Add(Item("Move left", () => _grid.MoveSheet(sheet, index - 1), index > 0));
         menu.Items.Add(Item("Move right", () => _grid.MoveSheet(sheet, index + 1), index < _workbook.Sheets.Count - 1));

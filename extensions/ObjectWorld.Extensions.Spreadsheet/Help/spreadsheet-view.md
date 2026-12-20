@@ -30,7 +30,7 @@ The selection and scroll position belong to the view, not the workbook, so sever
 ## Clipboard, fill and undo
 
 - Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste a range. The system clipboard gets tab-separated text (it pastes into Excel and Notepad, and tab-separated text from anywhere pastes here). Inside the app a copy also carries formulas and formats; pasting adjusts relative references like Excel, and cutting makes references to the moved cells follow. A dashed outline marks what is copied until Esc.
-- Ctrl+Alt+V pastes values only. A paste that doesn't fit the grid or the limits is refused whole, with the reason, and nothing changes.
+- Ctrl+Alt+V (or **Paste special…** in the cell menu) asks what to paste: everything, values only, formulas only or formats only, and whether to transpose (rows become columns). A paste that doesn't fit the grid or the limits is refused whole, with the reason, and nothing changes.
 - Drag the small square at the corner of the selection to fill. A series is continued (`1, 2` gives `3, 4`, `Mon`, `Jan`, `Item 1`); hold Ctrl to swap copy and series. Double-click the square to fill down beside the neighbouring column's data. Ctrl+D and Ctrl+R fill down and right.
 - Ctrl+Z and Ctrl+Y undo and redo (at least 100 steps; each paste, fill or typed cell is one step). Undo isn't kept after the world is closed.
 
@@ -56,7 +56,7 @@ The selection and scroll position belong to the view, not the workbook, so sever
 
 ## Sort, find and replace
 
-- **Sort A-Z** and **Sort Z-A** sort the selection, or the block of filled cells around the active cell, by the active cell's column. A first row of titles is detected and stays. **Sort…** takes several columns (`B, C desc`) and lets you say whether the first row is titles. Numbers come before text, then true and false; empty cells go last; equal rows keep their order; formulas move with their row.
+- **Sort A-Z** and **Sort Z-A** sort the selection, or the block of filled cells around the active cell, by the active cell's column. A first row of titles is detected and stays. **Sort…** opens a dialog with up to three columns (each A to Z or Z to A) and a box for whether the first row is titles. Numbers come before text, then true and false; empty cells go last; equal rows keep their order; formulas move with their row.
 - **Ctrl+F** opens the find panel, **Ctrl+H** the find and replace panel; neither blocks the grid. Options: match case, whole cell, in formulas, whole workbook. *Find all* lists the cells, and clicking one jumps to it. *Replace all* is one undo step and says how many cells changed. Replaced text is read as if typed, so replacing `1` with `42` makes a number.
 
 See [Formulas](help:objectworld.spreadsheet/formulas).
@@ -74,4 +74,10 @@ It needs the Charts extension and at least one column of numbers.
   Numbers, true/false and dates become values; a field that starts with `=` stays text, because a CSV file never makes a formula. A file over 20 MB or one that doesn't fit is refused whole.
 - **Make table document from selection** makes a table document (typed columns: number, true/false, date or text) from the selected cells, or from the used range when one cell is selected.
 - **Fill from table document** puts a table document's column names (bold) and rows at the active cell, as one undo step.
+
+## Dialogs
+
+- **Column width…** and **Row height…** (right-click a column or row header) take a number of pixels; the same size is set for every selected column or row.
+- **Format cells…** (Ctrl+1, or the cell menu) sets number format, font, colour, fill, borders and alignment in one place, as one undo step. The toolbar stays for quick changes. Borders left on "Leave as they are" are not touched.
+- **Delete** on a sheet tab asks first when the sheet has data, saying how many filled cells go with it. Undo brings the sheet back.
 

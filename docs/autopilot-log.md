@@ -1294,3 +1294,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.7: checked the code first. Point mode (click, drag, arrows), coloured reference outlines, F4 and the refused unreadable formula (stays in edit mode, message with the character position) were already built (37.1.x) and tested. Missing was Shift+arrow extending the pointed range: added, with tests for arrows and for click and drag while pointing.
 - Simplest choice: references are outlined in distinct colours on the grid; the text in the edit box isn't coloured.
 - Next: 40.8 (dialogs).
+
+## 2026-12-20 (40.8)
+- 40.8 done: `SheetDialog` base with `PasteSpecialDialog` (Ctrl+Alt+V, menu), `LineSizeDialog` (Column width…, Row height…), `FormatCellsDialog` (Ctrl+1, menu; number, font, fill, border, alignment; `ApplyFormat` is one undo step), `SortDialog` (three keys, replaces the `B, C desc` box), `ConfirmDialog` for deleting a sheet with data (`RequestDeleteSheetAsync`). Transpose now also works for pasted plain text. Tests: `DialogModelTests` and a Desktop test (dialogs read and written through reflection; no window means a refused delete).
+- Simplest choices: borders in Format cells apply one kind at a time (or leave as they are); colours are the toolbar palette; the dialogs themselves are checked by hand (UI Automation walk in 40.21).
+- Next: 40.9.

@@ -214,6 +214,9 @@ public sealed partial class SheetGridControl
 
     // ---- Size, hide, autofit ----
 
+    /// <summary>The width of a column or the height of a row, as drawn.</summary>
+    public double LineSize(bool columns, int index) => columns ? _geometry.ColumnWidth(index) : _geometry.RowHeight(index);
+
     public bool SetLineSize(bool columns, int first, int last, double size)
     {
         var (min, max) = (SpreadsheetLimits.MinLineSize, columns ? SpreadsheetLimits.MaxColumnWidth : SpreadsheetLimits.MaxRowHeight);
@@ -437,6 +440,14 @@ public sealed partial class SheetGridControl
             menu.Items.Add(Item("Autofit", () => AutoFitSelected()));
             menu.Items.Add(new Separator());
         }
+        if (LineSizeRequested is { } askSize && SelectedLines(out var sizeColumns, out var sizeFirst, out var sizeLast))
+        {
+            menu.Items.Add(Item(sizeColumns ? "Column width…" : "Row height…", () => askSize(sizeColumns, sizeFirst, sizeLast)));
+            menu.Items.Add(new Separator());
+        }
+        if (PasteSpecialRequested is { } pasteSpecial) menu.Items.Add(Item("Paste special…", pasteSpecial));
+        if (FormatCellsRequested is { } formatCells) menu.Items.Add(Item("Format cells…", formatCells));
+        if (PasteSpecialRequested is not null || FormatCellsRequested is not null) menu.Items.Add(new Separator());
         menu.Items.Add(Item("Freeze panes above and left of this cell", () => FreezeAtActive()));
         menu.Items.Add(Item("Freeze top row", () => Freeze(1, 0)));
         menu.Items.Add(Item("Freeze first column", () => Freeze(0, 1)));

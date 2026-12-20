@@ -444,4 +444,77 @@ public class SpreadsheetExtensionTests
         var settings = dialog.GetType().GetProperty("Settings")!.GetValue(dialog)!;
         Assert.Equal(';', (char)settings.GetType().GetProperty("Separator")!.GetValue(settings)!);
     }
+
+    private static Type SheetType(object any, string name) => any.GetType().Assembly.GetType("ObjectWorld.Extensions.Spreadsheet." + name)!;
+
+    private static T Prop<T>(object target, string name) => (T)target.GetType().GetProperty(name)!.GetValue(target)!;
+
+    private static void SetProp(object target, string name, object? value) => target.GetType().GetProperty(name)!.SetValue(target, value);
+
+    [AvaloniaFact]
+    public void Dialogs_hold_what_was_chosen_and_the_sheet_delete_asks_first()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var view = world.Create("spreadsheet.view", "View");
+        view.SetReference("workbook", book);
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var v = host.Views[view.Id];
+
+        // Paste special: the choices come back as they were set.
+        var paste = Activator.CreateInstance(SheetType(v, "PasteSpecialDialog"))!;
+        Assert.Equal("All", Prop<object>(paste, "Mode").ToString());
+        SetProp(paste, "Mode", Enum.Parse(Prop<object>(paste, "Mode").GetType(), "Formulas"));
+        SetProp(paste, "Transpose", true);
+        Assert.Equal("Formulas", Prop<object>(paste, "Mode").ToString());
+        Assert.True(Prop<bool>(paste, "Transpose"));
+
+        // Column width: a number in range, or nothing.
+        var size = Activator.CreateInstance(SheetType(v, "LineSizeDialog"), true, 64.0)!;
+        Assert.Equal(64.0, Prop<double?>(size, "Size"));
+        SetProp(size, "Size", 5000.0);
+        Assert.Null(Prop<double?>(size, "Size"));
+        SetProp(size, "Size", 120.5);
+        Assert.Equal(120.5, Prop<double?>(size, "Size"));
+
+        // Format cells: the settings go in and come out.
+        var settingsType = SheetType(v, "FormatCellsSettings");
+        var settings = Activator.CreateInstance(settingsType)!;
+        settingsType.GetProperty("NumFmt")!.SetValue(settings, "0.00%");
+        settingsType.GetProperty("Bold")!.SetValue(settings, true);
+        settingsType.GetProperty("Fill")!.SetValue(settings, "#CFE2F3");
+        settingsType.GetProperty("Align")!.SetValue(settings, "center");
+        settingsType.GetProperty("Indent")!.SetValue(settings, 2);
+        var format = Activator.CreateInstance(SheetType(v, "FormatCellsDialog"), settings)!;
+        var back = Prop<object>(format, "Settings");
+        Assert.Equal("0.00%", Prop<string?>(back, "NumFmt"));
+        Assert.True(Prop<bool>(back, "Bold"));
+        Assert.Equal("#CFE2F3", Prop<string?>(back, "Fill"));
+        Assert.Equal("center", Prop<string?>(back, "Align"));
+        Assert.Equal(2, Prop<int>(back, "Indent"));
+        Assert.Null(Prop<string?>(back, "BorderKind"));
+
+        // Sort: three keys at most, a column once, the first choice by default.
+        var grid = Prop<object>(v, "GridControl");
+        var range = Prop<object>(grid, "SortRange");
+        var sort = Activator.CreateInstance(SheetType(v, "SortDialog"), range, new List<string> { "Item", "Cost" }, true)!;
+        sort.GetType().GetMethod("SetKey")!.Invoke(sort, [1, 2, true]);
+        sort.GetType().GetMethod("SetKey")!.Invoke(sort, [2, 2, false]); // the same column again counts once
+        var keys = ((System.Collections.IEnumerable)Prop<object>(sort, "Keys")).Cast<object>().ToList();
+        Assert.Equal(2, keys.Count);
+        Assert.Equal(1, (int)keys[0].GetType().GetProperty("Column")!.GetValue(keys[0])!);
+        Assert.Equal(2, (int)keys[1].GetType().GetProperty("Column")!.GetValue(keys[1])!);
+        Assert.True((bool)keys[1].GetType().GetProperty("Descending")!.GetValue(keys[1])!);
+
+        // Deleting a sheet that has data asks first; with no window to ask in nothing is deleted, and an empty sheet goes at once.
+        var workbook = Prop<object>(v, "Workbook");
+        var sheets = ((System.Collections.IEnumerable)Prop<object>(workbook, "Sheets")).Cast<object>().ToList();
+        var task = (Task<bool>)v.GetType().GetMethod("RequestDeleteSheetAsync")!.Invoke(v, [sheets[0]])!;
+        Assert.False(task.GetAwaiter().GetResult());
+        Assert.Equal(2, ((System.Collections.IEnumerable)Prop<object>(workbook, "Sheets")).Cast<object>().Count());
+    }
 }
