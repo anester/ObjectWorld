@@ -79,6 +79,9 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Inspector actions declared by a type key; installed by the scripting layer.</summary>
     public Func<string, IReadOnlyList<ObjectActionDefinition>>? ActionsProvider { get; set; }
 
+    /// <summary>The state of the world, for completing the keys of a state binding in the Bind dialog.</summary>
+    public Func<Scripting.IWorldState?>? StateProvider { get; set; }
+
     /// <summary>Runs an action on the script worker; installed by the scripting layer.</summary>
     public Func<ObjectId, ObjectActionDefinition, Task<bool>>? ActionRunner { get; set; }
 
@@ -154,7 +157,7 @@ public sealed class InspectorViewModel : ObservableObject
         }
         var current = obj.Bindings.TryGetValue(key, out var existing) ? existing.Text : "";
         var text = await dialogs.PromptBindingAsync($"Bind {row.Label}", "A value from other objects, e.g. {Namespace.selected}:", current,
-            (typed, caret) => BindingCompletion.At(_shell.World, typed, caret));
+            (typed, caret) => BindingCompletion.At(_shell.World, typed, caret, StateProvider?.Invoke()));
         if (string.IsNullOrWhiteSpace(text))
             return false;
         return SetBinding(row, obj.Id, key, text);

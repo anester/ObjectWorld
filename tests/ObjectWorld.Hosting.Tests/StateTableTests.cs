@@ -165,4 +165,14 @@ public sealed class StateTableTests : IDisposable
         GC.KeepAlive(manager);
         world.Close();
     }
+
+    [Fact]
+    public void AStateTable_CanBeTheSourceOfAnythingThatShowsData()
+    {
+        // Spec 40.18: the source slot takes any data source, and a state table is one (read only, like the bindings that read state).
+        var list = _world.ExecuteOrThrow(new CreateObjectCommand(TypeKeys.List, "Shown")).ObjectId!.Value;
+        var result = _world.Execute(new SetReferenceCommand(list, "source", _table));
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(_table, _world.GetSnapshot(list).References["source"]);
+    }
 }

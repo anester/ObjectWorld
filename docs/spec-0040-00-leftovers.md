@@ -32,7 +32,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.16 An extension command API, then the menu actions that need it | Partly done: the command API and the chart kind commands; browser, Run now, Copy as image and spreadsheet commands need more than a handle can do and are deferred |
 | 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Deferred (hand-checked UI work) |
 | **G. State, documents, forms (Specs 29, 32, 34, 35)** | |
-| 40.18 State: key completion in Bind…, a state table as a grid or chart `source` | Not started |
+| 40.18 State: key completion in Bind…, a state table as a grid or chart `source` | Done |
 | 40.19 Table documents: import dialog, cell copy and paste, column rename and reorder, freeze | Not started |
 | 40.20 Forms: a Fields… editor, a Validate event, Escape to reset, an unsaved-changes prompt | Not started |
 | **H. Checks** | |

@@ -244,4 +244,33 @@ public sealed class BindingCompletionTests : IDisposable
         Assert.True(view.IsOpen);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void State_bindings_complete_the_object_then_its_stored_keys()
+    {
+        var counter = Create(TypeKeys.Counter, "Visits");
+        Create(TypeKeys.Counter, "Other");
+        using var state = new SqliteWorldState(null);
+        state.SetValue(ScriptState.ObjectScope(counter), "last-seen", "1");
+        state.SetValue(ScriptState.ObjectScope(counter), "last-error", "\"x\"");
+        state.SetValue(ScriptState.ObjectScope(counter), "total", "5");
+        state.SetValue(ScriptState.SharedScope, "mode", "\"fast\"");
+
+        string[] At(string typed) => [.. BindingCompletion.At(_shell.World, typed, typed.Length, state)?.Items.Select(i => i.Text) ?? []];
+
+        Assert.Equal(["Visits"], At("{state:Vis"));
+        Assert.Contains("shared", At("{state:sh"));
+        Assert.Equal(["last-error", "last-seen", "total"], At("{state:Visits."));
+        Assert.Equal(["last-error", "last-seen"], At("{state:Visits.last"));
+        Assert.Equal(["mode"], At("{state:shared."));
+        Assert.Empty(At("{state:Nobody."));
+        Assert.Empty(At("{state:Other."));
+
+        // Where the text is replaced: only the key typed so far.
+        var typed = "Result: {state:Visits.la";
+        Assert.Equal(typed.Length - 2, BindingCompletion.At(_shell.World, typed, typed.Length, state)!.Start);
+        // Without a state (an app) only the names are offered.
+        Assert.Null(BindingCompletion.At(_shell.World, "{state:Visits.", 14, null));
+        Assert.Contains("Visits", BindingCompletion.At(_shell.World, "{state:V", 8, null)!.Items.Select(i => i.Text));
+    }
 }

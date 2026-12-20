@@ -25,10 +25,13 @@ public static class BindingCompletion
     private const string Row = "row";
 
     /// <summary>The suggestions at <paramref name="caret"/>, or null when there are none. Call on the dispatcher.</summary>
-    public static BindingSuggestions? At(WorldRuntime world, string text, int caret)
+    public static BindingSuggestions? At(WorldRuntime world, string text, int caret, IWorldState? state = null)
     {
         if (caret < 0 || caret > text.Length || BindingTemplate.OpenHole(text, caret) is not { } code || InLiteral(code))
             return null;
+
+        if (code.TrimStart().StartsWith("state:", StringComparison.Ordinal))
+            return StateAt(world, code, caret, state);
 
         var start = caret;
         while (start > 0 && IsNamePart(text[start - 1]))
@@ -44,6 +47,38 @@ public static class BindingCompletion
             .Where(s => s.Text.StartsWith(word, StringComparison.OrdinalIgnoreCase))
             .ToList();
         return items.Count == 0 ? null : new BindingSuggestions(start, items);
+    }
+
+    /// <summary>
+    /// Inside <c>{state:Object.key}</c> (Spec 40.18): object names (and <c>shared</c>) before the dot, the keys stored for that object after it.
+    /// Reads the state's keys only; it never reads a value.
+    /// </summary>
+    private static BindingSuggestions? StateAt(WorldRuntime world, string code, int caret, IWorldState? state)
+    {
+        var rest = code[(code.IndexOf("state:", StringComparison.Ordinal) + 6)..].TrimStart();
+        var dot = rest.IndexOf('.');
+        if (dot < 0)
+        {
+            var names = Objects(world).Select(o => o with { Kind = "Object" }).Prepend(new BindingSuggestion(ScriptState.SharedScope, "Shared", ScriptState.SharedScope))
+                .Where(s => s.Text.StartsWith(rest, StringComparison.OrdinalIgnoreCase)).ToList();
+            return names.Count == 0 ? null : new BindingSuggestions(caret - rest.Length, names);
+        }
+        if (state is null)
+            return null;
+        var name = rest[..dot];
+        var keyPrefix = rest[(dot + 1)..];
+        string scope;
+        if (name == ScriptState.SharedScope)
+            scope = ScriptState.SharedScope;
+        else
+        {
+            var matches = world.CaptureSnapshot().Objects.Values.Where(o => o.Name == name).Take(2).ToList();
+            if (matches.Count != 1)
+                return null;
+            scope = ScriptState.ObjectScope(matches[0].Id);
+        }
+        var keys = state.Keys(scope, keyPrefix).Take(50).Select(k => new BindingSuggestion(k, "Key", k)).ToList();
+        return keys.Count == 0 ? null : new BindingSuggestions(caret - keyPrefix.Length, keys);
     }
 
     /// <summary>Whether the code ends inside a string, character or comment.</summary>

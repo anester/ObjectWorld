@@ -1341,3 +1341,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Deviations: the browser Back/Forward/Reload, behavior Run now, chart Copy as image / Clear selection and the spreadsheet Insert chart / Export commands are not done: each needs the live view (navigation, rendering, the grid), and a command only gets the handle, as a script would. Commands are not yet listed in help or completion.
 - 40.17 (Tools panel row menu, drag highlight on ribbon sections) deferred: UI-only work that can't be checked headless; listed for the hand check.
 - Next: group F's push, then 40.18.
+
+- Groups E and F pushed at b87204cf6c91f4feef68b981ed3cfb4807c57c89, build not confirmed yet.
+
+## 2026-12-20 (40.18)
+- 40.18 done: the Bind... dialog completes `{state:` with object names and `shared`, then, after the dot, the keys stored for that object (`BindingCompletion.At(..., state)`; keys only, no value is read; in an app, with no state, only the names). A state table as a grid's or chart's `source` already worked (it is a data source); a test now says so. Writable state bindings are out of scope, as the spec says.
+- Next: 40.19.
