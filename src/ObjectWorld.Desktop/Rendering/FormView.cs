@@ -72,6 +72,15 @@ public sealed class FormView : ObjectView
         body.Children.Add(buttons);
         body.Children.Add(_message);
         _frame = new Border { Child = new ScrollViewer { Content = body } };
+        // Escape puts every field back to its default (Spec 40.20), unless a drop-down or the like took the key to close itself.
+        _frame.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Escape && Interactive && !e.Handled)
+            {
+                Reset();
+                e.Handled = true;
+            }
+        };
         SetContent(_frame);
     }
 
@@ -187,7 +196,7 @@ public sealed class FormView : ObjectView
     {
         void Attach(Control c, Action<Action> onChange)
         {
-            c.LostFocus += (_, _) => { if (_rows.TryGetValue(field.Name, out var r)) Validate(r); };
+            c.LostFocus += (_, _) => { if (_rows.TryGetValue(field.Name, out var r) && Validate(r) is null) RaiseValidate(field.Name); };
         }
         switch (field.Type)
         {
@@ -268,6 +277,19 @@ public sealed class FormView : ObjectView
             row.Error.IsVisible = false;
         }
         finally { _applying = false; }
+    }
+
+    /// <summary>Raises Validate with the field just left (null for Submit) and every value but the secret ones.</summary>
+    private void RaiseValidate(string? field)
+    {
+        if (_snapshot is null || !_snapshot.Behaviors.ContainsKey(SlotNames.Validate))
+            return;
+        var values = Texts(includeSecrets: false).ToDictionary(p => p.Key, p => p.Value is null ? WorldValue.Null : WorldValue.Of(p.Value));
+        Context.RaiseObjectEvent(Id, SlotNames.Validate, WorldValue.Map(
+        [
+            new("field", field is null ? WorldValue.Null : WorldValue.Of(field)),
+            new("values", WorldValue.Map(values)),
+        ]));
     }
 
     private string? Validate(Row row)
@@ -372,6 +394,14 @@ public sealed class FormView : ObjectView
         {
             first.Input?.Focus();
             Say("Fix the marked fields first.", isError: true);
+            return false;
+        }
+
+        // A Validate behavior answers by setting 'invalid'; what it said about the last values refuses this Submit.
+        RaiseValidate(null);
+        if (Context.World.TryGetSnapshot(Id)?.GetProperty("invalid").AsString() is { Length: > 0 } invalid)
+        {
+            Say(invalid, isError: true);
             return false;
         }
 

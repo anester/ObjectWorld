@@ -18,6 +18,14 @@ public sealed class FakeDialogs : IDialogService
     public Queue<string?> Choices { get; } = new();
     public List<string> Chosen { get; } = [];
     public List<string> Errors { get; } = [];
+    public string? FormFieldsResult { get; set; }
+    public string? FormFieldsSeen { get; private set; }
+
+    public Task<string?> EditFormFieldsAsync(string fieldsJson)
+    {
+        FormFieldsSeen = fieldsJson;
+        return Task.FromResult(FormFieldsResult);
+    }
 
     public Task<string?> PickOpenPathAsync(string title, string? startDirectory) => Task.FromResult(OpenPaths.Dequeue());
     public Task<string?> PickSavePathAsync(string suggestedFileName, string? startDirectory) => Task.FromResult(SavePaths.Dequeue());

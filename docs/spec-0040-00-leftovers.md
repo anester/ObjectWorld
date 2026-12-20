@@ -34,7 +34,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | **G. State, documents, forms (Specs 29, 32, 34, 35)** | |
 | 40.18 State: key completion in Bind…, a state table as a grid or chart `source` | Done |
 | 40.19 Table documents: import dialog, cell copy and paste, column rename and reorder, freeze | Done (the import has no preview dialog; see log) |
-| 40.20 Forms: a Fields… editor, a Validate event, Escape to reset, an unsaved-changes prompt | Not started |
+| 40.20 Forms: a Fields… editor, a Validate event, Escape to reset, an unsaved-changes prompt | Done (the close-form prompt is deferred) |
 | **H. Checks** | |
 | 40.21 UI Automation walks for Specs 33 to 35, 37 and 39 | Not started |
 

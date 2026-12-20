@@ -44,6 +44,10 @@ row whose `key` column equals the form's `key` field and changes it, or says the
 one). If the write is refused (a limit, a type that doesn't fit, a read-only document) the form says why and
 keeps what was typed.
 
+**Editing the fields.** Right-click the form and choose **Fields…**: add, remove and reorder fields, and set each one's name, label, type, whether it is required, its default and its choices (a|b|c). Settings the dialog doesn't show (pattern, limits and so on) are kept; edit those in the `fields` property.
+
+**Your own check.** Bind a behavior to **Validate** for rules the field settings can't say. It is raised when a field is left (and passes) and when Submit is pressed, with `field` (the field just left, empty on Submit) and `values` (all but the secret ones). Answer by setting the form's `invalid` property to a message, which refuses Submit and shows as an error, or to an empty text when all is well. The behavior runs apart from the form, so Submit uses its answer to the values it last saw. **Escape** puts every field back to its default.
+
 **Submit to a behavior.** Every Submit raises **Submitted** with the values as a record, after the table
 write. The behavior can answer: set `message` (shown under the form) or `error` (shown as an error, values
 kept). Submit stays off until it answers, or two seconds pass, so a double click sends once. The Activity log

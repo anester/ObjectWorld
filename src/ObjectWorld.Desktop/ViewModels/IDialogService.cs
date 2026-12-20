@@ -19,6 +19,9 @@ public interface IDialogService
     /// <summary>Shows a message with a button per choice plus Close; returns the chosen label, or null for Close. Hosts without it answer null.</summary>
     Task<string?> ChooseAsync(string title, string message, IReadOnlyList<string> choices) => Task.FromResult<string?>(null);
 
+    /// <summary>Edits a form's fields (Spec 40.20): the fields as JSON in, the new JSON out, or null when cancelled.</summary>
+    Task<string?> EditFormFieldsAsync(string fieldsJson) => Task.FromResult<string?>(null);
+
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
 

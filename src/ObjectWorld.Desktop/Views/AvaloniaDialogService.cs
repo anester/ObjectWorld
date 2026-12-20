@@ -124,6 +124,12 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return PromptAsync(title, label, box, box);
     }
 
+    public Task<string?> EditFormFieldsAsync(string fieldsJson)
+    {
+        var dialog = new FormFieldsDialog(fieldsJson);
+        return dialog.ShowDialog<string?>(owner);
+    }
+
     public Task<string?> PromptBindingAsync(string title, string label, string initial, Func<string, int, BindingSuggestions?> suggest)
     {
         var view = new BindingPromptView(initial, suggest);

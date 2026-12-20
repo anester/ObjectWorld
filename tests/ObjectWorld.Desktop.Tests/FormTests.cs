@@ -276,4 +276,86 @@ public sealed class FormTests : IDisposable
         Assert.Equal(["name", "qty", "urgent", "due", "kind", "pin", "intro"], _view.FieldNames);
         Assert.Null(_view.InputFor("intro"));
     }
+
+    [AvaloniaFact]
+    public void Escape_PutsEveryFieldBackToItsDefault()
+    {
+        _view.SetValue("name", "Widget");
+        _view.SetValue("qty", "7");
+        var input = _view.InputFor("name")!;
+        input.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Escape });
+        Settle();
+        Assert.Equal("", _view.Value("name"));
+        Assert.Equal("1", _view.Value("qty"));
+    }
+
+    [AvaloniaFact]
+    public void AValidateBehavior_IsAskedOnLeavingAFieldAndBeforeSubmit_AndItsAnswerRefusesSubmit()
+    {
+        _shell.Run(new BindBehaviorCommand(_form.Id, SlotNames.Validate, "// checks"));
+        Settle();
+        _events.Clear();
+        _view.SetValue("name", "Widget");
+        Assert.Null(_view.Leave("name")); // the view's own check passes; the Validate event follows a real focus change
+        _view.SetValue("qty", "2");
+
+        // Submit asks first, with every value but the secret ones.
+        Assert.True(_view.Submit());
+        var asked = Assert.Single(_events, e => e.Slot == SlotNames.Validate);
+        var data = Assert.IsType<MapValue>(asked.Data);
+        Assert.True(data.Entries["field"].IsNull);
+        Assert.Equal("Widget", Assert.IsType<MapValue>(data.Entries["values"]).Entries["name"].AsString());
+        Assert.DoesNotContain("pin", Assert.IsType<MapValue>(data.Entries["values"]).Entries.Keys);
+
+        // The behavior's answer is a message in 'invalid'; Submit refuses with it until it is cleared.
+        Settle();
+        _view.SetValue("name", "Gadget");
+        _form.SetProperty("invalid", "Gadgets are sold out.");
+        Settle();
+        Assert.False(_view.Submit());
+        Assert.Equal("Gadgets are sold out.", _view.Message);
+        _form.SetProperty("invalid", "");
+        Settle();
+        _view.SetValue("name", "Gizmo");
+        Assert.True(_view.Submit());
+    }
+
+    [AvaloniaFact]
+    public void TheFieldsDialog_AddsRemovesReordersAndChecksFields()
+    {
+        var dialog = new ObjectWorld.Desktop.Views.FormFieldsDialog(FormFields.Write(Fields.Take(2)));
+        Assert.Equal(["name", "qty"], dialog.Fields.Select(f => f.Name));
+        dialog.AddField();
+        Assert.Equal("field1", dialog.Fields[2].Name);
+        dialog.MoveField(2, -2);
+        Assert.Equal(["field1", "qty", "name"], dialog.Fields.Select(f => f.Name));
+        dialog.Edit(0, f => f with { Name = "city", Type = "choice", Choices = "Oslo|Rome", Required = true });
+        var json = dialog.Accept();
+        Assert.NotNull(json);
+        var back = FormFields.Parse(json, out var error);
+        Assert.Null(error);
+        Assert.Equal(("city", "choice", true), (back[0].Name, back[0].Type, back[0].Required));
+        Assert.Equal(("name", 10), (back[2].Name, back[2].MaxLength)); // settings the dialog doesn't show are kept
+
+        dialog.Edit(1, f => f with { Name = "city" });
+        Assert.Null(dialog.Accept());
+        Assert.Contains("two fields", dialog.Problem);
+        dialog.RemoveField(1);
+        Assert.NotNull(dialog.Accept());
+        dialog.Edit(0, f => f with { Choices = "" });
+        Assert.Null(dialog.Accept());
+        Assert.Contains("lists no values", dialog.Problem);
+    }
+
+    [AvaloniaFact]
+    public void TheFormsObjectMenu_OffersFields_AndStoresWhatTheDialogReturns()
+    {
+        var dialogs = new FakeDialogs { FormFieldsResult = FormFields.Write([new FormField { Name = "only" }]) };
+        var menu = new ObjectMenu(_shell, null, dialogs, null);
+        menu.For(_form.Id).Single(e => e.Header == "Fields…").Run!().GetAwaiter().GetResult();
+        Assert.Equal(FormFields.Write(Fields), dialogs.FormFieldsSeen);
+        Settle();
+        Assert.Equal(["only"], FormFields.Parse(_form.Fields, out _).Select(f => f.Name));
+    }
+
 }

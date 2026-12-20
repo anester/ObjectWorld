@@ -139,6 +139,9 @@ public static class SlotNames
     /// <summary>Ctrl+Enter in a Source editor.</summary>
     public const string Submitted = "Submitted";
 
+    /// <summary>Raised by a Form when a field is left and before Submit; a behavior answers by setting the form's <c>invalid</c> property (Spec 40.20).</summary>
+    public const string Validate = "Validate";
+
     /// <summary>An alert was clicked in an Alerts list; <c>Event.Data</c> is the alert.</summary>
     public const string AlertSelected = "AlertSelected";
     public const string Resized = "Resized";
@@ -822,8 +825,10 @@ public static class BuiltInTypes
                     { Description = "Shown under the form, e.g. Saved. A Submitted behavior sets it to answer." },
                 new("error", ValueKind.String, WorldValue.Of(""), validator: MaxLength(MaxTextLength), persisted: false)
                     { Description = "A Submitted behavior sets this to refuse: the message shows as an error and the values stay." },
+                new("invalid", ValueKind.String, WorldValue.Of(""), validator: MaxLength(MaxTextLength), persisted: false)
+                    { Description = "A Validate behavior sets this to a message to refuse Submit (shown as an error), and to empty when the values are fine. Validate is raised when a field is left and when Submit is pressed, with the field and all values." },
             ],
-            [SlotNames.Submitted])
+            [SlotNames.Submitted, SlotNames.Validate])
         {
             Category = ControlsCategory,
             Icon = "Note",

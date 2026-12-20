@@ -112,6 +112,9 @@ public sealed class ObjectMenu(
             case TypeKeys.Dropdown or TypeKeys.List or TypeKeys.RadioGroup:
                 list.AddRange(ChoiceEntries(s));
                 break;
+            case TypeKeys.Form:
+                list.Add(new("Fields…", () => EditFieldsAsync(s)));
+                break;
             case TypeKeys.Clock:
                 var running = s.GetProperty(PropertyKeys.Running).AsBool();
                 list.Add(new("Run now", () => Do(() => shell.RaiseObjectEvent(id, SlotNames.Tick))));
@@ -149,6 +152,15 @@ public sealed class ObjectMenu(
     {
         try { command.Run(handle).GetAwaiter().GetResult(); }
         catch (Exception ex) { shell.ShowStatus($"{command.Label} failed: {ex.Message}", isError: true); }
+    }
+
+    private async Task EditFieldsAsync(ObjectSnapshot s)
+    {
+        if (dialogs is null)
+            return;
+        var result = await dialogs.EditFormFieldsAsync(s.GetProperty("fields").AsString());
+        if (result is not null)
+            shell.Run(new SetPropertyCommand(s.Id, "fields", WorldValue.Of(result)));
     }
 
     /// <summary>Choose an item, and Clear selection, for a drop-down, list or radio group (Spec 33 §5).</summary>
