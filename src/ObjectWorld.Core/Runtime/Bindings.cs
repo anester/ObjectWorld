@@ -41,7 +41,7 @@ public sealed class BindingTemplate
     public bool IsSingleHole => Parts is [{ IsHole: true }];
 
     /// <summary>Whether any hole is more than a plain <c>Object.property</c> path, so it must be compiled as C#.</summary>
-    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null && DocPathOf(p.Text) is null);
+    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null && DocPathOf(p.Text) is null && SourcePathOf(p.Text) is null);
 
     /// <summary>Whether any hole reads a stored value, <c>{state:Object.key}</c> (Spec 32 §1).</summary>
     public bool ReadsState => Parts.Any(p => p.IsHole && StatePathOf(p.Text) is not null);
@@ -72,6 +72,31 @@ public sealed class BindingTemplate
         var name = rest[..dot];
         var key = rest[(dot + 1)..].Trim();
         return IsIdentifier(name) && key.Length > 0 && !key.Any(c => char.IsWhiteSpace(c) || c is '{' or '}' or '"') ? (name, key) : null;
+    }
+
+    /// <summary>Whether this can name a binding source: lower case letters and digits, starting with a letter, and not one the engine keeps.</summary>
+    public static bool IsSourcePrefix(string? prefix) =>
+        !string.IsNullOrEmpty(prefix) && prefix is not ("state" or "doc") && char.IsAsciiLetterLower(prefix[0]) && prefix.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c));
+
+    /// <summary>
+    /// The parts of a hole that is exactly <c>prefix:Object!rest</c>, a read from an extension's binding source (Spec 40.3),
+    /// e.g. <c>sheet:Budget!Sheet1!B2</c>; null otherwise. <c>Offset</c> is where the object's name starts in the code.
+    /// </summary>
+    public static (string Prefix, string Object, string Tail, int Offset)? SourcePathOf(string code)
+    {
+        var lead = code.Length - code.TrimStart().Length;
+        code = code.Trim();
+        var colon = code.IndexOf(':');
+        if (colon <= 0 || !IsSourcePrefix(code[..colon]))
+            return null;
+        var bang = code.IndexOf('!', colon + 1);
+        if (bang < 0 || bang == code.Length - 1)
+            return null;
+        var name = code[(colon + 1)..bang].Trim();
+        var rest = code[(bang + 1)..].Trim();
+        if (!IsIdentifier(name) || rest.Length == 0 || rest.Any(c => c is '{' or '}' or '"'))
+            return null;
+        return (code[..colon], name, rest, lead + code.IndexOf(name, colon + 1, StringComparison.Ordinal));
     }
 
     /// <summary>The names of a plain path such as <c>PodGrid.row.name</c>; null when the code is more than that.</summary>
@@ -146,6 +171,13 @@ public sealed class BindingTemplate
             }
             EndLiteral();
             parts.Add(new BindingPart(true, code, i + 1));
+            if (SourcePathOf(code) is { } source)
+            {
+                // The object is read by name, so it is a dependency (and renames follow); the rest is text, not code.
+                references.Add(new BindingReference(source.Object, i + 1 + source.Offset, []));
+                i = end;
+                continue;
+            }
             foreach (var (start, length) in names)
             {
                 // A stored value's object is looked up by name, not read: it isn't a dependency (and no cycle).

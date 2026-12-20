@@ -68,6 +68,9 @@ public sealed partial class ExtensionCatalog
         var registry = new TypeRegistry();
         foreach (var (type, owner) in _types)
             registry.Register(type, owner);
+        foreach (var (prefix, reader) in GetFeatures<BindingSourceFeature>().SelectMany(f => f.Sources))
+            if (registry.BindingSource(prefix) is null)
+                registry.RegisterBindingSource(prefix, reader);
         return registry;
     }
 

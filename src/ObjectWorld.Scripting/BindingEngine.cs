@@ -247,7 +247,7 @@ public sealed class BindingEngine : IDisposable
             if (!template.HasExpressions)
             {
                 binding.Note = null;
-                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : ReadPath(names, BindingTemplate.DocPathOf(p.Text) ?? BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
+                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : BindingTemplate.SourcePathOf(p.Text) is { } src ? ReadSource(src.Prefix, src.Object, src.Tail) : ReadPath(names, BindingTemplate.DocPathOf(p.Text) ?? BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
                 return;
             }
 
@@ -425,6 +425,19 @@ public sealed class BindingEngine : IDisposable
             return WorldValue.Null;
         }
         return BusValues.FromJson(json);
+    }
+
+    /// <summary>A read from an extension's binding source, e.g. <c>{sheet:Budget!Sheet1!B2}</c> (Spec 40.3).</summary>
+    private WorldValue ReadSource(string prefix, string objectName, string tail)
+    {
+        if (_world.Types.BindingSource(prefix) is not { } reader)
+            throw new BindingException($"There is no '{prefix}:' binding source here. Is its extension installed?");
+        var matches = _world.CaptureSnapshot().Objects.Values.Where(o => o.Name == objectName).Take(2).ToList();
+        if (matches.Count > 1)
+            throw new BindingException($"More than one object is named '{objectName}'.");
+        if (matches.Count == 0)
+            throw new BindingException($"No object is named '{objectName}'.");
+        return reader(matches[0], tail);
     }
 
     private static WorldValue ReadPath(IReadOnlyDictionary<string, object?> names, IReadOnlyList<string> path)

@@ -5,8 +5,27 @@ namespace ObjectWorld.Core.Schema;
 /// <summary>Which extension provides a type, recorded in saved worlds as a requirement.</summary>
 public sealed record TypeOwner(string ExtensionId, string Version);
 
+/// <summary>
+/// Reads one value for a binding hole <c>{prefix:Object!rest}</c> (Spec 40.3): the object as it is now, and the text after the <c>!</c>.
+/// An error in the text should come back as a value (such as <c>#REF!</c>), not an exception, so the binding recovers when it is fixed.
+/// </summary>
+public delegate Values.WorldValue BindingSourceReader(Runtime.ObjectSnapshot target, string rest);
+
 public sealed class TypeRegistry
 {
+    private readonly Dictionary<string, BindingSourceReader> _bindingSources = new(StringComparer.Ordinal);
+
+    /// <summary>Adds a binding source, read-only like <c>{doc:…}</c>: <c>{sheet:Budget!Sheet1!B2}</c>. The prefix is lower case letters and digits and can't be <c>state</c> or <c>doc</c>.</summary>
+    public void RegisterBindingSource(string prefix, BindingSourceReader reader)
+    {
+        if (!Runtime.BindingTemplate.IsSourcePrefix(prefix))
+            throw new ArgumentException($"'{prefix}' can't be a binding source prefix.", nameof(prefix));
+        if (!_bindingSources.TryAdd(prefix, reader))
+            throw new InvalidOperationException($"Binding source '{prefix}' is already registered.");
+    }
+
+    public BindingSourceReader? BindingSource(string prefix) => _bindingSources.GetValueOrDefault(prefix);
+
     private readonly Dictionary<string, ObjectTypeDefinition> _types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TypeOwner> _owners = new(StringComparer.Ordinal);
 

@@ -44,3 +44,13 @@ Writes are checked like typing: a formula that can't be read throws with the pos
 **xlsx**: `ExportXlsx()` and `ImportXlsx(bytes)` read and write the open xlsx format with .NET's own zip and XML (no package). Carried over: sheets (names, order, hidden, tab colour), values, formulas (with cached results), number formats, bold, italic, underline, strike, size, colour, fill, alignment, wrap, indent, column widths, row heights, hidden rows and columns, freeze panes, names of cells and ranges. Skipped and reported: merged cells, conditional formatting, validation, filters, charts, images, hyperlink targets, comments. A formula with a function this spreadsheet doesn't have (or one that points into another workbook) keeps its value and its formula text and is written back unchanged. Macros are never loaded: `.xlsm` is refused. Files are read with limits (200 parts, 100 MB a part, 500 MB in all, 100:1 compression) and no DTD or external entity is ever read.
 
 Not yet: a `Sheets` global, a `Changed` event, bindings to cells, borders in xlsx and a menu for xlsx in the view.
+
+## Bindings and data sources
+
+- **`{sheet:Budget!Sheet1!B2}`** in a binding shows a cell's displayed text (as formatted), and **`{sheet:Budget!Total}`** the cell a defined name points at.
+  They are read-only, follow the cells as they change, and show `#REF!` (no such sheet or cell) or `#NAME?` (no such name) instead of failing; the label recovers when the sheet is back.
+  A range is `#VALUE!`: use a data source for ranges. Apps never see the world's spreadsheets (only the message bus crosses).
+- A **Spreadsheet** is itself a data source: its first sheet's used range, with the first row as the column names.
+- A **Spreadsheet range** object picks the cells: set its `workbook` reference, then `range` (`Sheet1!A1:D20`, or a defined name; empty is the first sheet's used range) and `header` (whether the first row holds the names).
+  A column is numbers, true/false, dates or text when every cell in it is; a mixed column is text. Grids, charts and dropdowns take either as their `source`, and update a moment after the cells change.
+

@@ -32,7 +32,28 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
         Category = "Data",
         Icon = "Table",
         ExplorerTab = "documents",
-        Capabilities = [WorkbookCapability],
+        Capabilities = [WorkbookCapability, BuiltInTypes.DataSourceCapability],
+    };
+
+    public const string RangeTypeKey = "spreadsheet.range";
+
+    public static ObjectTypeDefinition RangeDefinition { get; } = new(RangeTypeKey, "Spreadsheet range", isVisual: false, isUserCreatable: true, ContainmentKind.None,
+        [
+            new PropertyDefinition("range", ValueKind.String, WorldValue.Of(""), validator: v => v.AsString().Length > 200 ? "is at most 200 characters." : null)
+            {
+                Description = "The cells to read: Sheet1!A1:D20, or a defined name. Empty is the used range of the first sheet.",
+            },
+            new PropertyDefinition("header", ValueKind.Bool, WorldValue.Of(true))
+            {
+                Description = "The first row of the range holds the column names.",
+            },
+        ])
+    {
+        Category = "Data",
+        Icon = "Table",
+        ExplorerTab = "data",
+        Capabilities = [BuiltInTypes.DataSourceCapability],
+        ReferenceSlots = [new ReferenceSlotDefinition("workbook") { Description = "The spreadsheet to read.", TargetCapability = WorkbookCapability }],
     };
 
     public const string ViewTypeKey = "spreadsheet.view";
@@ -55,9 +76,11 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
 
     public void Register(IExtensionBuilder builder)
     {
-        builder.AddType(Definition).WithHandle((world, id) => new SpreadsheetObject(world, id));
+        builder.AddType(Definition).WithHandle((world, id) => new SpreadsheetObject(world, id)).WithRuntime(context => new SheetDataRuntime(context));
+        builder.AddType(RangeDefinition).WithRuntime(context => new SheetDataRuntime(context));
         builder.AddType(ViewDefinition);
         builder.AddRenderer(ViewTypeKey, (context, id) => new SpreadsheetView(context, id));
+        builder.AddBindingSource(SheetBindings.Prefix, SheetBindings.Read);
         builder.AddScriptImport("ObjectWorld.Extensions.Spreadsheet");
         builder.AddHelpResources(typeof(SpreadsheetExtension).Assembly);
     }

@@ -12,7 +12,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.1 The flaky shared-folder test, and the same pattern elsewhere | Done |
 | **B. The spreadsheet in the world (Spec 37.2)** | |
 | 40.2 `Sheets` global and the `Changed` event | Done |
-| 40.3 `{sheet:…}` bindings, a binding hook in Core, and range data sources | Not started |
+| 40.3 `{sheet:…}` bindings, a binding hook in Core, and range data sources | Done |
 | 40.4 Charts from a range | Not started |
 | 40.5 CSV import dialog, table-document conversion | Not started |
 | 40.6 Sample world, and a Spreadsheet kind in the document workspace sample | Not started |

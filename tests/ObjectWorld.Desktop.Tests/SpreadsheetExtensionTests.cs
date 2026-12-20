@@ -267,4 +267,96 @@ public class SpreadsheetExtensionTests
 
         Assert.Equal("False", Run("Sheets.Exists(\"Out\")")); // a label is not a spreadsheet
     }
+
+    private sealed class NullSink : ObjectWorld.Core.Runtime.IObjectEventSink
+    {
+        public void Raise(ObjectWorld.Core.ObjectId source, string slot, WorldValue? data = null) { }
+    }
+
+    private const string Budget = """
+        {"format":"objectworld-workbook","version":1,"styles":[{},{"numFmt":"0.00"}],"names":{"Total":"Sheet1!$B$4"},"sheets":[{"name":"Sheet1","cells":{"A1":{"v":"Item"},"B1":{"v":"Cost"},"A2":{"v":"Tea"},"B2":{"v":2.5,"s":1},"A3":{"v":"Milk"},"B3":{"v":3},"A4":{"v":"Sum"},"B4":{"f":"SUM(B2:B3)"}}},{"name":"Other","cells":{"A1":{"v":"x"}}}]}
+        """;
+
+    private (ManualDispatcher Dispatcher, ObjectWorld.Core.Runtime.WorldRuntime World, ObjectWorld.Scripting.ScriptingSession Session, ObjectWorld.Hosting.ObjectRuntimeManager Runtimes) World()
+    {
+        var dispatcher = new ManualDispatcher();
+        var catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, Source.Value]);
+        var world = ObjectWorld.Core.Runtime.WorldRuntime.CreateNew(dispatcher, catalog.CreateTypeRegistry(), catalog.Handles);
+        var session = new ObjectWorld.Scripting.ScriptingSession(world, new ObjectWorld.Scripting.ScriptCompiler(), trusted: true);
+        var runtimes = new ObjectWorld.Hosting.ObjectRuntimeManager(world, catalog, new NullSink(), new ExtensionServices(world.Diagnostics, TimeProvider.System, new InMemorySecretStore()));
+        return (dispatcher, world, session, runtimes);
+    }
+
+    [Fact]
+    public void Sheet_bindings_show_displayed_text_names_and_errors_and_recover()
+    {
+        var (dispatcher, world, session, runtimes) = World();
+        using var _ = session;
+        GC.KeepAlive(runtimes);
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var cost = world.Create<ObjectWorld.Core.Handles.LabelObject>("Cost");
+        var total = world.Create<ObjectWorld.Core.Handles.LabelObject>("TotalShown");
+        var gone = world.Create<ObjectWorld.Core.Handles.LabelObject>("Gone");
+        var text = (ObjectWorld.Core.Handles.LabelObject label) => label.Text;
+        world.ExecuteOrThrow(new ObjectWorld.Core.Commands.SetBindingCommand(cost.Id, "text", "Cost: {sheet:Budget!Sheet1!B2}"));
+        world.ExecuteOrThrow(new ObjectWorld.Core.Commands.SetBindingCommand(total.Id, "text", "{sheet:Budget!Total}"));
+        world.ExecuteOrThrow(new ObjectWorld.Core.Commands.SetBindingCommand(gone.Id, "text", "{sheet:Budget!Other!A1}"));
+        Assert.True(dispatcher.RunUntil(() => text(cost) == "Cost: 2.50" && text(total) == "5.5" && text(gone) == "x", Wait), $"{text(cost)} / {text(total)} / {text(gone)}");
+
+        // A cell changes: the bound label follows.
+        book.SetProperty("workbook", Budget.Replace("\"v\":3}", "\"v\":4}"));
+        Assert.True(dispatcher.RunUntil(() => text(total) == "6.5", Wait), text(total));
+
+        // A sheet that is deleted shows #REF!, and the label recovers when the sheet is back.
+        book.SetProperty("workbook", Budget.Replace("\"Other\"", "\"Renamed\""));
+        Assert.True(dispatcher.RunUntil(() => text(gone) == "#REF!", Wait), text(gone));
+        book.SetProperty("workbook", Budget);
+        Assert.True(dispatcher.RunUntil(() => text(gone) == "x", Wait), text(gone));
+        world.Close();
+    }
+
+    [Fact]
+    public void Sheet_data_sources_give_typed_columns_and_follow_the_cells()
+    {
+        var (dispatcher, world, session, runtimes) = World();
+        using var _ = session;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var whole = world.GetRuntime<ObjectWorld.Extensibility.Data.IDataSource>(book.Id);
+        Assert.True(dispatcher.RunUntil(() => whole.Current is { RowCount: 3 }, Wait));
+        Assert.Equal(["Item", "Cost"], whole.Current!.Columns.Select(c => c.Name));
+        Assert.Equal(ObjectWorld.Core.Values.ValueKind.Double, whole.Current.Columns[1].Kind);
+        Assert.Equal(5.5, whole.Current.GetValue(2, 1).AsDouble());
+
+        var range = world.Create("spreadsheet.range", "Items");
+        range.SetReference("workbook", book);
+        range.SetProperty("range", "Sheet1!A2:B3");
+        range.SetProperty("header", false);
+        var items = world.GetRuntime<ObjectWorld.Extensibility.Data.IDataSource>(range.Id);
+        Assert.True(dispatcher.RunUntil(() => items.Current is { RowCount: 2 } r && r.Columns[0].Name == "column1", Wait), "range");
+        book.SetProperty("workbook", Budget.Replace("\"Tea\"", "\"Coffee\""));
+        Assert.True(dispatcher.RunUntil(() => items.Current is { } r && r.GetValue(0, 0).AsString() == "Coffee", Wait), "follows the cells");
+        range.SetProperty("range", "Total");
+        Assert.True(dispatcher.RunUntil(() => items.Current is { RowCount: 1 } r && r.GetValue(0, 0).AsDouble() == 5.5, Wait), "name");
+        world.Close();
+    }
+
+    [Fact]
+    public void A_world_without_the_spreadsheet_cannot_read_it_through_bindings_or_Sheets()
+    {
+        // Island rule: an app is a world of its own, so another world's spreadsheet is simply not there.
+        var (_, host, hostSession, hostRuntimes) = World();
+        var (dispatcher, app, appSession, appRuntimes) = World();
+        using var a = hostSession;
+        using var b = appSession;
+        GC.KeepAlive(hostRuntimes); GC.KeepAlive(appRuntimes);
+        host.Create("spreadsheet.spreadsheet", "Budget");
+        var label = app.Create<ObjectWorld.Core.Handles.LabelObject>("Shown");
+        app.ExecuteOrThrow(new ObjectWorld.Core.Commands.SetBindingCommand(label.Id, "text", "{sheet:Budget!Sheet1!A1}"));
+        dispatcher.RunUntil(() => appSession.Bindings.ErrorFor(label.Id, "text") is not null, Wait);
+        Assert.Contains("No object is named 'Budget'", appSession.Bindings.ErrorFor(label.Id, "text"));
+        Assert.False(new ObjectWorld.Scripting.ScriptSheets(app).Exists("Budget"));
+        host.Close(); app.Close();
+    }
 }

@@ -1267,3 +1267,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.2 done: `Sheets` script global (`ScriptSheets`: indexer, `Exists`, `Names`; wired into workspace and behavior globals), and the `Changed` event on Spreadsheet. Core got a small hook, `ObjectTypeDefinition.DescribeChange`; `BehaviorEngine` batches those changes (100 ms) and raises `Changed` with `sheet`, `range`, `by` (`user` or `script`), `count`, `changes`. Workspace runs now tag their edits as the script's. Test in `SpreadsheetExtensionTests`; full solution green.
 - Simplest choices: `Sheets[...]` is `dynamic` (the extension's handle type isn't visible to Scripting, so no completion of its members); the loop stop is the existing 8-hop chain limit, not 20 rounds; "range" is the bounding box of differing cells.
 - Next: 40.3 (`{sheet:…}` bindings and range data sources).
+
+## 2026-12-20 (40.3)
+- 40.3 done: Core binding hook (`TypeRegistry.RegisterBindingSource`, `BindingTemplate.SourcePathOf` for `{prefix:Object!rest}`; the object is a dependency and follows renames), `AddBindingSource` in Extensibility (carried by the catalog as a feature), the `sheet:` source (`#REF!`, `#NAME?`, `#VALUE!` for a range; recovers when the sheet is back), `SheetDataRuntime` (a Spreadsheet is a data source of its first sheet's used range; new type `spreadsheet.range` with `workbook`, `range`, `header`), help topic, tests (Core binding parse and rename; Desktop bindings, data sources, island).
+- Simplest choices: values from `{sheet:…}` are the displayed text (a string); refresh 100 ms after a change; the object itself uses the first sheet and header always; a bad range publishes nothing.
+- Next: 40.4 (charts from a range).

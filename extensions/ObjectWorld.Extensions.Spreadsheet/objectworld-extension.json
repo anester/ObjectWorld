@@ -6,6 +6,6 @@
   "sdk": "1.4",
   "assembly": "ObjectWorld.Extensions.Spreadsheet.dll",
   "description": "A spreadsheet: sheets of cells with formulas and formatting, kept in the world.",
-  "types": ["spreadsheet.spreadsheet", "spreadsheet.view"],
+  "types": ["spreadsheet.spreadsheet", "spreadsheet.range", "spreadsheet.view"],
   "uses": []
 }

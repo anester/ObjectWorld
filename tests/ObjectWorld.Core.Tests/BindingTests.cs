@@ -171,4 +171,39 @@ public class BindingTests
 
         Assert.Equal("n = {state:Hits.n}", Text(label, "text"));
     }
+
+    [Theory]
+    [InlineData("sheet:Budget!Sheet1!B2", "sheet", "Budget", "Sheet1!B2")]
+    [InlineData(" sheet:Budget!Total ", "sheet", "Budget", "Total")]
+    [InlineData("map2:Sales!'My Sheet'!A1", "map2", "Sales", "'My Sheet'!A1")]
+    public void SourceHole_IsRecognised_AndIsNotCode(string code, string prefix, string name, string tail)
+    {
+        var template = BindingTemplate.Parse("x {" + code + "} y", out var error)!;
+
+        Assert.Null(error);
+        Assert.False(template.HasExpressions);
+        var source = BindingTemplate.SourcePathOf(template.Parts.First(p => p.IsHole).Text)!.Value;
+        Assert.Equal((prefix, name, tail), (source.Prefix, source.Object, source.Tail));
+        Assert.Equal([name], template.References.Select(r => r.Name));
+    }
+
+    [Theory]
+    [InlineData("sheet:Budget")]
+    [InlineData("sheet:Budget!")]
+    [InlineData("state:Counter.n")]
+    [InlineData("doc:Notes.content")]
+    [InlineData("x ? a:b!c")]
+    public void NotASourceHole(string code) => Assert.Null(BindingTemplate.SourcePathOf(code));
+
+    [Fact]
+    public void SourceHole_FollowsRename()
+    {
+        var sheet = Create(TypeKeys.Label, "Budget");
+        var label = Create(TypeKeys.Label, "Shown");
+
+        Assert.True(Bind(label, "text", "{sheet:Budget!Sheet1!B2}").Succeeded);
+        Assert.True(_world.Execute(new RenameCommand(sheet, "Plan")).Succeeded);
+
+        Assert.Equal("{sheet:Plan!Sheet1!B2}", Text(label, "text"));
+    }
 }
