@@ -1287,3 +1287,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Group B (40.2 to 40.6) is complete. Next: full tests, push, wait for the build, then group C (40.7).
 
 - Group B (40.2-40.6) pushed at 4b6d73ea757bc9c7aeeff2ccf8cf574aaf1044a8, build not confirmed yet.
+
+- Group B build green (4b6d73e). Next: group C, 40.7 (formula editing).
