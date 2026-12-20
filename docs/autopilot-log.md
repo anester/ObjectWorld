@@ -1252,3 +1252,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Spec 39 tasks 39.1-39.5 done (see the spec's table for the small gaps): `ExplorerTab` on types, new tabs, vertical strip with rotated labels, type groups, search counts, `ExplorerSectionsTests`. Build and full tests green.
 - Not done: UI Automation walk (an ObjectWorld.Desktop process was already running, so no real-app check this run); 5,000-object test.
 - Next: push, wait for the build, then `docs/SPECS-DONE.md`.
+
+## 2026-12-20
+- Committed the leftover from an interrupted run (right-click inside a running app, two Desktop tests); full solution tests green.
+- Spec 39 (with the Spec 36/37 commits ahead of origin) pushed, build not confirmed yet. Next: Spec 40, task 40.1 (flaky test).

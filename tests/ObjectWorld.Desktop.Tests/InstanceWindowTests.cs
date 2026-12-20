@@ -467,10 +467,13 @@ public class InstanceWindowTests
     public void RightClickingInsideARunningApp_DoesNotCrashTheHostCanvas()
     {
         var app = CreateApp();
+        _shell.EditApp(app);
+        var panel = _shell.CreateFromPalette(TypeKeys.Panel).ObjectId!.Value; // a container, like the one around a browser
+        _shell.CloseAppEditor();
         Launch(app);
         Dispatcher.UIThread.RunJobs();
 
-        var view = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<ObjectView>().First(v => v.Id == _label);
+        var view = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<ObjectView>().First(v => v.Id == panel);
         Assert.False(_shell.World.Contains(view.Id), "The view should belong to the app's own world.");
         var at = Avalonia.VisualExtensions.TranslatePoint(view, new Avalonia.Point(view.Bounds.Width / 2, view.Bounds.Height / 2), _window)!.Value;
         Avalonia.Headless.HeadlessWindowExtensions.MouseDown(_window, at, Avalonia.Input.MouseButton.Right);
