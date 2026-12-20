@@ -90,7 +90,11 @@ public sealed class WorldViewHost : IDisposable
     {
         if (!e.GetCurrentPoint(DesktopCanvas).Properties.IsRightButtonPressed)
             return;
+        // A running app is its own world drawn inside this canvas, and a view can outlive its object for a moment:
+        // only a view whose object is in this world counts, otherwise the nearest one around it that is.
         var hit = (e.Source as Avalonia.Visual)?.FindAncestorOfType<ObjectView>(includeSelf: true);
+        while (hit is not null && !_shell.World.Contains(hit.Id))
+            hit = (hit.GetVisualParent() as Avalonia.Visual)?.FindAncestorOfType<ObjectView>(includeSelf: true);
         _menuTarget = hit?.Id;
         _menuContainer = hit?.ChildHost is not null && _shell.IsDropContainer(_shell.World.GetSnapshot(hit.Id)) ? hit.Id : null;
         var at = e.GetPosition(_menuContainer is { } c && _views.TryGetValue(c, out var view) ? view.ChildHost : DesktopCanvas);

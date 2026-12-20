@@ -463,4 +463,20 @@ public class InstanceWindowTests
         Assert.Single(_window.Taskbar.WindowButtons);
         _window.CloseAndFlush();
     }
+    [AvaloniaFact]
+    public void RightClickingInsideARunningApp_DoesNotCrashTheHostCanvas()
+    {
+        var app = CreateApp();
+        Launch(app);
+        Dispatcher.UIThread.RunJobs();
+
+        var view = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<ObjectView>().First(v => v.Id == _label);
+        Assert.False(_shell.World.Contains(view.Id), "The view should belong to the app's own world.");
+        var at = Avalonia.VisualExtensions.TranslatePoint(view, new Avalonia.Point(view.Bounds.Width / 2, view.Bounds.Height / 2), _window)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseDown(_window, at, Avalonia.Input.MouseButton.Right);
+        Avalonia.Headless.HeadlessWindowExtensions.MouseUp(_window, at, Avalonia.Input.MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.NotNull(_window);
+    }
 }

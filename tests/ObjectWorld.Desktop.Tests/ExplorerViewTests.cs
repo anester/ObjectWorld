@@ -116,4 +116,22 @@ public sealed class ExplorerViewTests
         Assert.True(Item().Bounds.Height > compact);
         window.Close();
     }
+    [AvaloniaFact]
+    public void DoubleClickingAnApp_OpensTheAppEditor()
+    {
+        var (shell, window, list) = Open();
+        var id = shell.CreateFromPalette(Core.Schema.TypeKeys.App).ObjectId!.Value;
+        shell.Explorer.SelectedTab = ExplorerTab.Apps;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var at = Center(window, list, id);
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Assert.True(shell.IsEditingApp);
+        window.Close();
+    }
 }
