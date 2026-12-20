@@ -19,12 +19,28 @@ public sealed partial class SheetGridControl : Control
     public const double ColumnHeaderHeight = 22;
 
     private static readonly Typeface Face = new("Segoe UI, Inter, sans-serif");
-    private static readonly IBrush HeaderBrush = new SolidColorBrush(Color.FromRgb(0xF1, 0xF3, 0xF4));
-    private static readonly IBrush HeaderActiveBrush = new SolidColorBrush(Color.FromRgb(0xD3, 0xE3, 0xFD));
     private static readonly IBrush SelectionFill = new SolidColorBrush(Color.FromArgb(0x30, 0x2F, 0x80, 0xED));
     private static readonly IBrush Accent = new SolidColorBrush(Color.FromRgb(0x1A, 0x73, 0xE8));
-    private static readonly IPen GridPen = new Pen(new SolidColorBrush(Color.FromRgb(0xDA, 0xDC, 0xE0)));
-    private static readonly IPen HeaderPen = new Pen(new SolidColorBrush(Color.FromRgb(0xBD, 0xC1, 0xC6)));
+
+    /// <summary>The colours the grid draws with when a cell has no colour of its own: the light set or the dark set (Spec 40.9).</summary>
+    public sealed class GridColours(Color back, Color ink, Color header, Color headerActive, Color headerInk, Color grid, Color headerLine)
+    {
+        public IBrush Back { get; } = new SolidColorBrush(back);
+        public IBrush Ink { get; } = new SolidColorBrush(ink);
+        public IBrush Header { get; } = new SolidColorBrush(header);
+        public IBrush HeaderActive { get; } = new SolidColorBrush(headerActive);
+        public IBrush HeaderInk { get; } = new SolidColorBrush(headerInk);
+        public IPen Grid { get; } = new Pen(new SolidColorBrush(grid));
+        public IPen HeaderLine { get; } = new Pen(new SolidColorBrush(headerLine));
+
+        public static GridColours Light { get; } = new(Colors.White, Colors.Black, Color.FromRgb(0xF1, 0xF3, 0xF4), Color.FromRgb(0xD3, 0xE3, 0xFD), Color.FromRgb(0x44, 0x47, 0x4B), Color.FromRgb(0xDA, 0xDC, 0xE0), Color.FromRgb(0xBD, 0xC1, 0xC6));
+        public static GridColours Dark { get; } = new(Color.FromRgb(0x1E, 0x1E, 0x1E), Color.FromRgb(0xE8, 0xEA, 0xED), Color.FromRgb(0x2D, 0x2F, 0x31), Color.FromRgb(0x3C, 0x4A, 0x63), Color.FromRgb(0xBD, 0xC1, 0xC6), Color.FromRgb(0x3C, 0x40, 0x43), Color.FromRgb(0x5F, 0x63, 0x68));
+    }
+
+    /// <summary>Forces the light or dark colours; null follows the app's theme.</summary>
+    public bool? DarkOverride { get; set; }
+
+    public GridColours Colours => (DarkOverride ?? ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark) ? GridColours.Dark : GridColours.Light;
 
     private Sheet _sheet;
     private GridGeometry _geometry;
@@ -39,9 +55,43 @@ public sealed partial class SheetGridControl : Control
         ClipToBounds = true;
         Selection.Changed += () =>
         {
-            ScrollIntoView(Selection.Active);
+            // Extending a selection by dragging scrolls by the pointer's own rule; bringing the anchor cell back into view would undo it.
+            if (!_dragExtending) ScrollIntoView(Selection.Active);
             InvalidateVisual();
         };
+        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+    }
+
+    // Holding the pointer past the edge while selecting keeps scrolling, even when the pointer doesn't move (Spec 40.9).
+    private bool _dragExtending;
+    private Avalonia.Threading.DispatcherTimer? _autoScroll;
+    private Point _lastDragPoint;
+    public static readonly TimeSpan AutoScrollInterval = TimeSpan.FromMilliseconds(60);
+
+    /// <summary>Whether the held pointer is past an edge, so the timer should keep scrolling.</summary>
+    public bool IsAutoScrolling => _autoScroll is { IsEnabled: true };
+
+    private bool PastEdge(Point point) =>
+        _dragKind is GridHit.Cell or GridHit.ColumnHeader or GridHit.RowHeader
+        && (_dragKind != GridHit.ColumnHeader && (point.Y < ColumnHeaderHeight || point.Y > Bounds.Height) || _dragKind != GridHit.RowHeader && (point.X < RowHeaderWidth || point.X > Bounds.Width));
+
+    private void UpdateAutoScroll(Point point)
+    {
+        _lastDragPoint = point;
+        if (!PastEdge(point))
+        {
+            _autoScroll?.Stop();
+            return;
+        }
+        _autoScroll ??= new Avalonia.Threading.DispatcherTimer(AutoScrollInterval, Avalonia.Threading.DispatcherPriority.Input, (_, _) => TickAutoScroll());
+        _autoScroll.Start();
+    }
+
+    /// <summary>One step of the auto-scroll timer: the same as the pointer moving again to where it is held.</summary>
+    public void TickAutoScroll()
+    {
+        if (!PastEdge(_lastDragPoint)) { _autoScroll?.Stop(); return; }
+        DragTo(_lastDragPoint, fromTimer: true);
     }
 
     public GridSelection Selection { get; } = new();
@@ -237,8 +287,11 @@ public sealed partial class SheetGridControl : Control
     }
 
     /// <summary>Moves a held press: extends the selection, and scrolls when the pointer is past an edge.</summary>
-    public void Drag(Point point)
+    public void Drag(Point point) => DragTo(point, false);
+
+    private void DragTo(Point point, bool fromTimer)
     {
+        if (!fromTimer) UpdateAutoScroll(point);
         if (_dragKind is GridHit.None or GridHit.Corner) return;
         if (_dragKind is GridHit.ColumnBorder or GridHit.RowBorder)
         {
@@ -265,7 +318,9 @@ public sealed partial class SheetGridControl : Control
                 PointAt(_pointAnchor, cell);
                 break;
             case GridHit.Cell:
-                Selection.Extend(cell);
+                _dragExtending = true;
+                try { Selection.Extend(cell); }
+                finally { _dragExtending = false; }
                 break;
             case GridHit.ColumnHeader:
                 Selection.SelectRange(new CellRange(new CellAddress(1, _dragAnchor), new CellAddress(SpreadsheetLimits.MaxRows, cell.Column)), new CellAddress(1, _dragAnchor));
@@ -296,6 +351,7 @@ public sealed partial class SheetGridControl : Control
     {
         var kind = _dragKind;
         _dragKind = GridHit.None;
+        _autoScroll?.Stop();
         if (kind is GridHit.Cell or GridHit.ColumnHeader or GridHit.RowHeader && _painter is not null) PaintFormat();
         if (kind is GridHit.ColumnBorder or GridHit.RowBorder)
         {
@@ -406,13 +462,13 @@ public sealed partial class SheetGridControl : Control
         if (BrushFor(style.Fill) is { } fill) context.FillRectangle(fill, new Rect(x, y, w, h));
         if (cell is not null && !cell.Value.IsEmpty) DrawCell(context, cell.Value, style, x, y, w, h, column, row, lastVisibleColumn, ink);
         foreach (var (side, from, to) in new[] { ("top", new Point(x, y), new Point(x + w, y)), ("bottom", new Point(x, y + h), new Point(x + w, y + h)), ("left", new Point(x, y), new Point(x, y + h)), ("right", new Point(x + w, y), new Point(x + w, y + h)) })
-            if (style.GetBorder(side) is { } weight) context.DrawLine(new Pen(Brushes.Black, weight == "thick" ? 2.5 : 1), from, to);
+            if (style.GetBorder(side) is { } weight) context.DrawLine(new Pen(ink, weight == "thick" ? 2.5 : 1), from, to);
     }
 
     public override void Render(DrawingContext context)
     {
-        var back = Brushes.White;
-        var ink = Brushes.Black;
+        var back = Colours.Back;
+        var ink = Colours.Ink;
         context.FillRectangle(back, new Rect(Bounds.Size));
         if (Bounds.Width <= RowHeaderWidth || Bounds.Height <= ColumnHeaderHeight) return;
 
@@ -454,7 +510,7 @@ public sealed partial class SheetGridControl : Control
                 var last = Selection.Last;
                 var span = new CellRange(new CellAddress(Math.Min(last.FirstRow, preview.Row), Math.Min(last.FirstColumn, preview.Column)),
                     new CellAddress(Math.Max(last.LastRow, preview.Row), Math.Max(last.LastColumn, preview.Column)));
-                context.DrawRectangle(null, new Pen(Brushes.Black, 1, new DashStyle([3, 3], 0)), RangeRect(span));
+                context.DrawRectangle(null, new Pen(ink, 1, new DashStyle([3, 3], 0)), RangeRect(span));
             }
             var colour = 0;
             foreach (var reference in EditedReferences())
@@ -465,7 +521,7 @@ public sealed partial class SheetGridControl : Control
             if (IsEditing) DrawEditor(context, activeRect, ink);
             else DrawCellFull(context, active.Row, active.Column, activeRect.X, activeRect.Y, activeRect.Width, activeRect.Height, visible.LastColumn, ink);
             context.DrawRectangle(null, new Pen(Accent, 2), activeRect);
-            if (FillHandleRect is { } handle) context.DrawRectangle(Accent, new Pen(Brushes.White, 1), handle.Deflate(1));
+            if (FillHandleRect is { } handle) context.DrawRectangle(Accent, new Pen(Colours.Back, 1), handle.Deflate(1));
         }
 
         DrawHeaders(context, visible);
@@ -483,14 +539,14 @@ public sealed partial class SheetGridControl : Control
             var w = _geometry.ColumnWidth(c);
             if (w <= 0) continue;
             var x = ScreenX(c);
-            if (ShowGridlines) context.DrawLine(GridPen, new Point(x + w, ColumnHeaderHeight), new Point(x + w, Bounds.Height));
+            if (ShowGridlines) context.DrawLine(Colours.Grid, new Point(x + w, ColumnHeaderHeight), new Point(x + w, Bounds.Height));
         }
         for (var r = firstRow; r <= lastRow; r++)
         {
             var h = _geometry.RowHeight(r);
             if (h <= 0) continue;
             var y = ScreenY(r);
-            if (ShowGridlines) context.DrawLine(GridPen, new Point(RowHeaderWidth, y + h), new Point(Bounds.Width, y + h));
+            if (ShowGridlines) context.DrawLine(Colours.Grid, new Point(RowHeaderWidth, y + h), new Point(Bounds.Width, y + h));
             for (var c = firstColumn; c <= lastColumn; c++)
             {
                 var w = _geometry.ColumnWidth(c);
@@ -504,7 +560,7 @@ public sealed partial class SheetGridControl : Control
     {
         var text = Text(EditText, 12, false, ink);
         var box = new Rect(cell.X, cell.Y, Math.Max(cell.Width, text.Width + 10), Math.Max(cell.Height, text.Height + 4));
-        context.FillRectangle(Brushes.White, box);
+        context.FillRectangle(Colours.Back, box);
         context.DrawRectangle(null, new Pen(Accent, 2), box);
         context.DrawText(text, new Point(box.X + 3, box.Y + (box.Height - text.Height) / 2));
         var caret = Text(EditText[..EditCaret], 12, false, ink);
@@ -583,17 +639,17 @@ public sealed partial class SheetGridControl : Control
 
     private void DrawHeaders(DrawingContext context, CellRange visible)
     {
-        var headerInk = new SolidColorBrush(Color.FromRgb(0x44, 0x47, 0x4B));
-        context.FillRectangle(HeaderBrush, new Rect(0, 0, Bounds.Width, ColumnHeaderHeight));
-        context.FillRectangle(HeaderBrush, new Rect(0, 0, RowHeaderWidth, Bounds.Height));
+        var headerInk = Colours.HeaderInk;
+        context.FillRectangle(Colours.Header, new Rect(0, 0, Bounds.Width, ColumnHeaderHeight));
+        context.FillRectangle(Colours.Header, new Rect(0, 0, RowHeaderWidth, Bounds.Height));
         foreach (var c in Enumerable.Range(1, _sheet.FrozenColumns).Concat(Enumerable.Range(visible.FirstColumn, visible.LastColumn - visible.FirstColumn + 1)))
         {
             var w = _geometry.ColumnWidth(c);
             if (w <= 0) continue;
             var x = ScreenX(c);
             var selected = Selection.Ranges.Any(r => c >= r.FirstColumn && c <= r.LastColumn);
-            if (selected) context.FillRectangle(HeaderActiveBrush, new Rect(x, 0, w, ColumnHeaderHeight));
-            context.DrawLine(HeaderPen, new Point(x + w, 0), new Point(x + w, ColumnHeaderHeight));
+            if (selected) context.FillRectangle(Colours.HeaderActive, new Rect(x, 0, w, ColumnHeaderHeight));
+            context.DrawLine(Colours.HeaderLine, new Point(x + w, 0), new Point(x + w, ColumnHeaderHeight));
             var t = Text(CellAddress.ColumnName(c), 11, selected, headerInk);
             context.DrawText(t, new Point(x + (w - t.Width) / 2, (ColumnHeaderHeight - t.Height) / 2));
         }
@@ -603,12 +659,12 @@ public sealed partial class SheetGridControl : Control
             if (h <= 0) continue;
             var y = ScreenY(r);
             var selected = Selection.Ranges.Any(g => r >= g.FirstRow && r <= g.LastRow);
-            if (selected) context.FillRectangle(HeaderActiveBrush, new Rect(0, y, RowHeaderWidth, h));
-            context.DrawLine(HeaderPen, new Point(0, y + h), new Point(RowHeaderWidth, y + h));
+            if (selected) context.FillRectangle(Colours.HeaderActive, new Rect(0, y, RowHeaderWidth, h));
+            context.DrawLine(Colours.HeaderLine, new Point(0, y + h), new Point(RowHeaderWidth, y + h));
             var t = Text(r.ToString(CultureInfo.InvariantCulture), 11, selected, headerInk);
             context.DrawText(t, new Point((RowHeaderWidth - t.Width) / 2, y + (h - t.Height) / 2));
         }
-        context.DrawLine(HeaderPen, new Point(0, ColumnHeaderHeight), new Point(Bounds.Width, ColumnHeaderHeight));
-        context.DrawLine(HeaderPen, new Point(RowHeaderWidth, 0), new Point(RowHeaderWidth, Bounds.Height));
+        context.DrawLine(Colours.HeaderLine, new Point(0, ColumnHeaderHeight), new Point(Bounds.Width, ColumnHeaderHeight));
+        context.DrawLine(Colours.HeaderLine, new Point(RowHeaderWidth, 0), new Point(RowHeaderWidth, Bounds.Height));
     }
 }

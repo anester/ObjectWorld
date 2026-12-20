@@ -210,6 +210,25 @@ public sealed partial class SheetGridControl
                 copy.Formula = rewritten;
                 Put(sheet, address, copy);
             }
+        // Defined names point at cells too: an unqualified reference in a name means the sheet being shown (as when the name is used).
+        var namesBefore = _sheet.Owner.Names.ToDictionary(n => n.Key, n => n.Value);
+        foreach (var (name, text) in namesBefore)
+        {
+            var rewritten = FormulaReferences.Rewrite(text, (first, second) =>
+                string.Equals(first.Sheet ?? _sheet.Name, _sheet.Name, StringComparison.OrdinalIgnoreCase) ? Move(first, second) : (first, second));
+            if (rewritten != text) _sheet.Owner.Names[name] = rewritten;
+        }
+        var namesAfter = _sheet.Owner.Names.ToDictionary(n => n.Key, n => n.Value);
+        if (namesAfter.Count != namesBefore.Count || namesAfter.Any(n => namesBefore[n.Key] != n.Value))
+        {
+            var book = _sheet.Owner;
+            void Set(Dictionary<string, string> names)
+            {
+                book.Names.Clear();
+                foreach (var (k, v) in names) book.Names[k] = v;
+            }
+            Log.Record(() => Set(namesBefore), () => Set(namesAfter));
+        }
     }
 
     // ---- Size, hide, autofit ----

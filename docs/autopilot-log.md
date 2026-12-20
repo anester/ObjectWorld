@@ -1299,3 +1299,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.8 done: `SheetDialog` base with `PasteSpecialDialog` (Ctrl+Alt+V, menu), `LineSizeDialog` (Column width…, Row height…), `FormatCellsDialog` (Ctrl+1, menu; number, font, fill, border, alignment; `ApplyFormat` is one undo step), `SortDialog` (three keys, replaces the `B, C desc` box), `ConfirmDialog` for deleting a sheet with data (`RequestDeleteSheetAsync`). Transpose now also works for pasted plain text. Tests: `DialogModelTests` and a Desktop test (dialogs read and written through reflection; no window means a refused delete).
 - Simplest choices: borders in Format cells apply one kind at a time (or leave as they are); colours are the toolbar palette; the dialogs themselves are checked by hand (UI Automation walk in 40.21).
 - Next: 40.9.
+
+## 2026-12-20 (40.9)
+- 40.9 done: defined names are rewritten on insert and delete of rows and columns (undoable; a deleted target shows `#REF!`); `GridColours` light and dark sets chosen from the theme (`DarkOverride` for tests); each sheet keeps its selection and scroll in the view; a timer keeps scrolling while the pointer is held past the edge. Also fixed a bug found on the way: extending a selection by dragging used to scroll straight back to the anchor cell (`ScrollIntoView` on every change), so dragging past the edge never scrolled.
+- Simplest choices: the remembered selection is the last range (not every Ctrl range); the headless renderer keeps no pixels, so the dark colours are checked by property, and drawing doesn't throw.
+- Next: 40.10 (xlsx in the view).

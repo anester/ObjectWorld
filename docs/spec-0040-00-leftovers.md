@@ -19,7 +19,7 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | **C. The spreadsheet in the app (Specs 37.0, 37.3)** | |
 | 40.7 Formula editing: point mode, reference colours, F4, syntax check | Done |
 | 40.8 Dialogs: Paste Special, Width/Height, Format cells, multi-column sort, delete-sheet confirm | Done |
-| 40.9 Smaller grid items: names on insert/delete, theme colours, selection per sheet | Not started |
+| 40.9 Smaller grid items: names on insert/delete, theme colours, selection per sheet | Done |
 | 40.10 xlsx in the view: Import and Export menu, report dialog, borders, temp-file write, checked-in sample files | Not started |
 | 40.11 fods export and import (optional) | Not started |
 | **D. Explorer (Spec 39)** | |

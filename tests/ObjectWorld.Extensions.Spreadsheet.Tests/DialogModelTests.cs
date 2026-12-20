@@ -109,3 +109,84 @@ public class DialogModelTests
         Assert.Equal(3, g.Sheet.Get(A("B5"))!.Value.Number); // rows became columns
     }
 }
+
+/// <summary>Spec 40.9: names that follow rows and columns, theme colours and drag-scroll.</summary>
+public class GridDetailTests
+{
+    private static SheetGridControl NewGrid(double width = 646, double height = 422)
+    {
+        var book = Workbook.CreateEmpty();
+        var grid = new SheetGridControl { MeasureText = t => t.Length * 7 };
+        grid.Show(book.Sheets[0]);
+        grid.Measure(new Size(width, height));
+        grid.Arrange(new Rect(0, 0, width, height));
+        return grid;
+    }
+
+    private static CellAddress A(string a)
+    {
+        Assert.True(CellAddress.TryParse(a, out var address));
+        return address;
+    }
+
+    [Fact]
+    public void DefinedNames_FollowInsertedAndDeletedRowsAndColumns_AndUndo()
+    {
+        var g = NewGrid();
+        g.Selection.Select(A("C4"));
+        Assert.True(g.DefineName("Total"));
+        var book = g.Sheet.Owner;
+        Assert.Equal("Sheet1!$C$4", book.Names["Total"]);
+
+        Assert.True(g.InsertLines(false, 2, 3));
+        Assert.Equal("Sheet1!$C$7", book.Names["Total"]);
+        Assert.True(g.InsertLines(true, 1));
+        Assert.Equal("Sheet1!$D$7", book.Names["Total"]);
+        Assert.True(g.DeleteLines(false, 1, 2));
+        Assert.Equal("Sheet1!$D$5", book.Names["Total"]);
+
+        Assert.True(g.Undo());
+        Assert.Equal("Sheet1!$D$7", book.Names["Total"]);
+
+        // Deleting the row it points at breaks it, visibly.
+        Assert.True(g.DeleteLines(false, 7));
+        Assert.Contains("#REF!", book.Names["Total"]);
+        Assert.True(g.Undo());
+        Assert.Equal("Sheet1!$D$7", book.Names["Total"]);
+    }
+
+    [Fact]
+    public void Colours_FollowTheThemeOrTheOverride()
+    {
+        var g = NewGrid();
+        Assert.Same(SheetGridControl.GridColours.Light, g.Colours);
+        g.DarkOverride = true;
+        Assert.Same(SheetGridControl.GridColours.Dark, g.Colours);
+        Assert.NotEqual(((Avalonia.Media.ISolidColorBrush)g.Colours.Back).Color, ((Avalonia.Media.ISolidColorBrush)SheetGridControl.GridColours.Light.Back).Color);
+        g.DarkOverride = false;
+        Assert.Same(SheetGridControl.GridColours.Light, g.Colours);
+    }
+
+    [Fact]
+    public void DragPastTheEdge_KeepsScrollingOnTheTimer_UntilReleased()
+    {
+        var g = NewGrid(300, 200);
+        g.Press(new Point(SheetGridControl.RowHeaderWidth + 5, SheetGridControl.ColumnHeaderHeight + 5));
+        var below = new Point(SheetGridControl.RowHeaderWidth + 5, 260);
+        g.Drag(below);
+        Assert.True(g.IsAutoScrolling);
+        var first = g.ScrollY;
+        Assert.True(first > 0);
+        g.TickAutoScroll();
+        g.TickAutoScroll();
+        Assert.True(g.ScrollY > first); // scrolled again without the pointer moving
+        Assert.True(g.Selection.Last.LastRow > 10);
+
+        g.Drag(new Point(SheetGridControl.RowHeaderWidth + 5, 100)); // back inside: stops
+        Assert.False(g.IsAutoScrolling);
+        g.Drag(below);
+        Assert.True(g.IsAutoScrolling);
+        g.Release();
+        Assert.False(g.IsAutoScrolling);
+    }
+}

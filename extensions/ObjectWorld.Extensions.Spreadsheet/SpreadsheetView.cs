@@ -509,14 +509,26 @@ public sealed class SpreadsheetView : ObjectView
         return true;
     }
 
+    private readonly Dictionary<Sheet, (CellRange Range, CellAddress Active, double ScrollX, double ScrollY)> _remembered = [];
+
     private void ShowSheet(Sheet sheet)
     {
         if (_grid.IsEditing && !_grid.Commit()) return;
+        if (_active is not null) _remembered[_active] = (_grid.Selection.Last, _grid.Selection.Active, _grid.ScrollX, _grid.ScrollY);
         _active = sheet;
         _pendingDelete = null;
         _grid.Show(sheet);
-        _grid.SetScroll(0, 0);
-        _grid.Selection.Select(new CellAddress(1, 1));
+        // A sheet shown before comes back with its selection and scroll position; a new one starts at A1.
+        if (_remembered.TryGetValue(sheet, out var back))
+        {
+            _grid.Selection.SelectRange(back.Range, back.Active);
+            _grid.SetScroll(back.ScrollX, back.ScrollY);
+        }
+        else
+        {
+            _grid.SetScroll(0, 0);
+            _grid.Selection.Select(new CellAddress(1, 1));
+        }
         RebuildTabs();
         OnSelectionChanged();
     }

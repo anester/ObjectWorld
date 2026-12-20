@@ -147,6 +147,36 @@ public class SpreadsheetExtensionTests
         using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(600, 400));
         bitmap.Render(control);
         Assert.Equal("", Get<string>(v, "MessageText"));
+
+        // The dark colours draw too (the headless renderer keeps no pixels, so only that nothing throws is checked here).
+        Set(control, "DarkOverride", true);
+        using var dark = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(600, 400));
+        dark.Render(control);
+        Assert.Equal("", Get<string>(v, "MessageText"));
+    }
+
+    [AvaloniaFact]
+    public void Each_sheet_remembers_its_selection_when_you_come_back()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        var view = world.Create("spreadsheet.view", "View");
+        sheet.SetProperty("workbook", Budget);
+        view.SetReference("workbook", sheet);
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var v = host.Views[view.Id];
+        Assert.True((bool)Call(v, "GoTo", "C5")!);
+        Assert.Equal("C5", Get<string>(v, "NameBoxText"));
+        Assert.True((bool)Call(v, "SelectSheet", "Other")!);
+        Assert.Equal("A1", Get<string>(v, "NameBoxText")); // a sheet not shown before starts at A1
+        Assert.True((bool)Call(v, "GoTo", "B2:D3")!);
+        Assert.True((bool)Call(v, "SelectSheet", "Sheet1")!);
+        Assert.Equal("C5", Get<string>(v, "NameBoxText"));
+        Assert.True((bool)Call(v, "SelectSheet", "Other")!);
+        Assert.Equal("B2:D3", Get<string>(v, "NameBoxText"));
     }
 
     private static void Set(object target, string property, object value) => target.GetType().GetProperty(property)!.SetValue(target, value);

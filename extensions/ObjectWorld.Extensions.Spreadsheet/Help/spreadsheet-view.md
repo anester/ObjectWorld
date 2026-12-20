@@ -81,3 +81,10 @@ It needs the Charts extension and at least one column of numbers.
 - **Format cells…** (Ctrl+1, or the cell menu) sets number format, font, colour, fill, borders and alignment in one place, as one undo step. The toolbar stays for quick changes. Borders left on "Leave as they are" are not touched.
 - **Delete** on a sheet tab asks first when the sheet has data, saying how many filled cells go with it. Undo brings the sheet back.
 
+## Small things
+
+- Defined names follow inserted and deleted rows and columns like formulas do (a name whose row is deleted shows `#REF!`).
+- The grid uses light or dark colours with the app's theme; colours you set on cells stay as set.
+- Each sheet remembers its selection and scroll position when you switch back to it.
+- Holding the mouse button past the edge while selecting keeps scrolling, even when you don't move the mouse.
+
