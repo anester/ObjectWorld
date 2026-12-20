@@ -1276,3 +1276,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-20 (40.4)
 - 40.4 done: charts already take any data source, so a Spreadsheet or Spreadsheet range works as `source` (40.3); added "Insert chart from selection" to the cell menu (makes a `spreadsheet.range` and a `charts.chart` beside the view, source bound, x and y columns set). Desktop test with both extensions loaded.
 - Next: 40.5 (CSV import dialog, table-document conversion).
+
+## 2026-12-20 (40.5)
+- 40.5 done: `CsvImport` (decode with BOM and UTF-8, UTF-16, Windows-1252, Latin-1; separator detection; text columns; 50-row preview), `CsvImportDialog`, `SheetGridControl.ImportCsvText` and `PutInputs` (one undo step, refused whole when it doesn't fit, fields starting with `=` stay text), `SheetTables` (range to table document with typed columns and back), a "Data" button in the toolbar (Import CSV, Make table document from selection, Fill from table document). Tests: `CsvImportTests` and a Desktop test.
+- Simplest choices: a table's first row is a header only when all of it is text; the used range is taken when one cell is selected; the file picker isn't tested (hand check).
+- Next: 40.6 (sample world, then the document-workspace Spreadsheet kind).

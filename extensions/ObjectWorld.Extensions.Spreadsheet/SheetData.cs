@@ -150,9 +150,10 @@ public sealed class SheetDataRuntime : DataSourceRuntime
             address = text[(bang + 1)..];
         }
         var used = ScriptValues.UsedRange(sheet);
+        if (used.Length == 0) return false;
         if (address.Trim().Length == 0) address = used;
         if (address.Length == 0 || !CellRange.TryParse(address, out area)) return false;
-        if (used.Length > 0 && CellRange.TryParse(used, out var usedArea))
+        if (CellRange.TryParse(used, out var usedArea))
             area = new CellRange(new CellAddress(area.FirstRow, area.FirstColumn), new CellAddress(Math.Min(area.LastRow, usedArea.LastRow), Math.Min(area.LastColumn, usedArea.LastColumn)));
         return area.FirstRow <= area.LastRow && area.FirstColumn <= area.LastColumn;
     }

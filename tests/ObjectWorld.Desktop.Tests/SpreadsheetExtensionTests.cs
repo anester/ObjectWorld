@@ -402,4 +402,46 @@ public class SpreadsheetExtensionTests
         Assert.Equal("Cost", chart.GetProperty("yColumns").AsString());
         Assert.Equal(view.GetProperty("x").AsDouble() + view.GetProperty("width").AsDouble() + 16, chart.GetProperty("x").AsDouble());
     }
+
+    [AvaloniaFact]
+    public void Table_documents_come_from_the_selection_and_fill_the_sheet_and_the_import_dialog_previews()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var view = world.Create("spreadsheet.view", "View");
+        view.SetReference("workbook", book);
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var v = host.Views[view.Id];
+
+        // Make a table document from the used range (one cell selected means the whole used range).
+        Assert.True((bool)Call(v, "MakeTableDocument")!);
+        shell.Dispatcher().RunPending();
+        var doc = world.CaptureSnapshot().Objects.Values.Single(o => o.TypeKey == "document");
+        Assert.Equal("Sheet1", doc.Name);
+        Assert.Equal("table", doc.GetProperty("kind").AsString());
+        Assert.Equal("Item:text\nCost:number", doc.GetProperty("columns").AsString());
+        Assert.Contains("Tea,2.5", doc.GetProperty("content").AsString());
+
+        // Fill from it, further down: header and rows land at the active cell.
+        Assert.True((bool)Call(v, "GoTo", "D10")!);
+        Assert.True((bool)Call(v, "FillFromTableDocument", "Sheet1")!);
+        shell.Dispatcher().RunPending();
+        var saved = world.GetSnapshot(book.Id).GetProperty("workbook").AsString();
+        Assert.Contains("\"D10\":", saved);
+        Assert.Contains("\"E12\":", saved);
+        Assert.False((bool)Call(v, "FillFromTableDocument", "Nope")!);
+
+        // The dialog: separator detection, text columns and the 50-row preview.
+        var dialogType = v.GetType().Assembly.GetType("ObjectWorld.Extensions.Spreadsheet.CsvImportDialog")!;
+        var csv = string.Join("\n", Enumerable.Range(1, 80).Select(i => $"n{i};{i};x"));
+        var dialog = Activator.CreateInstance(dialogType, System.Text.Encoding.UTF8.GetBytes(csv), "data.csv")!;
+        var rows = (System.Collections.IEnumerable)dialog.GetType().GetProperty("PreviewRows")!.GetValue(dialog)!;
+        Assert.Equal(50, rows.Cast<object>().Count());
+        var settings = dialog.GetType().GetProperty("Settings")!.GetValue(dialog)!;
+        Assert.Equal(';', (char)settings.GetType().GetProperty("Separator")!.GetValue(settings)!);
+    }
 }

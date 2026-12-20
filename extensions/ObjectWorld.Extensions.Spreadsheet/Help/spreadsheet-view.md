@@ -67,3 +67,11 @@ Right-click a selection and choose **Insert chart from selection**. It makes a [
 for the cells (the first row is the header when it is all text) and a column chart next to the view that reads it, so the chart follows the cells.
 It needs the Charts extension and at least one column of numbers.
 
+## The Data menu
+
+- **Import CSV…** picks a file, then asks for the encoding (UTF-8, UTF-16 or Western European), the separator (detected, comma, semicolon, tab or bar),
+  the quote, whether the first row is titles, and which columns stay text (`1, C`), with a preview of the first 50 rows. The text goes in at the active cell as one undo step.
+  Numbers, true/false and dates become values; a field that starts with `=` stays text, because a CSV file never makes a formula. A file over 20 MB or one that doesn't fit is refused whole.
+- **Make table document from selection** makes a table document (typed columns: number, true/false, date or text) from the selected cells, or from the used range when one cell is selected.
+- **Fill from table document** puts a table document's column names (bold) and rows at the active cell, as one undo step.
+

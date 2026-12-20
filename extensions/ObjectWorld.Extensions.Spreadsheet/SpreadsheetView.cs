@@ -92,6 +92,10 @@ public sealed class SpreadsheetView : ObjectView
         _addSheet.Click += (_, _) => AddSheetFromUi();
         _grid.CellsChanged += Save;
         _grid.InsertChartRequested = InsertChart;
+        _toolbar.ImportCsvRequested = () => _ = ImportCsvFromUiAsync();
+        _toolbar.MakeTableRequested = () => MakeTableDocument();
+        _toolbar.TableNames = TableDocumentNames;
+        _toolbar.FillFromTableRequested = name => FillFromTableDocument(name);
         _grid.NoticeChanged += () =>
         {
             _message.Text = _grid.Notice;
@@ -252,6 +256,95 @@ public sealed class SpreadsheetView : ObjectView
             _message.Text = result.Error ?? "The change was refused.";
             _message.IsVisible = true;
         }
+    }
+
+    /// <summary>Data ▸ Import CSV…: asks for a file, then for the options, then puts it at the active cell.</summary>
+    private async Task ImportCsvFromUiAsync()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = "Import CSV",
+            AllowMultiple = false,
+            FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("CSV and text") { Patterns = ["*.csv", "*.tsv", "*.txt"] }],
+        });
+        if (files.Count == 0) return;
+        byte[] bytes;
+        await using (var stream = await files[0].OpenReadAsync())
+        {
+            if (stream.CanSeek && stream.Length > SpreadsheetLimits.MaxImportFileBytes)
+            {
+                Context.ReportError(SpreadsheetLimits.TooLong("The file", stream.Length, SpreadsheetLimits.MaxImportFileBytes));
+                return;
+            }
+            using var copy = new MemoryStream();
+            await stream.CopyToAsync(copy);
+            bytes = copy.ToArray();
+        }
+        if (top is not Window owner) return;
+        var dialog = new CsvImportDialog(bytes, files[0].Name);
+        await dialog.ShowDialog(owner);
+        if (!dialog.Accepted) return;
+        ImportCsvText(dialog.Text, dialog.Settings);
+    }
+
+    /// <summary>Puts CSV text at the active cell; a refusal is shown in the message bar.</summary>
+    public int ImportCsvText(string text, CsvImportSettings settings)
+    {
+        var rows = _grid.ImportCsvText(text, settings);
+        if (rows == 0 && _grid.Notice is { Length: > 0 } notice) Context.ReportError(notice, Id);
+        return rows;
+    }
+
+    private IReadOnlyList<string> TableDocumentNames() =>
+    [
+        .. Context.World.CaptureSnapshot().Objects.Values
+            .Where(o => o.TypeKey == TypeKeys.Document && o.GetProperty("kind").AsString() == ObjectWorld.Core.Documents.DocumentKinds.Table && o.Name is { Length: > 0 })
+            .Select(o => o.Name!).Order(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>Data ▸ Make table document from selection (Spec 40.5): typed columns, the first row as names when it is all text.</summary>
+    public bool MakeTableDocument()
+    {
+        var sheet = _grid.Sheet;
+        var range = _grid.Selection.Last;
+        if (range.IsSingleCell && SelectedUsedRange(sheet) is { } used) range = used;
+        var header = SheetDataRuntime.LooksLikeHeader(sheet, range);
+        if (SheetTables.FromRange(sheet, range, header, out var problem) is not { } table)
+        {
+            Context.ReportError(problem ?? "That can't be made into a table.", Id);
+            return false;
+        }
+        var taken = Context.World.CaptureSnapshot().Objects.Values.Select(o => o.Name).ToHashSet(StringComparer.Ordinal);
+        var name = sheet.Name.Length > 0 ? sheet.Name : "Table";
+        for (var i = 2; taken.Contains(name); i++) name = $"{sheet.Name} {i}";
+        var result = Context.Run(new CreateObjectCommand(TypeKeys.Document, name, InitialProperties: new Dictionary<string, WorldValue>
+        {
+            ["kind"] = WorldValue.Of(ObjectWorld.Core.Documents.DocumentKinds.Table),
+            ["columns"] = WorldValue.Of(table.Columns),
+            ["content"] = WorldValue.Of(table.Content),
+        }));
+        if (result.Succeeded) Context.ShowInfo($"Made the table document '{name}'.");
+        return result.Succeeded;
+    }
+
+    private static CellRange? SelectedUsedRange(Sheet sheet) =>
+        CellRange.TryParse(ScriptValues.UsedRange(sheet), out var used) ? used : null;
+
+    /// <summary>Data ▸ Fill from table document: the column names, then the rows, at the active cell, as one undo step.</summary>
+    public bool FillFromTableDocument(string name)
+    {
+        var doc = Context.World.CaptureSnapshot().Objects.Values.FirstOrDefault(o => o.TypeKey == TypeKeys.Document && o.Name == name);
+        if (doc is null || doc.GetProperty("kind").AsString() != ObjectWorld.Core.Documents.DocumentKinds.Table)
+        {
+            Context.ReportError($"There is no table document named '{name}'.", Id);
+            return false;
+        }
+        var table = ObjectWorld.Core.Documents.DocumentTable.Parse(doc.GetProperty("columns").AsString(), doc.GetProperty("content").AsString(), out _);
+        if (table.Columns.Count == 0) { Context.ReportError($"'{name}' has no columns.", Id); return false; }
+        var rows = _grid.PutInputs(SheetTables.ToCells(table), boldHeader: true);
+        if (rows == 0 && _grid.Notice is { Length: > 0 } notice) Context.ReportError(notice, Id);
+        return rows > 0;
     }
 
     /// <summary>"Insert chart from selection" (Spec 40.4): a Spreadsheet range for the cells and a chart next to this view bound to it.</summary>

@@ -69,6 +69,7 @@ public sealed class SpreadsheetToolbar : WrapPanel
         Add(Button("Sort A-Z", "Sort A to Z by the active cell's column", () => _grid.SortByActiveColumn(false)));
         Add(Button("Sort Z-A", "Sort Z to A by the active cell's column", () => _grid.SortByActiveColumn(true)));
         Add(SortButton());
+        Add(DataButton());
         Add(Button("Painter", "Format painter: copy this cell's format to the next range you select", () => _grid.BeginFormatPainter()));
         Add(Button("Clear format", "Clear formats", () => _grid.ClearFormats()));
     }
@@ -121,6 +122,46 @@ public sealed class SpreadsheetToolbar : WrapPanel
         };
         var button = new Button { Content = "Sort…", MinHeight = 26, Padding = new Thickness(8, 2), Flyout = flyout };
         AutomationProperties.SetName(button, "Sort by several columns");
+        return button;
+    }
+
+    /// <summary>Set by the view: opens the CSV import dialog (Spec 40.5).</summary>
+    public Action? ImportCsvRequested { get; set; }
+
+    /// <summary>Set by the view: makes a table document from the selected cells.</summary>
+    public Action? MakeTableRequested { get; set; }
+
+    /// <summary>Set by the view: the names of the world's table documents, asked each time the menu opens.</summary>
+    public Func<IReadOnlyList<string>>? TableNames { get; set; }
+
+    /// <summary>Set by the view: puts a table document's rows on the sheet at the active cell.</summary>
+    public Action<string>? FillFromTableRequested { get; set; }
+
+    private Button DataButton()
+    {
+        var flyout = new MenuFlyout();
+        var import = new MenuItem { Header = "Import CSV…" };
+        import.Click += (_, _) => ImportCsvRequested?.Invoke();
+        var make = new MenuItem { Header = "Make table document from selection" };
+        make.Click += (_, _) => MakeTableRequested?.Invoke();
+        var fill = new MenuItem { Header = "Fill from table document" };
+        flyout.Items.Add(import);
+        flyout.Items.Add(make);
+        flyout.Items.Add(fill);
+        flyout.Opening += (_, _) =>
+        {
+            fill.Items.Clear();
+            var names = TableNames?.Invoke() ?? [];
+            fill.IsEnabled = names.Count > 0;
+            foreach (var name in names)
+            {
+                var item = new MenuItem { Header = name };
+                item.Click += (_, _) => FillFromTableRequested?.Invoke(name);
+                fill.Items.Add(item);
+            }
+        };
+        var button = new Button { Content = "Data", MinHeight = 26, Padding = new Thickness(8, 2), Flyout = flyout };
+        AutomationProperties.SetName(button, "Data");
         return button;
     }
 

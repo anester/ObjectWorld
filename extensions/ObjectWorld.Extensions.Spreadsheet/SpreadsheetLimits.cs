@@ -13,6 +13,7 @@ public static class SpreadsheetLimits
     public const int MaxSheetNameChars = 31;
     public const int MaxWorkbookChars = 25 * 1024 * 1024;
     public const int MaxWorkbookCharsPerWorld = 50 * 1024 * 1024;
+    public const int MaxImportFileBytes = 20 * 1024 * 1024;
     public const int MinUndoSteps = 100;
     public const int MaxUndoBytes = 20 * 1024 * 1024;
     public const double DefaultColumnWidth = 64;
