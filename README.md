@@ -1209,3 +1209,9 @@ queues the app's code names, and names any extension that is missing. Help topic
 
 Check the app library in the real app with
 `powershell.exe -NoProfile -File scripts\uia-check-app-library.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Sample samples\mini-apps.oworld.json -Work %TEMP%\ow-uia-applib`.
+
+## License
+
+ObjectWorld is free software, released under the [GNU General Public License, version 3](LICENSE). You can use, study, change and share it, and anything you distribute that is based on it must be released under the same license, with its source.
+
+The third-party material it includes keeps its own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
