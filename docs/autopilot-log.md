@@ -1357,3 +1357,6 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.20 done: a Fields... dialog (right-click a form; add, remove, reorder, name, label, type, required, default, choices; the other settings of a field are kept; the JSON is checked before OK closes it), a `Validate` event (raised when a field is left and passes, and on Submit, with the field and the non-secret values) answered by the new `invalid` property (non-empty refuses Submit with that message), and Escape resets the form. Tests in `FormTests`.
 - Deviations: the answer to Validate is a property the behavior sets, not a return value (behaviors run apart from the UI), so Submit uses the answer to the values last seen; the prompt on closing a form with unsaved changes is not built (switching rows with unsaved changes already refuses with a message, as before).
 - Next: group G is done; full build and tests, push, wait; then 40.21.
+
+- Group G pushed at 04e05462f334fd6a76e56fb746fdce5c08d89024, build not confirmed yet.
+- Group G build green (04e0546). Next: 40.17 (Create here), then 40.21 and SPECS-DONE.
