@@ -90,6 +90,40 @@ public class NamesAndHelpTests
     }
 
     [Fact]
+    public void Arrow_keys_point_and_shift_arrows_extend_the_range()
+    {
+        var g = NewGrid();
+        g.Selection.Select(A("C1"));
+        g.SetEditText("=SUM(");
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Down, Avalonia.Input.KeyModifiers.None));
+        Assert.Equal("=SUM(C2", g.EditText);
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Left, Avalonia.Input.KeyModifiers.None));
+        Assert.Equal("=SUM(B2", g.EditText);
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Down, Avalonia.Input.KeyModifiers.Shift));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Down, Avalonia.Input.KeyModifiers.Shift));
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Right, Avalonia.Input.KeyModifiers.Shift));
+        Assert.Equal("=SUM(B2:C4", g.EditText);
+        Assert.True(g.HandleKey(Avalonia.Input.Key.Up, Avalonia.Input.KeyModifiers.None)); // without shift: a single cell again, from the last one
+        Assert.Equal("=SUM(C3", g.EditText);
+        Assert.Single(g.EditedReferences());
+    }
+
+    [Fact]
+    public void Clicking_and_dragging_while_pointing_adds_a_cell_or_a_range()
+    {
+        var g = NewGrid();
+        g.Selection.Select(A("D1"));
+        g.SetEditText("=SUM(");
+        static Avalonia.Point At(int row, int column) =>
+            new(SheetGridControl.RowHeaderWidth + (column - 1) * 64 + 5, SheetGridControl.ColumnHeaderHeight + (row - 1) * 20 + 5);
+        g.Press(At(2, 2));
+        Assert.Equal("=SUM(B2", g.EditText);
+        g.Drag(At(4, 3));
+        Assert.Equal("=SUM(B2:C4", g.EditText);
+        Assert.True(g.IsEditing); // pointing doesn't end the edit
+    }
+
+    [Fact]
     public void Help_suggests_functions_and_marks_the_argument()
     {
         Assert.Null(FormulaHelp.Hint("SU", 2));

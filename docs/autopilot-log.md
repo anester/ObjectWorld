@@ -1289,3 +1289,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Group B (40.2-40.6) pushed at 4b6d73ea757bc9c7aeeff2ccf8cf574aaf1044a8, build not confirmed yet.
 
 - Group B build green (4b6d73e). Next: group C, 40.7 (formula editing).
+
+## 2026-12-20 (40.7)
+- 40.7: checked the code first. Point mode (click, drag, arrows), coloured reference outlines, F4 and the refused unreadable formula (stays in edit mode, message with the character position) were already built (37.1.x) and tested. Missing was Shift+arrow extending the pointed range: added, with tests for arrows and for click and drag while pointing.
+- Simplest choice: references are outlined in distinct colours on the grid; the text in the edit box isn't coloured.
+- Next: 40.8 (dialogs).

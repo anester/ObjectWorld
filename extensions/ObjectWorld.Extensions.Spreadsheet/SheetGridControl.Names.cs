@@ -115,6 +115,7 @@ public sealed partial class SheetGridControl
     private int _pointStart;
     private int _pointLength;
     private CellAddress _pointAnchor;
+    private CellAddress _pointLast;
 
     /// <summary>True when a cell clicked now would be added to the formula: the caret is after an operator, an opening bracket, a comma or a cell just pointed at.</summary>
     public bool CanPoint
@@ -141,6 +142,7 @@ public sealed partial class SheetGridControl
         _pointLength = text.Length;
         EditCaret = _pointStart + _pointLength;
         _pointAnchor = cell;
+        _pointLast = other ?? cell;
         EditError = null;
         InvalidateVisual();
         EditChanged?.Invoke();
@@ -152,9 +154,14 @@ public sealed partial class SheetGridControl
     private bool PointMove(int dRow, int dColumn, bool extend)
     {
         if (!CanPoint) return false;
-        var from = _pointLength > 0 ? _pointAnchor : Selection.Active;
-        var to = GridNavigator.Step(from, dRow, dColumn);
-        PointAt(to);
+        if (extend && _pointLength > 0)
+        {
+            // Shift+arrow grows the range from the cell first pointed at.
+            PointAt(_pointAnchor, GridNavigator.Step(_pointLast, dRow, dColumn));
+            return true;
+        }
+        var from = _pointLength > 0 ? _pointLast : Selection.Active;
+        PointAt(GridNavigator.Step(from, dRow, dColumn));
         return true;
     }
 
