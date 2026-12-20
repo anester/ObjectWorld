@@ -208,6 +208,14 @@
           "kind": "string",
           "value": "none"
         },
+        "bands": {
+          "kind": "string",
+          "value": ""
+        },
+        "bins": {
+          "kind": "int",
+          "value": 10
+        },
         "dock": {
           "kind": "string",
           "value": "none"
@@ -228,9 +236,25 @@
           "kind": "double",
           "value": 0
         },
+        "max": {
+          "kind": "double",
+          "value": 100
+        },
+        "min": {
+          "kind": "double",
+          "value": 0
+        },
         "seriesColumn": {
           "kind": "string",
           "value": "series"
+        },
+        "showValues": {
+          "kind": "bool",
+          "value": false
+        },
+        "sizeColumn": {
+          "kind": "string",
+          "value": ""
         },
         "tab": {
           "kind": "int",
