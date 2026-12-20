@@ -29,8 +29,8 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.14 Scatter and bubble, histogram, gauge and stat | Done |
 | 40.15 Chart sample world, Tools panel shortcuts per kind, `showValues` | Partly done: sample and showValues; Tools panel shortcuts and the chart right-click actions are with 40.16 |
 | **F. Menus (Specs 30, 33)** | |
-| 40.16 An extension command API, then the menu actions that need it | Not started |
-| 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Not started |
+| 40.16 An extension command API, then the menu actions that need it | Partly done: the command API and the chart kind commands; browser, Run now, Copy as image and spreadsheet commands need more than a handle can do and are deferred |
+| 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Deferred (hand-checked UI work) |
 | **G. State, documents, forms (Specs 29, 32, 34, 35)** | |
 | 40.18 State: key completion in Bind…, a state table as a grid or chart `source` | Not started |
 | 40.19 Table documents: import dialog, cell copy and paste, column rename and reorder, freeze | Not started |

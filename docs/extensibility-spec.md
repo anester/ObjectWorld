@@ -702,3 +702,17 @@ Resolved later:
 
 - **Host UI extensions:** extensions needed their own panes and menu items, e.g. a database schema
   browser. SDK 1.2 adds panels and Tools-menu commands (architecture.md, "Host UI").
+
+
+## Object-menu commands (Spec 40.16)
+
+An extension adds commands to the right-click menu of its type's objects, after the built-in entries:
+
+```csharp
+builder.AddType(Definition).WithHandle((world, id) => new ChartObject(world, id))
+    .WithCommand<ChartObject>("kind-line", "Show as line",
+        chart => { chart.Kind = "line"; return Task.CompletedTask; },
+        when: chart => chart.Kind != "line");
+```
+
+A command gets the object's typed handle, so it can do no more than a script can. `when` hides it where it doesn't apply (a condition that throws hides the command, not the menu). Ids are unique per type. The charts extension uses this for "Show as column, bar, line, pie, scatter, stat".

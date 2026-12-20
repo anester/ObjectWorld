@@ -1,5 +1,6 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
+using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -127,7 +128,27 @@ public sealed class ObjectMenu(
             if (shell.GetDataSource(source) is Extensibility.Data.IRefreshable refreshable)
                 list.Add(new("Refresh", async () => { try { await refreshable.RefreshAsync(CancellationToken.None); } catch (Exception ex) { shell.ShowStatus($"Refresh failed: {ex.Message}", isError: true); } }));
         }
+        // Commands an extension declared for this type (Spec 40.16), after the built-in ones. They get the typed handle, as a script would.
+        foreach (var command in shell.CommandsProvider?.Invoke(s.TypeKey) ?? [])
+        {
+            var handle = shell.World.Get(id);
+            if (command.When is { } when && !SafeWhen(when, handle))
+                continue;
+            list.Add(new(command.Label, () => Do(() => RunCommand(command, handle))));
+        }
         return list;
+    }
+
+    private static bool SafeWhen(Func<ObjectHandle, bool> when, ObjectHandle handle)
+    {
+        try { return when(handle); }
+        catch (Exception) { return false; } // a faulty condition hides the command rather than the menu
+    }
+
+    private void RunCommand(Extensibility.ObjectCommandDefinition command, ObjectHandle handle)
+    {
+        try { command.Run(handle).GetAwaiter().GetResult(); }
+        catch (Exception ex) { shell.ShowStatus($"{command.Label} failed: {ex.Message}", isError: true); }
     }
 
     /// <summary>Choose an item, and Clear selection, for a drop-down, list or radio group (Spec 33 §5).</summary>

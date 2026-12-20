@@ -1335,3 +1335,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.15 partly done: `samples/charts.oworld.json` (one chart of each of 12 kinds over made-up numbers in a Spreadsheet, each reading a `spreadsheet.range`; generated and checked by `ChartsSampleTests`), and `showValues` (value labels at the ends of column and bar charts, skipped when the bars are under 8 px thick). 
 - Deferred to 40.16 because they need the extension command API: the chart right-click actions (Copy as image, Change kind, Clear selection). Tools panel shortcuts per kind are not built (the palette already creates a chart, and `kind` is one dropdown in the inspector).
 - Next: 40.16.
+
+## 2026-12-20 (40.16, 40.17)
+- 40.16 partly done: `ObjectCommandDefinition` and `WithCommand<THandle>(id, label, run, when, icon)` on a type registration; `ExtensionCatalog.CommandsFor`; `ObjectMenu` lists them after the built-in entries (a failing command shows a status error; a failing condition hides the command). The charts extension declares "Show as column, bar, line, pie, scatter, stat". Test in `ChartExtensionTests`.
+- Deviations: the browser Back/Forward/Reload, behavior Run now, chart Copy as image / Clear selection and the spreadsheet Insert chart / Export commands are not done: each needs the live view (navigation, rendering, the grid), and a command only gets the handle, as a script would. Commands are not yet listed in help or completion.
+- 40.17 (Tools panel row menu, drag highlight on ribbon sections) deferred: UI-only work that can't be checked headless; listed for the hand check.
+- Next: group F's push, then 40.18.

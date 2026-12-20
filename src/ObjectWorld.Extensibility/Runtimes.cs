@@ -72,3 +72,9 @@ public interface IExtensionServices
 /// Runs on the script worker; its result is shown in the workspace output.
 /// </summary>
 public sealed record ObjectActionDefinition(string Id, string Label, Func<ObjectHandle, CancellationToken, Task<object?>> Run);
+
+/// <summary>
+/// A command an extension adds to the right-click menu of its type's objects (Spec 40.16), after the built-in entries.
+/// It gets the object's typed handle, so it can do no more than a script can. <see cref="When"/> hides it where it doesn't apply.
+/// </summary>
+public sealed record ObjectCommandDefinition(string Id, string Label, Func<ObjectHandle, Task> Run, Func<ObjectHandle, bool>? When = null, string? Icon = null);

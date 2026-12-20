@@ -75,6 +75,29 @@ public class ChartExtensionTests
     }
 
     [AvaloniaFact]
+    public void The_object_menu_lists_the_commands_an_extension_declares_and_they_run_through_the_handle()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var chart = world.Create("charts.chart", "Chart");
+        var menu = new ObjectMenu(s.Shell, null, null, null);
+
+        var entries = menu.For(chart.Id).Select(e => e.Header).ToList();
+        Assert.Contains("Show as line", entries);
+        Assert.DoesNotContain("Show as column", entries); // the current kind is hidden by its condition
+        Assert.True(entries.IndexOf("Show as line") < entries.IndexOf("Copy name") || !entries.Contains("Copy name"), "extension commands come before the common entries");
+
+        menu.For(chart.Id).Single(e => e.Header == "Show as pie").Run!().GetAwaiter().GetResult();
+        Assert.Equal("pie", world.GetSnapshot(chart.Id).GetProperty("kind").AsString());
+        Assert.Contains("Show as column", menu.For(chart.Id).Select(e => e.Header));
+        Assert.DoesNotContain("Show as pie", menu.For(chart.Id).Select(e => e.Header));
+
+        // Other types are untouched.
+        var counter = world.Create("counter", "C");
+        Assert.DoesNotContain(menu.For(counter.Id), e => e.Header.StartsWith("Show as"));
+    }
+
+    [AvaloniaFact]
     public void The_new_kinds_show_their_model_and_draw_without_throwing()
     {
         using var s = Create();

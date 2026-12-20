@@ -65,10 +65,21 @@ public interface ITypeRegistration
 
     /// <summary>Adds an inspector action. Ids must be unique per type.</summary>
     ITypeRegistration WithAction(ObjectActionDefinition action);
+
+    /// <summary>Adds a command to the object menu (Spec 40.16). Ids must be unique per type.</summary>
+    ITypeRegistration WithCommand(ObjectCommandDefinition command);
 }
 
 public static class TypeRegistrationExtensions
 {
+    /// <summary>Adds an object-menu command that receives the object's typed handle; <paramref name="when"/> says where it applies.</summary>
+    public static ITypeRegistration WithCommand<THandle>(
+        this ITypeRegistration registration, string id, string label, Func<THandle, Task> run, Func<THandle, bool>? when = null, string? icon = null)
+        where THandle : ObjectHandle =>
+        registration.WithCommand(new ObjectCommandDefinition(id, label,
+            handle => handle is THandle typed ? run(typed) : Task.CompletedTask,
+            when is null ? null : handle => handle is THandle typed && when(typed), icon));
+
     /// <summary>Adds an inspector action that receives the object's typed handle.</summary>
     public static ITypeRegistration WithAction<THandle>(
         this ITypeRegistration registration, string id, string label, Func<THandle, CancellationToken, Task<object?>> run)

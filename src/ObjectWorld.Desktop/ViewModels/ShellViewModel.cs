@@ -29,6 +29,9 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     private bool _statusIsError = true;
     private int _cascadeIndex;
 
+    /// <summary>Set by the scripting side: the object-menu commands extensions declared for a type (Spec 40.16).</summary>
+    public Func<string, IReadOnlyList<Extensibility.ObjectCommandDefinition>>? CommandsProvider { get; set; }
+
     public ShellViewModel(Func<WorldRuntime> worldFactory)
     {
         _worldFactory = worldFactory;

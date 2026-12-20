@@ -88,7 +88,11 @@ public sealed class ChartsExtension : IObjectWorldExtension
 
     public void Register(IExtensionBuilder builder)
     {
-        builder.AddType(Definition).WithHandle((world, id) => new ChartObject(world, id));
+        var type = builder.AddType(Definition).WithHandle((world, id) => new ChartObject(world, id));
+        // Object menu (Spec 40.16): switch the kind without opening the inspector.
+        foreach (var kind in new[] { "column", "bar", "line", "pie", "scatter", "stat" })
+            type.WithCommand<ChartObject>("kind-" + kind, "Show as " + kind, chart => { chart.Kind = kind; return Task.CompletedTask; },
+                when: chart => !string.Equals(chart.Kind, kind, StringComparison.OrdinalIgnoreCase));
         builder.AddRenderer(TypeKey, (context, id) => new ChartView(context, id));
         builder.AddScriptImport("ObjectWorld.Extensions.Charts");
         builder.AddHelpResources(typeof(ChartsExtension).Assembly);

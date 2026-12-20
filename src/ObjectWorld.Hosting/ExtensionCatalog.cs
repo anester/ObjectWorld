@@ -36,6 +36,7 @@ public sealed partial class ExtensionCatalog
     private readonly List<(ObjectTypeDefinition Type, TypeOwner? Owner)> _types = [];
     private readonly Dictionary<string, Func<ObjectRuntimeContext, IObjectRuntime>> _runtimes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<ObjectActionDefinition>> _actions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<ObjectCommandDefinition>> _commands = new(StringComparer.Ordinal);
     private readonly List<ExtensionRecord> _records = [];
     private readonly List<(string ExtensionId, object Feature)> _features = [];
     private readonly List<string> _scriptImports = [];
@@ -81,6 +82,9 @@ public sealed partial class ExtensionCatalog
     /// <summary>Inspector actions declared for a type.</summary>
     public IReadOnlyList<ObjectActionDefinition> ActionsFor(string typeKey) => _actions.GetValueOrDefault(typeKey) ?? [];
 
+    /// <summary>Object-menu commands declared for a type (Spec 40.16).</summary>
+    public IReadOnlyList<ObjectCommandDefinition> CommandsFor(string typeKey) => _commands.GetValueOrDefault(typeKey) ?? [];
+
     /// <summary>Feature registrations of one kind (e.g. renderers) from all registered extensions.</summary>
     public IEnumerable<T> GetFeatures<T>() where T : class => _features.Select(f => f.Feature).OfType<T>();
 
@@ -113,6 +117,8 @@ public sealed partial class ExtensionCatalog
                 _runtimes[registration.Definition.Key] = runtime;
             if (registration.Actions.Count > 0)
                 _actions[registration.Definition.Key] = [.. registration.Actions];
+            if (registration.Commands.Count > 0)
+                _commands[registration.Definition.Key] = [.. registration.Commands];
         }
         _features.AddRange(builder.Features.Select(f => (source.Id, f)));
         _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
@@ -225,6 +231,7 @@ public sealed partial class ExtensionCatalog
 
         public Func<ObjectRuntimeContext, IObjectRuntime>? RuntimeFactory { get; private set; }
         public List<ObjectActionDefinition> Actions { get; } = [];
+        public List<ObjectCommandDefinition> Commands { get; } = [];
 
         public ITypeRegistration WithRuntime(Func<ObjectRuntimeContext, IObjectRuntime> factory)
         {
@@ -240,6 +247,15 @@ public sealed partial class ExtensionCatalog
             if (string.IsNullOrWhiteSpace(action.Id) || Actions.Any(a => a.Id == action.Id))
                 throw new ExtensionRegistrationException($"Type '{Definition.Key}' has a missing or duplicate action id '{action.Id}'.");
             Actions.Add(action);
+            return this;
+        }
+
+        public ITypeRegistration WithCommand(ObjectCommandDefinition command)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+            if (string.IsNullOrWhiteSpace(command.Id) || Commands.Any(c => c.Id == command.Id))
+                throw new ExtensionRegistrationException($"Type '{Definition.Key}' has a missing or duplicate command id '{command.Id}'.");
+            Commands.Add(command);
             return this;
         }
     }
