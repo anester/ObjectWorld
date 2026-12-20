@@ -6,7 +6,7 @@ using ObjectWorld.Core.Values;
 namespace ObjectWorld.Scripting;
 
 /// <summary>Globals visible to workspace submissions. A fresh instance is created per Run.</summary>
-public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null)
+public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null)
 {
     /// <summary>The app these scripts are part of, and its window. Only inside an app.</summary>
     public ScriptApp App { get; } = app ?? ScriptApp.None;
@@ -19,6 +19,9 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 
     /// <summary>The world's documents (Spec 34): <c>Docs.Get("Notes")</c>, <c>Docs.Set("Notes", text)</c>, <c>Docs.Table("Orders").Add(new { qty = 2 })</c>.</summary>
     public ScriptDocs Docs { get; } = docs ?? ScriptDocs.None;
+
+    /// <summary>The world's spreadsheets by name: <c>Sheets["Budget"].Sheet("Q1").Set("B2", 42)</c>.</summary>
+    public ScriptSheets Sheets { get; } = sheets ?? ScriptSheets.None;
 
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;
@@ -49,7 +52,7 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 }
 
 /// <summary>Globals visible to behavior source. A fresh instance is created per invocation.</summary>
-public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null)
+public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null)
 {
     /// <summary>The app these scripts are part of, and its window. Only inside an app.</summary>
     public ScriptApp App { get; } = app ?? ScriptApp.None;
@@ -62,6 +65,9 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
 
     /// <summary>The world's documents (Spec 34): <c>Docs.Get("Notes")</c>, <c>Docs.Set("Notes", text)</c>, <c>Docs.Table("Orders").Add(new { qty = 2 })</c>.</summary>
     public ScriptDocs Docs { get; } = docs ?? ScriptDocs.None;
+
+    /// <summary>The world's spreadsheets by name: <c>Sheets["Budget"].Sheet("Q1").Set("B2", 42)</c>.</summary>
+    public ScriptSheets Sheets { get; } = sheets ?? ScriptSheets.None;
 
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;

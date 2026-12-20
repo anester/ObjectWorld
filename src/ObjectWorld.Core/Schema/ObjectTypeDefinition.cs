@@ -77,6 +77,13 @@ public sealed class ObjectTypeDefinition
     /// </summary>
     public string? NormalizeUnlessReference { get; init; }
 
+    /// <summary>
+    /// Makes the behavior slot <c>Changed</c> fire when the object's properties change, with this describing what changed
+    /// (e.g. a spreadsheet's sheet and range). It gets the object as the engine last saw it (null when unknown) and as it is now;
+    /// null means nothing worth reporting. Events are batched, about one per 100 ms.
+    /// </summary>
+    public Func<Runtime.ObjectSnapshot?, Runtime.ObjectSnapshot, Values.MapValue?>? DescribeChange { get; init; }
+
     /// <summary>One or two sentences on what the type is for, shown in the help reference.</summary>
     public string? Description { get; init; }
 

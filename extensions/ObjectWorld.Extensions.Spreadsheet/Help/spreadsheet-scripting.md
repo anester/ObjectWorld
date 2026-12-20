@@ -7,6 +7,18 @@ order: 30
 
 A script gets a spreadsheet with `World.Find<SpreadsheetObject>("Budget")`:
 
+The `Sheets` global finds a spreadsheet by name too: `Sheets["Budget"].Sheet("Q1").Set("B2", 42);`, `Sheets.Exists("Budget")`
+and `Sheets.Names()`. It gives the same handle, but typed `dynamic` (the editor can't complete its members; use
+`World.Find<SpreadsheetObject>` when you want completion).
+
+## Changed
+
+A Spreadsheet has a **Changed** event slot. It fires at most once every 100 ms, however many edits there were, with
+`Event.Data` a map: `sheet` and `range` (the smallest range holding every cell that differs, empty when more than one sheet
+changed), `by` (`user` or `script`), `count` (edits in the batch) and `changes` (the list of each edit's `sheet`, `range`, `by`).
+A script that writes to the sheet inside its own `Changed` is run again for that write; a chain of more than 8 such hops stops
+with a message in the log.
+
 ```csharp
 var s = World.Find<SpreadsheetObject>("Budget");
 var q1 = s.Sheet("Q1");                      // SheetHandle; throws when there is no such sheet

@@ -222,4 +222,49 @@ public class SpreadsheetExtensionTests
         book.RemoveSheet("Q2");
         Assert.Throws<Microsoft.CSharp.RuntimeBinder.RuntimeBinderException>(() => { object x = q1.Nope; });
     }
+
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("CI") is { Length: > 0 } ? 90 : 30);
+
+    [AvaloniaFact]
+    public void Sheets_global_finds_the_spreadsheet_and_Changed_tells_what_changed_and_by_whom()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        var label = world.Create<ObjectWorld.Core.Handles.LabelObject>("Out");
+        world.Create("spreadsheet.spreadsheet", "Budget2");
+        var compiler = new ObjectWorld.Scripting.ScriptCompiler([Source.Value.Assembly!], ["ObjectWorld.Extensions.Spreadsheet"]);
+        using var session = new ObjectWorld.Scripting.ScriptingSession(world, compiler, trusted: true);
+        session.Start();
+        book.SetBehavior(ObjectWorld.Core.Schema.SlotNames.Changed,
+            "var d = ((ObjectWorld.Core.Values.MapValue)Event.Data!).Entries; World.Find<LabelObject>(\"Out\").Text = d[\"sheet\"].AsString() + \"!\" + d[\"range\"].AsString() + \":\" + d[\"by\"].AsString();");
+        var dispatcher = shell.Dispatcher();
+
+        string Run(string code)
+        {
+            var task = session.Workspace.RunAsync(code, null, _ => { }, default);
+            Assert.True(dispatcher.RunUntil(() => task.IsCompleted, Wait), "script timed out");
+            var result = task.GetAwaiter().GetResult();
+            Assert.True(result.Outcome == ObjectWorld.Scripting.WorkspaceOutcome.Completed, $"{result.Outcome}: {result.Exception?.Message} {string.Join("; ", result.Diagnostics)}");
+            return result.ReturnValue?.ToString() ?? "";
+        }
+
+        Assert.Equal("True", Run("Sheets.Exists(\"Budget\")"));
+        Assert.Equal("False", Run("Sheets.Exists(\"Nope\")"));
+        Assert.Equal("Budget, Budget2", Run("string.Join(\", \", Sheets.Names())"));
+        var failed = session.Workspace.RunAsync("Sheets[\"Nope\"]", null, _ => { }, default);
+        Assert.True(dispatcher.RunUntil(() => failed.IsCompleted, Wait), "script timed out");
+        Assert.Contains("There is no spreadsheet named", failed.GetAwaiter().GetResult().Exception!.Message);
+
+        Run("Sheets[\"Budget\"].Sheet(\"Sheet1\").Set(\"B2\", 5);");
+        Assert.True(dispatcher.RunUntil(() => label.Text == "Sheet1!B2:script", Wait), $"label was '{label.Text}'");
+        Assert.Equal("5", Run("Sheets[\"Budget\"].Sheet(\"Sheet1\").Get(\"B2\").ToString()"));
+
+        // An edit that doesn't come from a script (what the grid does) says "user".
+        book.SetProperty("workbook", Workbook);
+        Assert.True(dispatcher.RunUntil(() => label.Text == "Sheet1!A1:B2:user", Wait), $"label was '{label.Text}'");
+
+        Assert.Equal("False", Run("Sheets.Exists(\"Out\")")); // a label is not a spreadsheet
+    }
 }

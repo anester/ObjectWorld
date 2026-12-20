@@ -50,7 +50,59 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
         _scheduler = scheduler;
         _options = options ?? new BehaviorEngineOptions();
         _time = time ?? TimeProvider.System;
+        foreach (var existing in _world.CaptureSnapshot().Objects.Values)
+            if (_world.Types.TryGet(existing.TypeKey, out var type) && type.DescribeChange is not null)
+                _seen[existing.Id] = existing;
         _world.Changed += OnWorldChanged;
+    }
+
+    // Objects whose type describes its changes (Spreadsheet): the snapshot last seen, and the changes waiting for the next batch.
+    private readonly Dictionary<ObjectId, ObjectSnapshot> _seen = [];
+    private readonly Dictionary<ObjectId, PendingChanges> _pending = [];
+    private static readonly TimeSpan ChangeBatch = TimeSpan.FromMilliseconds(100);
+
+    private sealed class PendingChanges
+    {
+        public List<WorldValue> Items { get; } = [];
+        public object? Cause { get; set; }
+        public ITimer? Timer { get; set; }
+    }
+
+    private void TrackDescribedChange(WorldChange change)
+    {
+        if (change.Kind == WorldChangeKind.Deleted)
+        {
+            _seen.Remove(change.ObjectId);
+            return;
+        }
+        if (change.Kind is not (WorldChangeKind.Created or WorldChangeKind.PropertiesChanged) ||
+            _world.TryGetSnapshot(change.ObjectId) is not { } current ||
+            !_world.Types.TryGet(current.TypeKey, out var type) || type.DescribeChange is not { } describe)
+            return;
+        _seen.TryGetValue(change.ObjectId, out var previous);
+        _seen[change.ObjectId] = current;
+        if (change.Kind == WorldChangeKind.Created || !type.HasSlot(SlotNames.Changed) ||
+            describe(previous, current) is not { } entry)
+            return;
+        var by = WorldRuntime.AmbientOrigin ?? _world.CurrentOrigin;
+        var item = new MapValue(new Dictionary<string, WorldValue>(entry.Entries) { ["by"] = WorldValue.Of(by is null ? "user" : "script") });
+        if (!_pending.TryGetValue(change.ObjectId, out var pending))
+            _pending[change.ObjectId] = pending = new PendingChanges();
+        pending.Items.Add(item);
+        pending.Cause = by;
+        pending.Timer ??= _time.CreateTimer(_ => _world.Dispatcher.Post(() => FlushChanges(change.ObjectId)), null, ChangeBatch, Timeout.InfiniteTimeSpan);
+    }
+
+    private void FlushChanges(ObjectId id)
+    {
+        if (!_pending.Remove(id, out var pending))
+            return;
+        pending.Timer?.Dispose();
+        if (_world.IsClosed || pending.Items.Count == 0)
+            return;
+        var first = ((MapValue)pending.Items[0]).Entries;
+        var data = new Dictionary<string, WorldValue>(first) { ["changes"] = new ListValue(pending.Items.Take(100)), ["count"] = WorldValue.Of((long)pending.Items.Count) };
+        RaiseCore(id, SlotNames.Changed, null, new MapValue(data), pending.Cause);
     }
 
     /// <summary>The <c>Secrets</c> global for behaviors.</summary>
@@ -143,6 +195,7 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
 
     private void OnWorldChanged(object? sender, WorldChange change)
     {
+        TrackDescribedChange(change);
         if (change.Kind == WorldChangeKind.PropertiesChanged &&
             change.ChangedKeys.Contains(PropertyKeys.Value) &&
             _world.TryGetSnapshot(change.ObjectId) is { TypeKey: TypeKeys.Variable } variable)
@@ -233,7 +286,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 budget.Token, Secrets, Help, App,
                 new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth),
                 StateFor?.Invoke(ScriptState.ObjectScope(target)),
-                new ScriptDocs(_world, DocsTrusted));
+                new ScriptDocs(_world, DocsTrusted),
+                new ScriptSheets(_world));
 
             try
             {
@@ -301,6 +355,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     {
         _enabled = false;
         _world.Changed -= OnWorldChanged;
+        foreach (var pending in _pending.Values)
+            pending.Timer?.Dispose();
     }
 
     /// <summary>Also serves as the origin tag for commands a behavior issues, so chain depth can be traced.</summary>

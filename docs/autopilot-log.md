@@ -1262,3 +1262,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: push, wait for the build, then 40.2.
 
 - Group A (40.1) pushed at 48af4c6, build green (and the Spec 39 build is covered by it). Next: group B, 40.2 (`Sheets` global and `Changed` event).
+
+## 2026-12-20 (40.2)
+- 40.2 done: `Sheets` script global (`ScriptSheets`: indexer, `Exists`, `Names`; wired into workspace and behavior globals), and the `Changed` event on Spreadsheet. Core got a small hook, `ObjectTypeDefinition.DescribeChange`; `BehaviorEngine` batches those changes (100 ms) and raises `Changed` with `sheet`, `range`, `by` (`user` or `script`), `count`, `changes`. Workspace runs now tag their edits as the script's. Test in `SpreadsheetExtensionTests`; full solution green.
+- Simplest choices: `Sheets[...]` is `dynamic` (the extension's handle type isn't visible to Scripting, so no completion of its members); the loop stop is the existing 8-hop chain limit, not 20 rounds; "range" is the bounding box of differing cells.
+- Next: 40.3 (`{sheet:…}` bindings and range data sources).

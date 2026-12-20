@@ -26,8 +26,9 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
             {
                 Description = "Stops edits by people in a view; scripts can still write.",
             },
-        ])
+        ], [SlotNames.Changed])
     {
+        DescribeChange = SheetChanges.Describe,
         Category = "Data",
         Icon = "Table",
         ExplorerTab = "documents",
