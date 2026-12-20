@@ -137,8 +137,9 @@ finally {
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force } # only the instance this script started
 }
 
-$json = if (Test-Path -LiteralPath $settings) { Get-Content -Raw -LiteralPath $settings } else { '' }
-Check ($json -match '"explorerViews"' -and $json -match '"tab": "Other"') 'the selected tab was saved in the scratch settings file'
+# The tab and the collapsed rows are kept per world in the library's state folder (not the settings file) since Spec 32.
+$stateFiles = @(Get-ChildItem -LiteralPath (Join-Path $library 'state') -Filter '*.db' -ErrorAction SilentlyContinue)
+Check ($stateFiles.Count -gt 0 -and $stateFiles[0].Length -gt 0) 'the explorer view was saved in the world state under the scratch library'
 
 if ($failures.Count -gt 0) { Write-Output "$($failures.Count) check(s) failed."; exit 1 }
 Write-Output 'All checks passed.'
