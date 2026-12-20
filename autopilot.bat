@@ -35,6 +35,8 @@ rem Git may use local folders and ssh (to push to origin, as the prompt allows),
 set "GIT_ALLOW_PROTOCOL=file:ssh"
 set "GIT_SSH_COMMAND=ssh -o BatchMode=yes"
 set "GIT_TERMINAL_PROMPT=0"
+rem The GitHub CLI, only to read a failed build's log (scripts\wait-for-build.ps1); it must already be signed in.
+if exist "%ProgramFiles%\GitHub CLI\gh.exe" set "PATH=%PATH%;%ProgramFiles%\GitHub CLI"
 type "scripts\autopilot-prompt.md" | claude -p --permission-mode bypassPermissions --max-budget-usd 20 > "%LOG%" 2>&1
 set "RESULT=%ERRORLEVEL%"
 
