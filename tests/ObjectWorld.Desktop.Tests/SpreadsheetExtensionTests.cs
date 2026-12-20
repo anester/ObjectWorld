@@ -359,4 +359,47 @@ public class SpreadsheetExtensionTests
         Assert.False(new ObjectWorld.Scripting.ScriptSheets(app).Exists("Budget"));
         host.Close(); app.Close();
     }
+
+    private static readonly Lazy<ExtensionSource> ChartsSource = new(() =>
+    {
+        var root = Path.Combine(Path.GetTempPath(), "objectworld-tests", "spreadsheet-charts", Guid.NewGuid().ToString("N"));
+        var folder = TestApp.InstallExtension(Path.Combine("extensions", "ObjectWorld.Extensions.Charts"), root, "objectworld.charts");
+        var manifest = ExtensionManifest.Load(folder);
+        var (assembly, extension) = ExtensionLoadContext.LoadExtension(manifest.Id, manifest.AssemblyPath(folder));
+        return new ExtensionSource(manifest.Id, extension, assembly, DeclaredTypes: manifest.Types, Version: manifest.Version);
+    });
+
+    [AvaloniaFact]
+    public void Insert_chart_from_selection_makes_a_range_and_a_chart_bound_to_it()
+    {
+        var environment = new WorldEnvironment(new ManualDispatcher(), ExtensionCatalog.Build(
+            [BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source, Source.Value, ChartsSource.Value]));
+        var shell = new ShellViewModel(() => environment.CreateWorld());
+        using var host = new WorldViewHost(shell, environment.CreateRenderers());
+        var world = shell.World;
+        var book = world.Create("spreadsheet.spreadsheet", "Budget");
+        book.SetProperty("workbook", Budget);
+        var view = world.Create("spreadsheet.view", "View");
+        view.SetReference("workbook", book);
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var v = host.Views[view.Id];
+        var grid = Get<object>(v, "GridControl");
+        var rangeType = grid.GetType().Assembly.GetType("ObjectWorld.Extensions.Spreadsheet.CellRange")!;
+        var args = new object?[] { "A1:B3", null };
+        Assert.True((bool)rangeType.GetMethod("TryParse")!.Invoke(null, args)!);
+        ((Delegate)grid.GetType().GetProperty("InsertChartRequested")!.GetValue(grid)!).DynamicInvoke(args[1]);
+        shell.Dispatcher().RunPending();
+
+        var snapshot = world.CaptureSnapshot();
+        var data = snapshot.Objects.Values.Single(o => o.TypeKey == "spreadsheet.range");
+        Assert.Equal("Sheet1!A1:B3", data.GetProperty("range").AsString());
+        Assert.True(data.GetProperty("header").AsBool());
+        Assert.Equal(book.Id, data.References["workbook"]);
+        var chart = snapshot.Objects.Values.Single(o => o.TypeKey == "charts.chart");
+        Assert.Equal(data.Id, chart.References["source"]);
+        Assert.Equal("Item", chart.GetProperty("xColumn").AsString());
+        Assert.Equal("Cost", chart.GetProperty("yColumns").AsString());
+        Assert.Equal(view.GetProperty("x").AsDouble() + view.GetProperty("width").AsDouble() + 16, chart.GetProperty("x").AsDouble());
+    }
 }

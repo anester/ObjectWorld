@@ -91,6 +91,7 @@ public sealed class SpreadsheetView : ObjectView
         _grid.SheetSwitchRequested += SwitchSheet;
         _addSheet.Click += (_, _) => AddSheetFromUi();
         _grid.CellsChanged += Save;
+        _grid.InsertChartRequested = InsertChart;
         _grid.NoticeChanged += () =>
         {
             _message.Text = _grid.Notice;
@@ -251,6 +252,49 @@ public sealed class SpreadsheetView : ObjectView
             _message.Text = result.Error ?? "The change was refused.";
             _message.IsVisible = true;
         }
+    }
+
+    /// <summary>"Insert chart from selection" (Spec 40.4): a Spreadsheet range for the cells and a chart next to this view bound to it.</summary>
+    private void InsertChart(CellRange range)
+    {
+        if (_source is not { } book || Context.World.TryGetSnapshot(Id) is not { } me) return;
+        var sheetName = _grid.Sheet.Name;
+        var quoted = sheetName.Any(c => !char.IsLetterOrDigit(c) && c != '_') ? $"'{sheetName.Replace("'", "''")}'" : sheetName;
+        var address = $"{quoted}!{range}";
+        var header = SheetDataRuntime.LooksLikeHeader(_grid.Sheet, range);
+        var data = SheetDataRuntime.Read(_grid.Sheet.Owner, address, header, DateTimeOffset.UtcNow);
+        if (data is null || data.Columns.Count == 0) { Context.ReportError("There is nothing to chart in that selection."); return; }
+        var numeric = data.Columns.Skip(1).Where(c => c.Kind == ValueKind.Double).Select(c => c.Name).Take(8).ToList();
+        if (numeric.Count == 0 && data.Columns[0].Kind == ValueKind.Double) numeric.Add(data.Columns[0].Name);
+        if (numeric.Count == 0) { Context.ReportError("The selection has no numbers to chart."); return; }
+
+        string Unique(string name)
+        {
+            var taken = Context.World.CaptureSnapshot().Objects.Values.Select(o => o.Name).ToHashSet(StringComparer.Ordinal);
+            var candidate = name;
+            for (var i = 2; taken.Contains(candidate); i++) candidate = $"{name} {i}";
+            return candidate;
+        }
+        var bookName = Context.World.TryGetSnapshot(book)?.Name ?? "Spreadsheet";
+        var created = Context.Run(new CreateObjectCommand(SpreadsheetExtension.RangeTypeKey, Unique($"{bookName} data"),
+            InitialProperties: new Dictionary<string, WorldValue> { ["range"] = WorldValue.Of(address), ["header"] = WorldValue.Of(header) }));
+        if (!created.Succeeded || created.ObjectId is not { } rangeId) return;
+        Context.Run(new SetReferenceCommand(rangeId, "workbook", book));
+        var x = me.GetProperty(PropertyKeys.X).AsDouble() + me.GetProperty(PropertyKeys.Width).AsDouble() + 16;
+        var chart = Context.Run(new CreateObjectCommand("charts.chart", Unique($"{bookName} chart"), me.ParentId,
+            InitialProperties: new Dictionary<string, WorldValue>
+            {
+                [PropertyKeys.X] = WorldValue.Of(x),
+                [PropertyKeys.Y] = me.GetProperty(PropertyKeys.Y),
+                ["xColumn"] = WorldValue.Of(numeric.Contains(data.Columns[0].Name) ? "" : data.Columns[0].Name),
+                ["yColumns"] = WorldValue.Of(string.Join(", ", numeric)),
+            }));
+        if (chart.Succeeded && chart.ObjectId is { } chartId)
+        {
+            Context.Run(new SetReferenceCommand(chartId, "source", rangeId));
+            Context.SelectedId = chartId;
+        }
+        else Context.ReportError(chart.Error ?? "The chart can't be made (is the Charts extension installed?).");
     }
 
     private void OnSelectionChanged()

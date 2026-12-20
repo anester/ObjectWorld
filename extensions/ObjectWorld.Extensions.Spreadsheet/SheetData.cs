@@ -122,6 +122,15 @@ public sealed class SheetDataRuntime : DataSourceRuntime
         _ => WorldValue.Of(value.ToString()),
     };
 
+    /// <summary>Whether the first row of a range looks like column names: all text, with something below it.</summary>
+    public static bool LooksLikeHeader(Sheet sheet, CellRange area)
+    {
+        if (area.LastRow <= area.FirstRow) return false;
+        for (var c = area.FirstColumn; c <= area.LastColumn; c++)
+            if (sheet.Get(new CellAddress(area.FirstRow, c)) is not { Value.Kind: CellValueKind.Text }) return false;
+        return true;
+    }
+
     /// <summary>Finds the sheet and cells a range text means: empty is the first sheet's used range; a defined name is followed.</summary>
     public static bool TryResolve(Workbook book, string text, out Sheet sheet, out CellRange area)
     {

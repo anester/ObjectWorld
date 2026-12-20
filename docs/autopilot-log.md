@@ -1272,3 +1272,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.3 done: Core binding hook (`TypeRegistry.RegisterBindingSource`, `BindingTemplate.SourcePathOf` for `{prefix:Object!rest}`; the object is a dependency and follows renames), `AddBindingSource` in Extensibility (carried by the catalog as a feature), the `sheet:` source (`#REF!`, `#NAME?`, `#VALUE!` for a range; recovers when the sheet is back), `SheetDataRuntime` (a Spreadsheet is a data source of its first sheet's used range; new type `spreadsheet.range` with `workbook`, `range`, `header`), help topic, tests (Core binding parse and rename; Desktop bindings, data sources, island).
 - Simplest choices: values from `{sheet:…}` are the displayed text (a string); refresh 100 ms after a change; the object itself uses the first sheet and header always; a bad range publishes nothing.
 - Next: 40.4 (charts from a range).
+
+## 2026-12-20 (40.4)
+- 40.4 done: charts already take any data source, so a Spreadsheet or Spreadsheet range works as `source` (40.3); added "Insert chart from selection" to the cell menu (makes a `spreadsheet.range` and a `charts.chart` beside the view, source bound, x and y columns set). Desktop test with both extensions loaded.
+- Next: 40.5 (CSV import dialog, table-document conversion).

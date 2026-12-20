@@ -441,6 +441,16 @@ public sealed partial class SheetGridControl
         menu.Items.Add(Item("Freeze top row", () => Freeze(1, 0)));
         menu.Items.Add(Item("Freeze first column", () => Freeze(0, 1)));
         menu.Items.Add(Item("Unfreeze panes", () => Freeze(0, 0), _sheet.FrozenRows > 0 || _sheet.FrozenColumns > 0));
+        if (InsertChartRequested is { } insertChart && Selection.Last is { } range)
+        {
+            menu.Items.Add(new Separator());
+            var chart = new MenuItem { Header = "Insert chart from selection" };
+            chart.Click += (_, _) => insertChart(range);
+            menu.Items.Add(chart);
+        }
         ContextMenu = menu;
     }
+
+    /// <summary>Set by the view: makes a chart next to it bound to this range (Spec 40.4). No menu item without it.</summary>
+    public Action<CellRange>? InsertChartRequested { get; set; }
 }

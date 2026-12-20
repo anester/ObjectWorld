@@ -60,3 +60,10 @@ The selection and scroll position belong to the view, not the workbook, so sever
 - **Ctrl+F** opens the find panel, **Ctrl+H** the find and replace panel; neither blocks the grid. Options: match case, whole cell, in formulas, whole workbook. *Find all* lists the cells, and clicking one jumps to it. *Replace all* is one undo step and says how many cells changed. Replaced text is read as if typed, so replacing `1` with `42` makes a number.
 
 See [Formulas](help:objectworld.spreadsheet/formulas).
+
+## Insert chart from selection
+
+Right-click a selection and choose **Insert chart from selection**. It makes a [Spreadsheet range](help:objectworld.spreadsheet/spreadsheet-range)
+for the cells (the first row is the header when it is all text) and a column chart next to the view that reads it, so the chart follows the cells.
+It needs the Charts extension and at least one column of numbers.
+
