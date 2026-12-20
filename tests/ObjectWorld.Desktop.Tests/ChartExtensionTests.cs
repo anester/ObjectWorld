@@ -75,6 +75,49 @@ public class ChartExtensionTests
     }
 
     [AvaloniaFact]
+    public void The_new_kinds_show_their_model_and_draw_without_throwing()
+    {
+        using var s = Create();
+        var world = s.Shell.World;
+        var source = world.Create("fake.source", "Numbers");
+        var chart = world.Create("charts.chart", "Chart");
+        chart.SetReference("source", source);
+        var view = s.Host.Views[chart.Id];
+        var runtime = world.GetRuntime<DataSourceBindingTests.FakeSourceRuntime>(source.Id);
+        var rows = Enumerable.Range(1, 12).Select(i => new Dictionary<string, WorldValue>
+        {
+            ["x"] = WorldValue.Of((double)i), ["y"] = WorldValue.Of(i * i % 17 + 0.5), ["size"] = WorldValue.Of((double)(i % 4 + 1)),
+        }).ToList();
+        Task.Run(() => runtime.PublishResult(DataResult.FromRows(rows, DateTimeOffset.UnixEpoch))).Wait();
+        Flush(s.Shell);
+
+        chart.SetProperty("xColumn", "x");
+        chart.SetProperty("yColumns", "y");
+        chart.SetProperty("sizeColumn", "size");
+        chart.SetProperty("bands", "5,10");
+        chart.SetProperty("max", 20.0);
+        foreach (var kind in new[] { "scatter", "bubble", "histogram", "gauge", "stat" })
+        {
+            chart.SetProperty("kind", kind);
+            Flush(s.Shell);
+            Assert.Equal(kind, Get<object>(view, "Kind").ToString(), ignoreCase: true);
+            Assert.Equal("", Get<string>(view, "MessageText"));
+            Assert.NotNull(Get<object?>(view, "ShapeModel"));
+            Assert.NotEqual("", Get<string>(view, "TitleText"));
+            view.Measure(new Avalonia.Size(480, 300));
+            view.Arrange(new Avalonia.Rect(0, 0, 480, 300));
+            using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(480, 300));
+            bitmap.Render(view);
+        }
+
+        // A kind that can't use the data says why instead of drawing.
+        chart.SetProperty("kind", "gauge");
+        chart.SetProperty("max", 0.0);
+        Flush(s.Shell);
+        Assert.Contains("above", Get<string>(view, "MessageText"));
+    }
+
+    [AvaloniaFact]
     public void FakeSource_DrivesTheChart_AndSettingsChangeWhatIsPlotted()
     {
         using var s = Create();

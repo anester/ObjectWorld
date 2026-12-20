@@ -1325,3 +1325,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Group D pushed at 514a95dcb0bae3c813737ff277454fcf25a69f9d, build not confirmed yet.
 - Group D build green (514a95d). Next: group E (40.14 chart kinds).
+
+## 2026-12-20 (40.14)
+- 40.14 done: chart kinds `scatter`, `bubble`, `histogram`, `gauge`, `stat` with properties `sizeColumn`, `bins`, `min`, `max`, `bands`; models in `ChartShapes.cs` (`ScatterModel`, `HistogramModel`, `GaugeModel`, `StatModel`) drawn by hand by `ShapePlot` (no new package). Tests: `ChartShapeTests` (bins, scales, clipping, bands, trend) and a Desktop test that switches every new kind over a fake source and renders it without throwing.
+- Simplest choices: gauge bands are one or two thresholds (good, warning, bad), not arbitrary coloured ranges; stat's trend is the change from the previous row; scatter, bubble and histogram don't raise `PointSelected` yet. Nothing renders headless, so the drawing is for the user's hand check.
+- Next: 40.15.

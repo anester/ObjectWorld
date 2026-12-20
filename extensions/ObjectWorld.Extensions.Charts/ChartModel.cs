@@ -23,6 +23,21 @@ public enum ChartKind
     /// <summary>Share of a whole: the first series' values as slices.</summary>
     Pie,
     Donut,
+
+    /// <summary>Points at an x and a y (Spec 40.14).</summary>
+    Scatter,
+
+    /// <summary>A scatter whose point size follows a third column.</summary>
+    Bubble,
+
+    /// <summary>How many values fall in each of equal-width bins.</summary>
+    Histogram,
+
+    /// <summary>One value on a dial between a minimum and a maximum, coloured by bands.</summary>
+    Gauge,
+
+    /// <summary>One big number with its change from the row before.</summary>
+    Stat,
 }
 
 public enum ChartAggregate
@@ -45,6 +60,16 @@ public sealed record AxisTicks(double Min, double Max, double Step)
         var count = (int)Math.Round((Max - Min) / Step);
         for (var i = 0; i <= count; i++)
             yield return Min + i * Step;
+    }
+
+    /// <summary>Round ticks covering <paramref name="low"/>..<paramref name="high"/> without forcing zero in (for scatter axes).</summary>
+    public static AxisTicks Fit(double low, double high, int target = 5)
+    {
+        if (high - low < 1e-12) { low -= 0.5; high += 0.5; }
+        var raw = (high - low) / Math.Max(1, target);
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * magnitude).First(s => s >= raw);
+        return new AxisTicks(Math.Floor(low / step) * step, Math.Ceiling(high / step) * step, step);
     }
 
     /// <summary>

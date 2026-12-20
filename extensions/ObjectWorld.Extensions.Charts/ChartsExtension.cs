@@ -17,7 +17,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
     public const string TypeKey = "charts.chart";
     public const string PointSelected = "PointSelected";
 
-    public static readonly string[] Kinds = ["column", "bar", "line", "time", "area", "stackedColumn", "stackedBar", "stackedArea", "pie", "donut"];
+    public static readonly string[] Kinds = ["column", "bar", "line", "time", "area", "stackedColumn", "stackedBar", "stackedArea", "pie", "donut", "scatter", "bubble", "histogram", "gauge", "stat"];
     public static readonly string[] Aggregates = ["none", "count", "sum", "average"];
 
     private static Func<WorldValue, string?> OneOf(string[] allowed) =>
@@ -32,7 +32,7 @@ public sealed class ChartsExtension : IObjectWorldExtension
             },
             new PropertyDefinition("kind", ValueKind.String, WorldValue.Of("column"), validator: OneOf(Kinds))
             {
-                Description = "column (vertical bars), bar (horizontal bars, good for long labels), line (change over an ordered x), area (a line filled below), stackedColumn / stackedBar / stackedArea (each series is a layer adding up to a total), pie or donut (shares of a whole; uses the first y column, up to 11 slices and the rest as Other) or time (lines over a time axis).",
+                Description = "column (vertical bars), bar (horizontal bars, good for long labels), line (change over an ordered x), area (a line filled below), stackedColumn / stackedBar / stackedArea (each series is a layer adding up to a total), pie or donut (shares of a whole; uses the first y column, up to 11 slices and the rest as Other) time (lines over a time axis), scatter (x column and first y column as points), bubble (scatter with the size column as point area), histogram (counts of the first y column's values in equal-width bins), gauge (the last row's first y column on a dial from min to max) or stat (that value as one big number with its change from the row before).",
             },
             new PropertyDefinition("xColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
             {
@@ -53,6 +53,26 @@ public sealed class ChartsExtension : IObjectWorldExtension
             new PropertyDefinition("window", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(100))
             {
                 Description = "Time charts: empty shows all data; 15m, 6h or 7d the last so long before the newest point; from..to a fixed span.",
+            },
+            new PropertyDefinition("sizeColumn", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(200))
+            {
+                Description = "Bubble charts: the numeric column whose value sets each point's size. Empty uses the next numeric column.",
+            },
+            new PropertyDefinition("bins", ValueKind.Int, WorldValue.Of(10L), validator: PropertyDefinition.Range(1, 100))
+            {
+                Description = "Histograms: how many equal-width bins, 1 to 100.",
+            },
+            new PropertyDefinition("min", ValueKind.Double, WorldValue.Of(0.0))
+            {
+                Description = "Gauges: the value at the left end of the dial.",
+            },
+            new PropertyDefinition("max", ValueKind.Double, WorldValue.Of(100.0))
+            {
+                Description = "Gauges: the value at the right end of the dial. Must be above min.",
+            },
+            new PropertyDefinition("bands", ValueKind.String, WorldValue.Of(""), validator: PropertyDefinition.MaxLength(100))
+            {
+                Description = "Gauges: one or two thresholds, e.g. '70,90'. Below the first is green, up to the second amber, above red. Empty keeps it green.",
             },
         ],
         [PointSelected])
@@ -81,6 +101,11 @@ public sealed class ChartsExtension : IObjectWorldExtension
         "stackedarea" => ChartKind.StackedArea,
         "pie" => ChartKind.Pie,
         "donut" => ChartKind.Donut,
+        "scatter" => ChartKind.Scatter,
+        "bubble" => ChartKind.Bubble,
+        "histogram" => ChartKind.Histogram,
+        "gauge" => ChartKind.Gauge,
+        "stat" => ChartKind.Stat,
         _ => ChartKind.Column,
     };
 
@@ -143,6 +168,41 @@ public sealed class ChartObject(WorldRuntime world, ObjectId id) : VisualObject(
     {
         get => GetString("aggregate");
         set => Set("aggregate", WorldValue.Of(value));
+    }
+
+    /// <summary>Bubble charts: the column that sets each point's size.</summary>
+    public string SizeColumn
+    {
+        get => GetString("sizeColumn");
+        set => Set("sizeColumn", WorldValue.Of(value));
+    }
+
+    /// <summary>Histograms: how many bins.</summary>
+    public int Bins
+    {
+        get => (int)GetInt("bins");
+        set => Set("bins", WorldValue.Of((long)value));
+    }
+
+    /// <summary>Gauges: the value at the left end of the dial.</summary>
+    public double Min
+    {
+        get => GetDouble("min");
+        set => Set("min", WorldValue.Of(value));
+    }
+
+    /// <summary>Gauges: the value at the right end of the dial.</summary>
+    public double Max
+    {
+        get => GetDouble("max");
+        set => Set("max", WorldValue.Of(value));
+    }
+
+    /// <summary>Gauges: one or two thresholds such as <c>70,90</c>.</summary>
+    public string Bands
+    {
+        get => GetString("bands");
+        set => Set("bands", WorldValue.Of(value));
     }
 
     /// <summary>The data source plotted, or null.</summary>

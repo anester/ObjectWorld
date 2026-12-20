@@ -26,6 +26,7 @@ public sealed class ChartView : ObjectView
     private readonly WrapPanel _legend = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
     private readonly ChartPlot _plot = new() { Focusable = true };
     private readonly TimePlot _time = new() { Focusable = true, IsVisible = false };
+    private readonly ShapePlot _shape = new() { Focusable = true, IsVisible = false };
     private readonly TextBlock _message = new()
     {
         Foreground = ChartPalette.Secondary,
@@ -45,7 +46,7 @@ public sealed class ChartView : ObjectView
         var header = new StackPanel { Children = { _title, _legend } };
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(_footer, Dock.Bottom);
-        _body = new Grid { Children = { _plot, _time, _message } };
+        _body = new Grid { Children = { _plot, _time, _shape, _message } };
         SetContent(new Border
         {
             Background = ChartPalette.Surface,
@@ -69,7 +70,12 @@ public sealed class ChartView : ObjectView
     protected override Control InteractiveContent => _body;
 
     public ChartModel Model => _plot.Model;
-    public ChartKind Kind => _time.IsVisible ? ChartKind.Time : _plot.Kind;
+    public ChartKind Kind => _time.IsVisible ? ChartKind.Time : _shape.IsVisible ? _shapeKind : _plot.Kind;
+
+    private ChartKind _shapeKind;
+
+    /// <summary>What a scatter, bubble, histogram, gauge or stat chart shows; null for the other kinds.</summary>
+    public ShapeModel? ShapeModel => _shape.IsVisible ? _shape.Model : null;
 
     /// <summary>What a time chart shows.</summary>
     public TimeChartModel TimeModel => _time.Model;
@@ -89,12 +95,20 @@ public sealed class ChartView : ObjectView
     {
         if (_snapshot is not { } s)
             return;
-        var time = ChartsExtension.ParseKind(s.GetProperty("kind").AsString()) == ChartKind.Time;
+        var kind = ChartsExtension.ParseKind(s.GetProperty("kind").AsString());
+        var time = kind == ChartKind.Time;
+        var shaped = kind is ChartKind.Scatter or ChartKind.Bubble or ChartKind.Histogram or ChartKind.Gauge or ChartKind.Stat;
         _time.IsVisible = time;
-        _plot.IsVisible = !time;
+        _shape.IsVisible = shaped;
+        _plot.IsVisible = !time && !shaped;
         if (time)
         {
             RebuildTime(s);
+            return;
+        }
+        if (shaped)
+        {
+            RebuildShape(s, kind);
             return;
         }
         var model = new ChartModel(_result, s.GetProperty("xColumn").AsString(), s.GetProperty("yColumns").AsString(),
@@ -111,6 +125,29 @@ public sealed class ChartView : ObjectView
         _footer.Text = model.Footer();
 
         Legend(model.Kind is ChartKind.Pie or ChartKind.Donut ? [.. model.Categories] : [.. model.Series.Select(series => series.Name)]);
+    }
+
+    private void RebuildShape(ObjectSnapshot s, ChartKind kind)
+    {
+        var y = s.GetProperty("yColumns").AsString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
+        var x = s.GetProperty("xColumn").AsString();
+        ShapeModel model = kind switch
+        {
+            ChartKind.Scatter => new ScatterModel(_result, x, y, "", false),
+            ChartKind.Bubble => new ScatterModel(_result, x, y, s.GetProperty("sizeColumn").AsString(), true),
+            ChartKind.Histogram => new HistogramModel(_result, y.Length > 0 ? y : x, (int)s.GetProperty("bins").AsInt()),
+            ChartKind.Gauge => new GaugeModel(_result, y, s.GetProperty("min").AsDouble(), s.GetProperty("max").AsDouble(), s.GetProperty("bands").AsString()),
+            _ => new StatModel(_result, y),
+        };
+        _shapeKind = kind;
+        _shape.Show(model);
+        var title = s.GetProperty("title").AsString();
+        _title.Text = title.Length > 0 ? title : model.DefaultTitle;
+        _title.IsVisible = _title.Text.Length > 0;
+        _message.Text = _binding.SourceId is null && _result is null ? "Pick a query as this chart's source in the inspector." : model.Message;
+        _message.IsVisible = model.Message is not null;
+        _footer.Text = model.Footer();
+        Legend([]);
     }
 
     private void RebuildTime(ObjectSnapshot s)
