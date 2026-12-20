@@ -1322,3 +1322,6 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.13 done: Collapse all and Expand all act on the current tab (also from a right-click on the tab button); groups opened in a crowded tab are saved with the collapsed keys as `open:group:...` entries (no storage change); the tab strip drops the rotated names and keeps icons when the explorer is too short (`ExplorerView.IconsOnly`, buttons keep their automation names and tooltips). Test with 5,000 objects.
 - Observed, not fixed: the explorer rebuilds on every structural change, so creating 5,000 objects one by one takes about 20 s (O(n squared)); one rebuild after a bulk load is fast. Worth coalescing later.
 - Next: group D is done; run the full build and tests, push, wait for the build. Then group E (40.14).
+
+- Group D pushed at 514a95dcb0bae3c813737ff277454fcf25a69f9d, build not confirmed yet.
+- Group D build green (514a95d). Next: group E (40.14 chart kinds).
