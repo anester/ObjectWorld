@@ -1360,3 +1360,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 
 - Group G pushed at 04e05462f334fd6a76e56fb746fdce5c08d89024, build not confirmed yet.
 - Group G build green (04e0546). Next: 40.17 (Create here), then 40.21 and SPECS-DONE.
+
+## 2026-12-20 (40.17, 40.21)
+- 40.17: "Create here" in the Tools panel row menu already existed with a test (`RibbonSectionTests`); added the drop highlight: while a tool is dragged over the ribbon its frame turns accent blue (`RibbonView.IsDropTarget`). The real drag is for the hand check.
+- 40.21: no user `ObjectWorld.Desktop` was running. Re-ran `scripts/uia-check-explorer.ps1` against the Debug build: all tab and collapse checks pass; its last check was stale (it looked for the tab in the settings file, but the explorer view has been kept in the world state since Spec 32), now it checks the state file. New walks for Specs 33, 34, 35 and 37 were not written (cost and the risk of an unattended UI script against an extension build); they are listed for the hand check in `docs/SPECS-DONE.md`.
+- Next: full build and tests, push group H, wait for the build, then write `docs/SPECS-DONE.md`.

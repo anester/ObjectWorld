@@ -33,6 +33,18 @@ public sealed class RibbonView : UserControl
 
     private readonly IDialogService? _dialogs;
 
+    private readonly Border _dropFrame;
+
+    /// <summary>True while a tool is dragged over the ribbon and would be taken: the ribbon shows an accent frame so the target is clear (Spec 40.17).</summary>
+    public bool IsDropTarget { get; private set; }
+
+    private void ShowDropTarget(bool on)
+    {
+        IsDropTarget = on;
+        _dropFrame.BorderBrush = on ? Brushes.DodgerBlue : Brushes.Transparent;
+        _dropFrame.Background = on ? new SolidColorBrush(Color.FromArgb(0x14, 0x1E, 0x90, 0xFF)) : Brushes.Transparent;
+    }
+
     public RibbonView(RibbonViewModel ribbon, IDialogService? dialogs = null)
     {
         _ribbon = ribbon;
@@ -47,7 +59,8 @@ public sealed class RibbonView : UserControl
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        Content = new Border { Margin = new Thickness(8, 4, 8, 6), Child = scroller, Background = Brushes.Transparent };
+        _dropFrame = new Border { Margin = new Thickness(8, 4, 8, 6), Child = scroller, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(4) };
+        Content = _dropFrame;
 
         ContextMenu = BuildRibbonMenu();
         DragDrop.SetAllowDrop(this, true);
@@ -58,10 +71,13 @@ public sealed class RibbonView : UserControl
                 payload.StartsWith(ToolDrag.CategoryPrefix, StringComparison.Ordinal) || payload.StartsWith(ToolDrag.RibbonPrefix, StringComparison.Ordinal) ||
                 payload.StartsWith(ToolDrag.SectionToolPrefix, StringComparison.Ordinal))
                 ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.None;
+            ShowDropTarget(e.DragEffects != DragDropEffects.None);
             e.Handled = true;
         });
+        DragDrop.AddDragLeaveHandler(this, (_, _) => ShowDropTarget(false));
         DragDrop.AddDropHandler(this, (_, e) =>
         {
+            ShowDropTarget(false);
             if (ToolDrag.PayloadOf(e) is { } payload && DropPayload(payload, e.GetPosition(_items).X))
                 e.Handled = true;
         });

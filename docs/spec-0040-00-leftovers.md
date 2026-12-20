@@ -30,13 +30,13 @@ Some Spec 37 grid items said "comes with part 01" or "with 37.0.x"; **check the 
 | 40.15 Chart sample world, Tools panel shortcuts per kind, `showValues` | Partly done: sample and showValues; Tools panel shortcuts and the chart right-click actions are with 40.16 |
 | **F. Menus (Specs 30, 33)** | |
 | 40.16 An extension command API, then the menu actions that need it | Partly done: the command API and the chart kind commands; browser, Run now, Copy as image and spreadsheet commands need more than a handle can do and are deferred |
-| 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Deferred (hand-checked UI work) |
+| 40.17 Tools panel row menu (Create here), drag highlight on ribbon sections | Done: "Create here" already existed (and is tested); the ribbon now shows an accent frame while a tool is dragged over it (hand check) |
 | **G. State, documents, forms (Specs 29, 32, 34, 35)** | |
 | 40.18 State: key completion in Bind…, a state table as a grid or chart `source` | Done |
 | 40.19 Table documents: import dialog, cell copy and paste, column rename and reorder, freeze | Done (the import has no preview dialog; see log) |
 | 40.20 Forms: a Fields… editor, a Validate event, Escape to reset, an unsaved-changes prompt | Done (the close-form prompt is deferred) |
 | **H. Checks** | |
-| 40.21 UI Automation walks for Specs 33 to 35, 37 and 39 | Not started |
+| 40.21 UI Automation walks for Specs 33 to 35, 37 and 39 | Partly done: the explorer walk was re-run and repaired; no new walks for 33, 34, 35 and 37 (see docs/SPECS-DONE.md) |
 
 ## A. Tests and tooling
 
