@@ -1309,3 +1309,6 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 40.10 done: borders are read and written in xlsx (thick and medium become thick, other lines thin; colours are not kept). Data menu: Import… (xlsx adds sheets or replaces, as one undo step; csv/tsv/text go to the CSV dialog), Export workbook / this sheet, an import report dialog with Copy, safe write through a temporary name. A 250,000-cell round trip test passes without a memory problem, so no streaming.
 - Deviations: the rejects (`../` entry, compression bomb, macro file) were already tested with in-memory files in `XlsxTests`, so no binary xlsx files are checked in. "Spreadsheet from file…" in the Add menu is not built (needs the shell's Add menu); import into an existing spreadsheet covers it. 
 - Next: 40.11 is optional and skipped; run the full build and tests, then push group C.
+
+- Group C pushed at 543bc9b7d189e5b45a997e507792fb130bdbcdd0, build not confirmed yet.
+- Group C build green (543bc9b). Next: group D (40.12 explorerTab in manifests).
