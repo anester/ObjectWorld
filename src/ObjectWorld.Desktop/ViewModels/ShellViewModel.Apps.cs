@@ -136,6 +136,8 @@ public sealed partial class ShellViewModel
         try
         {
             inner = WorldRuntime.Restore(document.World, host.Dispatcher, host.Types, host.Handles);
+            inner.Contents = host.Contents;
+            inner.FileLimits = host.FileLimits;
         }
         catch (InvalidWorldException ex)
         {
@@ -176,6 +178,12 @@ public sealed partial class ShellViewModel
         Switch(edit.Host, WorldSwitch.LeftApp);
         SelectedId = edit.App;
     }
+
+    /// <summary>The file contents that undoing could bring back: in the document's history, and in each edited app's.</summary>
+    public IEnumerable<Core.Files.ContentRef> UndoableContents() =>
+        History.NamedContents()
+            .Concat(_hostHistory is { } host ? UndoManager.NamedContents(host) : [])
+            .Concat(_appHistories.Values.SelectMany(UndoManager.NamedContents));
 
     private void Switch(WorldRuntime world, WorldSwitch why)
     {

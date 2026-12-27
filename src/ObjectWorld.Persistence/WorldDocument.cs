@@ -19,6 +19,9 @@ public sealed record LoadedWorld(
     int FormatVersion,
     IReadOnlyList<string> Warnings)
 {
+    /// <summary>File contents the document carried itself (Spec 41 §4); they must be stored before the world is used.</summary>
+    public IReadOnlyList<byte[]> InlineContents { get; init; } = [];
+
     public int BehaviorCount => Snapshot.Objects.Values.Sum(o => o.CodeCount);
 }
 
@@ -35,12 +38,15 @@ public static class WorldFormat
     public const string FormatName = "objectworld";
 
     /// <summary>The version this build writes. Older versions are migrated on load; newer ones are rejected.</summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     public const string FileExtension = ".oworld.json";
 
     public const long MaxFileBytes = 64L * 1024 * 1024;
     public const int MaxObjects = 100_000;
+
+    /// <summary>Files and folders a document may list; the user's own limit (Spec 41 §5) is at most this.</summary>
+    public const int MaxFileEntries = 100_000;
 
     /// <summary>JSON nesting allowed: document structure plus <see cref="Core.Values.ValueLimits.MaxDepth"/> value levels, tagged.</summary>
     public const int MaxJsonDepth = 8 + 2 * Core.Values.ValueLimits.MaxDepth;

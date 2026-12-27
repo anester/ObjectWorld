@@ -38,6 +38,16 @@ public interface IDialogService
     /// <summary>Picks where to save an app file (<c>.oapp.json</c>), e.g. for the app library's Export….</summary>
     Task<string?> PickAppSavePathAsync(string suggestedFileName);
 
+    /// <summary>
+    /// Runs something slow while showing how far it is, with a Cancel button. False when it was cancelled;
+    /// what goes wrong in it is thrown here. Hosts without it just run it.
+    /// </summary>
+    async Task<bool> RunWithProgressAsync(string title, Func<IProgress<double>, CancellationToken, Task> work)
+    {
+        await work(new Progress<double>(), CancellationToken.None);
+        return true;
+    }
+
     /// <summary>Picks an existing folder.</summary>
     Task<string?> PickFolderPathAsync(string title, string? startDirectory);
 }

@@ -108,14 +108,18 @@ public sealed class LibraryViewModel : ObservableObject
         return true;
     }
 
-    public void Duplicate(LibraryRow row)
+    public async Task<bool> DuplicateAsync(LibraryRow row)
     {
         if (row.IsCurrent)
             _document.SaveNow();
-        var copy = Library.Duplicate(row.Entry.Id);
+        var copy = await _document.DuplicateAsync(row.Entry.Id);
         Refresh();
-        Selected = Rows.FirstOrDefault(r => r.Entry.Id == copy.Id);
+        if (copy is not null)
+            Selected = Rows.FirstOrDefault(r => r.Entry.Id == copy.Id);
+        return copy is not null;
     }
+
+    public Task<bool> RecoverFilesAsync() => _document.RecoverFilesAsync();
 
     public async Task<bool> ExportAsync(LibraryRow row)
     {

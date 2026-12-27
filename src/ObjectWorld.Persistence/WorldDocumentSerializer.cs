@@ -35,6 +35,8 @@ namespace ObjectWorld.Persistence;
 /// and in app documents): the shared code files, <c>[ { "name", "source" } ]</c>.
 /// Version 5 (Spec 17) adds an optional <c>"bindings"</c> member to a record:
 /// <c>{ "text" or "parameters.entry": { "text": "{Other.selected}", "enabled": true } }</c>.
+/// Version 6 (Spec 41) adds an optional <c>"files"</c> member to the document and to an app: its files and folders
+/// (<see cref="FileTreeJson"/>). Their contents are stored apart, by hash.
 /// </remarks>
 public static class WorldDocumentSerializer
 {
@@ -53,6 +55,8 @@ public static class WorldDocumentSerializer
         [3] = _ => { },
         // v4 → v5: no bindings existed before.
         [4] = _ => { },
+        // v5 → v6: no files existed before.
+        [5] = _ => { },
     };
 
     // ---------------- Writing ----------------
@@ -61,19 +65,23 @@ public static class WorldDocumentSerializer
     /// The world's type registry: identifies runtime-only properties to skip and which extensions to
     /// list under <c>requires</c>. Without it, every property is written and no requirements are listed.
     /// </param>
-    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry = null)
+    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry = null) =>
+        Serialize(snapshot, metadata, savedAt, registry, WorldFormat.CurrentVersion);
+
+    /// <param name="version">Another number to write, for a fingerprint that must not change with the format.</param>
+    internal static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer, WriterOptions))
-            Write(writer, snapshot, metadata, savedAt, registry);
+            Write(writer, snapshot, metadata, savedAt, registry, version);
         return buffer.WrittenSpan.ToArray();
     }
 
-    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry)
+    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version)
     {
         w.WriteStartObject();
         w.WriteString("format", WorldFormat.FormatName);
-        w.WriteNumber("formatVersion", WorldFormat.CurrentVersion);
+        w.WriteNumber("formatVersion", version);
         w.WriteString("worldId", snapshot.WorldId);
         w.WriteString("rootId", snapshot.RootId.Value);
         w.WriteString("desktopId", snapshot.DesktopId.Value);
@@ -110,6 +118,8 @@ public static class WorldDocumentSerializer
         foreach (var obj in PreOrder(snapshot))
             WriteObject(w, obj, registry);
         w.WriteEndArray();
+        if (!snapshot.Files.IsEmpty)
+            FileTreeJson.Write(w, snapshot.Files);
 
         w.WriteEndObject();
     }
@@ -206,6 +216,8 @@ public static class WorldDocumentSerializer
             foreach (var inner in PreOrder(app.World))
                 WriteObject(w, inner, registry);
             w.WriteEndArray();
+            if (!app.World.Files.IsEmpty)
+                FileTreeJson.Write(w, app.World.Files);
             w.WriteEndObject();
         }
 
@@ -317,6 +329,7 @@ public static class WorldDocumentSerializer
     {
         public List<string> Errors { get; } = [];
         private readonly List<string> _warnings = [];
+        private readonly List<byte[]> _inline = [];
 
         public LoadedWorld Read(JsonObject root)
         {
@@ -415,12 +428,12 @@ public static class WorldDocumentSerializer
             }
 
             // Pass 2: resolve and validate references, hierarchy and values against the whole graph.
-            var snapshot = new WorldSnapshot(worldId, rootId, desktopId, revision, records.ToImmutableDictionary());
+            var snapshot = new WorldSnapshot(worldId, rootId, desktopId, revision, records.ToImmutableDictionary()) { Files = FileTreeJson.Read(root["files"], _inline) };
             var errors = WorldGraphValidator.Validate(snapshot, registry);
             if (errors.Count > 0)
                 throw new WorldLoadException("The world document is inconsistent.", errors);
 
-            return new LoadedWorld(snapshot, registry, metadata, version, _warnings);
+            return new LoadedWorld(snapshot, registry, metadata, version, _warnings) { InlineContents = _inline };
         }
 
         /// <summary>Migrates older records and fills in properties added to schemas since the file was written.</summary>
@@ -555,7 +568,7 @@ public static class WorldDocumentSerializer
                     throw Malformed($"Object ID {obj.Id} appears more than once in the app in object {owner}.");
             }
             var world = new WorldSnapshot(Guid(node, "worldId"), new ObjectId(Guid(node, "rootId")), new ObjectId(Guid(node, "desktopId")),
-                Int(node, "revision"), objects.ToImmutableDictionary());
+                Int(node, "revision"), objects.ToImmutableDictionary()) { Files = FileTreeJson.Read(node["files"], _inline) };
             return new AppDocument(world, Str(node, "workspace", required: false) ?? "");
         }
 

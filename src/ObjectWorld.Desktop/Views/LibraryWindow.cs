@@ -22,7 +22,7 @@ public sealed class LibraryWindow : Window
     {
         _library = library;
         Title = "Worlds";
-        Width = 720;
+        Width = 860;
         Height = 520;
         MinWidth = 480;
         MinHeight = 320;
@@ -60,7 +60,7 @@ public sealed class LibraryWindow : Window
         _worldActions = Buttons(
             ("Open", "FolderOpen", () => Act(row => library.Open(row))),
             ("Rename…", "TextT", () => ActAsync(row => library.RenameAsync(row))),
-            ("Duplicate", "CopyAdd", () => Act(row => library.Duplicate(row))),
+            ("Duplicate", "CopyAdd", () => ActAsync(row => library.DuplicateAsync(row))),
             ("Export…", "Send", () => ActAsync(row => library.ExportAsync(row))),
             ("Delete", "Delete", () => Act(row => library.Delete(row))));
         _trashActions = Buttons(
@@ -70,10 +70,13 @@ public sealed class LibraryWindow : Window
         var import = new Button { Content = Icons.WithText("ArrowDown", "Import…") };
         ToolTip.SetTip(import, "Bring a world file into your library. It starts untrusted.");
         import.Click += async (_, _) => await library.ImportAsync();
+        var recover = new Button { Content = Icons.WithText("FolderOpen", "Recover files…"), Margin = new Thickness(0, 0, 6, 0) };
+        ToolTip.SetTip(recover, "Copy the files of a world to a folder, also when the world itself is gone or damaged.");
+        recover.Click += async (_, _) => await library.RecoverFilesAsync();
         var footer = new DockPanel
         {
             Margin = new Thickness(12),
-            Children = { Docked(import, Dock.Right), _worldActions, _trashActions },
+            Children = { Docked(import, Dock.Right), Docked(recover, Dock.Right), _worldActions, _trashActions },
         };
 
         Content = new DockPanel { Children = { Docked(header, Dock.Top), Docked(footer, Dock.Bottom), _list } };

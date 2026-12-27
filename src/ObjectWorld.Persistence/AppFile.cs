@@ -182,7 +182,8 @@ public static partial class AppFiles
             Code = o.Key == document.World.RootId ? [] : o.Value.Code,
         });
         var world = document.World with { WorldId = Guid.Empty, Revision = 0, Objects = objects };
-        var bytes = WorldDocumentSerializer.Serialize(world, new WorldMetadata(document.WorkspaceText), FixedDate);
+        // An app without files keeps the fingerprint it had before there were files, so it doesn't count as edited.
+        var bytes = WorldDocumentSerializer.Serialize(world, new WorldMetadata(document.WorkspaceText), FixedDate, null, world.Files.IsEmpty ? 5 : 6);
         return Convert.ToHexString(SHA256.HashData(bytes))[..32];
     }
 

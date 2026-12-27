@@ -1,5 +1,6 @@
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -286,6 +287,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             return Open(existing.Id);
         }
         var world = sample.Create(_environment);
+        var contents = world.Contents;
         world.ExecuteOrThrow(new SetPropertyCommand(world.RootId, PropertyKeys.Title, WorldValue.Of(sample.Title)));
         var snapshot = world.CaptureSnapshot();
         if (Library.Find(snapshot.WorldId) is not null)
@@ -295,7 +297,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             snapshot = world.CaptureSnapshot();
         }
         Leave();
-        Library.Add(snapshot, new WorldMetadata(sample.Workspace), $"sample:{key}", trusted: true, world.Types);
+        Library.Add(snapshot, new WorldMetadata(sample.Workspace), $"sample:{key}", trusted: true, world.Types, contents);
         Show(snapshot.WorldId, world, trusted: true, sample.Workspace);
         return true;
     }
@@ -521,11 +523,86 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Saves, then opens a copy titled "&lt;title&gt; copy".</summary>
-    public bool Duplicate()
+    public async Task<bool> DuplicateAsync()
     {
         if (CurrentId is not { } id || !SaveNow())
             return false;
-        return Open(Library.Duplicate(id).Id);
+        return await DuplicateAsync(id) is { } copy && Open(copy.Id);
+    }
+
+    /// <summary>
+    /// Copies a library world as it was last saved, with its file contents (Spec 41 §3), showing progress when there are any.
+    /// Null when that was cancelled or failed, which leaves nothing behind.
+    /// </summary>
+    public async Task<LibraryEntry?> DuplicateAsync(Guid id)
+    {
+        try
+        {
+            if (Library.StoredBytes(id) == 0)
+                return Library.Duplicate(id);
+            PreparedDuplicate? prepared = null;
+            return await _dialogs.RunWithProgressAsync("Duplicate world", (progress, cancel) => Task.Run(() => prepared = Library.PrepareDuplicate(id, progress, cancel), cancel))
+                ? Library.FinishDuplicate(prepared!)
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorldLoadException)
+        {
+            _shell.ReportError($"Could not duplicate the world: {FirstLine(ex.Message)}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Everything that names file contents beyond what is saved (Spec 41 §3): the open world as it is now, what undo can
+    /// bring back, and running app instances.
+    /// </summary>
+    /// <param name="withUndo">False when the world is about to close, and its undo history with it.</param>
+    public IReadOnlyList<ContentRef> ContentsInUse(bool withUndo = true) =>
+    [
+        .. WorldLibrary.NamedContents(_shell.DocumentWorld.CaptureSnapshot()),
+        .. withUndo ? _shell.UndoableContents() : [],
+        .. _scripting.Apps?.All.SelectMany(i => WorldLibrary.NamedContents(i.World.CaptureSnapshot())) ?? [],
+    ];
+
+    /// <summary>Deletes stored contents that nothing names any more, for the settings page.</summary>
+    public Task<CleanUpResult> CleanUpAsync() =>
+        CurrentId is { } id && SaveNow() ? Library.CleanUpAsync(id, ContentsInUse()) : Task.FromResult(new CleanUpResult(0, 0, "The world could not be saved first."));
+
+    /// <summary>Recover files… (Spec 41 §3): writes the files of a world, also one that is gone or damaged, to a folder you pick.</summary>
+    public async Task<bool> RecoverFilesAsync()
+    {
+        var found = Library.Recoverable();
+        if (found.Count == 0)
+        {
+            await _dialogs.ShowErrorAsync("Recover files", "No world in this library has files to recover.");
+            return false;
+        }
+        var labels = found.Select(f => $"{f.Title}, {f.FileCount} file{(f.FileCount == 1 ? "" : "s")}, saved {f.SavedAt.ToLocalTime():g}{(f.InLibrary ? "" : " (world is gone)")}").ToList();
+        if (await _dialogs.ChooseAsync("Recover files", "Which world's files do you want back? They are copied to a folder you pick; the world isn't changed.", labels) is not { } label
+            || await _dialogs.PickFolderPathAsync("Recover files to", null) is not { } folder)
+            return false;
+        var world = found[labels.IndexOf(label)];
+        try
+        {
+            (string Folder, FileExportResult Result) done = (folder, new FileExportResult(0, []));
+            if (!await _dialogs.RunWithProgressAsync("Recover files", (progress, cancel) => Task.Run(() =>
+                    done = Library.RecoverFiles(world.WorldId, folder, new Fraction(progress, world.FileCount), cancel), cancel)))
+                return false;
+            _shell.ShowStatus($"Recovered {done.Result.Written} file{(done.Result.Written == 1 ? "" : "s")} to {done.Folder}.");
+            if (done.Result.Problems.Count > 0)
+                await _dialogs.ShowErrorAsync("Some files could not be recovered", string.Join('\n', done.Result.Problems.Take(20)));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorldLoadException)
+        {
+            await _dialogs.ShowErrorAsync("Could not recover the files", ex.Message);
+            return false;
+        }
+    }
+
+    private sealed class Fraction(IProgress<double> inner, int total) : IProgress<int>
+    {
+        public void Report(int value) => inner.Report((double)value / Math.Max(1, total));
     }
 
     /// <summary>Changes the open world's title (one undo step).</summary>
@@ -660,7 +737,9 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             Library.DeletePermanently(id);
             return;
         }
-        SaveNow();
+        // Clean-up (Spec 41 §3) runs when the world closes. If it can't, it runs another time.
+        if (SaveNow())
+            _ = Library.CleanUpAsync(id, ContentsInUse(withUndo: false));
     }
 
     private void OnContentChanged(WorldChange? change)
@@ -687,6 +766,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     private void Show(Guid id, WorldRuntime world, bool trusted, string workspace)
     {
         _openedId = id;
+        world.Contents = Library.Contents(id);
         _shell.ReplaceWorld(world, trusted);
         _scripting.WorkspaceText = workspace;
         MarkSaved();

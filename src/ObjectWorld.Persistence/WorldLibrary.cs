@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -28,13 +29,16 @@ public sealed record LibraryEntry(
 /// <summary>An earlier version of a world kept in its history.</summary>
 public sealed record WorldVersion(DateTimeOffset SavedAt, string Path);
 
+/// <summary>A copy whose file contents are in place, for <see cref="WorldLibrary.FinishDuplicate"/> to add to the library.</summary>
+public sealed record PreparedDuplicate(Guid Of, LoadedWorld Loaded, WorldSnapshot Copy);
+
 /// <summary>
 /// The user's world library (spec 1b): one folder holding every world, named by world ID, with an
 /// index of titles, dates, trust and origin, a version history and a trash. The index is a cache:
 /// when it is missing or unreadable it is rebuilt from the world files, with everything untrusted.
 /// File operations are synchronous and small; call them off the UI thread when convenient.
 /// </summary>
-public sealed class WorldLibrary
+public sealed partial class WorldLibrary
 {
     public const int MaxVersions = 10;
     public static readonly TimeSpan VersionInterval = TimeSpan.FromMinutes(5);
@@ -104,16 +108,21 @@ public sealed class WorldLibrary
     // ---- Create, load, save ----
 
     /// <summary>Adds a world to the library and writes it at once.</summary>
-    public LibraryEntry Add(WorldSnapshot snapshot, WorldMetadata metadata, string origin, bool trusted, TypeRegistry? registry = null)
+    /// <param name="contents">Where the contents of the world's files are now, when that isn't the library.</param>
+    public LibraryEntry Add(WorldSnapshot snapshot, WorldMetadata metadata, string origin, bool trusted, TypeRegistry? registry = null, IContentStore? contents = null)
     {
         if (_entries.ContainsKey(snapshot.WorldId))
             throw new InvalidOperationException($"The library already has a world with ID {snapshot.WorldId}.");
+        if (contents is not null)
+            CopyContents(snapshot, contents, null, default);
+        var named = CheckContents(snapshot);
         var now = _time.GetUtcNow();
         var entry = new LibraryEntry(snapshot.WorldId, TitleOf(snapshot), now, now, now, origin, trusted,
             trusted ? BehaviorHash(snapshot) : null, null, ObjectCount(snapshot));
         WriteAtomically(PathOf(snapshot.WorldId), WorldDocumentSerializer.Serialize(snapshot, metadata, now, registry));
         _entries[entry.Id] = entry;
         SaveIndex();
+        SavedWithFiles(snapshot, named);
         return entry;
     }
 
@@ -122,6 +131,8 @@ public sealed class WorldLibrary
     {
         var entry = _entries.GetValueOrDefault(id) ?? throw new WorldLoadException($"The library has no world {id}.");
         var loaded = Read(PathOf(id));
+        StoreInline(id, loaded.InlineContents);
+        Remember(loaded.Snapshot);
         _entries[id] = entry with { LastOpened = _time.GetUtcNow(), Title = TitleOf(loaded.Snapshot), ObjectCount = ObjectCount(loaded.Snapshot) };
         SaveIndex();
         return loaded;
@@ -152,9 +163,13 @@ public sealed class WorldLibrary
         var entry = _entries.GetValueOrDefault(id) ?? throw new InvalidOperationException($"The library has no world {id}.");
         var path = PathOf(id);
         var now = _time.GetUtcNow();
+        var named = CheckContents(snapshot);
+        BeforeStep?.Invoke("history");
         if (File.Exists(path) && (Versions(id).FirstOrDefault() is not { } newest || now - newest.SavedAt >= VersionInterval))
             KeepVersion(id, path, now);
+        BeforeStep?.Invoke("world");
         WriteAtomically(path, WorldDocumentSerializer.Serialize(snapshot, metadata, now, registry));
+        BeforeStep?.Invoke("library index");
         _entries[id] = entry with
         {
             LastSaved = now,
@@ -163,6 +178,7 @@ public sealed class WorldLibrary
             TrustHash = entry.Trusted ? BehaviorHash(snapshot) : entry.TrustHash,
         };
         SaveIndex();
+        SavedWithFiles(snapshot, named);
     }
 
     // ---- Rename, duplicate ----
@@ -176,12 +192,37 @@ public sealed class WorldLibrary
         Update(id, e => e with { Title = TitleOf(snapshot), TrustHash = e.Trusted ? BehaviorHash(snapshot) : e.TrustHash });
     }
 
-    /// <summary>A copy with a new ID titled "&lt;title&gt; copy", trusted if the original is.</summary>
-    public LibraryEntry Duplicate(Guid id)
+    /// <summary>
+    /// A copy with a new ID titled "&lt;title&gt; copy", trusted if the original is, with its own file contents (sharing the
+    /// space where the drive can). Cancelling leaves nothing behind.
+    /// </summary>
+    public LibraryEntry Duplicate(Guid id) => FinishDuplicate(PrepareDuplicate(id));
+
+    /// <summary>
+    /// The slow half of <see cref="Duplicate"/>, for a background thread: copies the file contents of the saved world.
+    /// The library doesn't list the copy until <see cref="FinishDuplicate"/>.
+    /// </summary>
+    public PreparedDuplicate PrepareDuplicate(Guid id, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         var loaded = Read(PathOf(id));
-        var original = _entries[id];
         var copy = WithTitle(loaded.Snapshot with { WorldId = Guid.NewGuid() }, $"{TitleOf(loaded.Snapshot)} copy");
+        try
+        {
+            CopyContents(copy, Store(id), progress, cancellationToken);
+        }
+        catch
+        {
+            TryDeleteDirectory(FilesDirectoryOf(copy.WorldId));
+            throw;
+        }
+        return new PreparedDuplicate(id, loaded, copy);
+    }
+
+    public LibraryEntry FinishDuplicate(PreparedDuplicate prepared)
+    {
+        var (id, loaded, copy) = prepared;
+        var original = _entries[id];
+        Remember(copy); // what is missing in the original is missing in the copy too
         var entry = Add(copy, loaded.Metadata, "duplicate", original.Trusted && IsTrusted(id, loaded.Snapshot), loaded.Registry);
         CopyState(id, entry.Id);
         return entry;
@@ -236,6 +277,9 @@ public sealed class WorldLibrary
             return;
         TryDelete(PathOf(id));
         TryDeleteDirectory(Path.Combine(HistoryDirectory, id.ToString("D")));
+        TryDeleteDirectory(FilesDirectoryOf(id));
+        _saved.Remove(id);
+        _indexed.Remove(id);
         if (File.Exists(StatePath(id)))
         {
             StateAboutToBeDeleted?.Invoke(id);
@@ -263,6 +307,7 @@ public sealed class WorldLibrary
     {
         var loaded = Read(file);
         var snapshot = _entries.ContainsKey(loaded.Snapshot.WorldId) ? loaded.Snapshot with { WorldId = Guid.NewGuid() } : loaded.Snapshot;
+        StoreInline(snapshot.WorldId, loaded.InlineContents);
         return Add(snapshot, loaded.Metadata, "imported", trusted: false, loaded.Registry);
     }
 
@@ -295,12 +340,15 @@ public sealed class WorldLibrary
     {
         var loaded = Read(version.Path);
         var snapshot = loaded.Snapshot with { WorldId = id };
+        StoreInline(id, loaded.InlineContents);
         var path = PathOf(id);
         var now = _time.GetUtcNow();
         if (File.Exists(path))
             KeepVersion(id, path, now);
         WriteAtomically(path, WorldDocumentSerializer.Serialize(snapshot, loaded.Metadata, now, loaded.Registry));
         Update(id, e => e with { LastSaved = now, Title = TitleOf(snapshot), ObjectCount = ObjectCount(snapshot), TrustHash = e.Trusted ? BehaviorHash(snapshot) : e.TrustHash });
+        Remember(snapshot);
+        WriteFileIndex(snapshot);
         return loaded with { Snapshot = snapshot };
     }
 

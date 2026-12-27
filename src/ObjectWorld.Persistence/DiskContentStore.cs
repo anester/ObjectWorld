@@ -13,6 +13,9 @@ public sealed class DiskContentStore : IContentStore
     private const string TemporaryExtension = ".tmp";
     private readonly TimeProvider _time;
 
+    /// <summary>Held while contents are found to be there already, and while clean-up decides to delete some.</summary>
+    private readonly Lock _deleting = new();
+
     /// <param name="folder">Created when the first content is added.</param>
     public DiskContentStore(string folder, TimeProvider? time = null)
     {
@@ -44,7 +47,7 @@ public sealed class DiskContentStore : IContentStore
             BeforeStep?.Invoke("move");
             // The same contents may be there already. They are kept, unless they turn out to be damaged: then
             // the good copy just written replaces them.
-            if (File.Exists(target) && Refresh(target) && this.Verify(content, cancellationToken) is null)
+            if (Refresh(target) && this.Verify(content, cancellationToken) is null)
                 return content;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             try
@@ -91,14 +94,19 @@ public sealed class DiskContentStore : IContentStore
 
     /// <summary>
     /// Marks contents that are added again as recent, so clean-up leaves them alone until the world that names them is saved.
-    /// False when that isn't possible, e.g. they are being deleted right now; the caller then writes them again.
+    /// False when they aren't there or that isn't possible; the caller then writes them again.
     /// </summary>
     private bool Refresh(string path)
     {
         try
         {
-            File.SetLastWriteTimeUtc(path, _time.GetUtcNow().UtcDateTime);
-            return true;
+            lock (_deleting)
+            {
+                if (!File.Exists(path))
+                    return false;
+                File.SetLastWriteTimeUtc(path, _time.GetUtcNow().UtcDateTime);
+                return true;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -136,6 +144,32 @@ public sealed class DiskContentStore : IContentStore
             return false;
         TryDelete(PathOf(hash));
         return !Exists(hash);
+    }
+
+    /// <summary>Deletes a content unless it was added, or added again, since <paramref name="before"/>.</summary>
+    internal bool DeleteIfOlder(string hash, DateTimeOffset before)
+    {
+        lock (_deleting)
+            return Exists(hash) && File.GetLastWriteTimeUtc(PathOf(hash)) < before.UtcDateTime && Delete(hash);
+    }
+
+    /// <summary>
+    /// Takes over a content from another store without copying it. Safe because neither store ever changes a file:
+    /// deleting it in one leaves the other's.
+    /// </summary>
+    internal bool TryLink(DiskContentStore from, string hash)
+    {
+        try
+        {
+            if (!from.Exists(hash))
+                return false;
+            Directory.CreateDirectory(Path.GetDirectoryName(PathOf(hash))!);
+            return HardLink.TryCreate(PathOf(hash), from.PathOf(hash));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Every stored content. A file that isn't named by a hash, or isn't where its hash says, is ignored.</summary>

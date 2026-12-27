@@ -242,7 +242,7 @@ public sealed class DocumentTests : IDisposable
         app.Document.Rename("Report");
         app.Shell.World.Create<LabelObject>("Body");
 
-        Assert.True(app.Document.Duplicate());
+        Assert.True(await app.Document.DuplicateAsync());
         Assert.Equal("Report copy", app.Document.Title);
         Assert.NotNull(app.Shell.World.Find("Body"));
 

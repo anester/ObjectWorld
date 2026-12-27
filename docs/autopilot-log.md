@@ -1382,3 +1382,11 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - An untitled world that only holds files is no longer thrown away on leaving it.
 - Simplest choices: the time of a change is part of the command; deleting for good can be undone too (clean-up keeps the contents meanwhile); something whose folder is gone is restored to the top; limits refuse growth only. A reference is `file:<id>` for the document the object is in, and `world-file:<id>` for a file of the world used inside an app.
 - Next: 41.3, saving.
+
+## 2026-12-27 (41.3)
+- 41.3 done. The world format is version 6 already (it had to name files to save them): `"files"` in a world and in an app document (`FileTreeJson`). `WorldLibrary.Contents(id)` is a world's store; a world naming contents that were never stored isn't saved; `Files/<id>/index.json` keeps the names; Recover files… in the library window; Duplicate copies contents with hard links, or copies, behind a progress window with Cancel; clean-up on leaving a world. Tests: `WorldFilesTests` (a save stopped at each step, clean-up kept from each place that names contents, five kinds of damaged history), `WorldFilesDocumentTests`. All samples regenerated for the new number.
+- Clean-up looks for anything that looks like a hash anywhere in the saved documents, so it can only err towards keeping. It reads every file in the history folder, sub-folders included.
+- Note for 41.15: builds between now and then write version 6 without converting documents, so converting must go by what is in the world (the Document type's schema version), not by the format number.
+- Not done: contents left by a crash in the middle of Duplicate or import (a folder without an index) are not removed by anything.
+- Tests are now run locally as separate processes at the same time (same 2,300+ tests, under a minute instead of three); GitHub still runs them with `-m:1`.
+- Next: 41.4, export and import.

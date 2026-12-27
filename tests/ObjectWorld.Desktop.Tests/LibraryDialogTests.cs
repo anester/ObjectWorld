@@ -61,7 +61,7 @@ public sealed class LibraryDialogTests
         Assert.True(await library.RenameAsync(library.Rows.Single(r => r.Title == "Alpha report")));
         Assert.Contains(library.Rows, r => r.Title == "Alpha final");
 
-        library.Duplicate(library.Rows.Single(r => r.Title == "Alpha final"));
+        await library.DuplicateAsync(library.Rows.Single(r => r.Title == "Alpha final"));
         Assert.Equal("Alpha final copy", library.Selected!.Title);
         Assert.Equal("Gamma report", _document.Title); // still the open one
     }

@@ -112,6 +112,52 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return await owner.StorageProvider.TryGetFolderFromPathAsync(directory);
     }
 
+    /// <summary>Shows a small window with a bar and Cancel, but only when the work isn't done quickly.</summary>
+    public async Task<bool> RunWithProgressAsync(string title, Func<IProgress<double>, CancellationToken, Task> work)
+    {
+        using var cancel = new CancellationTokenSource();
+        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8 };
+        var button = new Button { Content = "Cancel", HorizontalAlignment = HorizontalAlignment.Right };
+        var window = new Window
+        {
+            Title = title,
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel { Margin = new Thickness(16), Spacing = 14, Children = { new TextBlock { Text = $"{title}…" }, bar, button } },
+        };
+        var finished = false;
+        button.Click += (_, _) => cancel.Cancel();
+        window.Closing += (_, e) =>
+        {
+            // Closing the window cancels; it goes away when the work has stopped.
+            if (!finished)
+            {
+                e.Cancel = true;
+                cancel.Cancel();
+            }
+        };
+        var running = work(new Progress<double>(v => bar.Value = v), cancel.Token);
+        if (await Task.WhenAny(running, Task.Delay(300)) != running)
+            _ = window.ShowDialog(owner);
+        try
+        {
+            await running;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            finished = true;
+            if (window.IsVisible)
+                window.Close();
+        }
+    }
+
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         ShowChoiceAsync(title, message, [(confirmLabel, true), ("Cancel", false)], false);
 

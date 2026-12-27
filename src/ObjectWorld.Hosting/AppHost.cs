@@ -221,6 +221,8 @@ public sealed class AppHost : IAppLauncher, IDisposable
 
         // A new world ID per instance; the object IDs are the document's, scoped to it.
         var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
+        world.Contents = _host.Contents;
+        world.FileLimits = _host.FileLimits;
         FillTheWindow(world);
         var instance = new AppInstance(appId, document, world, title, _services);
         instance.CloseRequested = () => RequestClose(instance);
