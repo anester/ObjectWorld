@@ -1400,3 +1400,5 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 41.5 done: the limits are in the user settings (`UserSettingsStore.WorldFiles`), edited in Tools > Settings > World files… (`WorldFilesWindow`), which also shows the open world's size, its largest files and the space older versions use, with Clean up and Check files. The status bar shows the size from the warning limit on. Applied to the open world, its app instances and imports at once.
 - Simplest choices: there was no Settings menu, so Tools > Settings has this one page. A limit outside its range is brought into it rather than refused.
 - Group A is finished.
+
+- Spec 41 group A pushed at f13dba9f8d2a5acdf1448bca603040a8dceac0cf, build not confirmed yet.
