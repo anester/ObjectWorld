@@ -9,7 +9,7 @@ writes outside the world's own storage, except an import, export or edit the use
 | Task | State |
 |---|---|
 | **A. Storage** | |
-| 41.1 The content store | Not started |
+| 41.1 The content store | Done |
 | 41.2 The file tree in the world, commands and undo | Not started |
 | 41.3 Saving, history, Duplicate, trash and clean-up | Not started |
 | 41.4 Export and import with files, for worlds and apps | Not started |

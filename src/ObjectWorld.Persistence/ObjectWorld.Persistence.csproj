@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ObjectWorld.Core\ObjectWorld.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ObjectWorld.Persistence.Tests" />
+  </ItemGroup>
 </Project>

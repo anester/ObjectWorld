@@ -1371,3 +1371,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 ## 2026-12-27 (new queue, set up with the user)
 - Specs 41, 44, 42 and 43 are agreed and queued, **in that order**. The Spec 36 to 40 summary moved to `docs/archive/specs-0040-summary.md`.
 - Next: 41.1, the content store.
+
+## 2026-12-27 (41.1)
+- 41.1 done: `IContentStore` (`Add`, `Open`, `Exists`, `Delete`, `List`) with `ContentRef` (hash, size) and `InMemoryContentStore` in `ObjectWorld.Core/Files`; `DiskContentStore` in Persistence (temporary file, flush, move). Tests: `ContentStoreTests`, stopping a write at each step included.
+- Simplest choices: the methods are synchronous (callers use a background thread for big files); the temporary file is in the store's own folder, not the two-letter one, because the hash is only known at the end (same volume, so the move is still one step). Adding contents that are already there checks them and replaces a damaged copy; it also marks them recent, so clean-up can't remove what is about to be named.
+- Next: 41.2, the file tree.
