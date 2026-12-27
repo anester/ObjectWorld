@@ -13,7 +13,7 @@ writes outside the world's own storage, except an import, export or edit the use
 | 41.2 The file tree in the world, commands and undo | Done (the inspector's Choose… button comes with the file picker of 41.8) |
 | 41.3 Saving, history, Duplicate, trash and clean-up | Done |
 | 41.4 Export and import with files, for worlds and apps | Done |
-| 41.5 Limits and the settings page | Not started |
+| 41.5 Limits and the settings page | Done |
 | **B. File types** | |
 | 41.6 File type registry and the extension API | Not started |
 | 41.7 Built-in types, viewers and editors | Not started |

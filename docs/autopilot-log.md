@@ -1395,3 +1395,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 41.4 done: `ZipPackage` (the document plus `files/<hash>`), `WorldLibrary.PrepareImport`/`FinishImport`/`Export`, `.oworld.zip` and `.oapp.zip` in the dialogs, the app library stores either. App files are format 2. Refused whole, with nothing left behind: unexpected or repeated names, wrong hash or size, missing or extra contents, lies about sizes, over a limit (the message names the setting). A world document that names contents it doesn't carry is refused too. Tests: `PackageTests`.
 - Simplest choice: an imported world gets a new ID when the library still has files of a world with its ID, so files kept for recovery aren't mixed in.
 - Next: 41.5, limits and the settings page.
+
+## 2026-12-27 (41.5)
+- 41.5 done: the limits are in the user settings (`UserSettingsStore.WorldFiles`), edited in Tools > Settings > World files… (`WorldFilesWindow`), which also shows the open world's size, its largest files and the space older versions use, with Clean up and Check files. The status bar shows the size from the warning limit on. Applied to the open world, its app instances and imports at once.
+- Simplest choices: there was no Settings menu, so Tools > Settings has this one page. A limit outside its range is brought into it rather than refused.
+- Group A is finished.

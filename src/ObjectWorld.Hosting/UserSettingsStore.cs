@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ObjectWorld.Core.Files;
 
 namespace ObjectWorld.Hosting;
 
@@ -131,10 +132,22 @@ public sealed class UserSettingsStore
         Save();
     }
 
+    /// <summary>This computer's limits on worlds' files (Spec 41 §5), always within their allowed ranges.</summary>
+    public WorldFileLimits WorldFiles { get; private set; } = WorldFileLimits.Default;
+
+    public void SetWorldFiles(WorldFileLimits limits)
+    {
+        limits = limits.Clamped();
+        if (limits == WorldFiles)
+            return;
+        WorldFiles = limits;
+        Save();
+    }
+
     private static List<string> Distinct(IEnumerable<string> ids) =>
         [.. ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)];
 
-    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null);
+    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null, WorldFileLimits? WorldFiles = null);
 
     private void Load()
     {
@@ -149,6 +162,8 @@ public sealed class UserSettingsStore
                 _layout = layout;
             if (model?.Ribbon is { } ribbon)
                 _ribbon = ribbon;
+            if (model?.WorldFiles is { } limits)
+                WorldFiles = limits.Clamped();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -163,7 +178,7 @@ public sealed class UserSettingsStore
         var directory = Path.GetDirectoryName(_path)!;
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon), JsonOptions));
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon, WorldFiles == WorldFileLimits.Default ? null : WorldFiles), JsonOptions));
         File.Move(temp, _path, overwrite: true);
         LoadError = null;
     }

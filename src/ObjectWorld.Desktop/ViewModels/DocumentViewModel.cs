@@ -119,6 +119,9 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     public WorldLibrary Library { get; }
 
+    /// <summary>The open world as it is now.</summary>
+    public WorldSnapshot Snapshot => _shell.DocumentWorld.CaptureSnapshot();
+
     /// <summary>The open world's library ID, or null before a library world is open.</summary>
     public Guid? CurrentId => _openedId is { } id && id == _shell.DocumentWorld.WorldId && Library.Find(id) is { InTrash: false } ? id : null;
 
@@ -582,6 +585,23 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         .. _scripting.Apps?.All.SelectMany(i => WorldLibrary.NamedContents(i.World.CaptureSnapshot())) ?? [],
     ];
 
+    /// <summary>Applies this computer's limits on files (Spec 41 §5) to the open world, its app instances and imports.</summary>
+    public void SetFileLimits(WorldFileLimits limits)
+    {
+        Library.FileLimits = limits;
+        _shell.DocumentWorld.FileLimits = limits;
+        _shell.World.FileLimits = limits;
+        foreach (var instance in _scripting.Apps?.All ?? [])
+            instance.World.FileLimits = limits;
+        OnPropertyChanged(nameof(FilesWarning));
+    }
+
+    /// <summary>What to say when the world's files take more than the warning size; null below it.</summary>
+    public string? FilesWarning =>
+        !_shell.DocumentWorld.IsClosed && _shell.DocumentWorld.Files.TotalBytes is var size && size >= Library.FileLimits.WarnWorldBytes
+            ? $"Files: {WorldFileLimits.Describe(size)} of {WorldFileLimits.Describe(Library.FileLimits.MaxWorldBytes)}"
+            : null;
+
     /// <summary>Deletes stored contents that nothing names any more, for the settings page.</summary>
     public Task<CleanUpResult> CleanUpAsync() =>
         CurrentId is { } id && SaveNow() ? Library.CleanUpAsync(id, ContentsInUse()) : Task.FromResult(new CleanUpResult(0, 0, "The world could not be saved first."));
@@ -762,6 +782,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void OnContentChanged(WorldChange? change)
     {
+        if (change?.Kind == WorldChangeKind.FilesChanged)
+            OnPropertyChanged(nameof(FilesWarning));
         var named = NamedBy;
         if (change is { ObjectId: var id } && id == _shell.DocumentWorld.RootId || named != _namedBy)
         {
@@ -785,6 +807,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         _openedId = id;
         world.Contents = Library.Contents(id);
+        world.FileLimits = Library.FileLimits;
         _shell.ReplaceWorld(world, trusted);
         _scripting.WorkspaceText = workspace;
         MarkSaved();
@@ -806,6 +829,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(CurrentId));
+        OnPropertyChanged(nameof(FilesWarning));
     }
 
     private static string FirstLine(string text) => text.Split('\n', 2)[0];

@@ -90,4 +90,54 @@ public sealed class WorldFilesDocumentTests : IDisposable
         _shell.CloseAppEditor();
         Assert.Equal(own, _shell.World.GetSnapshot(app).App!.World.Files.At("/own.txt")!.Content);
     }
+
+    [AvaloniaFact]
+    public async Task The_settings_page_keeps_limits_applies_them_and_describes_the_world()
+    {
+        var path = Path.Combine(_root, "settings.json");
+        var settings = new Hosting.UserSettingsStore(path, []);
+        Create("big.bin", new string('x', 1024 * 1024));
+        var page = new WorldFilesViewModel(_document, settings);
+        Assert.Contains("1 file, 1 MB", page.Summary);
+        Assert.Equal("1 MB  /big.bin", Assert.Single(page.Largest));
+        Assert.Null(_document.FilesWarning);
+
+        page.File.Value = 1;
+        page.Warning.Value = 0; // brought up to the least allowed
+        page.Entries.Value = 1e12;
+        page.Apply();
+
+        Assert.Equal(1, page.Warning.Value);
+        var saved = new Hosting.UserSettingsStore(path, []).WorldFiles;
+        Assert.Equal((1024 * 1024, WorldFileLimits.EntriesRange.Max, WorldFileLimits.Default.MaxWorldBytes), (saved.MaxFileBytes, saved.MaxEntries, saved.MaxWorldBytes));
+        Assert.Equal("Files: 1 MB of 5 GB", _document.FilesWarning);
+        var tooBig = _shell.World.Contents.Add(new byte[1024 * 1024 + 1]);
+        Assert.False(_shell.World.Execute(new CreateFileCommand(null, "more.bin", tooBig, null, T0)).Succeeded);
+        _document.New();
+        Assert.Equal(saved, _shell.World.FileLimits); // for every world
+
+        await page.CleanUpAsync();
+        Assert.Contains("Nothing to clean up", page.Message);
+        Create("a.txt", "text");
+        _shell.World.Contents.Delete(_shell.World.Files.At("/a.txt")!.Content!.Value.Hash);
+        await page.CheckFilesAsync();
+        Assert.Contains("/a.txt", page.Message);
+        new Views.WorldFilesWindow(page).Show();
+    }
+
+    [AvaloniaFact]
+    public void A_world_over_its_limits_still_opens()
+    {
+        Create("a.txt", new string('x', 2000));
+        var id = _document.CurrentId!.Value;
+        _document.New();
+        _document.SetFileLimits(new WorldFileLimits { MaxFileBytes = 10, MaxWorldBytes = 10, MaxEntries = 0 });
+
+        Assert.True(_document.Open(id));
+
+        Assert.Equal(2000, Text("/a.txt").Length);
+        Assert.False(_shell.World.Execute(new CreateFolderCommand(null, "more", T0)).Succeeded);
+        Assert.True(_shell.World.Execute(new DeleteFileCommand(_shell.World.Files.At("/a.txt")!.Id, T0)).Succeeded);
+        Assert.True(_document.SaveNow());
+    }
 }

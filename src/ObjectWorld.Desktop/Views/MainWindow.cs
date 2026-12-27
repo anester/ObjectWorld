@@ -122,6 +122,9 @@ public sealed class MainWindow : Window
         };
 
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
+        _settings = settings;
+        Document.SetFileLimits(settings.WorldFiles);
+        Apps.Library.FileLimits = settings.WorldFiles;
         Panes = new PaneLayoutViewModel(shell, settings, Document.Library.StateFolder);
         Tools = HostToolsViewModel.FromCatalog(shell, environment.Catalog);
         Edits = new EditOperations(shell, () => Clipboard is { } clipboard ? new AvaloniaClipboard(clipboard) : null);
@@ -162,7 +165,7 @@ public sealed class MainWindow : Window
         var statusBar = new Border
         {
             Padding = new Thickness(8, 4),
-            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), WithDock(BuildSaveIndicator(), Dock.Right), _status } },
+            Child = new DockPanel { Children = { WithDock(BuildProblemsBadge(), Dock.Right), WithDock(BuildTrustIndicator(), Dock.Right), WithDock(BuildSaveIndicator(), Dock.Right), WithDock(BuildFilesWarning(), Dock.Right), _status } },
         };
         Ribbon = new RibbonViewModel(shell, BuildHostCommands(), Tools, settings);
         var menu = BuildMenu();
@@ -272,6 +275,33 @@ public sealed class MainWindow : Window
             _shell.World.Close();
             _scripting.Dispose();
         };
+    }
+
+    private readonly UserSettingsStore _settings;
+
+    /// <summary>Settings → World files (Spec 41 §5).</summary>
+    public WorldFilesViewModel CreateWorldFilesSettings() => new(Document, _settings, limits => Apps.Library.FileLimits = limits);
+
+    private Task ShowWorldFilesSettingsAsync() => new WorldFilesWindow(CreateWorldFilesSettings()).ShowDialog(this);
+
+    /// <summary>In the status bar, only while the world's files take more than the warning size; opens the settings page.</summary>
+    private Button BuildFilesWarning()
+    {
+        var button = new Button { Padding = new Thickness(6, 0), Margin = new Thickness(0, 0, 8, 0), MinHeight = 20 };
+        ToolTip.SetTip(button, "This world's files take a lot of space. Click to see the largest ones and clean up.");
+        void Sync()
+        {
+            button.IsVisible = Document.FilesWarning is not null;
+            button.Content = Document.FilesWarning;
+        }
+        Document.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentViewModel.FilesWarning))
+                Sync();
+        };
+        button.Click += async (_, _) => await ShowWorldFilesSettingsAsync();
+        Sync();
+        return button;
     }
 
     private readonly IHelp? _helpSource;
@@ -1104,6 +1134,7 @@ public sealed class MainWindow : Window
         };
         var toolItems = new List<object>
         {
+            new MenuItem { Header = "Sett_ings", ItemsSource = new object[] { Item("World _files…", ShowWorldFilesSettingsAsync) } },
             Item("_Secrets…", async () =>
             {
                 await new SecretsWindow(new SecretsViewModel(_scripting.Secrets)).ShowDialog(this);

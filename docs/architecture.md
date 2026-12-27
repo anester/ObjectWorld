@@ -1036,3 +1036,18 @@ live in a `kv(scope, key, value)` table with scopes `obj:<id>`, `workspace` and 
 Paste share `SubtreeCopy` (core): new IDs, references inside the copy follow the copies, references outside are
 kept, and a clone is one `RestoreObjectsCommand` (one undo step) with limits of 500 objects per clone and 20,000
 per world.
+
+## World files (Spec 41)
+
+- **Contents and names are apart.** Contents are in `Files/<world id>/<first two>/<sha-256>` in the library (`IContentStore`,
+  `DiskContentStore`), written once and never modified. Names, folders and dates are a `FileTree` in the world snapshot, immutable like
+  the objects, so history versions stay small and undo is putting entries back. Only a checked hash ever becomes a path on the computer.
+- **Order of saving:** contents are stored and flushed before a command can name them; then the world file; then
+  `Files/<world id>/index.json`, a copy of the names for *Recover files…*. A crash in between leaves at worst an unused content.
+- **Commands:** every change is a `FileCommand`, checked and applied by `FileCommandApplier`. It publishes one `FilesChanged` change on the
+  root, with what happened to which paths. Undo is always one `SetFileEntriesCommand`.
+- **Clean-up** (`WorldLibrary.CleanUpAsync`) deletes a content only when it is over a day old and its hash appears nowhere in the saved world, its
+  history folder, or what the caller says is in use (the open world, undo, app instances). If one saved version can't be read, it deletes nothing.
+- **Packages:** a world or app with files travels as a zip of the document and `files/<hash>` (`ZipPackage`); reading one checks every
+  name, size and hash before the library changes. A document may carry small contents inline (`"text"`, `"base64"`); samples do.
+- **Format 6** adds `"files"` to a world and to an app document. **Limits** are per computer (`WorldFileLimits`) and refuse growth only.
