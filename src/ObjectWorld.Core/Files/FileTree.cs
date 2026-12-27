@@ -213,6 +213,10 @@ public sealed class FileTree
         return new FileTree(entries.ToImmutable(), children.ToImmutable(), contents.ToImmutable(), total);
     }
 
+    /// <summary>The same files without the recycle bin, e.g. to export them.</summary>
+    public FileTree WithoutDeleted() =>
+        RecycleBin.Any() ? Empty.With([.. Children(null).SelectMany(e => Subtree(e.Id))], []) : this;
+
     /// <summary>A tree of these entries, or null with what is wrong with them. For trees that didn't come from commands.</summary>
     public static FileTree? TryCreate(IReadOnlyCollection<FileEntry> entries, out IReadOnlyList<string> errors)
     {

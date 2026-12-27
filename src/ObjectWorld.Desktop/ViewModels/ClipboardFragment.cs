@@ -52,7 +52,7 @@ public sealed record ClipboardFragment(
         objects[root] = objects[root] with { ParentId = parent };
         objects[snapshot.DesktopId] = snapshot.Desktop with { Children = visual ? [root] : [] };
         objects[snapshot.RootId] = snapshot.Root with { Children = visual ? [snapshot.DesktopId] : [snapshot.DesktopId, root] };
-        var world = snapshot with { Objects = objects.ToImmutable() };
+        var world = snapshot with { Objects = objects.ToImmutable(), Files = Core.Files.FileTree.Empty };
         return new ClipboardFragment(snapshot.WorldId, world, root, external);
     }
 

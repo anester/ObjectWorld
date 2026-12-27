@@ -11,7 +11,7 @@ namespace ObjectWorld.Desktop.Views;
 
 public sealed class AvaloniaDialogService(Window owner) : IDialogService
 {
-    private static readonly FilePickerFileType WorldFiles = new("ObjectWorld world") { Patterns = [$"*{WorldFormat.FileExtension}"] };
+    private static readonly FilePickerFileType WorldFiles = new("ObjectWorld world") { Patterns = [$"*{WorldFormat.FileExtension}", $"*{WorldFormat.ZipExtension}"] };
 
     public async Task<string?> PickOpenPathAsync(string title, string? startDirectory)
     {
@@ -31,13 +31,16 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         {
             Title = "Export world",
             SuggestedFileName = suggestedFileName,
-            DefaultExtension = WorldFormat.FileExtension.TrimStart('.'),
-            FileTypeChoices = [WorldFiles],
+            DefaultExtension = Extension(suggestedFileName, WorldFormat.ZipExtension, WorldFormat.FileExtension).TrimStart('.'),
+            FileTypeChoices = [new FilePickerFileType("ObjectWorld world") { Patterns = [$"*{Extension(suggestedFileName, WorldFormat.ZipExtension, WorldFormat.FileExtension)}"] }],
             ShowOverwritePrompt = true,
             SuggestedStartLocation = await StartFolder(startDirectory),
         });
         return file?.TryGetLocalPath();
     }
+
+    /// <summary>What is saved decides whether it is a zip, and the suggested name says it.</summary>
+    private static string Extension(string suggested, string zip, string plain) => suggested.EndsWith(zip, StringComparison.OrdinalIgnoreCase) ? zip : plain;
 
     public async Task<string?> PickAppSavePathAsync(string suggestedFileName)
     {
@@ -45,8 +48,8 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         {
             Title = "Export app",
             SuggestedFileName = suggestedFileName,
-            DefaultExtension = "json",
-            FileTypeChoices = [new FilePickerFileType("ObjectWorld app") { Patterns = [$"*{AppFiles.FileExtension}"] }],
+            DefaultExtension = Extension(suggestedFileName, AppFiles.ZipExtension, AppFiles.FileExtension).TrimStart('.'),
+            FileTypeChoices = [new FilePickerFileType("ObjectWorld app") { Patterns = [$"*{Extension(suggestedFileName, AppFiles.ZipExtension, AppFiles.FileExtension)}"] }],
             ShowOverwritePrompt = true,
         });
         return file?.TryGetLocalPath();

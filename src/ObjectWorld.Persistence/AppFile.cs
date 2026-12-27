@@ -30,7 +30,11 @@ public sealed record AppFile(
     IReadOnlyList<AppQueue> Queues,
     IReadOnlyList<string> Extensions,
     IReadOnlyList<string> Warnings,
-    TypeRegistry Registry);
+    TypeRegistry Registry)
+{
+    /// <summary>Contents of the app's own files that the document carried itself (Spec 41 §4).</summary>
+    public IReadOnlyList<byte[]> InlineContents { get; init; } = [];
+}
 
 /// <summary>
 /// Reads and writes app files. The file is a small header (identity, version, what the app needs) around a
@@ -40,8 +44,13 @@ public sealed record AppFile(
 public static partial class AppFiles
 {
     public const string FormatName = "objectworld-app";
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
     public const string FileExtension = ".oapp.json";
+
+    /// <summary>An app with files of its own (Spec 41 §4): a zip of the app file and their contents.</summary>
+    public const string ZipExtension = ".oapp.zip";
+
+    internal const string PackageDocument = "app.json";
 
     private static readonly DateTimeOffset FixedDate = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -60,7 +69,7 @@ public static partial class AppFiles
         ObjectSnapshot app, IReadOnlyList<CodeFile> worldCode, TypeRegistry registry, Guid appId, int version, DateTimeOffset savedAt,
         Func<string, string?>? queueType = null)
     {
-        var document = app.App ?? throw new ArgumentException("Not an app.", nameof(app));
+        var document = app.App?.WithoutDeletedFiles() ?? throw new ArgumentException("Not an app.", nameof(app));
         if (document.World.Root.Code.IsEmpty && worldCode.Count > 0)
         {
             var root = document.World.Root with { Code = [.. worldCode] };
@@ -166,7 +175,7 @@ public static partial class AppFiles
         return new AppFile(
             appId, version, root["title"]?.GetValue<string>() ?? app.GetProperty(PropertyKeys.Title).AsString(),
             DateTimeOffset.TryParse(root["savedAt"]?.GetValue<string>(), out var at) ? at : DateTimeOffset.MinValue,
-            app, Strings(root["secrets"]), queues, Strings(root["extensions"]), loaded.Warnings, loaded.Registry);
+            app, Strings(root["secrets"]), queues, Strings(root["extensions"]), loaded.Warnings, loaded.Registry) { InlineContents = loaded.InlineContents };
     }
 
     /// <summary>
@@ -175,7 +184,7 @@ public static partial class AppFiles
     /// </summary>
     public static string ContentHash(ObjectSnapshot app)
     {
-        var document = app.App ?? throw new ArgumentException("Not an app.", nameof(app));
+        var document = app.App?.WithoutDeletedFiles() ?? throw new ArgumentException("Not an app.", nameof(app));
         var objects = document.World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value.WithCodeEnabled(true) with
         {
             Revision = 0,

@@ -42,6 +42,17 @@ public static class WorldFormat
 
     public const string FileExtension = ".oworld.json";
 
+    /// <summary>An exported world with files (Spec 41 §4): a zip of the world document and the contents.</summary>
+    public const string ZipExtension = ".oworld.zip";
+
+    /// <summary>A path with the right one of the two extensions, whichever of them (or another) it had.</summary>
+    public static string WithExtension(string path, bool zip) => WithoutExtension(path) + (zip ? ZipExtension : FileExtension);
+
+    public static string WithoutExtension(string path) =>
+        path.EndsWith(FileExtension, StringComparison.OrdinalIgnoreCase) ? path[..^FileExtension.Length]
+        : path.EndsWith(ZipExtension, StringComparison.OrdinalIgnoreCase) ? path[..^ZipExtension.Length]
+        : Path.ChangeExtension(path, null);
+
     public const long MaxFileBytes = 64L * 1024 * 1024;
     public const int MaxObjects = 100_000;
 

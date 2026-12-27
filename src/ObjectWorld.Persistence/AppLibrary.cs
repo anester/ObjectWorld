@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 
@@ -36,7 +37,17 @@ public sealed class AppLibrary
 
     private string OriginsPath => Path.Combine(Folder, "apps.json");
 
-    private string FileFor(Guid id) => Path.Combine(Folder, id.ToString("N") + AppFiles.FileExtension);
+    /// <summary>This computer's limits (Spec 41 §5), for what may be imported.</summary>
+    public WorldFileLimits FileLimits { get; set; } = WorldFileLimits.Default;
+
+    private string FileFor(Guid id, bool zip) => Path.Combine(Folder, id.ToString("N") + (zip ? AppFiles.ZipExtension : AppFiles.FileExtension));
+
+    /// <summary>The app's file: the plain one, or the zip when the app has files of its own. If a crash left both, the later one.</summary>
+    private string FileFor(Guid id)
+    {
+        var (plain, zip) = (FileFor(id, zip: false), FileFor(id, zip: true));
+        return File.Exists(zip) && (!File.Exists(plain) || File.GetLastWriteTimeUtc(zip) >= File.GetLastWriteTimeUtc(plain)) ? zip : plain;
+    }
 
     /// <summary>The apps in the library, by title.</summary>
     public IReadOnlyList<AppLibraryEntry> List()
@@ -45,10 +56,11 @@ public sealed class AppLibrary
             return [];
         var origins = ReadOrigins();
         var entries = new List<AppLibraryEntry>();
-        foreach (var path in Directory.EnumerateFiles(Folder, "*" + AppFiles.FileExtension))
+        foreach (var path in Directory.EnumerateFiles(Folder, "*" + AppFiles.FileExtension).Concat(Directory.EnumerateFiles(Folder, "*" + AppFiles.ZipExtension)))
             if (ReadHeader(path, origins) is { } entry)
                 entries.Add(entry);
-        return [.. entries.OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.AppId)];
+        // Both kinds of file for one app can only be left by a crash between writing one and deleting the other.
+        return [.. entries.GroupBy(e => e.AppId).Select(g => g.First(e => g.Count() == 1 || e.Path == FileFor(e.AppId))).OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.AppId)];
     }
 
     public AppLibraryEntry? Find(Guid appId) =>
@@ -58,12 +70,18 @@ public sealed class AppLibrary
     public int NextVersion(Guid appId, int known = 0) => Math.Max(Find(appId)?.Version ?? 0, known) + 1;
 
     /// <summary>Saves a version of an app that this machine made; its file replaces the older version.</summary>
-    public AppLibraryEntry Save(Guid appId, byte[] file)
+    /// <param name="contents">Where the contents of the app's own files are; needed only when it has any.</param>
+    public AppLibraryEntry Save(Guid appId, byte[] file, IContentStore? contents = null)
     {
         var parsed = AppFiles.Read(file);
         if (parsed.AppId != appId)
             throw new ArgumentException("The file is for another app.", nameof(file));
-        return Store(appId, file, AppLibraryEntry.Saved);
+        var files = parsed.App.App!.World.Files;
+        if (!files.Contents.Any())
+            return Store(appId, zip: false, temp => File.WriteAllBytes(temp, file), AppLibraryEntry.Saved);
+        if (contents is null)
+            throw new ArgumentException("The app has files, so their contents are needed.", nameof(contents));
+        return Store(appId, zip: true, temp => ZipPackage.Write(temp, AppFiles.PackageDocument, file, [files], contents), AppLibraryEntry.Saved);
     }
 
     /// <summary>
@@ -72,11 +90,55 @@ public sealed class AppLibrary
     /// <exception cref="WorldLoadException">The file is not a valid app file, or the library has this version or a newer one.</exception>
     public AppLibraryEntry Import(string path)
     {
-        var bytes = File.ReadAllBytes(path);
-        var file = AppFiles.Read(bytes);
+        // Everything is checked, contents too, before the library changes.
+        var file = Read(path, null, new NoStore());
         if (Find(file.AppId) is { } have && have.Version >= file.Version)
             throw new WorldLoadException($"The library already has version {have.Version} of '{have.Title}'; this file is version {file.Version}.");
-        return Store(file.AppId, bytes, AppLibraryEntry.Imported);
+        return Store(file.AppId, ZipPackage.IsZip(path), temp => File.Copy(path, temp, overwrite: true), AppLibraryEntry.Imported);
+    }
+
+    /// <summary>Reads an app from the library and stores the contents of its own files, checked, in <paramref name="contents"/>.</summary>
+    /// <exception cref="WorldLoadException">The file is damaged. Contents stored so far are left for clean-up.</exception>
+    public AppFile Open(Guid appId, Func<TypeRegistry>? registryFactory, IContentStore contents) => Read(FileFor(appId), registryFactory, contents);
+
+    private AppFile Read(string path, Func<TypeRegistry>? registryFactory, IContentStore contents)
+    {
+        using var package = ZipPackage.IsZip(path) ? ZipPackage.Open(path, AppFiles.PackageDocument, FileLimits) : null;
+        var file = AppFiles.Read(package?.Document ?? File.ReadAllBytes(path), registryFactory);
+        var files = file.App.App!.World.Files;
+        var inline = file.InlineContents.Select(b => ContentRef.Of(b)).ToHashSet();
+        var named = files.Contents.Where(c => !inline.Contains(c)).ToList();
+        foreach (var bytes in file.InlineContents)
+            contents.Add(bytes);
+        if (package is not null)
+            package.Extract(named, contents);
+        else if (named.Count > 0)
+            throw new WorldLoadException("This app has files, but the file holds only their names. Export the app again to get them all.");
+        return file;
+    }
+
+    /// <summary>Reads contents to check them, and keeps nothing.</summary>
+    private sealed class NoStore : IContentStore
+    {
+        public ContentRef Add(Stream source, long maxBytes = long.MaxValue, CancellationToken cancellationToken = default)
+        {
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            var buffer = new byte[81920];
+            long size = 0;
+            int read;
+            while ((read = source.Read(buffer)) > 0)
+            {
+                if ((size += read) > maxBytes)
+                    throw new WorldLoadException("The contents of one of its files are larger than they say, so nothing was imported.");
+                hash.AppendData(buffer, 0, read);
+            }
+            return new ContentRef(Convert.ToHexStringLower(hash.GetHashAndReset()), size);
+        }
+
+        public Stream Open(ContentRef content) => throw new NotSupportedException();
+        public bool Exists(string hash) => false;
+        public bool Delete(string hash) => false;
+        public IReadOnlyList<StoredContent> List() => [];
     }
 
     /// <summary>Copies an app's file out, e.g. to send it to someone.</summary>
@@ -88,23 +150,23 @@ public sealed class AppLibrary
         File.Copy(from, path, overwrite: true);
     }
 
-    public byte[] ReadBytes(Guid appId) => File.ReadAllBytes(FileFor(appId));
-
     public void Delete(Guid appId)
     {
-        File.Delete(FileFor(appId));
+        File.Delete(FileFor(appId, zip: false));
+        File.Delete(FileFor(appId, zip: true));
         var origins = ReadOrigins();
         if (origins.Remove(appId.ToString()))
             WriteOrigins(origins);
     }
 
-    private AppLibraryEntry Store(Guid appId, byte[] bytes, string origin)
+    private AppLibraryEntry Store(Guid appId, bool zip, Action<string> write, string origin)
     {
         Directory.CreateDirectory(Folder);
-        var path = FileFor(appId);
+        var path = FileFor(appId, zip);
         var temp = path + ".tmp";
-        File.WriteAllBytes(temp, bytes);
+        write(temp);
         File.Move(temp, path, overwrite: true);
+        File.Delete(FileFor(appId, !zip));
         var origins = ReadOrigins();
         origins[appId.ToString()] = origin;
         WriteOrigins(origins);
@@ -132,7 +194,9 @@ public sealed class AppLibrary
     {
         try
         {
-            if (JsonNode.Parse(File.ReadAllBytes(path), documentOptions: new JsonDocumentOptions { MaxDepth = WorldFormat.MaxJsonDepth + 4 }) is not JsonObject root
+            using var package = path.EndsWith(AppFiles.ZipExtension, StringComparison.OrdinalIgnoreCase)
+                ? ZipPackage.Open(path, AppFiles.PackageDocument, WorldFileLimits.Unlimited) : null;
+            if (JsonNode.Parse(package?.Document ?? File.ReadAllBytes(path), documentOptions: new JsonDocumentOptions { MaxDepth = WorldFormat.MaxJsonDepth + 4 }) is not JsonObject root
                 || root["format"]?.GetValue<string>() != AppFiles.FormatName
                 || !Guid.TryParse(root["appId"]?.GetValue<string>(), out var id)
                 || root["version"]?.GetValue<int>() is not { } version)
@@ -141,7 +205,7 @@ public sealed class AppLibrary
             return new AppLibraryEntry(id, root["title"]?.GetValue<string>() ?? "App", version,
                 DateTimeOffset.TryParse(root["savedAt"]?.GetValue<string>(), out var at) ? at : DateTimeOffset.MinValue, origin, path);
         }
-        catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException or FormatException)
+        catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException or FormatException or WorldLoadException)
         {
             return null;
         }

@@ -11,6 +11,9 @@ public sealed record WorldFileLimits
 
     public static readonly WorldFileLimits Default = new();
 
+    /// <summary>For reading what is already in the library.</summary>
+    public static readonly WorldFileLimits Unlimited = new() { MaxFileBytes = long.MaxValue, MaxWorldBytes = long.MaxValue, MaxEntries = int.MaxValue };
+
     /// <summary>The largest single file.</summary>
     public long MaxFileBytes { get; init; } = 500 * MB;
 

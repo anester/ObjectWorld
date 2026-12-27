@@ -52,6 +52,9 @@ public sealed record AppDocument(WorldSnapshot World, string WorkspaceText = "")
     /// <summary>Whether anything in the app has a behavior or an expression binding.</summary>
     public bool HasBehaviors => World.Objects.Values.Any(o => o.CodeCount > 0);
 
+    /// <summary>The same app without its files' recycle bin, for a copy that goes elsewhere (Spec 41 §4).</summary>
+    public AppDocument WithoutDeletedFiles() => this with { World = World with { Files = World.Files.WithoutDeleted() } };
+
     /// <summary>The same app with every behavior switched off, e.g. when it arrives from another world.</summary>
     public AppDocument WithBehaviorsDisabled() => this with
     {

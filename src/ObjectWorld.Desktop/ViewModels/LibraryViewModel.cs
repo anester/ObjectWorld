@@ -125,13 +125,15 @@ public sealed class LibraryViewModel : ObservableObject
     {
         if (row.IsCurrent)
             _document.SaveNow();
-        var path = await _dialogs.PickSavePathAsync(WorldLibrary.ExportFileName(row.Title), null);
-        if (path is null)
+        try
+        {
+            return await _document.ExportWorldAsync(row.Entry.Id, row.Title) is not null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorldLoadException)
+        {
+            await _dialogs.ShowErrorAsync("Export failed", ex.Message);
             return false;
-        if (!path.EndsWith(WorldFormat.FileExtension, StringComparison.OrdinalIgnoreCase))
-            path = Path.ChangeExtension(path, null) + WorldFormat.FileExtension;
-        Library.Export(row.Entry.Id, path);
-        return true;
+        }
     }
 
     /// <summary>Moves a world to the trash (the open one too: the app switches to another).</summary>

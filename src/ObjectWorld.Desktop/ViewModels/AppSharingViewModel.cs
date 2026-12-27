@@ -47,7 +47,7 @@ public sealed class AppSharingViewModel(
         try
         {
             var bytes = AppFiles.Write(app, snapshot.Root.Code, World.Types, id, version, DateTimeOffset.UtcNow, name => queues.GetValueOrDefault(name));
-            var entry = Library.Save(id, bytes);
+            var entry = Library.Save(id, bytes, World.Contents);
             // The world's copy now says which version it is; one undo step with the rest of the world's edits.
             shell.Run(new SetPropertiesCommand(appId, new Dictionary<string, WorldValue>
             {
@@ -76,7 +76,7 @@ public sealed class AppSharingViewModel(
         AppFile file;
         try
         {
-            file = AppFiles.Read(Library.ReadBytes(entry.AppId), registryFactory);
+            file = Library.Open(entry.AppId, registryFactory, World.Contents);
         }
         catch (Exception ex) when (ex is IOException or WorldLoadException)
         {
@@ -162,7 +162,7 @@ public sealed class AppSharingViewModel(
         AppFile file;
         try
         {
-            file = AppFiles.Read(Library.ReadBytes(info.Entry.AppId), registryFactory);
+            file = Library.Open(info.Entry.AppId, registryFactory, World.Contents);
         }
         catch (Exception ex) when (ex is IOException or WorldLoadException)
         {
@@ -189,7 +189,7 @@ public sealed class AppSharingViewModel(
     /// <summary>Import…: adds an app file to the library.</summary>
     public async Task<AppLibraryEntry?> ImportAsync()
     {
-        if (await dialogs.PickFilePathAsync("Import app", "App files|*.oapp.json;*.json", null) is not { } path)
+        if (await dialogs.PickFilePathAsync("Import app", "App files|*.oapp.json;*.oapp.zip;*.json", null) is not { } path)
             return null;
         try
         {
@@ -207,7 +207,7 @@ public sealed class AppSharingViewModel(
     /// <summary>Export…: writes an app's library file somewhere else, for sending to someone.</summary>
     public async Task<bool> ExportAsync(AppLibraryEntry entry)
     {
-        if (await dialogs.PickAppSavePathAsync(SafeFileName(entry.Title) + AppFiles.FileExtension) is not { } path)
+        if (await dialogs.PickAppSavePathAsync(SafeFileName(entry.Title) + (entry.Path.EndsWith(AppFiles.ZipExtension, StringComparison.OrdinalIgnoreCase) ? AppFiles.ZipExtension : AppFiles.FileExtension)) is not { } path)
             return false;
         try
         {

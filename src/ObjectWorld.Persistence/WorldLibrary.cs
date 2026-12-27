@@ -29,6 +29,9 @@ public sealed record LibraryEntry(
 /// <summary>An earlier version of a world kept in its history.</summary>
 public sealed record WorldVersion(DateTimeOffset SavedAt, string Path);
 
+/// <summary>A checked world file whose file contents are in place, for <see cref="WorldLibrary.FinishImport"/> to add to the library.</summary>
+public sealed record PreparedImport(LoadedWorld Loaded, WorldSnapshot Snapshot);
+
 /// <summary>A copy whose file contents are in place, for <see cref="WorldLibrary.FinishDuplicate"/> to add to the library.</summary>
 public sealed record PreparedDuplicate(Guid Of, LoadedWorld Loaded, WorldSnapshot Copy);
 
@@ -303,23 +306,92 @@ public sealed partial class WorldLibrary
     /// gets a new ID, so importing the same file twice gives two worlds.
     /// </summary>
     /// <exception cref="WorldLoadException">The file is not a valid world.</exception>
-    public LibraryEntry Import(string file)
+    public LibraryEntry Import(string file) => FinishImport(PrepareImport(file));
+
+    /// <summary>
+    /// The slow half of <see cref="Import"/>, for a background thread: checks everything and stores the file contents.
+    /// The library doesn't list the world until <see cref="FinishImport"/>. A file that is refused leaves nothing behind.
+    /// </summary>
+    public PreparedImport PrepareImport(string file, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
-        var loaded = Read(file);
-        var snapshot = _entries.ContainsKey(loaded.Snapshot.WorldId) ? loaded.Snapshot with { WorldId = Guid.NewGuid() } : loaded.Snapshot;
-        StoreInline(snapshot.WorldId, loaded.InlineContents);
-        return Add(snapshot, loaded.Metadata, "imported", trusted: false, loaded.Registry);
+        bool isZip;
+        try
+        {
+            isZip = File.Exists(file) && ZipPackage.IsZip(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new WorldLoadException($"Could not read {file}: {ex.Message}", inner: ex);
+        }
+        using var package = isZip ? ZipPackage.Open(file, PackageDocument, FileLimits) : null;
+        var loaded = package is null ? Read(file) : WorldDocumentSerializer.Deserialize(package.Document, _registryFactory);
+        var snapshot = loaded.Snapshot;
+        // Files kept for a world that is gone must not be mixed with these, nor removed if this fails.
+        if (_entries.ContainsKey(snapshot.WorldId) || Directory.Exists(FilesDirectoryOf(snapshot.WorldId)))
+            snapshot = snapshot with { WorldId = Guid.NewGuid() };
+        CheckLimits(snapshot);
+        try
+        {
+            StoreInline(snapshot.WorldId, loaded.InlineContents);
+            var inline = loaded.InlineContents.Select(b => ContentRef.Of(b)).ToHashSet();
+            var named = NamedContents(snapshot).Where(c => !inline.Contains(c)).ToList();
+            if (package is not null)
+                package.Extract(named, Store(snapshot.WorldId), progress, cancellationToken);
+            else if (named.Count > 0)
+                throw new WorldLoadException("This world has files, but the file holds only their names. Export the world again to get them all.");
+        }
+        catch (Exception ex)
+        {
+            TryDeleteDirectory(FilesDirectoryOf(snapshot.WorldId));
+            if (ex is ContentStoreException)
+                throw new WorldLoadException(ex.Message, inner: ex);
+            throw;
+        }
+        return new PreparedImport(loaded, snapshot);
     }
 
-    /// <summary>Writes a copy of the world's saved file to <paramref name="file"/>.</summary>
-    public void Export(Guid id, string file) => WriteAtomically(Path.GetFullPath(file), File.ReadAllBytes(PathOf(id)));
+    public LibraryEntry FinishImport(PreparedImport prepared) =>
+        Add(prepared.Snapshot, prepared.Loaded.Metadata, "imported", trusted: false, prepared.Loaded.Registry);
+
+    /// <summary>
+    /// Writes the saved world to <paramref name="file"/> for someone else: a world document, or, when it has files, a zip with
+    /// their contents (Spec 41 §4). The recycle bin and earlier versions stay behind.
+    /// </summary>
+    public void Export(Guid id, string file, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var path = PathOf(id);
+        var loaded = Read(path);
+        if (WithoutRecycleBin(loaded.Snapshot) is not { } snapshot)
+        {
+            WriteAtomically(Path.GetFullPath(file), File.ReadAllBytes(path));
+            return;
+        }
+        var document = WorldDocumentSerializer.Serialize(snapshot, loaded.Metadata, _time.GetUtcNow(), loaded.Registry);
+        if (NamedContents(snapshot).Any())
+            ZipPackage.Write(file, PackageDocument, document, Trees(snapshot), Store(id), progress, cancellationToken);
+        else
+            WriteAtomically(Path.GetFullPath(file), document);
+    }
+
+    /// <summary>Whether exporting the saved world makes a zip, i.e. it has files that aren't deleted.</summary>
+    public bool ExportsAsZip(Guid id)
+    {
+        try
+        {
+            return Read(PathOf(id)).Snapshot is var snapshot && WithoutRecycleBin(snapshot) is { } kept && NamedContents(kept).Any();
+        }
+        catch (WorldLoadException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>A file name for exporting: the title with characters Windows refuses replaced.</summary>
-    public static string ExportFileName(string title)
+    public static string ExportFileName(string title, bool zip = false)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var safe = new string([.. title.Select(c => invalid.Contains(c) ? '_' : c)]).Trim().TrimEnd('.');
-        return (safe.Length == 0 ? "world" : safe) + WorldFormat.FileExtension;
+        return (safe.Length == 0 ? "world" : safe) + (zip ? WorldFormat.ZipExtension : WorldFormat.FileExtension);
     }
 
     // ---- History ----

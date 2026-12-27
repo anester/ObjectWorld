@@ -1390,3 +1390,8 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Not done: contents left by a crash in the middle of Duplicate or import (a folder without an index) are not removed by anything.
 - Tests are now run locally as separate processes at the same time (same 2,300+ tests, under a minute instead of three); GitHub still runs them with `-m:1`.
 - Next: 41.4, export and import.
+
+## 2026-12-27 (41.4)
+- 41.4 done: `ZipPackage` (the document plus `files/<hash>`), `WorldLibrary.PrepareImport`/`FinishImport`/`Export`, `.oworld.zip` and `.oapp.zip` in the dialogs, the app library stores either. App files are format 2. Refused whole, with nothing left behind: unexpected or repeated names, wrong hash or size, missing or extra contents, lies about sizes, over a limit (the message names the setting). A world document that names contents it doesn't carry is refused too. Tests: `PackageTests`.
+- Simplest choice: an imported world gets a new ID when the library still has files of a world with its ID, so files kept for recovery aren't mixed in.
+- Next: 41.5, limits and the settings page.

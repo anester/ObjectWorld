@@ -29,6 +29,37 @@ public sealed partial class WorldLibrary
     /// <summary>For tests: called before each step of saving; throwing stops it there, as a crash would.</summary>
     internal Action<string>? BeforeStep { get; set; }
 
+    private const string PackageDocument = "world.json";
+
+    /// <summary>This computer's limits (Spec 41 §5), for what may be imported.</summary>
+    public WorldFileLimits FileLimits { get; set; } = WorldFileLimits.Default;
+
+    private static IReadOnlyList<FileTree> Trees(WorldSnapshot world) =>
+        [world.Files, .. world.Objects.Values.Where(o => o.App is not null).Select(o => o.App!.World.Files)];
+
+    /// <summary>The world as it is exported, or null when it has no files at all and its saved document will do.</summary>
+    private static WorldSnapshot? WithoutRecycleBin(WorldSnapshot world)
+    {
+        if (Trees(world).All(t => t.IsEmpty))
+            return null;
+        return world with
+        {
+            Files = world.Files.WithoutDeleted(),
+            Objects = world.Objects.SetItems(world.Objects.Where(o => o.Value.App is { World.Files.IsEmpty: false })
+                .Select(o => KeyValuePair.Create(o.Key, o.Value with { App = o.Value.App!.WithoutDeletedFiles() }))),
+        };
+    }
+
+    private void CheckLimits(WorldSnapshot snapshot)
+    {
+        if (snapshot.Files.Count > FileLimits.MaxEntries)
+            throw new WorldLoadException($"The world has {snapshot.Files.Count:N0} files and folders; at most {FileLimits.MaxEntries:N0} are allowed. Raise \"Entries in a world\" in Settings, World files to import it.");
+        foreach (var content in NamedContents(snapshot))
+            ZipPackage.CheckSize(content.Size, FileLimits);
+        if (NamedContents(snapshot).DistinctBy(c => c.Hash).Sum(c => c.Size) > FileLimits.MaxWorldBytes)
+            throw ZipPackage.TooLarge(FileLimits);
+    }
+
     private string FilesDirectory => Path.Combine(Root, "Files");
 
     private string FilesDirectoryOf(Guid id) => Path.Combine(FilesDirectory, id.ToString("D"));

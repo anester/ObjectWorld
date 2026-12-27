@@ -312,7 +312,13 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         LibraryEntry entry;
         try
         {
-            entry = Library.Import(path);
+            PreparedImport? prepared = null;
+            if (!path.EndsWith(WorldFormat.ZipExtension, StringComparison.OrdinalIgnoreCase))
+                entry = Library.Import(path);
+            else if (await _dialogs.RunWithProgressAsync("Import world", (progress, cancel) => Task.Run(() => prepared = Library.PrepareImport(path, progress, cancel), cancel)))
+                entry = Library.FinishImport(prepared!);
+            else
+                return false;
         }
         catch (Exception ex) when (ex is WorldLoadException or IOException or UnauthorizedAccessException)
         {
@@ -333,10 +339,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// <summary>The state file written beside a world file by Export world with state: same base name, <c>.oworld-state</c>.</summary>
     public static string StateFileBeside(string worldFile)
     {
-        var baseName = worldFile.EndsWith(WorldFormat.FileExtension, StringComparison.OrdinalIgnoreCase)
-            ? worldFile[..^WorldFormat.FileExtension.Length]
-            : Path.ChangeExtension(worldFile, null);
-        return baseName + StateFileExtension;
+        return WorldFormat.WithoutExtension(worldFile) + StateFileExtension;
     }
 
     /// <summary>After an import: a state file beside the world file is offered, and attached to the new world (whatever its ID) when accepted (Spec 32 §3). Checked like any state; it never runs anything.</summary>
@@ -360,19 +363,34 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Writes a library world to a file you pick: a world file, or a zip when it has files (Spec 41 §4). The path, or null
+    /// when that was cancelled.
+    /// </summary>
+    public async Task<string?> ExportWorldAsync(Guid id, string title)
+    {
+        var zip = Library.ExportsAsZip(id);
+        if (await _dialogs.PickSavePathAsync(WorldLibrary.ExportFileName(title, zip), null) is not { } picked)
+            return null;
+        var path = WorldFormat.WithExtension(picked, zip);
+        if (!zip)
+            Library.Export(id, path);
+        else if (!await _dialogs.RunWithProgressAsync("Export world", (progress, cancel) => Task.Run(() => Library.Export(id, path, progress, cancel), cancel)))
+            return null;
+        return path;
+    }
+
     /// <summary>Saves, then writes a copy of the current world to a file you choose.</summary>
     public async Task<bool> ExportAsync()
     {
         if (CurrentId is not { } id || !SaveNow())
             return false;
-        var path = await _dialogs.PickSavePathAsync(WorldLibrary.ExportFileName(Title), null);
-        if (path is null)
-            return false;
-        if (!path.EndsWith(WorldFormat.FileExtension, StringComparison.OrdinalIgnoreCase))
-            path = Path.ChangeExtension(path, null) + WorldFormat.FileExtension;
+        string? path;
         try
         {
-            Library.Export(id, path);
+            path = await ExportWorldAsync(id, Title);
+            if (path is null)
+                return false;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
