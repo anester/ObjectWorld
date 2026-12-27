@@ -135,6 +135,23 @@ public sealed class PropertyDefinition
     public string? FileFilter { get; init; }
 
     /// <summary>
+    /// Holds one of the world's files as a reference (<see cref="Files.FileReference"/>), or "" for none; String only. The
+    /// inspector shows the file's path with a Choose… button. A reference to a missing file is kept.
+    /// </summary>
+    public bool WorldFile
+    {
+        get => _worldFile;
+        init => _worldFile = value && Kind == ValueKind.String
+            ? true
+            : value ? throw new ArgumentException($"World file property '{Name}' must be a String.") : false;
+    }
+
+    private readonly bool _worldFile;
+
+    /// <summary>For <see cref="WorldFile"/>: the file type IDs that can be chosen; empty for any.</summary>
+    public IReadOnlyList<string> WorldFileTypes { get; init; } = [];
+
+    /// <summary>
     /// Validates a candidate value, coercing Int to Double where the schema expects Double and date-times to UTC.
     /// Returns an error message, or null when the value is acceptable.
     /// </summary>
@@ -150,6 +167,9 @@ public sealed class PropertyDefinition
             coerced = WorldValue.Of(t.Value.ToUniversalTime()); // every stored date-time is UTC
         else if (value.Kind != Kind)
             return $"'{Name}' expects a {Kind} value but got {value.Kind}.";
+
+        if (WorldFile && coerced.AsString() is { Length: > 0 } text && !Files.FileReference.TryParse(text, out _))
+            return $"'{Name}' expects a file of the world.";
 
         return _validator?.Invoke(coerced);
     }

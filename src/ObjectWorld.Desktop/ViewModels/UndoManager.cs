@@ -1,6 +1,7 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -288,6 +289,9 @@ public sealed class UndoManager : ObservableObject
                     [new SetCodeFilesCommand(before.Root.Code)],
                     [new SetCodeFilesCommand(after.Root.Code)]);
 
+            case FileCommand:
+                return FileStep(command, before, after, now);
+
             case BindBehaviorCommand or UnbindBehaviorCommand or SetBehaviorEnabledCommand:
                 var (target, slot) = command switch
                 {
@@ -329,6 +333,55 @@ public sealed class UndoManager : ObservableObject
                 mergeKey: $"{target}:{string.Join(',', changed)}");
         }
     }
+
+    /// <summary>
+    /// Any change to files is undone by putting the entries back as they were (Spec 41 §2). The step names the old
+    /// contents, so clean-up keeps them for as long as it can be undone.
+    /// </summary>
+    private static UndoStep? FileStep(WorldCommand command, WorldSnapshot before, WorldSnapshot after, DateTimeOffset now)
+    {
+        var changes = FileTree.Compare(before.Files, after.Files);
+        if (changes.Count == 0)
+            return null;
+        SetFileEntriesCommand To(IEnumerable<(FileEntry? From, FileEntry? To)> list)
+        {
+            var all = list.ToList();
+            return new SetFileEntriesCommand([.. all.Where(c => c.To is not null).Select(c => c.To!)],
+                [.. all.Where(c => c.To is null).Select(c => c.From!.Id)], now);
+        }
+        string Name(FileId id) => (before.Files.Find(id) ?? after.Files.Find(id))?.Name ?? "file";
+        var description = command switch
+        {
+            CreateFolderCommand c => $"Create folder {c.Name}",
+            CreateFileCommand c => $"Create {c.Name}",
+            WriteFileCommand c => $"Edit {Name(c.Id)}",
+            RenameFileCommand c => $"Rename {Name(c.Id)}",
+            MoveFileCommand c => $"Move {Name(c.Id)}",
+            CopyFileCommand c => $"Copy {Name(c.Id)}",
+            DeleteFileCommand c => $"Delete {Name(c.Id)}",
+            RestoreFileCommand c => $"Restore {Name(c.Id)}",
+            PurgeFilesCommand { Ids: [var only] } => $"Delete {Name(only)} for good",
+            PurgeFilesCommand => "Empty the recycle bin",
+            SetFileReadOnlyCommand c => $"Change {Name(c.Id)}",
+            _ => "Change files",
+        };
+        return new UndoStep(description, [To(changes.Select(c => (c.After, c.Before)))], [To(changes)], [],
+            command is WriteFileCommand w ? $"file:{w.Id}" : null, now);
+    }
+
+    /// <summary>The contents that undoing or redoing would need again, so clean-up leaves them alone (Spec 41 §3).</summary>
+    public IEnumerable<ContentRef> NamedContents() => NamedContents(new UndoHistory(_undo, _redo));
+
+    public static IEnumerable<ContentRef> NamedContents(UndoHistory history) =>
+        history.Undo.Concat(history.Redo).SelectMany(s => s.Undo.Concat(s.Redo)).SelectMany(Contents);
+
+    private static IEnumerable<ContentRef> Contents(WorldCommand command) => command switch
+    {
+        SetFileEntriesCommand c => c.Put.Where(e => e.Content is not null).Select(e => e.Content!.Value),
+        SetAppDocumentCommand c => c.Document.World.Files.Contents,
+        RestoreObjectsCommand c => c.Objects.SelectMany(o => o.App?.World.Files.Contents ?? []),
+        _ => [],
+    };
 
     private static WorldCommand Behavior(ObjectId target, string slot, BehaviorRecord? record) =>
         record is null ? new UnbindBehaviorCommand(target, slot) : new BindBehaviorCommand(target, slot, record.Source, record.Enabled);

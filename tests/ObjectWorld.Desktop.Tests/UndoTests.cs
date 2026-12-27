@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -250,5 +251,57 @@ public class UndoTests
         window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Y, KeyModifiers = KeyModifiers.Control, Source = window });
         Assert.Equal("Hello", Text(label));
         window.CloseAndFlush();
+    }
+}
+
+/// <summary>Undo and redo of changes to the world's files (Spec 41 §2).</summary>
+public class FileUndoTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+    private readonly ShellViewModel _shell = TestApp.CreateShell();
+
+    private static ContentRef Text(string text) => ContentRef.Of(System.Text.Encoding.UTF8.GetBytes(text));
+
+    private string Tree() => string.Join("; ", _shell.World.Files.Entries.Values
+        .Select(e => $"{_shell.World.Files.PathOf(e.Id)} {e.Id} {e.Content?.Hash[..6]} {e.ReadOnly} {e.DeletedAt} {e.Modified}").Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void Every_file_command_can_be_undone_and_redone()
+    {
+        FileId Run(FileCommand command)
+        {
+            var result = _shell.Run(command);
+            Assert.True(result.Succeeded, result.Error);
+            return result.FileId ?? default;
+        }
+        var states = new List<string> { Tree() };
+        void Step(FileCommand command) { Run(command); states.Add(Tree()); }
+
+        var (folder, file, copy) = (FileId.New(), FileId.New(), FileId.New());
+        Step(new CreateFolderCommand(null, "Notes", T0, folder));
+        Step(new CreateFileCommand(folder, "a.md", Text("one"), null, T0, file));
+        Step(new WriteFileCommand(file, Text("two"), T0.AddHours(1)));
+        Step(new RenameFileCommand(file, "b.md", null, T0));
+        Step(new CopyFileCommand(folder, null, "Copy", T0, copy));
+        Step(new MoveFileCommand(copy, folder, T0));
+        Step(new SetFileReadOnlyCommand(file, true, T0));
+        Step(new DeleteFileCommand(folder, T0));
+        Step(new RestoreFileCommand(folder, T0));
+        Step(new DeleteFileCommand(file, T0));
+        Step(new PurgeFilesCommand([folder], T0));
+
+        Assert.Equal("Delete Notes for good", _shell.History.UndoDescription);
+        Assert.Contains(Text("one"), _shell.History.NamedContents());
+        for (var i = states.Count - 2; i >= 0; i--)
+        {
+            Assert.True(_shell.History.Undo());
+            Assert.Equal(states[i], Tree());
+        }
+        Assert.Contains(Text("two"), _shell.History.NamedContents());
+        for (var i = 1; i < states.Count; i++)
+        {
+            Assert.True(_shell.History.Redo());
+            Assert.Equal(states[i], Tree());
+        }
     }
 }

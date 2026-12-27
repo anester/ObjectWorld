@@ -653,7 +653,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _shell.FlushAppEdits();
         var entry = Library.Find(id)!;
         var snapshot = _shell.DocumentWorld.CaptureSnapshot();
-        if (entry.Origin == "created" && snapshot.Objects.Count <= 2 && _scripting.DocumentWorkspaceText.Length == 0
+        if (entry.Origin == "created" && snapshot.Objects.Count <= 2 && snapshot.Files.IsEmpty && _scripting.DocumentWorkspaceText.Length == 0
             && WorldLibrary.TitleOf(snapshot).StartsWith(WorldLibrary.UntitledTitle, StringComparison.Ordinal))
         {
             _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

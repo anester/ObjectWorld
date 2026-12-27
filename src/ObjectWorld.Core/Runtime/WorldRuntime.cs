@@ -49,7 +49,7 @@ public sealed class WorldRuntime : IWorldRuntime
         Handles = handles;
         _options = options;
         Diagnostics = diagnostics;
-        _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds);
+        _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds, () => FileLimits);
     }
 
     /// <summary>This world's current alerts, pop-up messages and confirm questions (Spec 17 §6).</summary>
@@ -57,6 +57,18 @@ public sealed class WorldRuntime : IWorldRuntime
 
     /// <summary>Changes this world made to things outside it (Spec 19 §1).</summary>
     public ActivityLog Activity { get; } = new();
+
+    /// <summary>The world's files and folders (Spec 41), as they are now. Safe from any thread.</summary>
+    public Files.FileTree Files => _state.Files;
+
+    /// <summary>
+    /// Where the contents of the world's files are. The host sets the library's store before anything
+    /// uses the world; until then they are only in memory.
+    /// </summary>
+    public Files.IContentStore Contents { get; set; } = new Files.InMemoryContentStore();
+
+    /// <summary>This computer's limits on the world's files; applied to every change from now on.</summary>
+    public Files.WorldFileLimits FileLimits { get; set; } = Core.Files.WorldFileLimits.Default;
 
     /// <summary>Creates an empty world containing only the fixed root and desktop objects.</summary>
     /// <param name="identity">Fixed IDs, for reproducible output such as sample worlds; random when omitted.</param>
@@ -104,7 +116,7 @@ public sealed class WorldRuntime : IWorldRuntime
         options ??= new WorldRuntimeOptions();
         return new WorldRuntime(
             snapshot.WorldId, snapshot.RootId, snapshot.DesktopId,
-            new WorldState(snapshot.Objects, snapshot.Revision, snapshot.Revision), dispatcher, registry,
+            new WorldState(snapshot.Objects, snapshot.Revision, snapshot.Revision) { Files = snapshot.Files }, dispatcher, registry,
             handles ?? HandleRegistry.CreateBuiltIn(), options,
             diagnostics ?? new DiagnosticsLog(options.DiagnosticsCapacity));
     }
@@ -234,7 +246,7 @@ public sealed class WorldRuntime : IWorldRuntime
     public WorldSnapshot CaptureSnapshot()
     {
         var state = _state;
-        return new WorldSnapshot(WorldId, RootId, DesktopId, state.Revision, state.Objects) { PersistentRevision = state.PersistentRevision };
+        return new WorldSnapshot(WorldId, RootId, DesktopId, state.Revision, state.Objects) { PersistentRevision = state.PersistentRevision, Files = state.Files };
     }
 
     public ObjectSnapshot? TryGetSnapshot(ObjectId id) =>

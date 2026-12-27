@@ -1376,3 +1376,9 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - 41.1 done: `IContentStore` (`Add`, `Open`, `Exists`, `Delete`, `List`) with `ContentRef` (hash, size) and `InMemoryContentStore` in `ObjectWorld.Core/Files`; `DiskContentStore` in Persistence (temporary file, flush, move). Tests: `ContentStoreTests`, stopping a write at each step included.
 - Simplest choices: the methods are synchronous (callers use a background thread for big files); the temporary file is in the store's own folder, not the two-letter one, because the hash is only known at the end (same volume, so the move is still one step). Adding contents that are already there checks them and replaces a damaged copy; it also marks them recent, so clean-up can't remove what is about to be named.
 - Next: 41.2, the file tree.
+
+## 2026-12-27 (41.2)
+- 41.2 done: `FileTree`, `FileEntry`, `WorldPath` (names and paths), the file commands with one `FileCommandApplier`, `WorldFileLimits`, `FileReference` and `PropertyDefinition.WorldFile` in `ObjectWorld.Core/Files`. The tree is on `WorldSnapshot.Files` and `WorldRuntime.Files`; `WorldRuntime.Contents` is the content store. Undo puts the changed entries back as they were (`SetFileEntriesCommand`) and can say which contents it needs. Tests: `FileTreeTests`, `FileUndoTests`.
+- An untitled world that only holds files is no longer thrown away on leaving it.
+- Simplest choices: the time of a change is part of the command; deleting for good can be undone too (clean-up keeps the contents meanwhile); something whose folder is gone is restored to the top; limits refuse growth only. A reference is `file:<id>` for the document the object is in, and `world-file:<id>` for a file of the world used inside an app.
+- Next: 41.3, saving.

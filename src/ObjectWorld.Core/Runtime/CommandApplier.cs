@@ -6,7 +6,10 @@ using ObjectWorld.Core.Values;
 namespace ObjectWorld.Core.Runtime;
 
 /// <param name="PersistentRevision">The last revision that changed saved state; runtime-only property changes leave it alone.</param>
-internal sealed record WorldState(ImmutableDictionary<ObjectId, ObjectSnapshot> Objects, long Revision, long PersistentRevision);
+internal sealed record WorldState(ImmutableDictionary<ObjectId, ObjectSnapshot> Objects, long Revision, long PersistentRevision)
+{
+    public Files.FileTree Files { get; init; } = Core.Files.FileTree.Empty;
+}
 
 internal readonly record struct ApplyResult(CommandResult Result, WorldState State, ImmutableArray<WorldChange> Changes);
 
@@ -14,7 +17,8 @@ internal readonly record struct ApplyResult(CommandResult Result, WorldState Sta
 /// Validates and applies one command to an immutable world state. Pure: it never publishes
 /// events or runs user code, so a rejected command cannot leave partial changes behind.
 /// </summary>
-internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId, Func<ObjectId, Handles.ActualBounds?>? actualBounds = null)
+internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId, Func<ObjectId, Handles.ActualBounds?>? actualBounds = null,
+    Func<Files.WorldFileLimits>? fileLimits = null)
 {
     public const int MaxNameLength = 200;
     public const int MaxReferenceNameLength = 100;
@@ -43,6 +47,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 SetCodeFilesCommand c => SetCodeFiles(tx, c),
                 SetBindingCommand c => SetBinding(tx, c),
                 SetBoundValuesCommand c => SetProperties(tx, c.Target, c.Values, derived: true),
+                Files.FileCommand c => ChangeFiles(tx, c),
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
             };
@@ -53,8 +58,19 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         }
 
         return error is null
-            ? new ApplyResult(CommandResult.Success(tx.ResultId), tx.Commit(), tx.Changes)
+            ? new ApplyResult(CommandResult.Success(tx.ResultId) with { FileId = tx.FileId }, tx.Commit(), tx.Changes)
             : new ApplyResult(CommandResult.Failure(error), state, []);
+    }
+
+    /// <summary>Files (Spec 41 §2) belong to the world as a whole, so their changes are the root's.</summary>
+    private string? ChangeFiles(Transaction tx, Files.FileCommand command)
+    {
+        if (Files.FileCommandApplier.Apply(tx.Files, command, fileLimits?.Invoke() ?? Files.WorldFileLimits.Default, out var files, out var changes, out var subject) is { } error)
+            return error;
+        tx.FileId = subject;
+        if (!ReferenceEquals(files, tx.Files))
+            tx.SetFiles(files, rootId, changes);
+        return null;
     }
 
     private string? Create(Transaction tx, CreateObjectCommand c)
@@ -556,6 +572,18 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
 
         public ObjectId? ResultId { get; set; }
 
+        /// <summary>The file or folder the command was about.</summary>
+        public Files.FileId? FileId { get; set; }
+
+        public Files.FileTree Files { get; private set; } = state.Files;
+
+        public void SetFiles(Files.FileTree files, ObjectId rootId, IReadOnlyList<Files.FileChange> changes)
+        {
+            _persistent = true;
+            Files = files;
+            _changes.Add(new WorldChange(WorldChangeKind.FilesChanged, rootId, [], _objects[rootId].Revision, _revision) { Files = [.. changes] });
+        }
+
         public IReadOnlyDictionary<ObjectId, ObjectSnapshot> Objects => _objects;
 
         public ImmutableArray<WorldChange> Changes => _changes.ToImmutable();
@@ -599,6 +627,6 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
         /// <summary>A command that changed nothing keeps the original state and world revision.</summary>
         public WorldState Commit() =>
             _changes.Count == 0 ? state
-            : new WorldState(_objects.ToImmutable(), _revision, _persistent ? _revision : state.PersistentRevision);
+            : new WorldState(_objects.ToImmutable(), _revision, _persistent ? _revision : state.PersistentRevision) { Files = Files };
     }
 }

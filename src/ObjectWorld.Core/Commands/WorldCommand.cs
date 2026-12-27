@@ -68,6 +68,9 @@ public sealed record RestoreObjectsCommand(IReadOnlyList<Runtime.ObjectSnapshot>
 
 public sealed record CommandResult(bool Succeeded, string? Error = null, ObjectId? ObjectId = null)
 {
+    /// <summary>The file or folder a file command created or changed (Spec 41 §2).</summary>
+    public Files.FileId? FileId { get; init; }
+
     public static CommandResult Success(ObjectId? objectId = null) => new(true, null, objectId);
     public static CommandResult Failure(string error) => new(false, error);
 

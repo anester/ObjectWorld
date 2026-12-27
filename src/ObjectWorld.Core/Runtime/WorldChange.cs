@@ -21,6 +21,9 @@ public enum WorldChangeKind
 
     /// <summary>A binding was set or removed (Spec 17); the keys are the targets.</summary>
     BindingsChanged,
+
+    /// <summary>Files or folders of the world changed (Spec 41); the object is the world root, and <see cref="WorldChange.Files"/> says what happened.</summary>
+    FilesChanged,
 }
 
 /// <summary>Published after a command has been applied, in application order.</summary>
@@ -30,4 +33,8 @@ public sealed record WorldChange(
     ObjectId ObjectId,
     ImmutableArray<string> ChangedKeys,
     long ObjectRevision,
-    long WorldRevision);
+    long WorldRevision)
+{
+    /// <summary>For <see cref="WorldChangeKind.FilesChanged"/>: what happened to which files; empty otherwise.</summary>
+    public ImmutableArray<Files.FileChange> Files { get; init; } = [];
+}

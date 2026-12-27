@@ -80,6 +80,9 @@ public sealed record WorldSnapshot(
     /// <summary>The last revision that changed saved state. Compare with a saved value to know if the world is dirty.</summary>
     public long PersistentRevision { get; init; } = Revision;
 
+    /// <summary>The world's files and folders (Spec 41). Their contents are in the world's content store.</summary>
+    public Files.FileTree Files { get; init; } = Core.Files.FileTree.Empty;
+
     public ObjectSnapshot Root => Objects[RootId];
     public ObjectSnapshot Desktop => Objects[DesktopId];
 }
