@@ -11,6 +11,7 @@
     <!-- Shared with the host at run time (see ExtensionLoadContext): referenced, never copied. -->
     <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
     <PackageReference Include="KubernetesClient" />
+    <PackageReference Include="YamlDotNet" />
     <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" Private="false" ExcludeAssets="runtime" />

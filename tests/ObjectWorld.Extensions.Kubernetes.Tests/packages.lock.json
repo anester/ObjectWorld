@@ -389,11 +389,6 @@
           "xunit.v3.runner.common": "[3.2.2]"
         }
       },
-      "YamlDotNet": {
-        "type": "Transitive",
-        "resolved": "16.3.0",
-        "contentHash": "SgMOdxbz8X65z8hraIs6hOEdnkH6hESTAIUa7viEngHOYaH+6q5XJmwr1+yb9vJpNQ19hCQY69xbFsLtXpobQA=="
-      },
       "objectworld.core": {
         "type": "Project"
       },
@@ -418,7 +413,8 @@
           "KubernetesClient": "[17.0.14, )",
           "ObjectWorld.Core": "[1.0.0, )",
           "ObjectWorld.Extensibility": "[1.0.0, )",
-          "ObjectWorld.Extensibility.Avalonia": "[1.0.0, )"
+          "ObjectWorld.Extensibility.Avalonia": "[1.0.0, )",
+          "YamlDotNet": "[18.1.2, )"
         }
       },
       "objectworld.hosting": {
@@ -502,6 +498,12 @@
         "requested": "[10.0.15, )",
         "resolved": "10.0.15",
         "contentHash": "AG49oTxB0R4YQJzeIIHRgqyaI3SOT8Q8vEfGUcju2WxOvsBkDJU4FKTQ8gYQAYCxmHOHqyJL0UDGcCf8nzRoiw=="
+      },
+      "YamlDotNet": {
+        "type": "CentralTransitive",
+        "requested": "[18.1.2, )",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       }
     }
   }

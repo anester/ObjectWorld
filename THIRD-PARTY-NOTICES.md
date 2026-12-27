@@ -99,5 +99,5 @@ Sources: https://github.com/dotnet/efcore, https://github.com/ericsink/SQLitePCL
 
 The Kubernetes extension uses the official Kubernetes .NET client, `KubernetesClient` 17.0.14,
 licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Copyright the
-Kubernetes authors. It brings `YamlDotNet` 16.3.0 (MIT, copyright Antoine Aubry and contributors) and
+Kubernetes authors. It brings `YamlDotNet` 18.1.2 (MIT, copyright Antoine Aubry and contributors) and
 `Fractions` 7.3.0 (BSD-2-Clause, copyright Daniel Mueller).
