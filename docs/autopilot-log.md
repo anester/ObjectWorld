@@ -1367,3 +1367,7 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Next: full build and tests, push group H, wait for the build, then write `docs/SPECS-DONE.md`.
 
 - Group H build green (664a93f). Spec 40 is finished; docs/SPECS-DONE.md written.
+
+## 2026-12-27 (new queue, set up with the user)
+- Specs 41, 44, 42 and 43 are agreed and queued, **in that order**. The Spec 36 to 40 summary moved to `docs/archive/specs-0040-summary.md`.
+- Next: 41.1, the content store.

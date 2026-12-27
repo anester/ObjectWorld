@@ -2,7 +2,7 @@
 
 This file ends the scheduled runs. Everything below was built unattended, in small commits, each group pushed and
 waited on until the CI build was green. The details of each step are in `docs/autopilot-log.md`; the task table of the
-last spec is in `docs/spec-0040-00-leftovers.md`.
+last spec is in `docs/archive/spec-0040-00-leftovers.md`.
 
 ## What was built
 

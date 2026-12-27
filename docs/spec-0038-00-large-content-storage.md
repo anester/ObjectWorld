@@ -1,6 +1,6 @@
 # Spec 38: Storing large content outside the world's JSON
 
-**Status:** draft 2026-12-19, **not agreed, not queued.** Needs more refinement (see §6) before it is built. Autopilot must not build it.
+**Status:** replaced 2026-12-27 by `docs/spec-0041-00-world-files.md`, which stores contents by hash beside the world. Never built; kept for its reasoning. **Don't build it.**
 **Idea:** keep a world as readable JSON, but let big content (a large workbook, big documents) be saved and loaded in sections, so a small edit doesn't rewrite everything.
 
 ## 1. The problem, and why it isn't one yet
