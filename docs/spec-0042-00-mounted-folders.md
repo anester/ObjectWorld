@@ -5,7 +5,7 @@
 
 | Task | State |
 |---|---|
-| 42.1 Mount source and safe reading | Not started |
+| 42.1 Mount source and safe reading | Done |
 | 42.2 Personal mounts in the Files pane | Not started |
 | 42.3 Declared mounts and where they are kept | Not started |
 | 42.4 Required mounts: asking, and refusing to open | Not started |

@@ -1127,3 +1127,11 @@ original can't be kept, the world doesn't open. An object that wouldn't come bac
 event use. In an app's instance it is one for the host world, made by `AppHost.AccessFor`. This is the one exception to the island rule: it
 keeps the host world private, offers nothing but files, and looks up the App object's `filesAccess` at every use. The app's own files are
 `App.Files`. A File browser in an app is the app's too, so its changes go through the same access.
+
+## Mounted folders (Spec 42)
+
+`IMountSource` (Core, `Mounts`) is the only way to a folder of the computer: list, search, find, open and watch, with nothing that writes
+and nothing that says where the folder is. `FolderMountSource` reads a real one. A path is `MountPath` or refused; every name on the way is
+looked at (links, junctions, hidden and system ones lead nowhere); and what was opened is asked for its real place before anyone gets it.
+Its streams and `MountException` never have the real path. `MountRules` refuses ObjectWorld's own folders, what is in them and what contains
+them, compared by real place and by folder identity, so that a link or a network name to them is refused too.
