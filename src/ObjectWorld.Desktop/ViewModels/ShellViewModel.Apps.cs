@@ -167,6 +167,7 @@ public sealed partial class ShellViewModel
     {
         if (_app is not { } edit)
             return;
+        _world.FlushFiles(closing: true);
         FlushAppEdits();
         var inner = _world;
         inner.Changed -= OnWorldChanged;
@@ -210,6 +211,7 @@ public sealed partial class ShellViewModel
     {
         if (_app is not { } edit)
             return;
+        _world.FlushFiles();
         FlushAppEdits();
         edit.Running = true;
     }
@@ -240,6 +242,15 @@ public sealed partial class ShellViewModel
         edit.Workspace = text;
         edit.WorkspaceDirty = true;
         QueueFlush(edit);
+    }
+
+    /// <summary>Has the open file editors write what was typed (Spec 41 §7), in the app being edited and in the world.</summary>
+    public void FlushFileEdits(bool closing = false)
+    {
+        if (!_world.IsClosed)
+            _world.FlushFiles(closing: closing);
+        if (DocumentWorld != _world && !DocumentWorld.IsClosed)
+            DocumentWorld.FlushFiles(closing: closing);
     }
 
     /// <summary>

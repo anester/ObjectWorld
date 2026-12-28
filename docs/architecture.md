@@ -1061,3 +1061,8 @@ lists the same types under `fileTypes` (`id`, `name`, `extensions`); registratio
 - A saved world lists the file types it uses, with names, under `requires` / `fileTypes`. `TypeRegistry.FileType` keeps those of missing
   extensions, so a file without its extension is unchanged, survives saving and says what it needs.
 - `FileView` shows one file. When an extension's viewer fails (made, laid out, or later in an event), a message takes its place.
+- The built-in types are in `BuiltInFileTypes` (Hosting), their views in `FileEditors.cs` (Desktop). `TextFileModel` is the one open text of a
+  file in a world: all its editors share it, it keeps the encoding and line endings, and it writes after a second's pause, when focus
+  leaves and at `WorldRuntime.FlushFiles` (every save calls it). When a file changes under unwritten typing the user chooses; closing
+  without an answer keeps both, the typing as "name (my changes)".
+- A table file (`.owtable`, `TableFile`) is JSON with the column types and one row a line.

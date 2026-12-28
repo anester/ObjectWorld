@@ -70,6 +70,12 @@ public sealed class WorldRuntime : IWorldRuntime
     /// <summary>This computer's limits on the world's files; applied to every change from now on.</summary>
     public Files.WorldFileLimits FileLimits { get; set; } = Core.Files.WorldFileLimits.Default;
 
+    /// <summary>Asks open editors to write what was typed in a file, or in every file (null), and is not yet stored; true when the world is about to close.</summary>
+    public event Action<Files.FileId?, bool>? FlushingFiles;
+
+    /// <summary>Has editors write their typing now (Spec 41 §7): before a save, and before a script reads a file.</summary>
+    public void FlushFiles(Files.FileId? id = null, bool closing = false) => FlushingFiles?.Invoke(id, closing);
+
     /// <summary>Creates an empty world containing only the fixed root and desktop objects.</summary>
     /// <param name="identity">Fixed IDs, for reproducible output such as sample worlds; random when omitted.</param>
     public static WorldRuntime CreateNew(

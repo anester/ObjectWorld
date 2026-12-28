@@ -137,21 +137,21 @@ public sealed class DocumentEditorTests : IDisposable
     public void ATable_CopiesAndPastesRanges_AsTabSeparatedText_AllOrNothing()
     {
         Kind("table", "a,1\nb,2\nc,3\n", "name:text\nqty:number");
-        Assert.Equal("a\t1\nb\t2", _view.CopyRange(0, 0, 1, 1).Replace("\r", "").TrimEnd('\n'));
+        Assert.Equal("a\t1\nb\t2", _view.Grid.CopyRange(0, 0, 1, 1).Replace("\r", "").TrimEnd('\n'));
 
         // A range pasted lower down adds the rows it needs.
-        Assert.True(_view.PasteAt(2, 0, "x\t10\ny\t20\n"));
+        Assert.True(_view.Grid.PasteAt(2, 0, "x\t10\ny\t20\n"));
         Settle();
         Assert.Equal(4, _view.Table.Rows.Count);
         Assert.Equal("a,1\nb,2\nx,10\ny,20\n", _doc.Content.Replace("\r", ""));
 
         // One cell the column can't hold refuses everything, and the table is as it was.
-        Assert.False(_view.PasteAt(0, 0, "z\t30\nw\tmany\n"));
+        Assert.False(_view.Grid.PasteAt(0, 0, "z\t30\nw\tmany\n"));
         Assert.Contains("isn't a number", _view.Message);
         Assert.Equal("a,1\nb,2\nx,10\ny,20\n", _doc.Content.Replace("\r", ""));
 
         // Too wide for the columns from there.
-        Assert.False(_view.PasteAt(0, 1, "1\t2\n"));
+        Assert.False(_view.Grid.PasteAt(0, 1, "1\t2\n"));
         Assert.Contains("fit", _view.Message);
     }
 
@@ -159,45 +159,45 @@ public sealed class DocumentEditorTests : IDisposable
     public void ATable_RenamesAndReordersColumns_WithTheirCells()
     {
         Kind("table", "a,1\nb,2\n", "name:text\nqty:number");
-        Assert.True(_view.RenameColumn(1, "count"));
+        Assert.True(_view.Grid.RenameColumn(1, "count"));
         Assert.Equal("name:text\ncount:number", _doc.Columns.Replace("\r", ""));
-        Assert.False(_view.RenameColumn(1, "name"));
+        Assert.False(_view.Grid.RenameColumn(1, "name"));
         Assert.Contains("already", _view.Message);
-        Assert.False(_view.RenameColumn(1, "  "));
+        Assert.False(_view.Grid.RenameColumn(1, "  "));
 
-        Assert.True(_view.MoveColumn(1, 0));
+        Assert.True(_view.Grid.MoveColumn(1, 0));
         Settle();
         Assert.Equal("count:number\nname:text", _doc.Columns.Replace("\r", ""));
         Assert.Equal("1,a\n2,b\n", _doc.Content.Replace("\r", ""));
-        Assert.False(_view.MoveColumn(0, 0));
-        Assert.False(_view.MoveColumn(0, 5));
+        Assert.False(_view.Grid.MoveColumn(0, 0));
+        Assert.False(_view.Grid.MoveColumn(0, 5));
     }
 
     [AvaloniaFact]
     public void ATable_ImportsCsv_ReplacingOrAppending_AndFreezesItsFirstColumn()
     {
         Kind("table", "", "");
-        Assert.True(_view.ImportCsv("city;pop;note\nOslo;700000;cold\nRome;2800000;\n", header: true, replace: true));
+        Assert.True(_view.Grid.ImportCsv("city;pop;note\nOslo;700000;cold\nRome;2800000;\n", header: true, replace: true));
         Settle();
         Assert.Equal("city:text\npop:number\nnote:text", _doc.Columns.Replace("\r", ""));
         Assert.Equal(2, _view.Table.Rows.Count);
 
         // Same width: rows are added under the others; a different width is refused.
-        Assert.True(_view.ImportCsv("Paris,2100000,mild\n", header: false, replace: false));
+        Assert.True(_view.Grid.ImportCsv("Paris,2100000,mild\n", header: false, replace: false));
         Assert.Equal(3, _view.Table.Rows.Count);
-        Assert.False(_view.ImportCsv("Paris,2100000\n", header: false, replace: false));
-        Assert.False(_view.ImportCsv("Lima,many,x\n", header: false, replace: false)); // not a number
+        Assert.False(_view.Grid.ImportCsv("Paris,2100000\n", header: false, replace: false));
+        Assert.False(_view.Grid.ImportCsv("Lima,many,x\n", header: false, replace: false)); // not a number
         Assert.Equal(3, _view.Table.Rows.Count);
-        Assert.False(_view.ImportCsv("", header: true, replace: true));
+        Assert.False(_view.Grid.ImportCsv("", header: true, replace: true));
 
         // Without a header the columns are named for their place; clashing names are made different.
-        Assert.True(_view.ImportCsv("a,a,\n1,2,3\n", header: true, replace: true));
+        Assert.True(_view.Grid.ImportCsv("a,a,\n1,2,3\n", header: true, replace: true));
         Assert.Equal(["a", "a2", "column3"], _view.Table.Columns.Select(c => c.Name));
 
-        _view.FreezeFirstColumn = true;
+        _view.Grid.FreezeFirstColumn = true;
         Settle();
-        Assert.True(_view.FreezeFirstColumn);
-        _view.FreezeFirstColumn = false;
+        Assert.True(_view.Grid.FreezeFirstColumn);
+        _view.Grid.FreezeFirstColumn = false;
     }
 
     [AvaloniaFact]
@@ -207,22 +207,22 @@ public sealed class DocumentEditorTests : IDisposable
         Assert.True(_view.ShowsGrid);
         Assert.Equal(2, _view.Table.Rows.Count);
 
-        Assert.True(_view.SetCell(0, 1, "5"));
+        Assert.True(_view.Grid.SetCell(0, 1, "5"));
         Settle();
         Assert.Equal("a,5\nb,2\n", _doc.Content.Replace("\r", ""));
 
-        Assert.False(_view.SetCell(0, 1, "many"));
+        Assert.False(_view.Grid.SetCell(0, 1, "many"));
         Assert.Contains("isn't a number", _view.Message);
         Assert.Equal("a,5\nb,2\n", _doc.Content.Replace("\r", ""));
 
-        Assert.True(_view.AddRow());
+        Assert.True(_view.Grid.AddRow());
         Assert.Equal(3, _view.Table.Rows.Count);
-        Assert.True(_view.RemoveRow(2));
-        Assert.True(_view.AddColumn("note"));
+        Assert.True(_view.Grid.RemoveRow(2));
+        Assert.True(_view.Grid.AddColumn("note"));
         Assert.Equal("name:text\nqty:number\nnote:text", _doc.Columns.Replace("\r", ""));
-        Assert.True(_view.RemoveColumn(2));
+        Assert.True(_view.Grid.RemoveColumn(2));
         Assert.Equal("name:text\nqty:number", _doc.Columns.Replace("\r", ""));
-        Assert.False(_view.AddColumn("name"));
+        Assert.False(_view.Grid.AddColumn("name"));
     }
 
     [AvaloniaFact]
@@ -231,8 +231,8 @@ public sealed class DocumentEditorTests : IDisposable
         Kind("table", "a,1\n", "name:text\nqty:number");
         _doc.ReadOnly = true;
         Settle();
-        Assert.False(_view.SetCell(0, 1, "9"));
-        Assert.False(_view.AddRow());
+        Assert.False(_view.Grid.SetCell(0, 1, "9"));
+        Assert.False(_view.Grid.AddRow());
     }
 
     [AvaloniaFact]

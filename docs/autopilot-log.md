@@ -1412,3 +1412,14 @@ kept and says what it needs. Full run green, 2,397 tests.
 Choices: the message names the extension's ID (a world doesn't store extension names); Open with… is remembered per file extension in the
 user's settings, not in the world; an extension may only add views for types it registered itself; the types and views have no menu yet
 (the Files pane, 41.8, uses them). Only fake extensions tested.
+
+41.7: built-in file types with a text editor (highlighting, Markdown and HTML preview, JSON and XML check and format, secret warning), the
+table editor on `.owtable` files (Spec 34's grid, moved to its own control `TableGrid`), and a picture viewer with zoom, fit and
+thumbnails. One shared text per file; encoding and line endings are kept. Full run green, 2,425 tests; locked restore passes.
+
+Choices: `.owtable` is JSON; a file that isn't valid UTF-8 or UTF-16 is not shown or changed, only kept and exported; closing without
+answering "Load the new version / Keep mine" keeps both, the typing in a file "name (my changes)"; Export CSV on a table file makes a CSV
+file beside it; a picture is decoded at most 8,192 pixels wide or high; shell scripts have no highlighting (AvaloniaEdit has none).
+
+To check by hand: how the editors, the choice bar and pictures look. Headless tests don't decode pictures, so real sizes, zoom and
+thumbnails are untested. The Document editor still edits the object's own text until 41.13.

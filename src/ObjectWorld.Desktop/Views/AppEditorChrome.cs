@@ -37,6 +37,7 @@ public sealed class AppEditorChrome
         {
             if (shell.EditingAppId is not { } app)
                 return;
+            shell.FlushFileEdits();
             shell.FlushAppEdits();
             Restart?.Invoke(app);
             Update();

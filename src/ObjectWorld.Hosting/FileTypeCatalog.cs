@@ -16,6 +16,8 @@ public sealed class FileTypeCatalog
     /// <summary>The ID of the extension that registered a type.</summary>
     public string? OwnerOf(string id) => _types.TryGetValue(id, out var found) ? found.ExtensionId : null;
 
+    public bool IsBuiltIn(string id) => _types.TryGetValue(id, out var found) && found.BuiltIn;
+
     internal bool Contains(string id) => _types.ContainsKey(id);
 
     internal void Add(FileTypeDefinition type, string extensionId, bool builtIn) => _types.Add(type.Id, (type, extensionId, builtIn));

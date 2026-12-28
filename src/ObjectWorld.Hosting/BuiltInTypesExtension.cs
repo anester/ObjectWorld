@@ -13,6 +13,8 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
 
     public void Register(IExtensionBuilder builder)
     {
+        foreach (var type in BuiltInFileTypes.All)
+            builder.AddFileType(type);
         var types = BuiltInTypes.Definitions().ToDictionary(t => t.Key);
         builder.AddType(types[TypeKeys.World]).WithHandle((w, id) => new WorldObject(w, id));
         builder.AddType(types[TypeKeys.Desktop]).WithHandle((w, id) => new DesktopObject(w, id));

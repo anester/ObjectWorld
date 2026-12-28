@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -44,7 +45,8 @@ public sealed class FileViewRegistry
     {
         foreach (var (typeId, create) in from)
         {
-            if (Types.OwnerOf(typeId) != extensionId || !into.TryAdd(typeId, create))
+            var own = Types.OwnerOf(typeId) == extensionId || (extensionId == BuiltInRenderersExtension.Id && Types.IsBuiltIn(typeId));
+            if (!own || !into.TryAdd(typeId, create))
                 Problems.Add($"Extension '{extensionId}' has a view for the file type '{typeId}', which it doesn't register.");
         }
     }
@@ -99,8 +101,11 @@ public sealed class FileSnapshotContext(FileEntry entry, IContentStore contents)
 }
 
 /// <summary>An open file of a world, live: it follows renames and changes, and saves through <paramref name="run"/>, so undo works.</summary>
-public sealed class WorldFileContext : IFileContext, IDisposable
+public sealed class WorldFileContext : HostFileContext
 {
+    // One text model per open file of a world.
+    private static readonly ConditionalWeakTable<WorldRuntime, Dictionary<FileId, TextFileModel>> s_texts = [];
+
     private readonly WorldRuntime _world;
     private readonly Func<WorldCommand, CommandResult> _run;
     private readonly bool _readOnly;
@@ -118,18 +123,22 @@ public sealed class WorldFileContext : IFileContext, IDisposable
     }
 
     public FileId Id => _entry.Id;
-    public string Name => _entry.Name;
-    public string? TypeId => _entry.TypeId;
-    public long Size => _entry.Size;
+    public override string Name => _entry.Name;
+    public override string? TypeId => _entry.TypeId;
+    public override long Size => _entry.Size;
+    public override long MaxEditorBytes => _world.FileLimits.MaxEditorBytes;
+
+    /// <summary>Opens another file of the world, for a view that made one.</summary>
+    public Action<FileId>? OpenFile { get; init; }
 
     /// <summary>The file was deleted (it may be in the recycle bin) or its world was closed.</summary>
     public bool IsGone => _world.IsClosed || _world.Files.Find(Id) is null || _world.Files.IsDeleted(Id);
 
-    public bool IsReadOnly => _readOnly || _entry.ReadOnly || IsGone;
+    public override bool IsReadOnly => _readOnly || _entry.ReadOnly || IsGone;
 
-    public Stream OpenRead() => _world.Contents.Open(_entry.Content!.Value);
+    public override Stream OpenRead() => _world.Contents.Open(_entry.Content!.Value);
 
-    public bool Save(byte[] contents, out string? error)
+    public override bool Save(byte[] contents, out string? error)
     {
         ArgumentNullException.ThrowIfNull(contents);
         error = IsGone ? $"'{Name}' no longer exists." : IsReadOnly ? $"'{Name}' is read-only." : null;
@@ -151,7 +160,55 @@ public sealed class WorldFileContext : IFileContext, IDisposable
         }
     }
 
-    public event EventHandler? Changed;
+    public override event EventHandler? Changed;
+
+    public override TextFileModel ShareText()
+    {
+        var texts = s_texts.GetOrCreateValue(_world);
+        if (_readOnly)
+            return new TextFileModel(this);
+        if (!texts.TryGetValue(Id, out var shared))
+        {
+            // The model outlives the editor that opened the file first, so it has its own context.
+            var own = new WorldFileContext(_world, Id, _run, time: _time);
+            texts[Id] = shared = new TextFileModel(own);
+            void Flush(FileId? id, bool closing)
+            {
+                if (closing)
+                    shared.WriteBeforeClosing();
+                else if (id is null || id == own.Id)
+                    shared.Write();
+            }
+            _world.FlushingFiles += Flush;
+            shared.Closed = () =>
+            {
+                _world.FlushingFiles -= Flush;
+                texts.Remove(own.Id);
+                own.Dispose();
+            };
+        }
+        shared.Users++;
+        return shared;
+    }
+
+    public override string? CreateBeside(string name, string typeId, byte[] contents)
+    {
+        if (IsGone)
+            return $"'{Name}' no longer exists.";
+        try
+        {
+            var parent = _entry.ParentId;
+            var free = WorldPath.FreeName(name, n => _world.Files.Child(parent, n) is not null);
+            var result = _run(new CreateFileCommand(parent, free, _world.Contents.Add(contents), typeId, _time.GetUtcNow()));
+            if (result.FileId is { } made)
+                OpenFile?.Invoke(made);
+            return result.Succeeded ? null : result.Error;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The file couldn't be made: {ex.Message}";
+        }
+    }
 
     private void OnWorldChanged(object? sender, WorldChange change)
     {
@@ -164,7 +221,7 @@ public sealed class WorldFileContext : IFileContext, IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void Dispose() => _world.Changed -= OnWorldChanged;
+    public override void Dispose() => _world.Changed -= OnWorldChanged;
 }
 
 /// <summary>

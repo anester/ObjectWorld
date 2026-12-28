@@ -14,6 +14,7 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
     public static ExtensionSource Source => new(Id, new BuiltInRenderersExtension(), IsBuiltIn: true);
 
     public void Register(IExtensionBuilder builder) => builder
+        .AddBuiltInFileViews()
         .AddRenderer(TypeKeys.Panel, (c, id) => new PanelView(c, id))
         .AddRenderer(TypeKeys.Label, (c, id) => new LabelView(c, id))
         .AddRenderer(TypeKeys.Button, (c, id) => new ButtonView(c, id))

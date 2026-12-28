@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -45,6 +46,39 @@ public static partial class DocumentText
         using (var output = XmlWriter.Create(text, writer))
             document.Save(output);
         return text.ToString();
+    }
+
+    // ---- JSON ----
+
+    /// <summary>Why <paramref name="json"/> isn't JSON (with the line), or null when it is or is empty.</summary>
+    public static string? JsonProblem(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+        try
+        {
+            using var _ = JsonDocument.Parse(json);
+            return null;
+        }
+        catch (JsonException ex)
+        {
+            var reason = ex.Message.Split(" LineNumber:")[0];
+            return ex.LineNumber is { } line ? $"Line {line + 1}: {reason}" : reason;
+        }
+    }
+
+    /// <summary>The JSON re-indented with two spaces, numbers and the order of names as they were; throws <see cref="WorldException"/> when it isn't JSON.</summary>
+    public static string FormatJson(string json)
+    {
+        if (JsonProblem(json) is { } problem)
+            throw new WorldException(problem);
+        if (string.IsNullOrWhiteSpace(json))
+            return json;
+        using var document = JsonDocument.Parse(json);
+        using var bytes = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(bytes, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            document.RootElement.WriteTo(writer);
+        return Encoding.UTF8.GetString(bytes.ToArray()) + "\n";
     }
 
     // ---- A secret in a document ----

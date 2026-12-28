@@ -732,6 +732,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _autosaveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         if (CurrentId is null || _shell.DocumentWorld.IsClosed || _savingSuspended)
             return true;
+        _shell.FlushFileEdits();
         _shell.FlushAppEdits();
         if (!IsDirty && _state == SaveState.Saved)
             return true;
@@ -765,6 +766,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (CurrentId is not { } id || _shell.DocumentWorld.IsClosed || _savingSuspended)
             return;
+        _shell.FlushFileEdits(closing: true);
         _shell.FlushAppEdits();
         var entry = Library.Find(id)!;
         var snapshot = _shell.DocumentWorld.CaptureSnapshot();
