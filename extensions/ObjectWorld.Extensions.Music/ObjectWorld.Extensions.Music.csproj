@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ObjectWorldExtensionId>objectworld.music</ObjectWorldExtensionId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Help topics (spec 5): embedded Help/*.md. -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="Help.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Shared with the host at run time (see ExtensionLoadContext): referenced, never copied. -->
+    <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Core\ObjectWorld.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility\ObjectWorld.Extensibility.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Decoders and sound output, private to this extension. All MIT, but Concentus BSD-3-Clause. -->
+    <PackageReference Include="NAudio.Core" />
+    <PackageReference Include="NAudio.Wasapi" />
+    <PackageReference Include="NLayer" />
+    <PackageReference Include="NVorbis" />
+    <PackageReference Include="Concentus" />
+    <PackageReference Include="Concentus.OggFile" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="objectworld-extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

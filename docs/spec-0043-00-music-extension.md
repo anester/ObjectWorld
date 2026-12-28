@@ -5,8 +5,8 @@
 
 | Task | State |
 |---|---|
-| 43.1 Extension, audio file types and packages | Not started |
-| 43.2 Decoders | Not started |
+| 43.1 Extension, audio file types and packages | Done |
+| 43.2 Decoders | Done |
 | 43.3 The playlist | Not started |
 | 43.4 The playback engine | Not started |
 | 43.5 The Player control and its script handle | Not started |

@@ -101,3 +101,55 @@ The Kubernetes extension uses the official Kubernetes .NET client, `KubernetesCl
 licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Copyright the
 Kubernetes authors. It brings `YamlDotNet` 18.1.2 (MIT, copyright Antoine Aubry and contributors) and
 `Fractions` 7.3.0 (BSD-2-Clause, copyright Daniel Mueller).
+
+## Music extension: NAudio, NLayer, NVorbis, Concentus
+
+The Music extension (Spec 43) uses, each only inside its own folder:
+
+- `NAudio.Core` and `NAudio.Wasapi` 2.4.0 (MIT, Copyright Mark Heath): https://github.com/naudio/NAudio
+- `NLayer` 1.16.0 (MIT, Copyright Mark Heath, Andrew Ward): https://github.com/naudio/NLayer
+- `NVorbis` 0.10.5 (MIT, Copyright (c) 2020 Andrew Ward): https://github.com/NVorbis/NVorbis
+- `Concentus.OggFile` 1.0.7 (MIT, Copyright Logan Stromberg, Andrew Ward): https://github.com/lostromb/concentus.oggfile
+- `Concentus` 2.2.3 (BSD-3-Clause): https://github.com/lostromb/concentus
+
+```
+Copyright (c) by various holding parties, including (but not limited to): 
+Skype Limited, Xiph.Org Foundation, CSIRO, Microsoft Corporation,
+Jean-Marc Valin, Gregory Maxwell, Mark Borgerding, Timothy B. Terriberry,
+Logan Stromberg. All rights are reserved by their respective holders.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of Internet Society, IETF or IETF Trust, nor the
+   names of specific contributors, may be used to endorse or promote
+   products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+This repository and its redistributable packages contain independently compiled
+versions of the Opus C reference library, which is maintained by Xiph.org and the
+Opus open-source contributors. The source code for these libraries is freely available
+at https://gitlab.xiph.org/xiph/opus/-/tags/v1.5.2, and all binaries are being
+redistributed to you under the same terms of the general Opus license dictated above.
+```
+
+Its tests make their tones with `OggVorbisEncoder` 1.2.2 (MIT, Copyright Steve Lillis), which isn't shipped.

@@ -28,6 +28,14 @@
     <PackageVersion Include="KubernetesClient" Version="17.0.14" />
     <!-- Used by KubernetesClient. Pinned past GHSA-r5w3-c3gf-w53h (before 18.1.2): MIT -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+    <!-- Music extension (Spec 43): sound output and decoders. MIT; Concentus BSD-3-Clause. OggVorbisEncoder (MIT) makes test tones only -->
+    <PackageVersion Include="NAudio.Core" Version="2.4.0" />
+    <PackageVersion Include="NAudio.Wasapi" Version="2.4.0" />
+    <PackageVersion Include="NLayer" Version="1.16.0" />
+    <PackageVersion Include="NVorbis" Version="0.10.5" />
+    <PackageVersion Include="Concentus" Version="2.2.3" />
+    <PackageVersion Include="Concentus.OggFile" Version="1.0.7" />
+    <PackageVersion Include="OggVorbisEncoder" Version="1.2.2" />
     <!-- Scripting -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.12.0" />
     <!-- Language service (Spec 4.2): same Roslyn version as the scripting package. MIT. -->

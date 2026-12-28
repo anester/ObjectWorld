@@ -1168,3 +1168,13 @@ the declared mounts. The inspector and both exports (world, app) use it, so an e
 
 `scripts/uia-check-mounts.ps1` walks required mounts, `--mount`, browsing and Test mounts in the real app; `MountsSampleTests` checks that the place of
 a folder gets into no file but `mounts.json`.
+
+## Music (Spec 43)
+
+`AudioFile.Open` takes a stream, looks at its first bytes (`AudioFormats.Of`) and asks the `IAudioDecoder`s in order; a new format is one class.
+It owns the stream, turns every failure into an `AudioException` with a readable message, and keeps samples within -1 and 1.
+
+Three things of the decoders are worked around, each with a test:
+- Windows' MP4 reader takes the whole process down on some damaged files, so `Mp4Check` checks the structure first. It is a guard, not a proof.
+- Windows can wait forever on a damaged file, so each call has ten seconds; and it starts a FLAC file over whatever place is asked for, so that is read away.
+- NVorbis never returns from a seek to the very end, and Concentus.OggFile seeks by page only.

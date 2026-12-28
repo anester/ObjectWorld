@@ -158,6 +158,9 @@ Shipped so far:
   - From scripts: `await World.Find<HttpRequestObject>("Req").SendAsync(CancellationToken)`, which
     returns the status, the parsed body and the table. `GetJsonAsync(path)` and `SendAsync(method,
     path, body)` are available on the endpoint.
+- **Music** (`objectworld.music`): audio files as file types of the world (MP3, Ogg Vorbis, Opus, FLAC, WAV, AIFF, AAC, ALAC and
+  Windows Media), and their decoders. FLAC, AAC, ALAC and Windows Media are decoded by Windows itself, the others by the extension.
+  The player is being built (Spec 43).
 - **Browser** (`objectworld.browser`, uses the network): a **Browser** control
   in a **Web** ribbon group. Its start page (`url`) is an `http` or `https` address or
   `about:blank`; `allowNavigation` is `any`, `same-site` or `none`; `zoom` is 25 to 500 %;

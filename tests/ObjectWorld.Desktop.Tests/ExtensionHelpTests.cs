@@ -21,6 +21,7 @@ public sealed class ExtensionHelpTests
         ("ObjectWorld.Extensions.Files", "objectworld.files"),
         ("ObjectWorld.Extensions.Http", "objectworld.http"),
         ("ObjectWorld.Extensions.MsSql", "objectworld.mssql"),
+        ("ObjectWorld.Extensions.Music", "objectworld.music"),
         ("ObjectWorld.Extensions.Postgres", "objectworld.postgres"),
         ("ObjectWorld.Extensions.Redis", "objectworld.redis"),
         ("ObjectWorld.Extensions.SqlTools", "objectworld.sqltools"),
