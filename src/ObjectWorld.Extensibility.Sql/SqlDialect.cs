@@ -24,9 +24,19 @@ public abstract class SqlDialect
     public virtual async Task<DbTransaction> BeginReadOnlyAsync(DbConnection connection, CancellationToken cancellationToken) =>
         await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>How the server reads SQL text, for <see cref="SqlReadOnlyCheck"/>, which every read-only query passes first.</summary>
+    public virtual SqlTextRules TextRules => new();
+
+    /// <summary>
+    /// Whether the transaction of a read-only query is still open after it. When it isn't, the query
+    /// ended it, and what it did after that was kept.
+    /// </summary>
+    public virtual Task<bool> IsTransactionOpenAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(transaction.Connection is not null);
+
     /// <summary>How strongly <c>readOnly</c> is enforced, for the inspector and documentation.</summary>
     public virtual string ReadOnlyGuarantee =>
-        "Each query runs in a transaction that is always rolled back: writes never persist, but they still take locks while running.";
+        "Only statements that read are sent, in a transaction that is always rolled back.";
 
     /// <summary>Parameter placeholder prefix used in SQL text; both supported drivers accept <c>@name</c>.</summary>
     public virtual string ParameterPrefix => "@";

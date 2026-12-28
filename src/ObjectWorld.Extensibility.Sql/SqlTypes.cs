@@ -29,6 +29,10 @@ public static class SqlTypes
             {
                 Description = $"Keep data safe from queries that write. {dialect.ReadOnlyGuarantee}",
             },
+            new PropertyDefinition("allowProcedures", ValueKind.Bool, WorldValue.Of(false))
+            {
+                Description = "Let queries call procedures while readOnly is on. A procedure can commit by itself, so what it changes can stay: turn this on only for procedures you trust.",
+            },
             new PropertyDefinition("commandTimeoutSec", ValueKind.Int, WorldValue.Of(30L), validator: Range(1, 3600)) { Description = "Seconds a query may run before it is cancelled, 1 to 3600." },
             new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(100_000L), validator: Range(1, 1_000_000))
             {

@@ -60,9 +60,10 @@ public sealed class SqlLayerTests : IDisposable
     }
 
     [Fact]
-    public void ReadOnly_RollsBackWrites_ReadWriteCommitsThem()
+    public void ReadOnly_RefusesWrites_ReadWriteCommitsThem()
     {
-        Query("INSERT INTO orders (customer, status) VALUES ('Mallory', 'open')", readOnly: true);
+        Assert.Throws<SqlReadOnlyException>(() => Query("INSERT INTO orders (customer, status) VALUES ('Mallory', 'open')", readOnly: true));
+        Assert.Throws<SqlReadOnlyException>(() => Query("COMMIT; DELETE FROM orders", readOnly: true));
         Assert.Equal(3, _f.Scalar("SELECT COUNT(*) FROM orders"));
 
         Query("INSERT INTO orders (customer, status) VALUES ('Dee', 'open')", readOnly: false);
@@ -190,7 +191,7 @@ public sealed class SqlLayerTests : IDisposable
         var (connection, query) = _f.CreateObjects("DELETE FROM orders");
         Assert.True(connection.ReadOnly);
 
-        _f.Run(ct => query.RunAsync(ct));
+        Assert.Throws<SqlReadOnlyException>(() => _f.Run(ct => query.RunAsync(ct)));
         Assert.Equal(3, _f.Scalar("SELECT COUNT(*) FROM orders"));
     }
 

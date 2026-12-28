@@ -11,10 +11,11 @@ using ObjectWorld.Scripting;
 namespace ObjectWorld.Extensibility.Sql.Tests;
 
 /// <summary>A test-only dialect so the shared layer runs end to end without a server.</summary>
-public sealed class SqliteDialect : SqlDialect
+public class SqliteDialect : SqlDialect
 {
     public override string Name => "SQLite";
     public override string ServerVersionQuery => "SELECT 'SQLite ' || sqlite_version()";
+    public override SqlTextRules TextRules { get; } = new() { NestedComments = false, BracketNames = true, BacktickNames = true, StatementsNeedSemicolons = true };
     public override DbConnection CreateConnection(string connectionString) => new SqliteConnection(connectionString);
 
     // SQLite has no INFORMATION_SCHEMA; same columns from its catalog.

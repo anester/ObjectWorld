@@ -20,7 +20,7 @@ Run PostgreSQL queries and show the results in grids, charts, lists and stat til
 2. Add a **PostgreSQL connection**, pick the secret in `connectionString`, and click **Test connection**.
 3. Add a **PostgreSQL query**, pick the connection, write the SQL, and click **Run**.
 
-Connections are **read-only** by default. Each query runs in a READ ONLY transaction, so the server itself refuses writes.
+Connections are **read-only** by default. [Only statements that read are sent](help:objectworld.postgres/connection), in a READ ONLY transaction in which the server refuses writes too.
 
 The **SQL tools** extension adds a schema browser and a command that tests every connection.
 

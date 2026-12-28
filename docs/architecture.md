@@ -469,8 +469,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Connectors.** `objectworld.mssql` (Microsoft.Data.SqlClient, including its native components
   under `runtimes/`) and `objectworld.postgres` (Npgsql). Each driver is private to its connector's
   load context.
-- **Read-only.** The base strategy opens a transaction and always rolls it back. PostgreSQL also
-  issues `SET TRANSACTION READ ONLY`, so the server refuses writes. `readOnly` defaults to true.
+- **Read-only.** `readOnly` defaults to true. `SqlReadOnlyCheck` splits the text into words, names and
+  strings (by the dialect's `SqlTextRules`, strict by default) and allows only statements known to read;
+  what it doesn't recognize, or what servers could read in two ways, is refused before a connection is
+  opened. Behind it, the query runs in a transaction that is always rolled back (PostgreSQL also issues
+  `SET TRANSACTION READ ONLY`), and a transaction that is gone after the query is an error
+  (`SqlDialect.IsTransactionOpenAsync`). Calling procedures needs `allowProcedures`.
 - **Secrets.** The connection string is a secret property. It is resolved on every query, so an
   updated secret applies immediately, and it is never logged (E4 redaction).
 - **Status.** `lastRunAt`, `rowCount`, `elapsedMs`, `lastError` and `serverVersion` are runtime-only

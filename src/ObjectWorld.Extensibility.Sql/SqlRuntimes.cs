@@ -34,7 +34,8 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
             Context.Services.Secrets.GetRequired(name, label),
             snapshot.GetProperty("readOnly").AsBool(),
             (int)snapshot.GetProperty("commandTimeoutSec").AsInt(),
-            (int)snapshot.GetProperty("maxRows").AsInt());
+            (int)snapshot.GetProperty("maxRows").AsInt(),
+            snapshot.GetProperty("allowProcedures").AsBool());
     }
 
     /// <summary>Opens a connection, asks the server for its version, and records it.</summary>

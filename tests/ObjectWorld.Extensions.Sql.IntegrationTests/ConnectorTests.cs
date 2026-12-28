@@ -160,22 +160,17 @@ public abstract class ConnectorTests : IDisposable
         _ = World;
         await SeedAdapted();
 
-        // Under the default readOnly = true a write either fails (PostgreSQL) or is rolled back (SQL Server).
-        try
+        foreach (var sql in new[]
         {
-            await Exec($"INSERT INTO {Table} (id, name) VALUES (99, 'Mallory')", readOnly: true);
-        }
-        catch (Exception ex)
+            $"INSERT INTO {Table} (id, name) VALUES (99, 'Mallory')",
+            $"DELETE FROM {Table}",
+            $"COMMIT; DELETE FROM {Table}",
+            $"SELECT 1; /* a */ cOmMiT ; DELETE FROM {Table}",
+            $"SELECT * INTO {Table}_copy FROM {Table}",
+        })
         {
-            AssertReadOnlyRefusal(ex);
-        }
-        try
-        {
-            await Exec($"DELETE FROM {Table}", readOnly: true);
-        }
-        catch (Exception ex)
-        {
-            AssertReadOnlyRefusal(ex);
+            await Assert.ThrowsAsync<SqlReadOnlyException>(() => Exec(sql, readOnly: true));
+            await Script("World.Find<SqlConnectionObject>(\"DB\").ReadOnly = true; 0");
         }
 
         Assert.Equal(2, await Count());
@@ -183,9 +178,6 @@ public abstract class ConnectorTests : IDisposable
         await Exec($"INSERT INTO {Table} (id, name) VALUES (3, 'Dee')", readOnly: false);
         Assert.Equal(3, await Count());
     }
-
-    /// <summary>What a refused write looks like for this database, if it refuses rather than rolls back.</summary>
-    protected abstract void AssertReadOnlyRefusal(Exception ex);
 
     [Fact]
     public async Task Parameters_AreBound()
@@ -272,7 +264,6 @@ public sealed class SqlServerConnectorTests(MsSqlFixture db) : ConnectorTests(db
         sql.Replace("BOOLEAN_TYPE", "BIT").Replace("TIMESTAMP_TYPE", "DATETIME2").Replace("TRUE_VALUE", "1").Replace("FALSE_VALUE", "0");
 
     // SQL Server cannot refuse writes; it rolls them back instead, so a write should not throw.
-    protected override void AssertReadOnlyRefusal(Exception ex) => throw new Xunit.Sdk.XunitException($"SQL Server should roll back, not throw: {ex.Message}");
 }
 
 public sealed class PostgresConnectorTests(PostgresFixture db) : ConnectorTests(db), IClassFixture<PostgresFixture>
@@ -286,5 +277,4 @@ public sealed class PostgresConnectorTests(PostgresFixture db) : ConnectorTests(
         sql.Replace("BOOLEAN_TYPE", "BOOLEAN").Replace("TIMESTAMP_TYPE", "TIMESTAMP").Replace("TRUE_VALUE", "TRUE").Replace("FALSE_VALUE", "FALSE");
 
     // PostgreSQL refuses writes in a READ ONLY transaction (SQLSTATE 25006).
-    protected override void AssertReadOnlyRefusal(Exception ex) => Assert.Contains("read-only transaction", ex.Message);
 }

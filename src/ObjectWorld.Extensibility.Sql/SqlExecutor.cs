@@ -5,7 +5,7 @@ using ObjectWorld.Extensibility.Data;
 
 namespace ObjectWorld.Extensibility.Sql;
 
-public sealed record SqlSettings(string ConnectionString, bool ReadOnly, int CommandTimeoutSeconds, int MaxRows);
+public sealed record SqlSettings(string ConnectionString, bool ReadOnly, int CommandTimeoutSeconds, int MaxRows, bool AllowProcedures = false);
 
 public sealed record SqlQueryOutcome(DataResult Result, TimeSpan Elapsed);
 
@@ -26,6 +26,8 @@ public static class SqlExecutor
     {
         if (string.IsNullOrWhiteSpace(sql))
             throw new InvalidOperationException("The query has no SQL.");
+        if (settings.ReadOnly)
+            SqlReadOnlyCheck.Check(sql, dialect.TextRules, settings.AllowProcedures);
 
         var stopwatch = Stopwatch.StartNew();
         await using var connection = dialect.CreateConnection(settings.ConnectionString);
@@ -49,18 +51,37 @@ public static class SqlExecutor
             DataResult result;
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
                 result = await ReadAsync(dialect, reader, settings.MaxRows, time, cancellationToken).ConfigureAwait(false);
+            if (transaction is not null)
+                await EndReadOnlyAsync(dialect, connection, transaction, cancellationToken).ConfigureAwait(false);
             return new SqlQueryOutcome(result, stopwatch.Elapsed);
         }
         finally
         {
             if (transaction is not null)
             {
-                // Read-only: never commit. Rolling back also covers dialects that cannot refuse writes.
+                // Read-only: never commit. After a success it is rolled back already, and this does nothing.
                 try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
                 catch (Exception ex) when (ex is DbException or InvalidOperationException) { /* connection already broken */ }
                 await transaction.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>The second guard after <see cref="SqlReadOnlyCheck"/>: rolls back, and says so when there was nothing left to roll back.</summary>
+    private static async Task EndReadOnlyAsync(SqlDialect dialect, DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var open = await dialect.IsTransactionOpenAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+        if (open)
+        {
+            try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                // A lost connection is rolled back by the server.
+                open = connection.State != System.Data.ConnectionState.Open;
+            }
+        }
+        if (!open)
+            throw new SqlReadOnlyException("This connection is read-only, but the query ended the transaction that protects the data. Anything it changed after that was kept: check the data, and the procedures and functions the query calls.");
     }
 
     /// <summary>Reads the first result set. Statements without a result set yield an empty result.</summary>

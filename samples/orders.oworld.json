@@ -456,6 +456,10 @@
       "children": [],
       "revision": 1,
       "properties": {
+        "allowProcedures": {
+          "kind": "bool",
+          "value": false
+        },
         "commandTimeoutSec": {
           "kind": "int",
           "value": 30

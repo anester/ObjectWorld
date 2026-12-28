@@ -20,9 +20,9 @@ Run SQL Server queries and show the results in grids, charts, lists and stat til
 2. Add a **SQL Server connection**, pick the secret in `connectionString`, and click **Test connection**.
 3. Add a **SQL Server query**, pick the connection, write the SQL, and click **Run**.
 
-Connections are **read-only** by default. SQL Server cannot make a session refuse writes, so read-only queries run in a transaction that is
-always rolled back: writes never last, but they take locks while the query runs. For real safety,
-use a login that can only read.
+Connections are **read-only** by default: [only statements that read are sent](help:objectworld.mssql/connection),
+in a transaction that is always rolled back. Calling procedures needs `allowProcedures` on the
+connection (new: before, a read-only connection called them). For real safety, use a login that can only read.
 
 The **SQL tools** extension adds a schema browser and a command that tests every connection.
 

@@ -29,7 +29,9 @@ public sealed class PostgresDialect : SqlDialect
 
     public override string ServerVersionQuery => "SELECT version()";
 
-    public override string ReadOnlyGuarantee => "Each query runs in a READ ONLY transaction: the server refuses writes.";
+    public override string ReadOnlyGuarantee => "Only statements that read are sent, in a READ ONLY transaction in which the server refuses writes too.";
+
+    public override SqlTextRules TextRules { get; } = new() { StatementsNeedSemicolons = true, DollarStrings = true, EscapeStrings = true };
 
     public override DbConnection CreateConnection(string connectionString) => new NpgsqlConnection(connectionString);
 
@@ -42,6 +44,14 @@ public sealed class PostgresDialect : SqlDialect
         command.CommandText = "SET TRANSACTION READ ONLY";
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         return transaction;
+    }
+
+    /// <summary>Asks the server: once the transaction has ended, a new one isn't read-only.</summary>
+    public override async Task<bool> IsTransactionOpenAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SHOW transaction_read_only";
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is "on";
     }
 }
 

@@ -121,10 +121,11 @@ Shipped so far:
   - From scripts: `await World.Find<SqlQueryObject>("Q").RunAsync(CancellationToken)` and
     `await World.Find<SqlConnectionObject>("DB").QueryAsync("SELECT …", new Dictionary<string, object?> { ["id"] = 1 })`.
   - Parameters are always bound (`@name`), never concatenated into the SQL.
-  - **Read-only:** PostgreSQL runs each query in a `READ ONLY` transaction, so the server refuses
-    writes. SQL Server can't refuse writes, so each query runs in a transaction that is always rolled
-    back: writes never persist, but they take locks while running. Either way, prefer a database
-    login that can only read.
+  - **Read-only** (the default): the text of a query is checked before it is sent, and only statements
+    that read are allowed; writing, `COMMIT` and the like are refused by name. Procedures need
+    `allowProcedures` on the connection (new: a read-only SQL Server connection used to call them).
+    The query also runs in a transaction that is always rolled back (`READ ONLY` in PostgreSQL).
+    Functions a `SELECT` calls are beyond the check, so prefer a database login that can only read.
 - **Redis** (`objectworld.redis`): a *connection* (`configuration` is a secret name, e.g.
   `host:6379,password=…`; plus `database`; `readOnly` defaults to true) and a *command* (`command`,
   `args`, a `connection` reference).

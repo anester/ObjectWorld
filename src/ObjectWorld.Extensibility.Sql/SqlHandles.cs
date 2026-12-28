@@ -27,6 +27,13 @@ public class SqlConnectionObject(WorldRuntime world, ObjectId id) : ObjectHandle
         set => Set("readOnly", WorldValue.Of(value));
     }
 
+    /// <summary>Lets queries call procedures while <see cref="ReadOnly"/> is on. A procedure can change data for good.</summary>
+    public bool AllowProcedures
+    {
+        get => GetBool("allowProcedures");
+        set => Set("allowProcedures", WorldValue.Of(value));
+    }
+
     /// <summary>Seconds a query may run before it is cancelled.</summary>
     public long CommandTimeoutSeconds
     {

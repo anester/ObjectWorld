@@ -1535,3 +1535,13 @@ editing in a real other program; a big import with Cancel; and opening a copy of
 Spec 41 pushed at fe824fa, build not confirmed yet.
 
 Spec 41 build green (`fe824fa`). Next: Spec 44, group A.
+
+## 2026-12-27: Spec 44, group A (the shared layer)
+
+**44.1** `SqlReadOnlyCheck` (tokenizer and rules per dialect, `SqlTextRules`) runs before every read-only query, before a connection is opened.
+`allowProcedures` on connections; a transaction that ended by itself is an error. All 24 test runs passed (2,636 tests, and the regenerated orders sample).
+Choices: a dialect's defaults are the strict ones. Without required semicolons (SQL Server) words such as `COMMIT` and `EXEC` are refused anywhere, so an
+unquoted column with such a name needs quotes. Also refused: `OPENQUERY`, `OPENROWSET` and `OPENDATASOURCE` (they send text the check can't read), `NEXT VALUE FOR` (it isn't rolled back),
+`EXEC ('text')` even with `allowProcedures`, `SELECT … FOR UPDATE`, `SET` of anything but a @variable (so `SET NOCOUNT ON` too), and text that a server setting could read in two ways.
+**For the release notes:** read-only connections no longer call procedures unless `allowProcedures` is on, and a write is now refused instead of rolled back.
+By hand (needs servers): `ReadOnly_WritesNeverPersist` in the SQL integration tests, for both databases.

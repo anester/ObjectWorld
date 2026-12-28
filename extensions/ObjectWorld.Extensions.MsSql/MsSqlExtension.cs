@@ -23,14 +23,16 @@ public sealed class MsSqlExtension : IObjectWorldExtension
 }
 
 /// <summary>
-/// SQL Server cannot make a session refuse writes, so read-only queries run in a transaction that is
-/// always rolled back (the base behavior): writes never persist, but they take locks while running.
+/// SQL Server cannot make a session refuse writes, so the check of the text is the main guard; the
+/// transaction that is always rolled back (the base behavior) is the second.
 /// </summary>
 public sealed class MsSqlDialect : SqlDialect
 {
     public override string Name => "SQL Server";
 
     public override string ServerVersionQuery => "SELECT @@VERSION";
+
+    public override SqlTextRules TextRules { get; } = new() { BracketNames = true, ProcedureWords = ["EXEC", "EXECUTE"], BareProcedureCalls = true };
 
     public override DbConnection CreateConnection(string connectionString) => new SqlConnection(connectionString);
 

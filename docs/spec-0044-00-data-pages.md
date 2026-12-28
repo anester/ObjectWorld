@@ -6,7 +6,7 @@
 | Task | State |
 |---|---|
 | **A. The shared layer** | |
-| 44.1 Read-only that can't be escaped | Not started |
+| 44.1 Read-only that can't be escaped | Done |
 | 44.2 Catalog: keys, indexes, foreign keys | Not started |
 | 44.3 Query builder and exact key values | Not started |
 | 44.4 Conformance tests for any dialect | Not started |
