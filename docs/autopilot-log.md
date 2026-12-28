@@ -1714,3 +1714,13 @@ Choices and deviations:
 By hand: real files of every format, mono Ogg Vorbis (the test encoder's mono isn't readable), FLAC and m4a of other encoders, ALAC (no test).
 
 Next: 43.3, the playlist.
+
+**43.3** (bc8609b) `Playlist` with `Track`, `ToText` and `Parse`, and the `m3u8` file type with a list editor. 2,921 tests pass, 57 skip (servers); the locked restore passes.
+Choices:
+- SDK 1.15: `IFileItem` (Core), which `WorldFile` and `MountItem` are, and `WorldRuntime.FindFile`, which finds one again by its reference. An extension couldn't take either before. It finds nothing outside this world or app; a mounted item only in a trusted world.
+- Title and artist are kept in `#EXTINF` and `#EXTART` lines. A mounted track has a line of its own that marks it, and it counts only in `Playlist.Parse`, not in a playlist file.
+- Paths in a playlist file must be whole paths of the world (`/Music/song.mp3`). Relative ones, as other programs write them, are shown as unusable.
+- `Playlist.FromFolder` also takes a folder of a mount. `ToFileText` is `ToText` for a file of the world: it refuses mounted tracks.
+By hand: the look of the list editor.
+
+Next: 43.4, the playback engine with a fake output.
