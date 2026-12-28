@@ -65,12 +65,10 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     private readonly List<RecentLookup> _recent = [];
     private readonly List<RecordSnapshot> _snapshots = [];
     private int _at = -1;
-    private Sources? _sources;
+    private readonly DataMapReader _reader = new(context, "explorer");
+    private DataMapSources? _sources => _reader.Current;
     private CancellationTokenSource? _work;
     private CancellationTokenSource? _finding;
-
-    /// <summary>What the explorer works with: read again when the map, or the connection, becomes another.</summary>
-    private sealed record Sources(string Map, ObjectId ConnectionId, string ConnectionName, SqlConnectionRuntime Connection, SqlSchema Schema, RecordQueries Queries);
 
     public event Action? Changed;
 
@@ -117,53 +115,16 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     /// <summary>Whether the map or the connection is another than the one shown.</summary>
     public bool IsOutdated
     {
-        get
-        {
-            try { return _sources is { } s && (s.Map != MapText(out _) || s.ConnectionId != Snapshot.References.GetValueOrDefault("connection")); }
-            catch (Exception ex) when (ex is IOException or WorldException or KeyNotFoundException) { return true; }
-        }
+        get => _reader.IsOutdated;
     }
 
-    private async Task<Sources> SourcesAsync(CancellationToken cancellationToken)
+    private async Task<DataMapSources> SourcesAsync(CancellationToken cancellationToken)
     {
-        var map = MapText(out var read);
-        if (!Snapshot.References.TryGetValue("connection", out var connectionId))
-            throw new ExplorerException("Choose a connection: the explorer's 'connection' reference is empty.");
-        if (_sources is { } known && known.Map == map && known.ConnectionId == connectionId)
-            return known;
-        var connection = Context.World.GetRuntime<SqlConnectionRuntime>(connectionId);
-        var schema = await connection.GetCachedSchemaAsync(cancellationToken).ConfigureAwait(false);
-        var sources = new Sources(map, connectionId, NameOf(connectionId), connection, schema, new RecordQueries(new MappedDatabase(read, schema, connection.Dialect)));
-        if (_sources is not null && _sources.ConnectionId != connectionId)
+        var before = _sources;
+        var sources = await _reader.GetAsync(cancellationToken).ConfigureAwait(false);
+        if (before is not null && before.ConnectionId != sources.ConnectionId)
             Clear();
-        return _sources = sources;
-    }
-
-    private string NameOf(ObjectId id) => Context.World.TryGetSnapshot(id) is { } o ? o.Name ?? o.TypeKey : "?";
-
-    /// <summary>The map's file. The text says whether it is still the same one.</summary>
-    private string MapText(out DataMap map)
-    {
-        var text = Snapshot.GetProperty("map").AsString();
-        if (!FileReference.TryParse(text, out var reference))
-            throw new ExplorerException("Choose a data map: the explorer's 'map' is empty.");
-        var world = Context.World;
-        var files = reference.OfWorld ? world.WorldFiles.Files : world.CaptureSnapshot().Files;
-        if (files.Find(reference.Id) is not { Content: { } content } entry || files.IsDeleted(reference.Id))
-            throw new ExplorerException("The data map's file is missing.");
-        var key = $"{text} {content.Hash}";
-        if (_sources is { } known && known.Map == key)
-        {
-            map = known.Queries.Database.Map;
-            return key;
-        }
-        if (content.Size > DataMap.MaxBytes)
-            throw new ExplorerException($"'{entry.Name}' is too large for a data map.");
-        using var stream = reference.OfWorld ? world.WorldFiles.Open(content) : world.Contents.Open(content);
-        using var bytes = new MemoryStream();
-        stream.CopyTo(bytes);
-        map = DataMap.Read(bytes.ToArray(), out var error) ?? throw new ExplorerException($"'{entry.Name}': {error}");
-        return key;
+        return sources;
     }
 
     /// <summary>What a drop-down offers: the value's text and its label.</summary>
@@ -218,7 +179,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         return found;
     }
 
-    private DataMapStart FindStart(Sources sources, string? name)
+    private DataMapStart FindStart(DataMapSources sources, string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
             name = Snapshot.GetProperty("startingPoint").AsString();
@@ -230,7 +191,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     }
 
     private static async Task<(RecordRows, IReadOnlyList<string>)> ByColumnsAsync(
-        Sources sources, DataMapStart start, Dictionary<string, IReadOnlyList<string>> values, List<string> asked, bool isList, CancellationToken cancellationToken)
+        DataMapSources sources, DataMapStart start, Dictionary<string, IReadOnlyList<string>> values, List<string> asked, bool isList, CancellationToken cancellationToken)
     {
         var query = sources.Queries.Lookup(start, values, isList ? MaxFound * 5 : MaxFound);
         var rows = query.Read(await sources.Connection.SelectAsync(query.Select, cancellationToken).ConfigureAwait(false));
@@ -252,7 +213,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     }
 
     private static async Task<(RecordRows, IReadOnlyList<string>)> ByQueryAsync(
-        Sources sources, DataMapStart start, Dictionary<string, IReadOnlyList<string>> values, List<string> asked, bool isList, CancellationToken cancellationToken)
+        DataMapSources sources, DataMapStart start, Dictionary<string, IReadOnlyList<string>> values, List<string> asked, bool isList, CancellationToken cancellationToken)
     {
         var keys = new List<RecordKey>();
         var missing = new List<string>();
@@ -377,7 +338,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         });
     }
 
-    private async Task<bool> ShowAsync(Sources sources, RecordKey key, bool isNew, CancellationToken cancellationToken)
+    private async Task<bool> ShowAsync(DataMapSources sources, RecordKey key, bool isNew, CancellationToken cancellationToken)
     {
         if (await ReadAsync(sources, key, cancellationToken).ConfigureAwait(false) is not { } record)
         {
@@ -400,12 +361,13 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         }
         Say("");
         Publish(record);
+        TellFollowers();
         Raise(RecordExplorerObject.RecordOpened, ("table", key.Table.ToString()), ("key", key.Text));
         LoadAllIfWanted(record, sources);
         return true;
     }
 
-    private async Task<ExplorerRecord?> ReadAsync(Sources sources, RecordKey key, CancellationToken cancellationToken)
+    private async Task<ExplorerRecord?> ReadAsync(DataMapSources sources, RecordKey key, CancellationToken cancellationToken)
     {
         var query = sources.Queries.Record(key);
         var rows = query.Read(await sources.Connection.SelectAsync(query.Select, cancellationToken).ConfigureAwait(false));
@@ -413,16 +375,20 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     }
 
     /// <summary>The map's sections for a table, then one for each link they don't already show.</summary>
-    private IReadOnlyList<ExplorerSection> SectionsOf(Sources sources, DataMapTableRef table)
+    private IReadOnlyList<ExplorerSection> SectionsOf(DataMapSources sources, DataMapTableRef table)
+    {
+        var all = AllSectionsOf(sources, table);
+        var wanted = Snapshot.GetProperty("sections").AsString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return [.. wanted.Length == 0 ? all : wanted.SelectMany(w => all.Where(s => string.Equals(s.Definition.Name, w, StringComparison.OrdinalIgnoreCase))).Distinct()];
+    }
+
+    internal static IReadOnlyList<ExplorerSection> AllSectionsOf(DataMapSources sources, DataMapTableRef table)
     {
         var database = sources.Queries.Database;
         var saved = database.Sections.Where(s => s.Table == table).ToList();
         var paths = saved.Select(PathText).ToHashSet(StringComparer.Ordinal);
-        IEnumerable<ExplorerSection> all = [.. saved.Select(s => new ExplorerSection(s, true)),
+        return [.. saved.Select(s => new ExplorerSection(s, true)),
             .. sources.Queries.AutomaticSections(database.Find(table)!).Where(s => !paths.Contains(PathText(s))).Select(s => new ExplorerSection(s, false))];
-        var wanted = Snapshot.GetProperty("sections").AsString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return [.. wanted.Length == 0 ? all : wanted.SelectMany(w => all.Where(s => string.Equals(s.Definition.Name, w, StringComparison.OrdinalIgnoreCase))).Distinct()];
-
         static string PathText(DataMapSection s) => s.Sql ?? string.Join('\n', s.Path.Select(p => $"{p.Link} {p.Back}"));
     }
 
@@ -447,12 +413,27 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
 
     // Sections
 
-    private void LoadAllIfWanted(ExplorerRecord record, Sources sources)
+    private void LoadAllIfWanted(ExplorerRecord record, DataMapSources sources)
     {
         if (!Snapshot.GetProperty("loadAll").AsBool())
             return;
-        foreach (var section in record.Sections)
-            _ = LoadAsync(section, sources, record);
+        if (sources.Connection.IsProduction && !_mayLoadAll.Contains(sources.ConnectionId))
+        {
+            Question = new($"{sources.ConnectionName} is marked production. Load all {record.Sections.Count} sections with every record?", "Load all", () =>
+            {
+                _mayLoadAll.Add(sources.ConnectionId);
+                Load();
+            });
+            Changed?.Invoke();
+            return;
+        }
+        Load();
+
+        void Load()
+        {
+            foreach (var section in record.Sections.Where(s => s.State == SectionState.NotLoaded))
+                _ = LoadAsync(section, sources, record);
+        }
     }
 
     /// <summary>Loads a section of the record, or of the one beside it.</summary>
@@ -462,7 +443,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     private ExplorerRecord? RecordOf(ExplorerSection section) =>
         Record?.Sections.Contains(section) == true ? Record : Beside?.Sections.Contains(section) == true ? Beside : null;
 
-    private async Task LoadAsync(ExplorerSection section, Sources sources, ExplorerRecord record)
+    private async Task LoadAsync(ExplorerSection section, DataMapSources sources, ExplorerRecord record)
     {
         section.Loading?.Cancel();
         using var loading = section.Loading = CancellationTokenSource.CreateLinkedTokenSource(Context.WorldClosing);
@@ -498,7 +479,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         }
     }
 
-    private static async Task<RecordRows> SectionRowsAsync(Sources sources, DataMapSection section, RecordKey key, CancellationToken cancellationToken)
+    private static async Task<RecordRows> SectionRowsAsync(DataMapSources sources, DataMapSection section, RecordKey key, CancellationToken cancellationToken)
     {
         if (section.Sql is { } sql)
             return RecordQueries.ReadText(await sources.Connection.ReadTextAsync(sql, sources.Queries.Parameters(key), SectionRows, cancellationToken).ConfigureAwait(false));
@@ -507,7 +488,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     }
 
     /// <summary>The number of rows, or "many" when the server needs too long to count them.</summary>
-    private static async Task<string> CountAsync(Sources sources, SqlSelect count, CancellationToken cancellationToken)
+    private static async Task<string> CountAsync(DataMapSources sources, SqlSelect count, CancellationToken cancellationToken)
     {
         try
         {
@@ -560,7 +541,27 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     /// Counts the rows with a value, a few places at a time, those with an index first. Places without an index are only listed
     /// unless they are asked for.
     /// </summary>
-    public async Task FindAsync(string text, IReadOnlyCollection<DataMapTableRef>? tables = null, bool withoutIndex = false)
+    public Task FindAsync(string text, IReadOnlyCollection<DataMapTableRef>? tables = null, bool withoutIndex = false)
+    {
+        if (!withoutIndex || _sources?.Connection.IsProduction == false)
+            return FindNowAsync(text, tables, withoutIndex);
+        return AskAndFindAsync();
+
+        async Task AskAndFindAsync()
+        {
+            if (_sources is null && !await PrepareAsync().ConfigureAwait(false))
+                return;
+            if (_sources is { Connection.IsProduction: true } sources)
+            {
+                Question = new($"{sources.ConnectionName} is marked production. Search columns without an index too? The server reads whole tables for that.", "Search them", () => _ = FindNowAsync(text, tables, true));
+                Changed?.Invoke();
+            }
+            else
+                await FindNowAsync(text, tables, true).ConfigureAwait(false);
+        }
+    }
+
+    private async Task FindNowAsync(string text, IReadOnlyCollection<DataMapTableRef>? tables, bool withoutIndex)
     {
         _finding?.Cancel();
         using var finding = _finding = CancellationTokenSource.CreateLinkedTokenSource(Context.WorldClosing);
@@ -674,7 +675,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         var sources = await SourcesAsync(ct).ConfigureAwait(false);
         var connection = Context.World.GetRuntime<SqlConnectionRuntime>(connectionId);
         var schema = await connection.GetCachedSchemaAsync(ct).ConfigureAwait(false);
-        var other = new Sources(sources.Map, connectionId, NameOf(connectionId), connection, schema, new RecordQueries(new MappedDatabase(sources.Queries.Database.Map, schema, connection.Dialect)));
+        var other = new DataMapSources(sources.Map, connectionId, _reader.NameOf(connectionId), connection, schema, new RecordQueries(new MappedDatabase(sources.Queries.Database.Map, schema, connection.Dialect)));
         var key = other.Queries.ParseKey(record.Key.Table, [.. record.Key.Values.Select(v => v.Text)]);
         var there = await ReadAsync(other, key, ct).ConfigureAwait(false) ?? throw new ExplorerException($"{key} isn't in {other.ConnectionName}.");
         var first = await SnapshotAsync(sources, record.Key, record.Sections, ct).ConfigureAwait(false);
@@ -691,7 +692,7 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         Changed?.Invoke();
     }
 
-    private async Task<RecordSnapshot> SnapshotAsync(Sources sources, RecordKey key, IReadOnlyList<ExplorerSection> sections, CancellationToken cancellationToken)
+    private async Task<RecordSnapshot> SnapshotAsync(DataMapSources sources, RecordKey key, IReadOnlyList<ExplorerSection> sections, CancellationToken cancellationToken)
     {
         var time = Context.Services.Time.GetUtcNow();
         var record = await ReadAsync(sources, key, cancellationToken).ConfigureAwait(false) ?? throw new ExplorerException($"{key} isn't in {sources.ConnectionName}.");
@@ -714,13 +715,61 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
     {
         CancelSections(Record);
         CancelSections(Beside);
-        (Record, Beside, Found, Places, Comparison) = (null, null, null, null, null);
+        (Record, Beside, Found, Places, Comparison, Question) = (null, null, null, null, null, null);
         lock (_gate)
         {
             _trail.Clear();
             _at = -1;
         }
         Publish(null);
+        TellFollowers();
+    }
+
+    /// <summary>Gives the record to the objects that show a section of it somewhere else (<c>sqltools.rows</c>).</summary>
+    private void TellFollowers()
+    {
+        if (Context.World.IsClosed)
+            return;
+        foreach (var rows in Context.World.CaptureSnapshot().Objects.Values.Where(o => o.TypeKey == RecordRowsObject.Type && o.References.GetValueOrDefault("explorer") == Context.Id))
+            _ = Context.World.GetRuntime<RecordRowsRuntime>(rows.Id).ShowAsync(this);
+    }
+
+    /// <summary>The rows of a section of the open record, by the section's name; null when no record is open.</summary>
+    internal async Task<(SqlDialect Dialect, RecordRows Rows)?> RowsOfAsync(string section, CancellationToken cancellationToken)
+    {
+        if (Record is not { } record || _sources is not { } sources)
+            return null;
+        var found = AllSectionsOf(sources, record.Key.Table).FirstOrDefault(s => string.Equals(s.Definition.Name, section, StringComparison.OrdinalIgnoreCase));
+        // A record of another table is open, which has other sections.
+        return found is null ? null : (sources.Connection.Dialect, await SectionRowsAsync(sources, found.Definition, record.Key, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>After the connection was changed: forgets what the last one gave, and looks up the same starting values in the new one.</summary>
+    public async Task SwitchAsync()
+    {
+        var again = LastLookup;
+        Clear();
+        if (again is null)
+            await PrepareAsync().ConfigureAwait(false);
+        else
+            await OpenAsync(again.Start, again.Values).ConfigureAwait(false);
+    }
+
+    // Questions
+
+    private readonly HashSet<ObjectId> _mayLoadAll = [];
+
+    /// <summary>Something heavy that waits for a yes, because the connection is marked production.</summary>
+    public ExplorerQuestion? Question { get; private set; }
+
+    /// <summary>Answers <see cref="Question"/>.</summary>
+    public void Answer(bool yes)
+    {
+        var asked = Question;
+        Question = null;
+        Changed?.Invoke();
+        if (yes)
+            asked?.OnYes();
     }
 
     /// <summary>One thing at a time: a new one replaces what is still running.</summary>
@@ -802,6 +851,9 @@ public sealed partial class RecordExplorerRuntime(ObjectRuntimeContext context) 
         return ValueTask.CompletedTask;
     }
 }
+
+/// <summary>A question before something heavy, and what a yes does.</summary>
+public sealed record ExplorerQuestion(string Text, string Yes, Action OnYes);
 
 /// <summary>Something the user can put right; its message has no values from the database.</summary>
 public sealed class ExplorerException(string message) : Exception(message);

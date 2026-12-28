@@ -20,9 +20,9 @@
 | 44.10 Find a value | Done |
 | 44.11 Compare before and after | Done |
 | **D. Pages** | |
-| 44.12 New data page: an investigation | Not started |
-| 44.13 New data page: one table | Not started |
-| 44.14 Switching between databases | Not started |
+| 44.12 New data page: an investigation | Done |
+| 44.13 New data page: one table | Done |
+| 44.14 Switching between databases | Done |
 | **E. Finish** | |
 | 44.15 Sample, help, completion, checks | Not started |
 

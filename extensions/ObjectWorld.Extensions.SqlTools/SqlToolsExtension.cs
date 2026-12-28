@@ -11,6 +11,7 @@ namespace ObjectWorld.Extensions.SqlTools;
 public sealed class SqlToolsExtension : IObjectWorldExtension
 {
     public const string SchemaPanelId = "schema";
+    public const string NewPageCommandId = "new-data-page";
     public const string TestConnectionsCommandId = "test-connections";
 
     public void Register(IExtensionBuilder builder)
@@ -19,6 +20,16 @@ public sealed class SqlToolsExtension : IObjectWorldExtension
             .WithHandle((world, id) => new RecordExplorerObject(world, id))
             .WithRuntime(context => new RecordExplorerRuntime(context));
         builder.AddRenderer(RecordExplorerObject.Type, (context, id) => new RecordExplorerView(context, id));
+        builder.AddType(RecordRowsObject.Definition)
+            .WithHandle((world, id) => new RecordRowsObject(world, id))
+            .WithRuntime(context => new RecordRowsRuntime(context))
+            .WithAction<RecordRowsObject>("run", "Read again", async (rows, ct) => { await rows.RefreshAsync(ct); return $"{rows.RowCount} rows."; });
+        builder.AddType(RecordTableObject.Definition)
+            .WithHandle((world, id) => new RecordTableObject(world, id))
+            .WithRuntime(context => new RecordTableRuntime(context));
+        builder.AddRenderer(RecordTableObject.Type, (context, id) => new RecordTableView(context, id));
+        builder.AddType(ConnectionBarObject.Definition).WithHandle((world, id) => new ConnectionBarObject(world, id));
+        builder.AddRenderer(ConnectionBarObject.Type, (context, id) => new ConnectionBarView(context, id));
         builder.AddScriptImport("ObjectWorld.Extensions.SqlTools");
         builder
             .AddHelpResources(typeof(SqlToolsExtension).Assembly)
@@ -32,7 +43,16 @@ public sealed class SqlToolsExtension : IObjectWorldExtension
             .AddMenuCommand(new MenuCommandDefinition(TestConnectionsCommandId, "Test all SQL connections", ConnectionTester.TestAllAsync)
             {
                 Description = "Connects to every SQL Server and PostgreSQL connection in this world and reports which work.",
-        });
+            })
+            .AddMenuCommand(new MenuCommandDefinition(NewPageCommandId, "New data page…", (context, _) =>
+            {
+                DataPageView.Open(context, null);
+                return Task.CompletedTask;
+            })
+            {
+                IsWorldCommand = true,
+                Description = "Makes a page to look into a SQL database with: from an ID, or a table with filters.",
+            });
     }
 }
 

@@ -33,6 +33,15 @@ public static class SqlTypes
             {
                 Description = "Let queries call procedures while readOnly is on. A procedure can commit by itself, so what it changes can stay: turn this on only for procedures you trust.",
             },
+            new PropertyDefinition("environment", ValueKind.String, WorldValue.Of(""), validator: MaxLength(100))
+            {
+                Description = "Which one this is, such as Development or Production. Record explorers and data pages always show it. With production, they ask before anything that is heavy for the server.",
+            },
+            new PropertyDefinition("environmentColor", ValueKind.String, WorldValue.Of(""), validator: MaxLength(30))
+            {
+                DisplayName = "Environment colour",
+                Description = "The colour it is shown in: a name such as firebrick, or #RRGGBB. Empty is gray.",
+            },
             new PropertyDefinition("commandTimeoutSec", ValueKind.Int, WorldValue.Of(30L), validator: Range(1, 3600)) { Description = "Seconds a query may run before it is cancelled, 1 to 3600." },
             new PropertyDefinition("maxRows", ValueKind.Int, WorldValue.Of(100_000L), validator: Range(1, 1_000_000))
             {

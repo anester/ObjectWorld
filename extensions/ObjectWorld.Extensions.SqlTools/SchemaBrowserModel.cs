@@ -64,6 +64,8 @@ public sealed class SchemaBrowserModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public IToolContext Context => _context;
+
     public IReadOnlyList<ConnectionChoice> Connections
     {
         get => _connections;

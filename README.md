@@ -225,6 +225,10 @@ Shipped so far:
     row, links between tables, and starting points. Open it to add tables with those around them, accept **suggested links**
     (guessed from names and types), and check a link against 100 values. It holds names only, and works with any database that has
     the same tables.
+  - **File → New data page…** makes a page from ordinary objects: an investigation (a Record explorer and a grid for each
+    section, `sqltools.rows`), or one table with filters that run in the database and paging by key (`sqltools.table`). It goes
+    on the desktop, in a window or in an app of its own. A connection's `environment` and its colour are always in sight, and
+    one Connection bar switches the whole page to another database and looks the same values up there.
   - A **Record explorer** (`sqltools.record`) starts from an ID and shows the row with the names of what it points at
     (`StatusId 3 (Failed)`), and a section for every way to other rows, also through several tables. Follow any link and come back,
     find where a value appears, and compare a record before and after, or in two databases. Read-only; rows are never saved.

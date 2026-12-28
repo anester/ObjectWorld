@@ -25,6 +25,9 @@ public interface IToolContext : INotifyPropertyChanged
     /// <summary>Executes a command; a failure is reported to the user rather than thrown.</summary>
     CommandResult Run(WorldCommand command);
 
+    /// <summary>What <see cref="Run"/> does until the returned scope ends is the user's own edit: one undo step takes all of it back (SDK 1.14).</summary>
+    IDisposable? BeginUserEdit(string description) => null;
+
     /// <summary>Shows a message in the status bar and logs it. Errors are shown in red.</summary>
     void ShowStatus(string message, bool isError = false);
 }
@@ -47,6 +50,9 @@ public sealed record PanelDefinition(string Id, string Title, Func<IToolContext,
 /// <param name="Id">Unique within the extension; lower case letters, digits, '-' and '.'.</param>
 public sealed record MenuCommandDefinition(string Id, string Label, Func<IToolContext, CancellationToken, Task> Run)
 {
+    /// <summary>It adds something to the world, so it is with the world's commands instead of under Tools (SDK 1.14).</summary>
+    public bool IsWorldCommand { get; init; }
+
     public string? Description { get; init; }
 }
 

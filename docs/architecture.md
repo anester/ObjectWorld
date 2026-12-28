@@ -660,6 +660,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   unknown. `MappedDatabase` lays it over one `SqlSchema`: it adds the foreign keys between the map's tables, finds tables under another
   schema when there is only one, and lists what is off and why. `LinkSuggestions` guesses links from names and types; `DataMapEditing` has
   the changes. None of these reads rows. `DataMapEditorModel` saves each change through `IFileContext`, so each is one undo step.
+- **Data pages** (Spec 44 §5). `DataPage` plans a page as a list of parts (its preview) and runs ordinary commands to make it, as one
+  undo step (`IToolContext.BeginUserEdit`, SDK 1.14); for an app the same parts are made in a world of its own, then stored as its
+  document. A section's grid reads from `sqltools.rows`, not from a query object: a query's bound `parameters` would be saved with
+  the world, and record keys never are. The explorer hands it the exact key in memory. `sqltools.table` pages with
+  `SqlSelect.After`, a condition on the last row's key. `PageConnections` finds what belongs to a Connection bar: everything in its
+  container, and the sources shown there.
 - **Record explorer** (Spec 44 §3 and §4). `RecordQueries` builds every query from a `MappedDatabase`: a section starts from the record's key
   and joins along its path, and the labels of what a row points at come by left joins in the same query. Keys stay `SqlExactValue`s.
   `RecordExplorerRuntime` holds everything about rows, in memory; the view only draws it. The world gets the runtime-only `table`, `key` and

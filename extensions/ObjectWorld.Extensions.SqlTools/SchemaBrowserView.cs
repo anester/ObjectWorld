@@ -53,6 +53,8 @@ public sealed class SchemaBrowserView : UserControl, IDisposable
                 e.Handled = true;
             }
         };
+        var newPage = new Button { Content = "New data page…", Margin = new Thickness(6, 6, 0, 0) };
+        newPage.Click += (_, _) => DataPageView.Open(Model.Context, Model.ConnectionId, _tree.SelectedItem as SqlTableInfo);
         _newQuery.Click += (_, _) =>
         {
             if (_tree.SelectedItem is SqlTableInfo table)
@@ -65,7 +67,7 @@ public sealed class SchemaBrowserView : UserControl, IDisposable
         Content = new DockPanel
         {
             Margin = new Thickness(4, 8),
-            Children = { Docked(header, Dock.Top), Docked(_newQuery, Dock.Bottom), _tree },
+            Children = { Docked(header, Dock.Top), Docked(new WrapPanel { Children = { _newQuery, newPage } }, Dock.Bottom), _tree },
         };
         Sync();
     }

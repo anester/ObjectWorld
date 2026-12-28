@@ -557,8 +557,8 @@ public sealed class RibbonViewModel : ObservableObject, IDisposable
                 description: $"Create: {t.DisplayName}") { Icon = RibbonGroups.IconFor(t) });
         var panelCommands = _tools.Panels.Select(p => new ShellCommand($"panel:{p.Id}", p.Definition.Title, RibbonGroups.Panels,
             () => _tools.Toggle(p.Id), isChecked: () => _tools.IsOpen(p.Id), description: p.Definition.Description ?? $"From {p.ExtensionId}") { Icon = "PanelLeft" });
-        var toolCommands = _tools.Commands.Select(c => new ShellCommand($"tool:{c.Id}", c.Definition.Label, RibbonGroups.Tools,
-            () => _tools.RunAsync(c), description: c.Definition.Description ?? $"From {c.ExtensionId}") { Icon = "Wrench" });
+        var toolCommands = _tools.Commands.Select(c => new ShellCommand($"tool:{c.Id}", c.Definition.Label, c.Definition.IsWorldCommand ? RibbonGroups.World : RibbonGroups.Tools,
+            () => _tools.RunAsync(c), description: c.Definition.Description ?? $"From {c.ExtensionId}") { Icon = c.Definition.IsWorldCommand ? "Document" : "Wrench" });
 
         _commands = [.. _hostCommands, .. typeCommands, .. panelCommands, .. toolCommands];
         Groups = [.. _commands

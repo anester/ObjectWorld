@@ -190,7 +190,29 @@ public sealed class HostToolsViewModel : IDisposable
         }
 
         public CommandResult Run(WorldCommand command) =>
-            IsCurrent ? _shell.RunUnrecorded(command) : CommandResult.Failure("This panel's world has been closed.");
+            IsCurrent ? _userEdits > 0 ? _shell.Run(command) : _shell.RunUnrecorded(command) : CommandResult.Failure("This panel's world has been closed.");
+
+        private int _userEdits;
+
+        public IDisposable BeginUserEdit(string description)
+        {
+            if (!IsCurrent)
+                return new Scope(() => { });
+            var group = _shell.History.BeginGroup(description);
+            _userEdits++;
+            return new Scope(() =>
+            {
+                _userEdits--;
+                group.Dispose();
+            });
+        }
+
+        private sealed class Scope(Action end) : IDisposable
+        {
+            private Action? _end = end;
+
+            public void Dispose() => Interlocked.Exchange(ref _end, null)?.Invoke();
+        }
 
         public void ShowStatus(string message, bool isError = false)
         {

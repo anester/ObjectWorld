@@ -34,6 +34,20 @@ public class SqlConnectionObject(WorldRuntime world, ObjectId id) : ObjectHandle
         set => Set("allowProcedures", WorldValue.Of(value));
     }
 
+    /// <summary>Which one this is, such as Development or Production; pages show it.</summary>
+    public string Environment
+    {
+        get => GetString("environment");
+        set => Set("environment", WorldValue.Of(value));
+    }
+
+    /// <summary>The colour the environment is shown in: a name, or #RRGGBB.</summary>
+    public string EnvironmentColor
+    {
+        get => GetString("environmentColor");
+        set => Set("environmentColor", WorldValue.Of(value));
+    }
+
     /// <summary>Seconds a query may run before it is cancelled.</summary>
     public long CommandTimeoutSeconds
     {

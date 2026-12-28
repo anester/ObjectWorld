@@ -15,9 +15,14 @@ namespace ObjectWorld.Extensions.SqlTools.Tests;
 
 public sealed class LiteExtension(SqliteDialect? dialect = null) : IObjectWorldExtension
 {
-    public void Register(IExtensionBuilder builder) =>
+    public void Register(IExtensionBuilder builder)
+    {
         SqlTypes.RegisterConnector(builder, dialect ?? new SqliteDialect(), "lite", "SQLite",
             (w, id) => new SqlConnectionObjectStub(w, id), (w, id) => new SqlQueryObjectStub(w, id), "ObjectWorld.Extensions.SqlTools.Tests");
+        // Stands for the data grid, which is an extension of its own.
+        builder.AddType(new Core.Schema.ObjectTypeDefinition("grid.datagrid", "Data grid", isVisual: true, isUserCreatable: true, Core.Schema.ContainmentKind.None,
+            Core.Schema.BuiltInTypes.GeometryProperties(300, 200)) { ReferenceSlots = [Extensibility.Data.DataSources.SourceSlot] });
+    }
 }
 
 public sealed class SqlConnectionObjectStub(WorldRuntime world, ObjectId id) : SqlConnectionObject(world, id);
@@ -43,7 +48,17 @@ public sealed class FakeToolContext(WorldRuntime world) : IToolContext
         }
     }
 
-    public CommandResult Run(WorldCommand command) => World.Execute(command);
+    public string? RefuseType { get; set; }
+    public List<string> Edits { get; } = [];
+
+    public CommandResult Run(WorldCommand command) =>
+        command is CreateObjectCommand create && create.TypeKey == RefuseType ? CommandResult.Failure("Refused.") : World.Execute(command);
+
+    public IDisposable? BeginUserEdit(string description)
+    {
+        Edits.Add(description);
+        return null;
+    }
 
     public void ShowStatus(string message, bool isError = false) => Messages.Add((message, isError));
 }

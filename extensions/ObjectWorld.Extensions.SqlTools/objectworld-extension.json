@@ -3,10 +3,10 @@
   "name": "SQL tools",
   "version": "1.0.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.13",
+  "sdk": "1.14",
   "assembly": "ObjectWorld.Extensions.SqlTools.dll",
   "description": "Data maps to investigate a database with, a schema browser panel for SQL Server and PostgreSQL connections, and a Tools command that tests every SQL connection in the world.",
-  "types": ["sqltools.record"],
+  "types": ["sqltools.record", "sqltools.rows", "sqltools.table", "sqltools.connectionbar"],
   "fileTypes": [
     { "id": "sqltools.datamap", "name": "Data map", "extensions": ["owdatamap"] }
   ],

@@ -1163,8 +1163,8 @@ public sealed class MainWindow : Window
         var file = new MenuItem
         {
             Header = "_File",
-            ItemsSource = new object[]
-            {
+            ItemsSource = (object[])
+            [
                 Item("_New world", () => { Document.New(); return Task.CompletedTask; }, "Ctrl+N"),
                 Item("_Open world…", ShowLibraryAsync, "Ctrl+O"),
                 RecentMenu(),
@@ -1173,6 +1173,7 @@ public sealed class MainWindow : Window
                 Item("_Rename world…", Document.RenameAsync),
                 Item("Restore an _earlier version…", ShowVersionsAsync),
                 new Separator(),
+                .. Tools.Commands.Where(c => c.Definition.IsWorldCommand).Select(c => Item(c.Definition.Label, () => Tools.RunAsync(c))),
                 Item("_App library…", ShowAppLibraryAsync),
                 Item("_Import world…", () => Document.ImportAsync()),
                 Item("_Run world…", () => RunWorldFileAsync()),
@@ -1189,7 +1190,7 @@ public sealed class MainWindow : Window
                 Item("_Save now", () => { Document.SaveNow(); return Task.CompletedTask; }, "Ctrl+S"),
                 new Separator(),
                 Item("E_xit", () => { Close(); return Task.CompletedTask; }),
-            },
+            ],
         };
         var toolItems = new List<object>
         {
@@ -1200,9 +1201,9 @@ public sealed class MainWindow : Window
                 _shell.Inspector.RefreshSecretNames();
             }),
         };
-        if (Tools.Commands.Count > 0)
+        if (Tools.Commands.Any(c => !c.Definition.IsWorldCommand))
             toolItems.Add(new Separator());
-        foreach (var command in Tools.Commands)
+        foreach (var command in Tools.Commands.Where(c => !c.Definition.IsWorldCommand))
         {
             var item = Item(command.Definition.Label, () => Tools.RunAsync(command));
             ToolTip.SetTip(item, command.Definition.Description ?? $"From {command.ExtensionId}");

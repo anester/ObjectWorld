@@ -78,6 +78,12 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
     /// <summary>False in a world that isn't trusted, or in safe mode: built queries are refused then.</summary>
     public bool IsTrusted => Context.Services.IsTrusted;
 
+    /// <summary>What a person called this database, such as Development.</summary>
+    public string Environment => Context.World.GetSnapshot(Context.Id).GetProperty("environment").AsString().Trim();
+
+    /// <summary>Whether it is marked as the production database: anything heavy asks first.</summary>
+    public bool IsProduction => string.Equals(Environment, "production", StringComparison.OrdinalIgnoreCase);
+
     private void EnsureTrusted()
     {
         if (!IsTrusted)
@@ -125,6 +131,9 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
 public sealed class SqlQueryRuntime(ObjectRuntimeContext context) : DataSourceRuntime(context), IRefreshable
 {
     Task IRefreshable.RefreshAsync(CancellationToken cancellationToken) => RunAsync(null, cancellationToken);
+
+    /// <summary>Forgets the result, e.g. because the query runs on another database now.</summary>
+    public void Clear() => Publish(null);
 
     public async Task<DataResult> RunAsync(IReadOnlyDictionary<string, WorldValue>? overrides, CancellationToken cancellationToken)
     {

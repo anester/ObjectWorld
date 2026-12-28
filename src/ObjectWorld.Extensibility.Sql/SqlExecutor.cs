@@ -183,7 +183,7 @@ public static class SqlExecutor
     }
 
     /// <summary>Unnamed or repeated columns (e.g. <c>SELECT 1, 1</c>) get distinct names: column1, value, value_2.</summary>
-    internal static List<string> UniqueColumnNames(IEnumerable<string> names)
+    public static List<string> UniqueColumnNames(IEnumerable<string> names)
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

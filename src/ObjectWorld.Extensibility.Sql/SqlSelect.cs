@@ -37,6 +37,12 @@ public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSel
     public IReadOnlyList<SqlCondition> Conditions { get; init; } = [];
     public IReadOnlyList<(SqlSelectColumn Column, bool Descending)> OrderBy { get; init; } = [];
 
+    /// <summary>
+    /// Only rows after these values, column by column as in <see cref="OrderBy"/>: the next page, found by its key. The columns must
+    /// be the first ones of the order, ascending.
+    /// </summary>
+    public IReadOnlyList<(SqlSelectColumn Column, SqlExactValue Value)> After { get; init; } = [];
+
     /// <summary>Rows at most. There is always a limit.</summary>
     public int Limit { get; init; } = 100;
 
@@ -80,11 +86,19 @@ public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSel
             sql.Append(join.Optional ? "\nLEFT JOIN " : "\nJOIN ").Append(TableName(join.Schema, join.Table, i + 1)).Append(" ON ")
                 .AppendJoin(" AND ", join.Columns.Select(c => $"{Name(join.From, c.From)} = {Name(i + 1, c.To)}").Concat(join.Conditions.Select(Condition)));
         }
-        if (Conditions.Count > 0)
-            sql.Append("\nWHERE ").AppendJoin(" AND ", Conditions.Select(Condition));
+        if (Conditions.Count > 0 || After.Count > 0)
+            sql.Append("\nWHERE ").AppendJoin(" AND ", Conditions.Select(Condition).Concat(After.Count > 0 ? [Later()] : []));
         if (OrderBy.Count > 0 && !Count)
             sql.Append("\nORDER BY ").AppendJoin(", ", OrderBy.Select(o => Name(o.Column.Table, o.Column.Column.Name) + (o.Descending ? " DESC" : "")));
         return (sql.Append(end).ToString(), parameters);
+
+        // a > 1 OR (a = 1 AND b > 2): not every database compares several columns at once.
+        string Later()
+        {
+            var ways = After.Select((_, last) => string.Join(" AND ", After.Take(last + 1).Select((a, i) =>
+                Condition(new(a.Column.Table, a.Column.Column, i == last ? SqlComparison.Greater : SqlComparison.Equal, a.Value)))));
+            return After.Count == 1 ? ways.Single() : $"({string.Join(" OR ", ways.Select(w => $"({w})"))})";
+        }
 
         string TableName(string schema, string table, int index) =>
             $"{dialect.QuoteIdentifier(schema)}.{dialect.QuoteIdentifier(table)} t{index.ToString(CultureInfo.InvariantCulture)}";

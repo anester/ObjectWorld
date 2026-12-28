@@ -62,6 +62,29 @@ public class HostUiTests
     }
 
     [AvaloniaFact]
+    public void AUserEdit_IsOneUndoStep_AndOtherCommandsOfAPanelAreNone()
+    {
+        var (shell, tools, _, _) = Create();
+        using var _ = tools;
+        var before = shell.World.CaptureSnapshot().Objects.Count;
+
+        tools.Context.Run(new CreateObjectCommand("label", "Unrecorded"));
+        Assert.False(shell.History.CanUndo);
+        using (tools.Context.BeginUserEdit("Make two"))
+        {
+            tools.Context.Run(new CreateObjectCommand("label", "One"));
+            tools.Context.Run(new CreateObjectCommand("label", "Two"));
+        }
+        Assert.Equal("Make two", shell.History.UndoDescription);
+        Assert.Equal(1, shell.History.Count);
+        shell.History.Undo();
+        Assert.Equal(before + 1, shell.World.CaptureSnapshot().Objects.Count);
+
+        tools.Context.Run(new CreateObjectCommand("label", "Unrecorded too"));
+        Assert.False(shell.History.CanUndo);
+    }
+
+    [AvaloniaFact]
     public void Registrations_AreQualifiedByExtension_AndInvalidOnesFailTheExtension()
     {
         var (_, tools, _, catalog) = Create();
@@ -184,8 +207,9 @@ public class HostUiTests
         Assert.Equal(RibbonGroups.Connections, RibbonGroups.For(shell.World.Types.Get("pg.connection")));
         Assert.Equal(RibbonGroups.Queries, RibbonGroups.For(shell.World.Types.Get("pg.query")));
 
-        var test = Assert.Single(tools.Commands);
-        Assert.Equal("objectworld.sqltools/test-connections", test.Id);
+        Assert.Equal(["objectworld.sqltools/test-connections", "objectworld.sqltools/new-data-page"], tools.Commands.Select(c => c.Id));
+        Assert.True(tools.Commands[1].Definition.IsWorldCommand); // with the world's commands, not under Tools
+        var test = tools.Commands[0];
         await tools.RunAsync(test);
         Assert.Equal("This world has no SQL connections.", shell.StatusMessage);
 

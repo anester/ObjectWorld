@@ -468,6 +468,14 @@
           "kind": "string",
           "value": "orders-db"
         },
+        "environment": {
+          "kind": "string",
+          "value": ""
+        },
+        "environmentColor": {
+          "kind": "string",
+          "value": ""
+        },
         "maxRows": {
           "kind": "int",
           "value": 100000

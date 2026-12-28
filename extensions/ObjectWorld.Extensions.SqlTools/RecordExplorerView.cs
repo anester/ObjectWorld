@@ -26,12 +26,13 @@ public sealed class RecordExplorerView : ObjectView
 {
     private const int LongText = 200;
     private static readonly IBrush LinkBrush = new SolidColorBrush(Color.FromRgb(0x1F, 0x5F, 0xBF));
-    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0xD5, 0xDA, 0xE1));
+    private static readonly IBrush LineBrush = RowGrid.LineBrush;
 
     private readonly RecordExplorerRuntime? _explorer;
     private readonly DockPanel _content = new() { LastChildFill = true };
     private readonly ComboBox _start = new ComboBox { MinWidth = 160, PlaceholderText = "Starting point" }.Named("Starting point");
     private readonly WrapPanel _boxes = new();
+    private readonly EnvironmentStrip _environment = new();
     private readonly Button _lookUp;
     private readonly Button _recent = new Button { Content = "Recent" }.Named("Recent lookups");
     private readonly WrapPanel _tools = new() { Margin = new Thickness(0, 4) };
@@ -70,6 +71,7 @@ public sealed class RecordExplorerView : ObjectView
             },
         };
         var top = new StackPanel { Margin = new Thickness(8), Children = { lookup, _tools, _trail, new DockPanel { Children = { _cancel.Docked(Dock.Right), _status } } } };
+        _content.Children.Add(_environment.Docked(Dock.Top));
         _content.Children.Add(top.Docked(Dock.Top));
         _content.Children.Add(_body);
         SetContent(new Border { Background = Brushes.White, BorderBrush = LineBrush, BorderThickness = new Thickness(1), Child = _content });
@@ -110,6 +112,7 @@ public sealed class RecordExplorerView : ObjectView
 
     private void Draw()
     {
+        _environment.Show(Context.World, Context.World.TryGetSnapshot(Id)?.References.GetValueOrDefault("connection"));
         if (_explorer is not { } x)
             return;
         // Nothing is asked of a database until someone presses a button, except in a world that is trusted and has all it needs.
@@ -129,7 +132,7 @@ public sealed class RecordExplorerView : ObjectView
         DrawTrail(x);
 
         // Typing in a form isn't thrown away because a section has loaded.
-        object body = (x.Record, x.Beside, x.Found, x.Places, x.Comparison, _finding, _comparing, _hideEmpty, _addingTo, x.IsFinding, x.Database,
+        object body = (x.Question, x.Record, x.Beside, x.Found, x.Places, x.Comparison, _finding, _comparing, _hideEmpty, _addingTo, x.IsFinding, x.Database,
             string.Join('|', AllSections(x).Select(s => $"{s.State} {s.Count} {s.Rows?.Rows.Count} {_open.Contains(IdOf(s))}")));
         if (Equals(body, _shownBody))
             return;
@@ -314,6 +317,8 @@ public sealed class RecordExplorerView : ObjectView
     private Control Body(RecordExplorerRuntime x)
     {
         var all = new StackPanel { Margin = new Thickness(8, 0, 8, 8), Spacing = 10 };
+        if (x.Question is { } question)
+            all.Children.Add(Boxed(Ui.Stack(Ui.Text(question.Text, bold: true).Named("Question"), Ui.Row(Ui.Button(question.Yes, () => x.Answer(true)), Ui.Button("No", () => x.Answer(false))))));
         if (_finding)
             all.Children.Add(FindPanel(x));
         if (_comparing)
@@ -434,51 +439,8 @@ public sealed class RecordExplorerView : ObjectView
         }
     }
 
-    /// <summary>Rows as a grid. Only those in view are made.</summary>
-    private Control Rows(RecordRows rows, string name)
-    {
-        var first = rows.Rows[0];
-        var titles = first.Way.Select(w => $"{w.Title}.{w.Cell.Column.Name}").Concat(first.Cells.Select(c => c.Column.Name)).ToList();
-        var times = rows.Rows.Any(r => r.Times > 1);
-        var canOpen = rows.Rows.Any(r => r.Key is not null);
-        const double width = 150;
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Background = new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF3)) };
-        if (canOpen)
-            header.Children.Add(new Border { Width = 110 });
-        if (times)
-            header.Children.Add(Title("Times", 60));
-        foreach (var title in titles)
-            header.Children.Add(Title(title, width));
-        var list = new ListBox
-        {
-            ItemsSource = rows.Rows, MaxHeight = 320, Padding = new Thickness(0),
-            ItemTemplate = new FuncDataTemplate<RecordRow>((row, _) => row is null ? null : Line(row)),
-        }.Named(name);
-        ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
-        return new Border
-        {
-            BorderBrush = LineBrush, BorderThickness = new Thickness(1),
-            Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = new DockPanel { Children = { header.Docked(Dock.Top), list } } },
-        };
-
-        static Control Title(string text, double width) => new TextBlock { Text = text, Width = width, Margin = new Thickness(4, 3), FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-
-        Control Line(RecordRow row)
-        {
-            var line = new StackPanel { Orientation = Orientation.Horizontal };
-            if (canOpen)
-                line.Children.Add(new Border
-                {
-                    Width = 110,
-                    Child = row.Key is not { } key ? null : Ui.Row(LinkButton("Open", $"Open {row.DisplayLabel}", () => _ = _explorer!.OpenRecordAsync(key)), LinkButton("Beside", $"Open {row.DisplayLabel} beside", () => _ = _explorer!.OpenBesideAsync(key))),
-                });
-            if (times)
-                line.Children.Add(new TextBlock { Text = row.Times == 1 ? "" : $"× {row.Times}", Width = 60, Margin = new Thickness(4, 0) });
-            foreach (var cell in row.Way.Select(w => w.Cell).Concat(row.Cells))
-                line.Children.Add(new Border { Width = width, Margin = new Thickness(4, 0), Child = Cell(cell, inGrid: true), ClipToBounds = true });
-            return line;
-        }
-    }
+    private Control Rows(RecordRows rows, string name) => RowGrid.Create(rows, name, cell => Cell(cell, inGrid: true), row => row.Key is not { } key ? null
+        : Ui.Row(LinkButton("Open", $"Open {row.DisplayLabel}", () => _ = _explorer!.OpenRecordAsync(key)), LinkButton("Beside", $"Open {row.DisplayLabel} beside", () => _ = _explorer!.OpenBesideAsync(key))));
 
     /// <summary>A value with the labels of what it points at, which can be followed.</summary>
     private Control Cell(RecordCell cell, bool inGrid)

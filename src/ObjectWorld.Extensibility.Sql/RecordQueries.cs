@@ -274,6 +274,47 @@ public sealed partial class RecordQueries(MappedDatabase database)
         return [.. found.OrderBy(f => f.Value[0].Count).ThenBy(f => f.Key.Title, StringComparer.CurrentCultureIgnoreCase).Select(f => (f.Key, (IReadOnlyList<IReadOnlyList<MappedStep>>)f.Value))];
     }
 
+    // One table
+
+    /// <summary>A page of a table's rows, in the order of its key, with the labels of what they point at.</summary>
+    /// <param name="columns">Columns to show, in order; empty shows those of the map.</param>
+    /// <param name="after">The last row of the page before; null for the first page.</param>
+    public RecordQuery Page(DataMapTableRef table, IReadOnlyList<string> columns, IReadOnlyList<SqlCondition> filters, RecordKey? after, int limit)
+    {
+        var mapped = Table(table);
+        var only = columns.Select(c => mapped.Column(c) ?? throw new InvalidOperationException($"{mapped.Title} has no column {c}.")).Distinct().ToList();
+        return new Builder(Database, mapped, [])
+        {
+            Conditions = filters, Order = KeyOrder(mapped, 0), Limit = limit, Only = only,
+            After = after is null ? [] : [.. mapped.Key.Select((c, i) => (new SqlSelectColumn(0, c), after.Values[i]))],
+        }.Build();
+    }
+
+    /// <summary>
+    /// What a filter box says: text finds what begins with it, other values what is equal. A sign first says otherwise:
+    /// <c>=</c>, <c>&lt;&gt;</c>, <c>&lt;</c>, <c>&lt;=</c>, <c>&gt;</c>, <c>&gt;=</c>; <c>empty</c> and <c>not empty</c> ask for NULL. Null for an empty box.
+    /// </summary>
+    /// <exception cref="FormatException">The value doesn't fit the column.</exception>
+    public SqlCondition? Filter(SqlColumnInfo column, string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0)
+            return null;
+        if (text.Equals("empty", StringComparison.OrdinalIgnoreCase))
+            return new(0, column, SqlComparison.IsNull);
+        if (text.Equals("not empty", StringComparison.OrdinalIgnoreCase))
+            return new(0, column, SqlComparison.IsNotNull);
+        foreach (var (sign, comparison) in s_signs)
+            if (text.StartsWith(sign, StringComparison.Ordinal))
+                return new(0, column, comparison, SqlExactValue.Parse(Database.Dialect, column, text[sign.Length..].Trim()));
+        return Database.Dialect.KindOf(column) == SqlValueKind.Text
+            ? new(0, column, SqlComparison.StartsWith, SqlExactValue.Parse(Database.Dialect, column with { MaxLength = null }, text))
+            : new(0, column, SqlComparison.Equal, SqlExactValue.Parse(Database.Dialect, column, text));
+    }
+
+    private static readonly (string, SqlComparison)[] s_signs =
+        [("<>", SqlComparison.NotEqual), ("<=", SqlComparison.LessOrEqual), (">=", SqlComparison.GreaterOrEqual), ("<", SqlComparison.Less), (">", SqlComparison.Greater), ("=", SqlComparison.Equal)];
+
     // Find a value
 
     /// <summary>
@@ -312,6 +353,8 @@ public sealed partial class RecordQueries(MappedDatabase database)
         public IReadOnlyList<SqlCondition> Conditions { get; init; } = [];
         public IReadOnlyList<(SqlSelectColumn, bool)> Order { get; init; } = [];
         public IReadOnlyList<(int Step, SqlColumnInfo Column)> Way { get; init; } = [];
+        public IReadOnlyList<(SqlSelectColumn, SqlExactValue)> After { get; init; } = [];
+        public IReadOnlyList<SqlColumnInfo> Only { get; init; } = [];
         public int Limit { get; init; }
         public bool WithBinary { get; init; }
 
@@ -334,7 +377,7 @@ public sealed partial class RecordQueries(MappedDatabase database)
 
             var key = table.Key.Select(c => Add(at, c)).ToList();
             var label = table.Label.Select(c => Add(at, c)).ToList();
-            var shown = table.Columns.Where(c => WithBinary || database.Dialect.KindOf(c) != SqlValueKind.Binary || table.Key.Contains(c)).Select(c => (Column: c, At: Add(at, c))).ToList();
+            var shown = (Only.Count > 0 ? Only : table.Columns).Where(c => WithBinary || database.Dialect.KindOf(c) != SqlValueKind.Binary || table.Key.Contains(c)).Select(c => (Column: c, At: Add(at, c))).ToList();
             if (_columns.Count == 0)
                 shown = [.. table.Info.Columns.Take(1).Select(c => (Column: c, At: Add(at, c)))]; // nothing but binary columns, and no key
             var way = Way.Select(w => (w.Step, path[w.Step - 1].Target.Title, w.Column, At: Add(w.Step, w.Column))).ToList();
@@ -356,8 +399,8 @@ public sealed partial class RecordQueries(MappedDatabase database)
                 links.Add((step, values, [.. target.Label.Select(c => Add(index, c))], [.. (target.Key.Count > 0 ? target.Key : link.ToColumns).Select(c => Add(index, c))], true));
             }
 
-            var select = new SqlSelect(root.Info.Schema, root.Info.Name, _columns) { Joins = _joins, Conditions = Conditions, OrderBy = Order, Limit = Limit };
-            var count = select with { Joins = [.. _joins.Take(path.Count)], Columns = [], Count = true };
+            var select = new SqlSelect(root.Info.Schema, root.Info.Name, _columns) { Joins = _joins, Conditions = Conditions, OrderBy = Order, After = After, Limit = Limit };
+            var count = select with { After = [], Joins = [.. _joins.Take(path.Count)], Columns = [], Count = true };
             return new RecordQuery(select, count, Read);
 
             RecordRows Read(SqlRowSet rows)
