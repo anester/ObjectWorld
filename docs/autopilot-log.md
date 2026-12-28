@@ -1758,3 +1758,5 @@ By hand: real sound in every format, seeking, unplugging headphones or a drive w
 Next: push, and wait for the build.
 
 Spec 43 pushed at e5ad770, build not confirmed yet.
+
+Spec 43 build green (e5ad770). Specs 41, 44, 42 and 43 are done; `docs/SPECS-DONE.md` written.
