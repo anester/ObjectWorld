@@ -1639,3 +1639,18 @@ By hand: Choose folder… with the real folder dialog, Mounts in a running app's
 **Stopped here:** the budget of this run doesn't cover 42.4. Nothing of Spec 42 is pushed yet (the spec's first push is after 42.4); master is ahead of origin with green tests.
 Next: 42.4, required mounts. For that run: every way in (Open, Recent, startup, `--run`, safe mode, samples, import, restore) has to ask before the world is loaded into the window, so look for the one place in
 `DocumentViewModel` they share; `DeclaredMountsViewModel.ChooseFolderAsync` has the text and the checks for one folder; `MountChoices.Find` says what is set; `AppHost` launches apps, by click and by `Launch()`.
+
+**42.4** (9119a7e) Required mounts. One gate (`MayShowAsync` in `DocumentViewModel`) before Open, Recent, startup, `--run`, import, samples, Duplicate, restoring a version and Reload; `RequiredMountsDialog`; apps by click,
+by script, in the app editor (F5) and when restarted after an edit. 2,853 tests pass, 57 skip (servers); the locked restore passes. `scripts/uia-check-mounts.ps1` (new, to be extended in 42.8) passes in the real app.
+Choices and deviations:
+- Folders are looked at in the background for up to 3 seconds before the dialog shows, so a slow drive that is there usually asks nothing.
+- Cancel at startup shows the library; closing that without opening a world leaves a new, empty one. It doesn't go on to the next recent world.
+- Deleting the open world goes on to the most recent world that requires no mounts, so that deleting never asks.
+- Cancelling an import keeps the world in the library, as the spec says, but a state file beside it isn't offered then: File → Import state… does it later.
+- A folder chosen in the dialog is remembered even when the user then cancels.
+- The mounts property is edited only with *Edit…* now, so that a mount that becomes required always asks. A script can still declare one; then the next opening asks.
+- The *World* inside an app no longer shows `mounts` in the app editor, because it did nothing there: an app's mounts are on its App object.
+- 42.3 said *Forget the folder* works for any mount; for a required one the world just asks the next time.
+By hand: the real folder dialog from *Choose folder…*, an unplugged drive with Try again, a dead network drive at startup, and the look of the dialog.
+
+Spec 42 up to 42.4 pushed at 9119a7e, build not confirmed yet.
