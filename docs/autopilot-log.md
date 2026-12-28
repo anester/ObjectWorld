@@ -1654,3 +1654,17 @@ Choices and deviations:
 By hand: the real folder dialog from *Choose folder…*, an unplugged drive with Try again, a dead network drive at startup, and the look of the dialog.
 
 Spec 42 up to 42.4 pushed at 9119a7e, build not confirmed yet.
+
+Spec 42 up to 42.4: build green (9119a7e).
+
+**42.5** (655d865) The `Mounts` global for worlds and apps: list, search, pick, `Changed`, references and `TryResolve`. 2,867 tests pass, 57 skip (servers).
+Choices:
+- A reference is tied to the declaring App object or world ID by a check, not a secret. A duplicated or re-imported world's own references stop resolving (quietly); an app's keep working through its own choice of folder.
+- Every persisted property refuses a reference, also in running app instances and Variables. A saved world that already has one still opens.
+- `Mounts` works only in trusted worlds, and an undeclared name is an error.
+- `IsAvailable` and `TryResolve` wait at most 10 seconds for a drive. `TryReadText` and `TryReadBytes` read up to 2 MB unless told otherwise.
+- `Changed` handlers run on the script queue, and a behavior's new run replaces those of its earlier runs.
+- A folder that went is looked for every 3 seconds, also in the Files pane; the rules are asked again at most once a second.
+By hand: the look of the pick dialog, `PickAsync` in the real app (only tested headless), and an unplugged drive.
+
+Next: 42.6, test mounts.
