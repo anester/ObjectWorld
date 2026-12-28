@@ -1594,3 +1594,5 @@ for the same reason the input boxes are the ones of the Record explorer and the 
 in its container and the sources shown there, and offers only connections that all of them can use. An app gets the one connection chosen. A new map takes the tables up to two links away, 40 at most.
 A table with no key has one page. Production asks once for loadAll, and at each search without an index.
 By hand: the look of the window, the pages, the bar and its colours; paging and filters on both real databases.
+
+Spec 44 group D pushed at d034744, build not confirmed yet.
