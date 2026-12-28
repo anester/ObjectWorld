@@ -18,7 +18,8 @@ internal static class FileTreeJson
     /// <summary>The most a file entry may carry inline, in bytes.</summary>
     public const int MaxInlineBytes = 256 * 1024;
 
-    public static void Write(Utf8JsonWriter w, FileTree files)
+    /// <param name="inline">Where the contents are, to write small files whole, without their dates; for samples.</param>
+    public static void Write(Utf8JsonWriter w, FileTree files, IContentStore? inline = null)
     {
         w.WriteStartArray("files");
         foreach (var entry in Ordered(files))
@@ -28,7 +29,16 @@ internal static class FileTreeJson
             if (entry.ParentId is { } parent)
                 w.WriteString("parentId", parent.Value);
             w.WriteString("name", entry.Name);
-            if (entry.Content is { } content)
+            var carried = inline is not null && entry.Content is { Size: <= MaxInlineBytes };
+            if (carried)
+            {
+                var bytes = inline!.ReadAll(entry.Content!.Value);
+                if (TextFormat.TryRead(bytes, out var text, out var format) && format == TextFormat.Utf8)
+                    w.WriteString("text", text);
+                else
+                    w.WriteBase64String("base64", bytes);
+            }
+            else if (entry.Content is { } content)
             {
                 w.WriteString("hash", content.Hash);
                 w.WriteNumber("size", content.Size);
@@ -37,8 +47,11 @@ internal static class FileTreeJson
                 w.WriteBoolean("folder", true);
             if (entry.TypeId is not null)
                 w.WriteString("type", entry.TypeId);
-            w.WriteString("created", entry.Created.ToUniversalTime());
-            w.WriteString("modified", entry.Modified.ToUniversalTime());
+            if (inline is null)
+            {
+                w.WriteString("created", entry.Created.ToUniversalTime());
+                w.WriteString("modified", entry.Modified.ToUniversalTime());
+            }
             if (entry.ReadOnly)
                 w.WriteBoolean("readOnly", true);
             if (entry.DeletedAt is { } deleted)

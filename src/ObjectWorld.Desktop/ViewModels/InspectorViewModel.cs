@@ -27,7 +27,9 @@ public sealed class InspectorViewModel : ObservableObject
         };
         shell.WorldChanged += (_, change) =>
         {
-            if (change.ObjectId == _snapshot?.Id && change.Kind != WorldChangeKind.Deleted)
+            // A renamed or deleted file changes how a property that holds it is shown, not the object.
+            if (change.ObjectId == _snapshot?.Id && change.Kind != WorldChangeKind.Deleted ||
+                change.Kind == WorldChangeKind.FilesChanged && Properties.Any(p => p.WorldFiles is not null))
                 Refresh();
         };
         shell.WorldReplaced += (_, _) => Load();
@@ -322,10 +324,38 @@ public sealed class InspectorViewModel : ObservableObject
                 IsMultiline = p.Multiline,
                 PathHint = p.PathHint,
                 FileFilter = p.FileFilter,
+                WorldFiles = p.WorldFile ? FileChoices(p, type.LinkedFile is not null) : null,
                 Description = p.Description,
                 Label = p.Label,
                 Section = InspectorSections.For(p),
             })];
+
+    /// <summary>In front of the paths of the world's files, where an app's own are listed too (Spec 41 §9).</summary>
+    private const string OfWorld = "World: ";
+
+    /// <param name="linked">A link to a file keeps its contents in it, so in an app it takes only the app's own.</param>
+    private WorldFileChoices FileChoices(PropertyDefinition property, bool linked) => new(
+        text =>
+        {
+            var ofWorld = Core.Files.FileReference.TryParse(text, out var named) && named.OfWorld;
+            var files = (ofWorld ? _shell.DocumentWorld : _shell.World).CaptureSnapshot().Files;
+            return (ofWorld ? OfWorld : "") + (!Core.Files.FileReference.TryParse(text, out var reference) ? ""
+                : files.Find(reference.Id) is not { } entry ? "(missing file)"
+                : files.IsDeleted(entry.Id) ? $"{files.PathOf(entry.Id)} (in the recycle bin)" : files.PathOf(entry.Id));
+        },
+        () =>
+        {
+            var choices = new Dictionary<string, string>(Core.Files.WorldPath.Comparer);
+            void Add(Core.Files.FileTree files, bool ofWorld)
+            {
+                foreach (var e in files.Entries.Values.Where(e => !e.IsFolder && !files.IsDeleted(e.Id) && (property.WorldFileTypes.Count == 0 || property.WorldFileTypes.Contains(e.TypeId))))
+                    choices[(ofWorld ? OfWorld : "") + files.PathOf(e.Id)] = new Core.Files.FileReference(e.Id, ofWorld).ToString();
+            }
+            Add(_shell.World.CaptureSnapshot().Files, ofWorld: false);
+            if (_shell.IsEditingApp && !linked)
+                Add(_shell.DocumentWorld.CaptureSnapshot().Files, ofWorld: true);
+            return choices;
+        });
 
     /// <summary>The <c>tab</c> property matters (and is shown) only for children of a Tabs container.</summary>
     private bool IsInTabs(ObjectId id) =>
@@ -400,6 +430,11 @@ public sealed class ReferenceSlotRow(InspectorViewModel owner, ObjectId self, Re
     }
 }
 
+/// <summary>The world's files as the choices of one property.</summary>
+/// <param name="Describe">The path of a stored reference.</param>
+/// <param name="List">What can be chosen: the reference by path.</param>
+public sealed record WorldFileChoices(Func<string?, string> Describe, Func<IReadOnlyDictionary<string, string>> List);
+
 /// <summary>One editable value. <see cref="Text"/> is the edit buffer; <see cref="Error"/> shows inline validation.</summary>
 public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func<WorldValue, CommandResult> commit) : ObservableObject
 {
@@ -424,6 +459,23 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     public PathHint PathHint { get; init; }
 
     public string? FileFilter { get; init; }
+
+    /// <summary>For one of the world's files: how a reference is shown, and the files that can be chosen, by path.</summary>
+    public WorldFileChoices? WorldFiles { get; init; }
+
+    /// <summary>What the inspector shows for one of the world's files: its path, or that it is missing.</summary>
+    public string FilePath => WorldFiles?.Describe(_value.AsStringOrNull()) ?? "";
+
+    /// <summary>Choose…: picks one of the world's files. False when cancelled or refused.</summary>
+    public async Task<bool> ChooseFileAsync(IDialogService dialogs)
+    {
+        if (WorldFiles is null)
+            return false;
+        var files = WorldFiles.List();
+        if (await dialogs.PickWorldFileAsync($"Choose a file for {Label}", [.. files.Keys.Order(StringComparer.CurrentCultureIgnoreCase)], FilePath) is not { } path || !files.TryGetValue(path, out var reference))
+            return false;
+        return CommitValue(WorldValue.Of(reference));
+    }
 
     /// <summary>
     /// Browse…: opens the file or folder picker near the current path and commits the choice.
@@ -550,6 +602,8 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
         _value = value;
         _loaded = true;
         OnPropertyChanged(nameof(Value));
+        if (WorldFiles is not null)
+            OnPropertyChanged(nameof(FilePath));
         if (!wasDirty)
             Text = ValueText.Format(value);
         Collection?.Refresh(value);

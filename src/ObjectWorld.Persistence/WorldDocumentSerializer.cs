@@ -65,19 +65,22 @@ public static class WorldDocumentSerializer
     /// The world's type registry: identifies runtime-only properties to skip and which extensions to
     /// list under <c>requires</c>. Without it, every property is written and no requirements are listed.
     /// </param>
-    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry = null) =>
-        Serialize(snapshot, metadata, savedAt, registry, WorldFormat.CurrentVersion);
+    /// <param name="inline">
+    /// Where the contents of the world's files are, to write the small ones into the document (Spec 41 §4), so a sample is one readable file.
+    /// </param>
+    public static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry = null, Core.Files.IContentStore? inline = null) =>
+        Serialize(snapshot, metadata, savedAt, registry, WorldFormat.CurrentVersion, inline);
 
     /// <param name="version">Another number to write, for a fingerprint that must not change with the format.</param>
-    internal static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version)
+    internal static byte[] Serialize(WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version, Core.Files.IContentStore? inline = null)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer, WriterOptions))
-            Write(writer, snapshot, metadata, savedAt, registry, version);
+            Write(writer, snapshot, metadata, savedAt, registry, version, inline);
         return buffer.WrittenSpan.ToArray();
     }
 
-    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version)
+    private static void Write(Utf8JsonWriter w, WorldSnapshot snapshot, WorldMetadata metadata, DateTimeOffset savedAt, TypeRegistry? registry, int version, Core.Files.IContentStore? inline)
     {
         w.WriteStartObject();
         w.WriteString("format", WorldFormat.FormatName);
@@ -123,10 +126,10 @@ public static class WorldDocumentSerializer
         // Pre-order from the root: parents before children, siblings in z-order. Stable diffs.
         w.WriteStartArray("objects");
         foreach (var obj in PreOrder(snapshot))
-            WriteObject(w, obj, registry);
+            WriteObject(w, obj, registry, inline);
         w.WriteEndArray();
         if (!snapshot.Files.IsEmpty)
-            FileTreeJson.Write(w, snapshot.Files);
+            FileTreeJson.Write(w, snapshot.Files, inline);
 
         w.WriteEndObject();
     }
@@ -143,7 +146,7 @@ public static class WorldDocumentSerializer
         }
     }
 
-    private static void WriteObject(Utf8JsonWriter w, ObjectSnapshot obj, TypeRegistry? registry)
+    private static void WriteObject(Utf8JsonWriter w, ObjectSnapshot obj, TypeRegistry? registry, Core.Files.IContentStore? inline)
     {
         var type = registry is not null && registry.TryGet(obj.TypeKey, out var t) ? t : null;
         w.WriteStartObject();
@@ -164,6 +167,9 @@ public static class WorldDocumentSerializer
         foreach (var (key, value) in obj.Properties)
         {
             if (type?.Properties.TryGetValue(key, out var definition) == true && !definition.Persisted)
+                continue;
+            // In the object's file (Spec 41 §10). An object that has none yet keeps everything here.
+            if (type?.LinkedFile?.IsInFile(obj, key) == true)
                 continue;
             w.WritePropertyName(key);
             WriteValue(w, value);
@@ -221,10 +227,10 @@ public static class WorldDocumentSerializer
             w.WriteString("workspace", app.WorkspaceText);
             w.WriteStartArray("objects");
             foreach (var inner in PreOrder(app.World))
-                WriteObject(w, inner, registry);
+                WriteObject(w, inner, registry, inline);
             w.WriteEndArray();
             if (!app.World.Files.IsEmpty)
-                FileTreeJson.Write(w, app.World.Files);
+                FileTreeJson.Write(w, app.World.Files, inline);
             w.WriteEndObject();
         }
 

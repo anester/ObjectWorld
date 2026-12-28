@@ -84,6 +84,23 @@ public sealed class ObjectTypeDefinition
     /// </summary>
     public Func<Runtime.ObjectSnapshot?, Runtime.ObjectSnapshot, Values.MapValue?>? DescribeChange { get; init; }
 
+    /// <summary>
+    /// Set for a type whose objects are links to a file of the world (Spec 41 §10): some of their properties are the file's contents.
+    /// </summary>
+    public Files.LinkedFileDefinition? LinkedFile
+    {
+        get => _linkedFile;
+        init
+        {
+            if (value is not null && (value.Keys.Append(Files.LinkedFileDefinition.FileProperty).FirstOrDefault(k => !Properties.ContainsKey(k)) is { } missing
+                || (missing = Properties.TryGetValue(Files.LinkedFileDefinition.StatusProperty, out var status) && !status.Persisted ? null : Files.LinkedFileDefinition.StatusProperty) is not null))
+                throw new ArgumentException($"Type '{Key}' links to a file, so it needs the property '{missing}' (a status isn't saved).");
+            _linkedFile = value;
+        }
+    }
+
+    private readonly Files.LinkedFileDefinition? _linkedFile;
+
     /// <summary>One or two sentences on what the type is for, shown in the help reference.</summary>
     public string? Description { get; init; }
 

@@ -49,7 +49,7 @@ public sealed class WorldRuntime : IWorldRuntime
         Handles = handles;
         _options = options;
         Diagnostics = diagnostics;
-        _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds, () => FileLimits);
+        _applier = new CommandApplier(registry, rootId, desktopId, TryGetActualBounds, () => FileLimits, () => _contents, () => Time.GetUtcNow());
     }
 
     /// <summary>This world's current alerts, pop-up messages and confirm questions (Spec 17 §6).</summary>
@@ -63,9 +63,22 @@ public sealed class WorldRuntime : IWorldRuntime
 
     /// <summary>
     /// Where the contents of the world's files are. The host sets the library's store before anything
-    /// uses the world; until then they are only in memory.
+    /// uses the world; until then they are only in memory. Setting it reads the objects that are links to files.
     /// </summary>
-    public Files.IContentStore Contents { get; set; } = new Files.InMemoryContentStore();
+    public Files.IContentStore Contents
+    {
+        get => _contents;
+        set
+        {
+            _contents = value;
+            _state = _applier.LoadLinkedFiles(_state);
+        }
+    }
+
+    private Files.IContentStore _contents = new Files.InMemoryContentStore();
+
+    /// <summary>The clock for what the world itself records, e.g. when an object's file was written.</summary>
+    public TimeProvider Time { get; set; } = TimeProvider.System;
 
     /// <summary>This computer's limits on the world's files; applied to every change from now on.</summary>
     public Files.WorldFileLimits FileLimits { get; set; } = Core.Files.WorldFileLimits.Default;

@@ -64,7 +64,8 @@ public static class SubtreeCopy
         var objects = new List<ObjectSnapshot>();
         foreach (var oldId in order)
         {
-            var obj = source.Objects[oldId];
+            // A copy of a link to a file gets a file of its own.
+            var obj = Files.LinkedFiles.Detach(source.Objects[oldId], world.Types);
             var newId = newIds[oldId];
             var references = obj.References.ToImmutableSortedDictionary(r => r.Key, r => newIds.GetValueOrDefault(r.Value, r.Value), StringComparer.Ordinal);
             foreach (var (_, refName, target) in external[oldId])

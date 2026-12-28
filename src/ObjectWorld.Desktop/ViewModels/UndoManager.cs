@@ -70,7 +70,7 @@ public sealed class UndoManager : ObservableObject
         if (after.Revision == before.Revision)
             return result;
         if (BuildStep(command, result, before, after, world.Types) is { } step)
-            Add(step);
+            Add(command is CreateObjectCommand or RestoreObjectsCommand ? WithNewFiles(step, result.ObjectId!.Value, before, after) : step);
         return result;
     }
 
@@ -332,6 +332,27 @@ public sealed class UndoManager : ObservableObject
                 [.. changed.Select(k => (target, k, now2.Properties[k]))],
                 mergeKey: $"{target}:{string.Join(',', changed)}");
         }
+    }
+
+    /// <summary>
+    /// New objects that are links to files got new files (Spec 41 §10): undo takes those away too, and redo puts the same ones back. The
+    /// folder they are in stays, as something else may be in it by then.
+    /// </summary>
+    private UndoStep WithNewFiles(UndoStep step, ObjectId root, WorldSnapshot before, WorldSnapshot after)
+    {
+        var made = FileTree.Compare(before.Files, after.Files).Where(c => c.Before is null && !c.After!.IsFolder).Select(c => c.After!).ToList();
+        if (made.Count == 0)
+            return step;
+        var now = _time.GetUtcNow();
+        return step with
+        {
+            Undo = [.. step.Undo, new SetFileEntriesCommand([], [.. made.Select(e => e.Id)], now)],
+            Redo =
+            [
+                new SetFileEntriesCommand(made, [], now),
+                new RestoreObjectsCommand(Subtree(after, root), after.Objects[after.Objects[root].ParentId!.Value].Children.IndexOf(root)),
+            ],
+        };
     }
 
     /// <summary>

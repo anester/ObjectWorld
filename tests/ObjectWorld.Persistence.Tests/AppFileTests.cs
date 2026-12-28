@@ -42,7 +42,7 @@ public class AppFileTests
         Assert.Equal("Notes", file.Title);
         Assert.Equal(id.ToString(), file.App.GetProperty(PropertyKeys.LibraryId).AsString());
         Assert.Equal(3, file.App.GetProperty(PropertyKeys.LibraryVersion).AsInt());
-        Assert.Equal(AppFiles.ContentHash(app), file.App.GetProperty(PropertyKeys.LibraryHash).AsString());
+        Assert.Equal(AppFiles.ContentHash(app, BuiltInTypes.CreateRegistry()), file.App.GetProperty(PropertyKeys.LibraryHash).AsString());
         Assert.Equal(["Util"], file.App.App!.World.Root.Code.Select(c => c.Name));
         Assert.Contains(file.App.App.World.Objects.Values, o => o.Behaviors.Values.Any(b => b.Source == "Print(Util.One());"));
         Assert.Equal("Print(1);", file.App.App.WorkspaceText);
@@ -67,7 +67,7 @@ public class AppFileTests
     public void ContentHash_IgnoresRevisionsAndWhetherBehaviorsAreOn_ButNotTheirSource()
     {
         var (_, app) = AppWithCode("Print(1);");
-        var hash = AppFiles.ContentHash(app);
+        var hash = AppFiles.ContentHash(app, BuiltInTypes.CreateRegistry());
 
         var objects = app.App!.World.Objects.ToDictionary(o => o.Key, o => o.Value with
         {
@@ -75,11 +75,11 @@ public class AppFileTests
             Behaviors = o.Value.Behaviors.ToImmutableSortedDictionary(b => b.Key, b => b.Value with { Enabled = false }, StringComparer.Ordinal),
         });
         var same = app with { App = app.App with { World = app.App.World with { Revision = 99, Objects = System.Collections.Immutable.ImmutableDictionary.CreateRange(objects) } } };
-        Assert.Equal(hash, AppFiles.ContentHash(same));
+        Assert.Equal(hash, AppFiles.ContentHash(same, BuiltInTypes.CreateRegistry()));
 
         var (_, other) = AppWithCode("Print(2);");
         var changed = same with { App = same.App! with { World = other.App!.World with { WorldId = same.App.World.WorldId } } };
-        Assert.NotEqual(hash, AppFiles.ContentHash(changed));
+        Assert.NotEqual(hash, AppFiles.ContentHash(changed, BuiltInTypes.CreateRegistry()));
     }
 
     [Fact]

@@ -28,6 +28,9 @@ public sealed record ObjectSnapshot(
     /// </summary>
     public int TypeVersion { get; init; } = 1;
 
+    /// <summary>For an object that is a link to a file (Spec 41 §10): the file its properties were read from. Never saved.</summary>
+    public Files.LinkedFileStamp? LoadedFile { get; init; }
+
     /// <summary>The app document of an App object (Spec 12); null for every other object.</summary>
     public AppDocument? App { get; init; }
 

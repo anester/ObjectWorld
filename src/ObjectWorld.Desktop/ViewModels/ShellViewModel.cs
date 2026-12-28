@@ -232,8 +232,40 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
         return result;
     }
 
-    public CommandResult? DeleteSelected() =>
-        _selectedId is { } id ? Run(new DeleteCommand(id, Subtree: true)) : null;
+    public CommandResult? DeleteSelected()
+    {
+        if (_selectedId is not { } id)
+            return null;
+        var before = _world.CaptureSnapshot();
+        var result = Run(new DeleteCommand(id, Subtree: true));
+        if (result.Succeeded && FilesLeftBehind(before, id) is { } left)
+            ShowStatus(left);
+        return result;
+    }
+
+    /// <summary>What to say after deleting objects that are links to files: the files stay (Spec 41 §10).</summary>
+    private static string? FilesLeftBehind(WorldSnapshot before, ObjectId id)
+    {
+        var files = new List<string>();
+        void Walk(ObjectId at)
+        {
+            var obj = before.Objects[at];
+            if (obj.LoadedFile is not null && Core.Files.LinkedFiles.Entry(before.Files, obj) is { } entry)
+                files.Add(before.Files.PathOf(entry.Id));
+            foreach (var child in obj.Children)
+                Walk(child);
+        }
+        Walk(id);
+        return files.Count switch
+        {
+            0 => null,
+            1 => $"Deleted {before.Objects[id].Name ?? "the object"}. Its file {files[0]} is still there (Files pane).",
+            var n => $"Deleted {before.Objects[id].Name ?? "the object"}. {n} files it used are still there (Files pane).",
+        };
+    }
+
+    /// <summary>Where the file contents of a world in the library are, for pasting from it; null when there is no such world.</summary>
+    public Func<Guid, Core.Files.IContentStore?>? ContentsOf { get; set; }
 
     public CommandResult? BringToFront() => Reorder(toFront: true);
 

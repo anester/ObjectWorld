@@ -99,7 +99,15 @@ public sealed class AppLibrary
 
     /// <summary>Reads an app from the library and stores the contents of its own files, checked, in <paramref name="contents"/>.</summary>
     /// <exception cref="WorldLoadException">The file is damaged. Contents stored so far are left for clean-up.</exception>
-    public AppFile Open(Guid appId, Func<TypeRegistry>? registryFactory, IContentStore contents) => Read(FileFor(appId), registryFactory, contents);
+    public AppFile Open(Guid appId, Func<TypeRegistry>? registryFactory, IContentStore contents)
+    {
+        var file = Read(FileFor(appId), registryFactory, contents);
+        if (!LinkedFiles.NeedsFiles(file.App.App!.World, file.Registry))
+            return file;
+        var kept = new List<string>();
+        var app = FileConversion.Convert(file.App, new LinkedFiles(file.Registry, contents, FileLimits, DateTimeOffset.UtcNow), file.Registry, kept);
+        return file with { App = app, Warnings = [.. file.Warnings, .. kept] };
+    }
 
     private AppFile Read(string path, Func<TypeRegistry>? registryFactory, IContentStore contents)
     {

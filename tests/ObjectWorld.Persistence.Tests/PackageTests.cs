@@ -245,7 +245,7 @@ public sealed class PackageTests : IDisposable
         var file = other.Open(id, null, store);
         var own = Assert.Single(file.App.App!.World.Files.Entries.Values);
         Assert.Equal("own"u8.ToArray(), store.ReadAll(own.Content!.Value));
-        Assert.Equal(AppFiles.ContentHash(world.GetSnapshot(appId)), AppFiles.ContentHash(file.App));
+        Assert.Equal(AppFiles.ContentHash(world.GetSnapshot(appId), BuiltInTypes.CreateRegistry()), AppFiles.ContentHash(file.App, BuiltInTypes.CreateRegistry()));
 
         // Without files it is a plain file again, and only one of the two is left.
         var document = world.GetSnapshot(appId).App!;

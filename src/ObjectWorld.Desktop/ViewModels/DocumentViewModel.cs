@@ -105,6 +105,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _autosaveTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(() => SaveNow()), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         MarkSaved();
+        shell.ContentsOf = id => Library.Find(id) is null ? null : Library.Contents(id);
         shell.WorldFolderProvider = () => CurrentId is { } id ? Path.GetDirectoryName(Library.PathOf(id)) : null;
         shell.DocumentChanged += (_, change) => OnContentChanged(change);
         shell.WorldReplaced += (_, _) => RaiseTitle();
@@ -681,8 +682,15 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         Library.MoveToTrash(id);
     }
 
-    /// <summary>Earlier versions of the open world, newest first.</summary>
-    public IReadOnlyList<WorldVersion> Versions => CurrentId is { } id ? Library.Versions(id) : [];
+    /// <summary>Earlier versions of the open world, newest first, and then the world as it was before its documents became files.</summary>
+    public IReadOnlyList<WorldVersion> Versions => CurrentId is { } id ? [.. Library.Versions(id), .. Library.Originals(id)] : [];
+
+    /// <summary>A version as the list shows it.</summary>
+    public static string Describe(WorldVersion version)
+    {
+        var at = version.SavedAt.ToLocalTime().ToString("f", System.Globalization.CultureInfo.CurrentCulture);
+        return version.IsOriginal ? $"Before files ({at})" : at;
+    }
 
     /// <summary>Makes an earlier version current; the version it replaces is kept in history.</summary>
     public bool RestoreVersion(WorldVersion version)

@@ -742,6 +742,8 @@ public sealed class InspectorView : ScrollViewer
             };
             input = check;
         }
+        else if (row.WorldFiles is not null)
+            input = WorldFileEditor(row, dialogs);
         else
         {
             var text = new TextBox { Text = row.Text, IsReadOnly = !row.IsEditable };
@@ -780,6 +782,26 @@ public sealed class InspectorView : ScrollViewer
         };
 
         return Labeled(row, input, error);
+    }
+
+    /// <summary>The path of one of the world's files, with a Choose… button.</summary>
+    private static Control WorldFileEditor(PropertyRow row, IDialogService? dialogs)
+    {
+        var path = new TextBox { Text = row.FilePath, IsReadOnly = true, PlaceholderText = "No file" };
+        Avalonia.Automation.AutomationProperties.SetName(path, row.Label);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PropertyRow.FilePath))
+                path.Text = row.FilePath;
+        };
+        if (dialogs is null || row.IsRuntimeOnly)
+            return path;
+        var choose = new Button { Content = "Choose…", Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(choose, $"Choose {row.Label}");
+        ToolTip.SetTip(choose, "Choose one of the world's files");
+        choose.Click += async (_, _) => await row.ChooseFileAsync(dialogs);
+        DockPanel.SetDock(choose, Dock.Right);
+        return new DockPanel { Children = { choose, path } };
     }
 
     /// <summary>The path box with a Browse… button that opens the file or folder picker.</summary>

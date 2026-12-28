@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ObjectWorld.Core;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -75,7 +76,7 @@ public static partial class AppFiles
             var root = document.World.Root with { Code = [.. worldCode] };
             document = document with { World = document.World with { Objects = document.World.Objects.SetItem(root.Id, root) } };
         }
-        var contentHash = ContentHash(app);
+        var contentHash = ContentHash(app, registry);
         var saved = app with
         {
             App = document,
@@ -183,10 +184,10 @@ public static partial class AppFiles
     /// A fingerprint of an app's contents (objects, behaviors, workspace), to tell whether a copy was edited
     /// after it was saved or inserted. Revisions, whether behaviors are on and the app's own shared code are left out.
     /// </summary>
-    public static string ContentHash(ObjectSnapshot app)
+    public static string ContentHash(ObjectSnapshot app, TypeRegistry registry)
     {
         var document = app.App?.WithoutDeletedFiles() ?? throw new ArgumentException("Not an app.", nameof(app));
-        var objects = document.World.Objects.ToImmutableDictionary(o => o.Key, o => o.Value.WithCodeEnabled(true) with
+        var objects = document.World.Objects.ToImmutableDictionary(o => o.Key, o => WithoutFileContents(o.Value, registry).WithCodeEnabled(true) with
         {
             Revision = 0,
             Code = o.Key == document.World.RootId ? [] : o.Value.Code,
@@ -195,6 +196,20 @@ public static partial class AppFiles
         // An app without files keeps the fingerprint it had before there were files, so it doesn't count as edited.
         var bytes = WorldDocumentSerializer.Serialize(world, new WorldMetadata(document.WorkspaceText), FixedDate, null, world.Files.IsEmpty ? 5 : 6);
         return Convert.ToHexString(SHA256.HashData(bytes))[..32];
+    }
+
+    /// <summary>
+    /// What an object that links to a file has of its own: the file tree says the rest (Spec 41 §10). One without a file yet counts as it did
+    /// before there were files, so an older copy isn't taken for an edited one.
+    /// </summary>
+    private static ObjectSnapshot WithoutFileContents(ObjectSnapshot obj, TypeRegistry registry)
+    {
+        if (!registry.TryGet(obj.TypeKey, out var type) || type.LinkedFile is not { } link)
+            return obj;
+        var properties = obj.Properties.Remove(LinkedFileDefinition.StatusProperty);
+        return LinkedFileDefinition.IsLinked(obj)
+            ? obj with { Properties = properties.RemoveRange(link.Keys.Where(k => link.IsInFile(obj, k))) }
+            : obj with { Properties = properties.Remove(LinkedFileDefinition.FileProperty), TypeVersion = type.SchemaVersion - 1 };
     }
 
     /// <summary>The secrets an app uses: names in code, and values of secret properties.</summary>

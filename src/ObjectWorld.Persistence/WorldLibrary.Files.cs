@@ -136,6 +136,86 @@ public sealed partial class WorldLibrary
         }
     }
 
+    // ---- Documents that become files (Spec 41 §10) ----
+
+    private string OriginalsDirectory(Guid id) => Path.Combine(HistoryDirectory, id.ToString("D"), "original");
+
+    /// <summary>The world as it was before its documents became files, newest first. Kept until the world is deleted for good.</summary>
+    public IReadOnlyList<WorldVersion> Originals(Guid id) =>
+        !Directory.Exists(OriginalsDirectory(id)) ? []
+        : [.. Directory.EnumerateFiles(OriginalsDirectory(id), "*" + WorldFormat.FileExtension)
+            .Select(f => new WorldVersion(ParseStamp(Path.GetFileName(f)), f, IsOriginal: true)).OrderByDescending(v => v.SavedAt)];
+
+    /// <summary>The world with its documents as files. The file it was read from is kept first, exactly as it is; nothing else is written but contents. The same world when there was nothing to do.</summary>
+    /// <exception cref="WorldLoadException">The original couldn't be kept, so nothing was converted.</exception>
+    private LoadedWorld ConvertToFiles(Guid id, string source, LoadedWorld loaded)
+    {
+        // Worked out in memory first: a world where nothing can become a file stays as it is, however often it is opened.
+        BeforeStep?.Invoke("converting");
+        var made = new InMemoryContentStore();
+        var kept = new List<string>();
+        var snapshot = FileConversion.Convert(loaded.Snapshot, new LinkedFiles(loaded.Registry, made, FileLimits, _time.GetUtcNow()), loaded.Registry, kept);
+        loaded = loaded with { Warnings = [.. loaded.Warnings, .. kept] };
+        if (ReferenceEquals(snapshot.Objects, loaded.Snapshot.Objects))
+            return loaded;
+        try
+        {
+            KeepOriginal(id, source);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new WorldLoadException($"The world's documents are to become files, but a copy of the world as it is could not be kept first, so it was not opened or changed: {ex.Message}", inner: ex);
+        }
+        BeforeStep?.Invoke("contents");
+        try
+        {
+            foreach (var content in made.List())
+            {
+                using var stream = made.Open(new ContentRef(content.Hash, content.Size));
+                Store(id).Add(stream);
+            }
+        }
+        catch (IOException ex)
+        {
+            throw new WorldLoadException($"The world's documents are to become files, but they could not be stored, so it was not opened or changed: {ex.Message}", inner: ex);
+        }
+        return loaded with { Snapshot = snapshot };
+    }
+
+    private void KeepOriginal(Guid id, string source)
+    {
+        BeforeStep?.Invoke("original");
+        var bytes = File.ReadAllBytes(source);
+        if (Originals(id).Any(o => new FileInfo(o.Path).Length == bytes.Length && File.ReadAllBytes(o.Path).AsSpan().SequenceEqual(bytes)))
+            return;
+        var at = _time.GetUtcNow().UtcDateTime;
+        string target;
+        do
+        {
+            target = Path.Combine(OriginalsDirectory(id), $"{at:yyyyMMdd'T'HHmmssfff}{WorldFormat.FileExtension}");
+            at = at.AddMilliseconds(1);
+        }
+        while (File.Exists(target));
+        WriteAtomically(target, bytes);
+        if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
+            throw new IOException("The copy is not the same as the world.");
+    }
+
+    /// <summary>Files that a document carried without dates are from now.</summary>
+    private static WorldSnapshot Dated(WorldSnapshot world, DateTimeOffset now)
+    {
+        FileTree Date(FileTree files) =>
+            files.Entries.Values.Any(e => e.Created == DateTimeOffset.UnixEpoch)
+                ? FileTree.TryCreate([.. files.Entries.Values.Select(e => e.Created == DateTimeOffset.UnixEpoch ? e with { Created = now, Modified = now } : e)], out _) ?? files
+                : files;
+        return world with
+        {
+            Files = Date(world.Files),
+            Objects = world.Objects.SetItems(world.Objects.Where(o => o.Value.App is { World.Files.IsEmpty: false })
+                .Select(o => KeyValuePair.Create(o.Key, o.Value with { App = o.Value.App! with { World = o.Value.App.World with { Files = Date(o.Value.App.World.Files) } } }))),
+        };
+    }
+
     // ---- The names beside the contents ----
 
     private void WriteFileIndex(WorldSnapshot snapshot)

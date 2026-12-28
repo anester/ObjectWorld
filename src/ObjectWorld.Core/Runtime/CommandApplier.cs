@@ -17,8 +17,8 @@ internal readonly record struct ApplyResult(CommandResult Result, WorldState Sta
 /// Validates and applies one command to an immutable world state. Pure: it never publishes
 /// events or runs user code, so a rejected command cannot leave partial changes behind.
 /// </summary>
-internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId, Func<ObjectId, Handles.ActualBounds?>? actualBounds = null,
-    Func<Files.WorldFileLimits>? fileLimits = null)
+internal sealed partial class CommandApplier(TypeRegistry registry, ObjectId rootId, ObjectId desktopId, Func<ObjectId, Handles.ActualBounds?>? actualBounds = null,
+    Func<Files.WorldFileLimits>? fileLimits = null, Func<Files.IContentStore>? contents = null, Func<DateTimeOffset>? now = null)
 {
     public const int MaxNameLength = 200;
     public const int MaxReferenceNameLength = 100;
@@ -51,6 +51,7 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
                 null => "Command is null.",
                 _ => $"Unsupported command '{command.GetType().Name}'.",
             };
+            error ??= SyncLinkedFiles(tx, state, persistent: command is not SetBoundValuesCommand);
         }
         catch (WorldValueException ex)
         {
@@ -577,9 +578,14 @@ internal sealed class CommandApplier(TypeRegistry registry, ObjectId rootId, Obj
 
         public Files.FileTree Files { get; private set; } = state.Files;
 
-        public void SetFiles(Files.FileTree files, ObjectId rootId, IReadOnlyList<Files.FileChange> changes)
+        public IReadOnlyCollection<ObjectId> Touched => _touched;
+
+        /// <summary>Changes an object without saying so, for what belongs to a change that was reported already.</summary>
+        public void Amend(ObjectSnapshot obj) => _objects[obj.Id] = obj;
+
+        public void SetFiles(Files.FileTree files, ObjectId rootId, IReadOnlyList<Files.FileChange> changes, bool persistent = true)
         {
-            _persistent = true;
+            _persistent |= persistent;
             Files = files;
             _changes.Add(new WorldChange(WorldChangeKind.FilesChanged, rootId, [], _objects[rootId].Revision, _revision) { Files = [.. changes] });
         }

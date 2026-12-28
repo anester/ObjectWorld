@@ -27,7 +27,8 @@ public sealed record LibraryEntry(
 }
 
 /// <summary>An earlier version of a world kept in its history.</summary>
-public sealed record WorldVersion(DateTimeOffset SavedAt, string Path);
+/// <param name="IsOriginal">The world as it was before its documents became files (Spec 41 §10); never removed to make room.</param>
+public sealed record WorldVersion(DateTimeOffset SavedAt, string Path, bool IsOriginal = false);
 
 /// <summary>A checked world file whose file contents are in place, for <see cref="WorldLibrary.FinishImport"/> to add to the library.</summary>
 public sealed record PreparedImport(LoadedWorld Loaded, WorldSnapshot Snapshot);
@@ -135,10 +136,32 @@ public sealed partial class WorldLibrary
         var entry = _entries.GetValueOrDefault(id) ?? throw new WorldLoadException($"The library has no world {id}.");
         var loaded = Read(PathOf(id));
         StoreInline(id, loaded.InlineContents);
+        if (LinkedFiles.NeedsFiles(loaded.Snapshot, loaded.Registry))
+        {
+            var converted = ConvertToFiles(id, PathOf(id), loaded);
+            var changed = !ReferenceEquals(converted.Snapshot, loaded.Snapshot);
+            loaded = converted;
+            if (changed)
+                SaveConverted(id, loaded);
+        }
         Remember(loaded.Snapshot);
         _entries[id] = entry with { LastOpened = _time.GetUtcNow(), Title = TitleOf(loaded.Snapshot), ObjectCount = ObjectCount(loaded.Snapshot) };
         SaveIndex();
         return loaded;
+    }
+
+    private void SaveConverted(Guid id, LoadedWorld loaded)
+    {
+        try
+        {
+            BeforeStep?.Invoke("converted world");
+            WriteAtomically(PathOf(id), WorldDocumentSerializer.Serialize(loaded.Snapshot, loaded.Metadata, _time.GetUtcNow(), loaded.Registry));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new WorldLoadException($"The world's documents are to become files, but it could not be saved, so it was not opened: {ex.Message}", inner: ex);
+        }
+        WriteFileIndex(loaded.Snapshot);
     }
 
     /// <summary>
@@ -329,6 +352,7 @@ public sealed partial class WorldLibrary
         // Files kept for a world that is gone must not be mixed with these, nor removed if this fails.
         if (_entries.ContainsKey(snapshot.WorldId) || Directory.Exists(FilesDirectoryOf(snapshot.WorldId)))
             snapshot = snapshot with { WorldId = Guid.NewGuid() };
+        snapshot = Dated(snapshot, _time.GetUtcNow());
         CheckLimits(snapshot);
         try
         {
@@ -396,7 +420,7 @@ public sealed partial class WorldLibrary
 
     // ---- History ----
 
-    /// <summary>Earlier versions, newest first.</summary>
+    /// <summary>Earlier versions, newest first, without the kept originals (<see cref="Originals"/>).</summary>
     public IReadOnlyList<WorldVersion> Versions(Guid id)
     {
         var directory = Path.Combine(HistoryDirectory, id.ToString("D"));
@@ -407,12 +431,14 @@ public sealed partial class WorldLibrary
             .OrderByDescending(v => v.SavedAt)];
     }
 
-    /// <summary>Makes an earlier version the current one; the version it replaces is kept in history.</summary>
+    /// <summary>Makes an earlier version the current one; the version it replaces is kept in history. Documents in it become files again.</summary>
     public LoadedWorld RestoreVersion(Guid id, WorldVersion version)
     {
         var loaded = Read(version.Path);
-        var snapshot = loaded.Snapshot with { WorldId = id };
         StoreInline(id, loaded.InlineContents);
+        if (LinkedFiles.NeedsFiles(loaded.Snapshot, loaded.Registry))
+            loaded = ConvertToFiles(id, version.Path, loaded);
+        var snapshot = loaded.Snapshot with { WorldId = id };
         var path = PathOf(id);
         var now = _time.GetUtcNow();
         if (File.Exists(path))

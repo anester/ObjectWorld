@@ -173,6 +173,37 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return PromptAsync(title, label, box, box);
     }
 
+    public async Task<string?> PickWorldFileAsync(string title, IReadOnlyList<string> paths, string? current)
+    {
+        var search = new TextBox { PlaceholderText = "Search" };
+        var list = new ListBox { ItemsSource = paths, SelectedItem = current, Height = 280 };
+        Avalonia.Automation.AutomationProperties.SetName(search, "Search files");
+        Avalonia.Automation.AutomationProperties.SetName(list, "Files");
+        search.TextChanged += (_, _) =>
+            list.ItemsSource = paths.Where(p => p.Contains(search.Text ?? "", StringComparison.CurrentCultureIgnoreCase)).ToList();
+        var ok = new Button { Content = "Choose", MinWidth = 90, IsDefault = true };
+        var cancel = new Button { Content = "Cancel", MinWidth = 90, IsCancel = true };
+        var none = new TextBlock { Text = "This world has no files that fit here. Import or create one in the Files pane.", TextWrapping = TextWrapping.Wrap, IsVisible = paths.Count == 0 };
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Avalonia.Thickness(16),
+                Spacing = 10,
+                Children = { search, list, none, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok, cancel } } },
+            },
+        };
+        ok.Click += (_, _) => dialog.Close(list.SelectedItem as string);
+        cancel.Click += (_, _) => dialog.Close(null);
+        list.DoubleTapped += (_, _) => { if (list.SelectedItem is string path) dialog.Close(path); };
+        return await dialog.ShowDialog<string?>(owner);
+    }
+
     public Task<string?> EditFormFieldsAsync(string fieldsJson)
     {
         var dialog = new FormFieldsDialog(fieldsJson);

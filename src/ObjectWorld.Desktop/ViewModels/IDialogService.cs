@@ -48,6 +48,9 @@ public interface IDialogService
         return true;
     }
 
+    /// <summary>Picks one of the world's files from their paths; null when cancelled. Hosts without it answer null.</summary>
+    Task<string?> PickWorldFileAsync(string title, IReadOnlyList<string> paths, string? current) => Task.FromResult<string?>(null);
+
     /// <summary>Picks an existing folder.</summary>
     Task<string?> PickFolderPathAsync(string title, string? startDirectory);
 }

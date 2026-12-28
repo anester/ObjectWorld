@@ -22,7 +22,8 @@ public sealed record ClipboardFragment(
     public const string Format = "objectworld-fragment";
 
     /// <summary>Captures <paramref name="root"/> and its descendants; null for the world root or desktop.</summary>
-    public static ClipboardFragment? Capture(WorldSnapshot snapshot, ObjectId root)
+    /// <param name="types">Knows which objects are links to files: the copy carries what is in the file instead, and gets a file of its own.</param>
+    public static ClipboardFragment? Capture(WorldSnapshot snapshot, ObjectId root, Core.Schema.TypeRegistry types)
     {
         if (root == snapshot.RootId || root == snapshot.DesktopId || !snapshot.Objects.TryGetValue(root, out var top))
             return null;
@@ -43,7 +44,7 @@ public sealed record ClipboardFragment(
             var obj = snapshot.Objects[id];
             foreach (var (name, target) in obj.References.Where(r => !inside.Contains(r.Value)))
                 external.Add((id, name, target));
-            objects[id] = obj with { References = obj.References.RemoveRange(obj.References.Where(r => !inside.Contains(r.Value)).Select(r => r.Key)) };
+            objects[id] = Core.Files.LinkedFiles.Detach(obj, types) with { References = obj.References.RemoveRange(obj.References.Where(r => !inside.Contains(r.Value)).Select(r => r.Key)) };
         }
 
         // Visual subtrees sit on the desktop, nonvisual ones under the root, as in any world.

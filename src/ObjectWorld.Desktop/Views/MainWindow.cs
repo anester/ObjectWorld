@@ -1092,7 +1092,7 @@ public sealed class MainWindow : Window
         }
         var list = new ListBox
         {
-            ItemsSource = versions.Select(v => v.SavedAt.ToLocalTime().ToString("f", System.Globalization.CultureInfo.CurrentCulture)).ToList(),
+            ItemsSource = versions.Select(DocumentViewModel.Describe).ToList(),
             SelectedIndex = 0,
             Height = 260,
         };

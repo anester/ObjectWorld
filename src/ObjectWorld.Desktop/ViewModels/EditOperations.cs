@@ -44,7 +44,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
 
     public async Task<bool> CopyAsync()
     {
-        if (Selected is not { } selected || ClipboardFragment.Capture(shell.World.CaptureSnapshot(), selected.Id) is not { } fragment
+        if (Selected is not { } selected || ClipboardFragment.Capture(shell.World.CaptureSnapshot(), selected.Id, shell.World.Types) is not { } fragment
             || clipboard() is not { } board)
             return false;
         await board.SetTextAsync(fragment.Serialize(shell.World.Types));
@@ -80,7 +80,7 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
     /// <summary>Copy and paste in one step, without touching the clipboard.</summary>
     public ObjectId? Duplicate()
     {
-        if (Selected is not { } selected || ClipboardFragment.Capture(shell.World.CaptureSnapshot(), selected.Id) is not { } fragment)
+        if (Selected is not { } selected || ClipboardFragment.Capture(shell.World.CaptureSnapshot(), selected.Id, shell.World.Types) is not { } fragment)
             return null;
         // Into the same container as the original, one offset along.
         using (shell.History.BeginGroup($"Duplicate {Describe(selected)}"))
@@ -142,6 +142,11 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
             ExternalReferences = fragment.ExternalReferences,
         });
         var pastedRoot = objects[0].Id;
+        if (foreign && !BringAppFiles(fragment.SourceWorld, objects))
+        {
+            shell.ShowStatus("Cannot paste: the app has files, and the world they are in is no longer in the library.", isError: true);
+            return null;
+        }
 
         var index = world.GetSnapshot(targetParent).Children.Length;
         var result = shell.Run(new RestoreObjectsCommand(objects, index));
@@ -152,6 +157,30 @@ public sealed class EditOperations(ShellViewModel shell, Func<IClipboardText?> c
         if (foreign && objects.Any(o => o.CodeCount > 0 || o.App?.HasBehaviors == true))
             shell.ShowStatus("Pasted from another world: its behaviors are disabled until you enable them in the inspector.");
         return pasted;
+    }
+
+    /// <summary>A copied app names its own files; their contents come from the world it was copied from.</summary>
+    private bool BringAppFiles(Guid from, IReadOnlyList<ObjectSnapshot> objects)
+    {
+        var contents = shell.World.Contents;
+        var missing = objects.Where(o => o.App is not null).SelectMany(o => o.App!.World.Files.Contents).Where(c => !contents.Exists(c.Hash)).Distinct().ToList();
+        if (missing.Count == 0)
+            return true;
+        if (shell.ContentsOf?.Invoke(from) is not { } source)
+            return false;
+        try
+        {
+            foreach (var content in missing)
+            {
+                using var stream = source.Open(content);
+                contents.Add(stream);
+            }
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     private string Describe(ObjectSnapshot obj) =>

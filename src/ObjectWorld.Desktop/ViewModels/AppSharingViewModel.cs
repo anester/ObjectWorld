@@ -53,7 +53,7 @@ public sealed class AppSharingViewModel(
             {
                 [PropertyKeys.LibraryId] = WorldValue.Of(id.ToString()),
                 [PropertyKeys.LibraryVersion] = WorldValue.Of((long)version),
-                [PropertyKeys.LibraryHash] = WorldValue.Of(AppFiles.ContentHash(app)),
+                [PropertyKeys.LibraryHash] = WorldValue.Of(AppFiles.ContentHash(app, World.Types)),
             }));
             shell.ShowStatus($"Saved '{entry.Title}' to the app library as version {version}.");
             return entry;
@@ -153,7 +153,7 @@ public sealed class AppSharingViewModel(
             return null;
         var hash = app.GetProperty(PropertyKeys.LibraryHash).AsString();
         return new AppUpdateInfo(entry, entry.Version > (int)app.GetProperty(PropertyKeys.LibraryVersion).AsInt(),
-            hash.Length > 0 && hash != AppFiles.ContentHash(app));
+            hash.Length > 0 && hash != AppFiles.ContentHash(app, World.Types));
     }
 
     /// <summary>
