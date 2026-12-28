@@ -47,7 +47,7 @@ public sealed class MusicEngine : IAsyncDisposable
     private readonly Dictionary<Track, string> _failed = [];
     private readonly List<Track> _history = []; // in the order played, for shuffle
     private readonly HashSet<Track> _round = []; // what shuffle has played in this round
-    private Playlist _playlist = new();
+    private Playlist _playlist;
     private Playing? _playing;
     private int _back; // how far Previous went back in the history
 
@@ -60,6 +60,8 @@ public sealed class MusicEngine : IAsyncDisposable
     public MusicEngine(ISoundOutput output, Func<Track, IFileItem?> find, Random? random = null)
     {
         (_output, _find, _random) = (output, find, random ?? Random.Shared);
+        _playlist = Playlist;
+        _playlist.Changed += OnPlaylistChanged;
         _worker = Task.Run(WorkAsync);
     }
 

@@ -157,6 +157,21 @@ internal sealed class PlayerWorld : IAsyncDisposable
 public sealed class PlayerTests
 {
     [AvaloniaFact]
+    public async Task Tracks_added_before_anything_was_loaded_play()
+    {
+        await using var w = new PlayerWorld();
+        w.Runtime.Show(this, live: true);
+        var songs = w.Songs("a.wav", "b.wav");
+        w.Player.Playlist.Insert(0, songs.Tracks[1]);
+        w.Player.Play();
+        Assert.Equal("Playing b 2/10 0", await w.PassAsync(2));
+        w.Player.Playlist.Insert(0, songs.Tracks[0]);
+        Assert.Equal("Playing b 3/10 1", await w.PassAsync(1));
+        w.Player.Playlist.Clear();
+        Assert.Equal("Quiet  0/0 -1", await w.PassAsync(1));
+    }
+
+    [AvaloniaFact]
     public async Task A_script_plays_a_playlist_and_the_properties_tell()
     {
         await using var w = new PlayerWorld();

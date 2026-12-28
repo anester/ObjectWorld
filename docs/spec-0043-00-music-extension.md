@@ -11,7 +11,7 @@
 | 43.4 The playback engine | Done |
 | 43.5 The Player control and its script handle | Done |
 | 43.6 Opening audio from the Files pane | Done |
-| 43.7 Sample, help, checks | Not started |
+| 43.7 Sample, help, checks | Done |
 
 ## 1. The extension (43.1)
 

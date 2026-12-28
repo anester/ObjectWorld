@@ -800,6 +800,12 @@ Submitted behavior, and read-only YAML). It needs no extension.
 `samples/mounts.oworld.json` shows Spec 42 (also under **Samples**, "Pictures of yours"): a world that asks for a folder "Pictures", which it
 can do without. A File browser shows it, and two buttons count the pictures and remember a favourite. `--mount Pictures=<folder>` sets the folder.
 
+## Music sample
+
+`samples/music.oworld.json` shows Spec 43 (also under **Samples**, "Music"): one small app with a search box, a list of what was found, the Music
+player and saved playlists, in about forty lines of script. The world opens by itself; the app asks for a folder with music when you launch it.
+No music comes with it. It needs the Music extension, which comes with the app.
+
 ## Documents sample
 
 `samples/files.oworld.json` shows Spec 41: a world with one file of each built-in type, a document, an editor and an image that show
@@ -1000,6 +1006,13 @@ pages are visited:
 
 ```
 powershell.exe -NoProfile -File scripts\uia-check-browser.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Extension extensions\ObjectWorld.Extensions.Browser\bin\Debug\net10.0 -Sample samples\docs-browser.oworld.json -Work %TEMP%\ow-uia-browser
+```
+
+`scripts/uia-check-music.ps1` checks the Music sample (Spec 43) with generated tones and volume 0: the app asks for its folder, and then it searches,
+plays, pauses, goes on, stops and closes. It opens the sound device, and sends it silence:
+
+```
+powershell.exe -NoProfile -File scripts\uia-check-music.ps1 -Exe src\ObjectWorld.Desktop\bin\Debug\net10.0\ObjectWorld.Desktop.exe -Extension extensions\ObjectWorld.Extensions.Music\bin\Debug\net10.0 -Sample samples\music.oworld.json -Work %TEMP%\ow-uia-music
 ```
 
 Check these by hand on a real window:

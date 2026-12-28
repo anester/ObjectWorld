@@ -50,6 +50,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         new(Desktop.Samples.MessageBusSample.Key, Desktop.Samples.MessageBusSample.Title, Desktop.Samples.MessageBusSample.Create, ""),
         new(Desktop.Samples.FilesSample.Key, Desktop.Samples.FilesSample.Title, Desktop.Samples.FilesSample.Create, ""),
         new(Desktop.Samples.MountsSample.Key, Desktop.Samples.MountsSample.Title, Desktop.Samples.MountsSample.Create, ""),
+        new(Desktop.Samples.MusicSample.Key, Desktop.Samples.MusicSample.Title, Desktop.Samples.MusicSample.Create, "", Desktop.Samples.MusicSample.RequiredTypes),
         new(Desktop.Samples.DocsBrowserSample.Key, Desktop.Samples.DocsBrowserSample.Title, Desktop.Samples.DocsBrowserSample.Create,
             Desktop.Samples.DocsBrowserSample.Workspace, Desktop.Samples.DocsBrowserSample.RequiredTypes),
         new(Desktop.Samples.DataPageSample.Key, Desktop.Samples.DataPageSample.Title, Desktop.Samples.DataPageSample.Create,

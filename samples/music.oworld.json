@@ -1,0 +1,930 @@
+{
+  "format": "objectworld",
+  "formatVersion": 6,
+  "worldId": "43a70000-0000-4000-8000-000000000000",
+  "rootId": "43a70000-0000-4000-8000-000000000001",
+  "desktopId": "43a70000-0000-4000-8000-000000000002",
+  "revision": 7,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.music",
+      "version": "0.1.0",
+      "types": [
+        "music.player"
+      ]
+    }
+  ],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "43a70000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "43a70000-0000-4000-8000-000000000002",
+        "43a70000-0000-4000-8000-000000000020"
+      ],
+      "revision": 3,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "mounts": {
+          "kind": "string",
+          "value": ""
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": true
+        },
+        "title": {
+          "kind": "string",
+          "value": "Music"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "43a70000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "43a70000-0000-4000-8000-000000000001",
+      "children": [
+        "43a70000-0000-4000-8000-000000000010",
+        "43a70000-0000-4000-8000-000000000030"
+      ],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "43a70000-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "43a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 170
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. If a yellow banner is showing, trust this world.\n2. Switch on Interact mode and double-click Music. It asks for a folder with music, which stays on this computer; the world only has the name.\n3. Click songs to add them to the player, and save the playlist under a name.\nThere is no music in this world."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 380
+        },
+        "x": {
+          "kind": "double",
+          "value": 200
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "43a70000-0000-4000-8000-000000000030",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Music launcher",
+      "parentId": "43a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {
+        "app": "43a70000-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "43a70000-0000-4000-8000-000000000020",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Music",
+      "parentId": "43a70000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "filesAccess": {
+          "kind": "string",
+          "value": "full"
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Play"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryHash": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryId": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryVersion": {
+          "kind": "int",
+          "value": 0
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
+        },
+        "mounts": {
+          "kind": "string",
+          "value": "[{\u0022name\u0022:\u0022Music\u0022,\u0022purpose\u0022:\u0022Songs to play\u0022,\u0022fileTypes\u0022:\u0022mp3, ogg, oga, opus, flac, wav, aif, aiff, m4a, aac, wma\u0022,\u0022required\u0022:true}]"
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": true
+        },
+        "title": {
+          "kind": "string",
+          "value": "Music"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 440
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 700
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "43a70000-0000-4000-8000-000000002000",
+        "rootId": "43a70000-0000-4000-8000-000000000001",
+        "desktopId": "43a70000-0000-4000-8000-000000000002",
+        "revision": 19,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "43a70000-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "43a70000-0000-4000-8000-000000000002",
+              "43a70000-0000-4000-8000-000000000005"
+            ],
+            "revision": 4,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "stretch"
+              },
+              "mounts": {
+                "kind": "string",
+                "value": ""
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "taskbar": {
+                "kind": "bool",
+                "value": false
+              },
+              "title": {
+                "kind": "string",
+                "value": "Music"
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Started": {
+                "source": "World.Find\u003CDropdownObject\u003E(\u0022Saved\u0022).Items = App.Store.Keys.Where(k =\u003E k.StartsWith(\u0022list \u0022)).Select(k =\u003E k[5..]).ToList();\nvar music = Mounts[\u0022Music\u0022];\nvar found = new Playlist();\nif (music.IsAvailable)\n    await foreach (var file in music.SearchAsync(World.Find\u003CTextBoxObject\u003E(\u0022Search\u0022).Text.Trim()))\n    {\n        if (Playlist.IsAudio(file.Name))\n            found.Add(file);\n        if (found.Count == 500)\n            break;\n    }\nApp.Store[\u0022found\u0022] = found.ToText();\nWorld.Find\u003CTextTableObject\u003E(\u0022Songs\u0022).Csv = \u0022Song,Number\\n\u0022 \u002B string.Join(\u0022\\n\u0022, found.Tracks.Select((t, i) =\u003E $\u0022\\\u0022{t.Label.Replace(\u0022\\\u0022\u0022, \u0022\\\u0022\\\u0022\u0022)}\\\u0022,{i}\u0022));\nWorld.Find\u003CLabelObject\u003E(\u0022Status\u0022).Text = !music.IsAvailable ? \u0022The music folder isn\u0027t there now.\u0022\n    : found.Count == 0 ? \u0022No songs found.\u0022\n    : found.Count == 500 ? \u0022The first 500 songs. Click one to add it.\u0022\n    : $\u0022Songs: {found.Count}. Click one to add it.\u0022;",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "43a70000-0000-4000-8000-000000000001",
+            "children": [
+              "43a70000-0000-4000-8000-000000000003",
+              "43a70000-0000-4000-8000-000000000004",
+              "43a70000-0000-4000-8000-000000000006",
+              "43a70000-0000-4000-8000-000000000007",
+              "43a70000-0000-4000-8000-000000000008",
+              "43a70000-0000-4000-8000-000000000009",
+              "43a70000-0000-4000-8000-000000000010",
+              "43a70000-0000-4000-8000-000000000011"
+            ],
+            "revision": 10,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 440
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 300
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 400
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 700
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000003",
+            "type": "textbox",
+            "typeVersion": 2,
+            "name": "Search",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "changeOn": {
+                "kind": "string",
+                "value": "commit"
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "multiline": {
+                "kind": "bool",
+                "value": false
+              },
+              "placeholder": {
+                "kind": "string",
+                "value": "Part of a name, then Enter"
+              },
+              "readOnly": {
+                "kind": "bool",
+                "value": false
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": ""
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 290
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 12
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Changed": {
+                "source": "var music = Mounts[\u0022Music\u0022];\nvar found = new Playlist();\nif (music.IsAvailable)\n    await foreach (var file in music.SearchAsync(World.Find\u003CTextBoxObject\u003E(\u0022Search\u0022).Text.Trim()))\n    {\n        if (Playlist.IsAudio(file.Name))\n            found.Add(file);\n        if (found.Count == 500)\n            break;\n    }\nApp.Store[\u0022found\u0022] = found.ToText();\nWorld.Find\u003CTextTableObject\u003E(\u0022Songs\u0022).Csv = \u0022Song,Number\\n\u0022 \u002B string.Join(\u0022\\n\u0022, found.Tracks.Select((t, i) =\u003E $\u0022\\\u0022{t.Label.Replace(\u0022\\\u0022\u0022, \u0022\\\u0022\\\u0022\u0022)}\\\u0022,{i}\u0022));\nWorld.Find\u003CLabelObject\u003E(\u0022Status\u0022).Text = !music.IsAvailable ? \u0022The music folder isn\u0027t there now.\u0022\n    : found.Count == 0 ? \u0022No songs found.\u0022\n    : found.Count == 500 ? \u0022The first 500 songs. Click one to add it.\u0022\n    : $\u0022Songs: {found.Count}. Click one to add it.\u0022;",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000004",
+            "type": "label",
+            "typeVersion": 1,
+            "name": "Status",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "fontSize": {
+                "kind": "double",
+                "value": 14
+              },
+              "height": {
+                "kind": "double",
+                "value": 24
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": ""
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 290
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 50
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000006",
+            "type": "list",
+            "typeVersion": 1,
+            "name": "Found",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 3,
+            "properties": {
+              "column": {
+                "kind": "string",
+                "value": "Song"
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 268
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "selected": {
+                "kind": "string",
+                "value": ""
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 290
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 78
+              }
+            },
+            "references": {
+              "source": "43a70000-0000-4000-8000-000000000005"
+            },
+            "behaviors": {
+              "SelectionChanged": {
+                "source": "var number = (int)((MapValue)Event.Data!).Entries[\u0022Number\u0022].AsInt();\nvar found = Playlist.Parse(App.Store.Get(\u0022found\u0022, \u0022\u0022));\nvar player = World.Find\u003CMusicPlayerObject\u003E(\u0022Player\u0022);\nif (number \u003C found.Count)\n    player.Playlist.Insert(player.Playlist.Count, found.Tracks[number]);\nWorld.Find\u003CListObject\u003E(\u0022Found\u0022).Selected = \u0022\u0022; // so that the same one can be clicked again",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000007",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Play all",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Play all"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 100
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 356
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "var player = World.Find\u003CMusicPlayerObject\u003E(\u0022Player\u0022);\nplayer.Load(Playlist.Parse(App.Store.Get(\u0022found\u0022, \u0022\u0022)));\nplayer.Play();",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000008",
+            "type": "music.player",
+            "typeVersion": 1,
+            "name": "Player",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "compact": {
+                "kind": "bool",
+                "value": false
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 334
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "playlist": {
+                "kind": "string",
+                "value": ""
+              },
+              "repeat": {
+                "kind": "string",
+                "value": "none"
+              },
+              "showControls": {
+                "kind": "bool",
+                "value": true
+              },
+              "showPlaylist": {
+                "kind": "bool",
+                "value": true
+              },
+              "shuffle": {
+                "kind": "bool",
+                "value": false
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "volume": {
+                "kind": "double",
+                "value": 80
+              },
+              "width": {
+                "kind": "double",
+                "value": 372
+              },
+              "x": {
+                "kind": "double",
+                "value": 314
+              },
+              "y": {
+                "kind": "double",
+                "value": 12
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000009",
+            "type": "textbox",
+            "typeVersion": 2,
+            "name": "Name",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "changeOn": {
+                "kind": "string",
+                "value": "commit"
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "multiline": {
+                "kind": "bool",
+                "value": false
+              },
+              "placeholder": {
+                "kind": "string",
+                "value": "Playlist name"
+              },
+              "readOnly": {
+                "kind": "bool",
+                "value": false
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": ""
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 130
+              },
+              "x": {
+                "kind": "double",
+                "value": 314
+              },
+              "y": {
+                "kind": "double",
+                "value": 356
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000010",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Save",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Save"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 70
+              },
+              "x": {
+                "kind": "double",
+                "value": 452
+              },
+              "y": {
+                "kind": "double",
+                "value": 356
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "var name = World.Find\u003CTextBoxObject\u003E(\u0022Name\u0022).Text.Trim();\nvar status = World.Find\u003CLabelObject\u003E(\u0022Status\u0022);\nif (name == \u0022\u0022)\n{\n    status.Text = \u0022Type a name for the playlist first.\u0022;\n    return;\n}\nApp.Store[\u0022list \u0022 \u002B name] = World.Find\u003CMusicPlayerObject\u003E(\u0022Player\u0022).Playlist.ToText();\nvar saved = World.Find\u003CDropdownObject\u003E(\u0022Saved\u0022);\nif (!saved.Items.Contains(name))\n    saved.Items = [.. saved.Items, name];\nstatus.Text = $\u0022Saved as {name}.\u0022;",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000011",
+            "type": "dropdown",
+            "typeVersion": 1,
+            "name": "Saved",
+            "parentId": "43a70000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "column": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "items": {
+                "kind": "list",
+                "value": []
+              },
+              "labelColumn": {
+                "kind": "string",
+                "value": ""
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "placeholder": {
+                "kind": "string",
+                "value": "Saved playlists"
+              },
+              "selected": {
+                "kind": "string",
+                "value": ""
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 156
+              },
+              "x": {
+                "kind": "double",
+                "value": 530
+              },
+              "y": {
+                "kind": "double",
+                "value": 356
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Changed": {
+                "source": "var name = World.Find\u003CDropdownObject\u003E(\u0022Saved\u0022).Selected;\nif (name == \u0022\u0022)\n    return;\nvar player = World.Find\u003CMusicPlayerObject\u003E(\u0022Player\u0022);\nplayer.Load(Playlist.Parse(App.Store.Get(\u0022list \u0022 \u002B name, \u0022\u0022)));\nplayer.Play();\nWorld.Find\u003CTextBoxObject\u003E(\u0022Name\u0022).Text = name;",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "43a70000-0000-4000-8000-000000000005",
+            "type": "texttable",
+            "typeVersion": 1,
+            "name": "Songs",
+            "parentId": "43a70000-0000-4000-8000-000000000001",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "csv": {
+                "kind": "string",
+                "value": "Song,Number"
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          }
+        ]
+      }
+    }
+  ]
+}

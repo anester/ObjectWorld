@@ -43,6 +43,8 @@ await foreach (var item in Mounts["Music"].SearchAsync("queen"))
 World.Find<MusicPlayerObject>("Player").Load(list);
 ```
 
+The sample **Music** is a small app made this way: a search box, a list, the player, and playlists saved in `App.Store`.
+
 Changing the loaded playlist changes what plays next. What starts a track needs a trusted world and a player that is
 shown in interact or run mode, and throws otherwise.
 

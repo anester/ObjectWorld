@@ -1195,3 +1195,6 @@ asks before there is any view waits for the first one. `PlayerControl` is the lo
 `FileSets` says which files those are, after the user's *Open with…*; `FileWindows.ShowTogether` keeps one window for each view. A file of the world goes
 there as a `WorldFileItem`, in an app through what it may do with the world's files, and the window closes with that world or app. A file of a mounted folder
 goes there as a `MountedFileItem`, which has a made-up reference and is read through a mount source of its own, so looking in another folder doesn't stop it.
+
+The Music sample's app keeps what it found as a playlist text in `App.Store`, not in a property, because properties that are saved refuse references into a
+mount. `MusicSampleTests` runs it with every stand-in and an output that does nothing; `scripts/uia-check-music.ps1` walks it in the real app at volume 0.
