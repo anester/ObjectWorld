@@ -1624,3 +1624,18 @@ between the check and the opening (the code asks the open file for its place). N
 Automation: a mount of ObjectWorld's own folder is refused, a made-up one is listed, copied from and opened. Choices: the list is in the settings file; it is a folded section under the world's files, so that files can be
 dragged up; a viewer gets a copy read in the background, at most 64 MB; problems are said in dialogs, not in the world's log; the rules are checked again each time a folder is shown; no thumbnails or sorting by column.
 By hand: dragging to the list, the canvas and the inspector; Show in Windows Explorer; a slow network drive; how it looks. Next: 42.3, declared mounts.
+
+**42.3** (aa63843, first part one commit earlier) Declared mounts: the `mounts` property of World and App, *Edit…* in the inspector, **Mounts** in the Files pane and the File browser, Choose folder… and Forget the folder,
+`mounts.json` in the data folder, `--mount`. 2,839 tests pass, 57 skip. Checked in the real app with UI Automation: declared in the dialog, browsed with `--mount`; the real path is in no file of the library and
+`--mount` saved nothing. Choices and deviations:
+- The folder is chosen under **Mounts** in the Files pane, not in the settings dialog itself (§4 says "in the same settings"). An app's folder is chosen while the app is edited, or in its File browser.
+- `--mount` goes for the own mounts of every world opened in that run, not for apps.
+- An app added to another world asks again. A mount that is renamed asks again; the old choice stays in `mounts.json` until the world is deleted for good.
+- The samples were regenerated: each world and app now has an empty `mounts`.
+- `required` is saved and edited, but does nothing until 42.4.
+
+By hand: Choose folder… with the real folder dialog, Mounts in a running app's File browser, dragging from Mounts, and how both sections look.
+
+**Stopped here:** the budget of this run doesn't cover 42.4. Nothing of Spec 42 is pushed yet (the spec's first push is after 42.4); master is ahead of origin with green tests.
+Next: 42.4, required mounts. For that run: every way in (Open, Recent, startup, `--run`, safe mode, samples, import, restore) has to ask before the world is loaded into the window, so look for the one place in
+`DocumentViewModel` they share; `DeclaredMountsViewModel.ChooseFolderAsync` has the text and the checks for one folder; `MountChoices.Find` says what is set; `AppHost` launches apps, by click and by `Launch()`.
