@@ -12,7 +12,7 @@
 | 42.5 The `Mounts` API and saved references | Done |
 | 42.6 Test mounts | Done |
 | 42.7 The "Depends on this computer" note | Done |
-| 42.8 Sample, help, completion, UI Automation walk | Not started |
+| 42.8 Sample, help, completion, UI Automation walk | Done |
 
 ## 1. Two kinds
 

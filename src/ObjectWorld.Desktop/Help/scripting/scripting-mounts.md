@@ -77,3 +77,5 @@ with `System.IO`, and can compare a name with a text of their own.
 
 An app has only its own mounts, never those of the world it is in, and the other way round. Only trusted
 worlds have any. The user's own folders under **On this computer** can't be seen by scripts at all.
+
+The sample **Pictures of yours** counts the pictures in a folder and remembers a favourite.

@@ -126,7 +126,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     {
         var world = _shell.World;
         return new(world.CaptureSnapshot(), world.Types, world.Handles, [.. _secrets.Names], self,
-            world.WorldFiles.Level == Core.Files.FileAccessLevel.None ? Core.Files.FileTree.Empty : world.WorldFiles.Files);
+            world.WorldFiles.Level == Core.Files.FileAccessLevel.None ? Core.Files.FileTree.Empty : world.WorldFiles.Files, _shell.DeclaredMountNames);
     }
 
     /// <summary>The workspace editor's context: <c>Selected</c> is the shell selection.</summary>

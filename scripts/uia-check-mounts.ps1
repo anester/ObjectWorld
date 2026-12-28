@@ -4,7 +4,8 @@
 
   Makes a world that requires a folder "Music" from a sample, in a scratch folder under %TEMP%, and starts ObjectWorld.Desktop twice with a
   scratch library, settings, data, secrets and browser folder (never the user's own). Without --mount the dialog must appear, Open must be
-  off, and Cancel must lead to the library and a new world. With --mount the world must open at once. The app is always closed before the
+  off, and Cancel must lead to the library and a new world. With --mount the world must open at once. Then it opens samples\mounts.oworld.json with
+  --mount, looks in the folder in its File browser, and runs View, Test mounts, Scrambled, where the real name must be gone. The app is always closed before the
   script ends. No keystrokes, no SendKeys; everything goes through InvokePattern and WindowPattern.
 
   Run with Windows PowerShell:  powershell.exe -NoProfile -File uia-check-mounts.ps1 -Exe <path> -Sample <counter.oworld.json> -Work <folder in %TEMP%>
@@ -13,7 +14,8 @@
 param(
     [Parameter(Mandatory)][string]$Exe,
     [Parameter(Mandatory)][string]$Sample,
-    [Parameter(Mandatory)][string]$Work
+    [Parameter(Mandatory)][string]$Work,
+    [string]$MountsSample = (Join-Path (Split-Path ([IO.Path]::GetFullPath($Sample))) 'mounts.oworld.json')
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -39,11 +41,11 @@ $failures = New-Object System.Collections.Generic.List[string]
 function Check([bool]$ok, [string]$what) {
     if ($ok) { Write-Output "PASS  $what" } else { Write-Output "FAIL  $what"; $failures.Add($what) }
 }
-function Start-App([string]$name, [string[]]$more) {
+function Start-App([string]$name, [string[]]$more, [string]$world = $worldFile) {
     $folder = Join-Path $Work $name
     New-Item -ItemType Directory -Force -Path (Join-Path $folder 'library') | Out-Null
     $list = @('--no-extensions', '--library', "`"$folder\library`"", '--settings', "`"$folder\settings.json`"", '--browser-data', "`"$folder\browser`"",
-        '--data', "`"$folder\data`"", '--secrets', "`"$folder\secrets.dat`"") + $more + "`"$worldFile`""
+        '--data', "`"$folder\data`"", '--secrets', "`"$folder\secrets.dat`"") + $more + "`"$world`""
     $script:proc = Start-Process -FilePath $Exe -ArgumentList $list -PassThru
 }
 # Every window of the app, dialogs included: UI Automation shows an owned window at the top or under its owner.
@@ -73,6 +75,33 @@ function Stop-App {
     $main = Find-Window '*ObjectWorld' 10
     if ($main) { Close-It $main }
     Check ($proc.WaitForExit(30000)) 'the app exits after its window is closed'
+}
+
+# The names in the File browser's list of a mount; $null while there is no such list.
+function Get-Mounted($window) {
+    $list = $window.FindFirst($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::NameProperty, 'Files in mounts')))
+    if ($list) { @($list.FindAll($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text))) | ForEach-Object { $_.Current.Name }) }
+}
+function Expand-It($element) { $element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
+function Select-Mount($window) {
+    # The section is closed at first; its heading is what opens it.
+    $section = Wait-For { $window.FindAll($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::NameProperty, 'Mounts'))) | ForEach-Object {
+            $at = $_
+            while ($at -and $at.Current.ProcessId -eq $proc.Id) {
+                $pattern = $null
+                if ($at.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $at; break }
+                $at = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($at)
+            } } } 10
+    if (-not $section) { return $false }
+    Expand-It $section
+    $combo = Find-In $window 'Folders in mounts' $CT::ComboBox 10
+    if (-not $combo) { return $false }
+    Expand-It $combo
+    $item = Wait-For { $combo.FindAll($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::ListItem))) } 10
+    if (-not $item) { return $false }
+    $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    try { $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+    return $true
 }
 
 $proc = $null
@@ -106,6 +135,34 @@ try {
     $saved = @(Get-ChildItem -LiteralPath (Join-Path $Work 'mounted') -Recurse -File | Where-Object {
         $_.FullName -notlike '*\browser\*' -and [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($_.FullName)).Contains('Telltale') })
     Check ($saved.Count -eq 0) 'the folder of --mount is in no file'
+
+    # The sample: a folder to look in, and Test mounts.
+    $pictures = Join-Path $Work 'Telltale-pictures'
+    New-Item -ItemType Directory -Force -Path $pictures | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $pictures 'harbour-at-dawn.png'), (New-Object byte[] 2048))
+    Start-App 'sample' @('--mount', "`"Pictures=$pictures`"") ([IO.Path]::GetFullPath($MountsSample))
+    $main = Find-Window 'Pictures of yours*' 60
+    Check ($null -ne $main) 'the sample opens and asks nothing'
+    if ($main) {
+        Check (Select-Mount $main) 'its File browser offers the mount'
+        $seen = Wait-For { Get-Mounted $main | Where-Object { $_ -like 'harbour-at-dawn.png*' } } 10
+        Check ($null -ne $seen) 'and shows the picture in the folder'
+        $view = Find-In $main '*View' $CT::MenuItem
+        Expand-It $view
+        $test = Wait-For { Get-Windows | ForEach-Object { $_.FindAll($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::MenuItem))) } | Where-Object { $_.Current.Name -like '*Test mounts' } } 10
+        Check ($null -ne $test) 'View has Test mounts'
+        if ($test) {
+            Expand-It $test
+            $scrambled = Wait-For { Get-Windows | ForEach-Object { $_.FindAll($Descendants, (New-Object Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::MenuItem))) } | Where-Object { $_.Current.Name -like '*Scrambled' } } 10
+            Invoke-It $scrambled
+            Check ($null -ne (Find-In $main 'Test mounts: Scrambled' $CT::Text 15)) 'the bar says what is tested'
+            Check ($null -ne (Find-In $main '0 script errors*' $CT::Button 5)) 'and counts the script errors'
+            Check (Select-Mount $main) 'the mount is there in the test'
+            $made = Wait-For { Get-Mounted $main | Where-Object { $_ -like '*.png' } } 15
+            Check ($made -and $made -notlike 'harbour*') 'with a made-up name for the picture'
+        }
+    }
+    Stop-App
 }
 finally {
     if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force } # only the instance this script started

@@ -788,6 +788,11 @@ objects: a data source holding CSV text, for small fixed lists and for trying th
 table, an autocomplete box of town names, and two source editors (SQL, where Ctrl+Enter runs the
 Submitted behavior, and read-only YAML). It needs no extension.
 
+## Mounts sample
+
+`samples/mounts.oworld.json` shows Spec 42 (also under **Samples**, "Pictures of yours"): a world that asks for a folder "Pictures", which it
+can do without. A File browser shows it, and two buttons count the pictures and remember a favourite. `--mount Pictures=<folder>` sets the folder.
+
 ## Documents sample
 
 `samples/files.oworld.json` shows Spec 41: a world with one file of each built-in type, a document, an editor and an image that show

@@ -60,6 +60,16 @@ public sealed class WorldCompletionTests : IDisposable
     }
 
     [Fact]
+    public async Task Mounts_OffersTheDeclaredNames()
+    {
+        var context = Context() with { Mounts = ["Pictures", "Music"] };
+        Assert.Equal(["Music", "Pictures"], Names(await At<WorkspaceGlobals>("Mounts[\"|\"]", context)));
+        Assert.Equal(["Music", "Pictures"], Names(await At<BehaviorGlobals>("var m = Mounts[\"Pi|", context)));
+        Assert.DoesNotContain("Music", Names(await At<WorkspaceGlobals>("new Dictionary<string, int>()[\"|\"]", context)));
+        Assert.DoesNotContain("Music", Names(await At<WorkspaceGlobals>("Mounts[\"|\"]"))); // none are declared
+    }
+
+    [Fact]
     public async Task TheSpan_IsTheStringContents_AndAcceptingEscapesTheName()
     {
         var text = "World.Find<LabelObject>(\"Ti\").Text";

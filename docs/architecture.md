@@ -1165,3 +1165,6 @@ again; `ReplaceWorld` with another world just forgets it.
 
 `ComputerDependence` (§7) finds what won't travel: a property with a `PathHint` and a value, unless a file of the world is chosen beside it, and
 the declared mounts. The inspector and both exports (world, app) use it, so an extension's path property gets the note by its `PathHint` alone.
+
+`scripts/uia-check-mounts.ps1` walks required mounts, `--mount`, browsing and Test mounts in the real app; `MountsSampleTests` checks that the place of
+a folder gets into no file but `mounts.json`.

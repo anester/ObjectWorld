@@ -1,0 +1,474 @@
+{
+  "format": "objectworld",
+  "formatVersion": 6,
+  "worldId": "30a70000-0000-4000-8000-000000000000",
+  "rootId": "30a70000-0000-4000-8000-000000000001",
+  "desktopId": "30a70000-0000-4000-8000-000000000002",
+  "revision": 11,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "30a70000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "30a70000-0000-4000-8000-000000000002"
+      ],
+      "revision": 3,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "mounts": {
+          "kind": "string",
+          "value": "[{\u0022name\u0022:\u0022Pictures\u0022,\u0022purpose\u0022:\u0022Pictures to look at\u0022,\u0022fileTypes\u0022:\u0022png, jpg, jpeg, gif, bmp\u0022}]"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Pictures of yours"
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Started": {
+          "source": "var saved = App.Store.Get(\u0022favourite\u0022, \u0022\u0022);\nWorld.Find\u003CLabelObject\u003E(\u0022Favourite\u0022).Text = Mounts.TryResolve(saved, out var picture) ? $\u0022Your favourite is still {picture.Name}.\u0022\n    : saved == \u0022\u0022 ? \u0022You have no favourite yet.\u0022 : \u0022Your favourite isn\u0027t there any more.\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "30a70000-0000-4000-8000-000000000001",
+      "children": [
+        "30a70000-0000-4000-8000-000000000010",
+        "30a70000-0000-4000-8000-000000000011",
+        "30a70000-0000-4000-8000-000000000012",
+        "30a70000-0000-4000-8000-000000000013",
+        "30a70000-0000-4000-8000-000000000014",
+        "30a70000-0000-4000-8000-000000000015"
+      ],
+      "revision": 7,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 170
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. Switch on Interact mode, and choose a folder for Pictures under Mounts in the browser. It stays on this computer; the world only has the name.\n2. Trust this world, then count the pictures or pick a favourite. Scripts can read them and change nothing.\n3. View, Test mounts shows how the scripts do with other folders than yours."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000011",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Count",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Count them"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 210
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "var pictures = Mounts[\u0022Pictures\u0022];\nvar result = World.Find\u003CLabelObject\u003E(\u0022Result\u0022);\nif (!pictures.IsAvailable)\n{\n    result.Text = \u0022There is no folder for Pictures now. Choose one under Mounts.\u0022;\n    return;\n}\nvar (count, size) = (0, 0L);\nawait foreach (var picture in pictures.SearchAsync())\n    (count, size) = (count \u002B 1, size \u002B picture.Size);\nresult.Text = count == 0 ? \u0022There are no pictures in it.\u0022 : $\u0022Pictures: {count}, together {size / 1024.0:N1} KB.\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000012",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Result",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Nothing is counted yet."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 250
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000013",
+      "type": "button",
+      "typeVersion": 1,
+      "name": "Pick",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 32
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Pick a favourite"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 140
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 290
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "Click": {
+          "source": "if (!Mounts[\u0022Pictures\u0022].IsAvailable)\n{\n    World.Find\u003CLabelObject\u003E(\u0022Favourite\u0022).Text = \u0022Choose a folder for Pictures first.\u0022;\n    return;\n}\nvar picked = await Mounts[\u0022Pictures\u0022].PickAsync();\nif (picked == null)\n    return;\nApp.Store[\u0022favourite\u0022] = picked.Reference;\nWorld.Find\u003CLabelObject\u003E(\u0022Favourite\u0022).Text = $\u0022Your favourite is {picked.Name}.\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000014",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Favourite",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "You have no favourite yet."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 400
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 330
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "30a70000-0000-4000-8000-000000000015",
+      "type": "filebrowser",
+      "typeVersion": 1,
+      "name": "Browser",
+      "parentId": "30a70000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "allowEdit": {
+          "kind": "bool",
+          "value": false
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fileTypes": {
+          "kind": "string",
+          "value": ""
+        },
+        "folder": {
+          "kind": "string",
+          "value": "/"
+        },
+        "height": {
+          "kind": "double",
+          "value": 460
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "view": {
+          "kind": "string",
+          "value": "list"
+        },
+        "width": {
+          "kind": "double",
+          "value": 440
+        },
+        "x": {
+          "kind": "double",
+          "value": 440
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    }
+  ]
+}

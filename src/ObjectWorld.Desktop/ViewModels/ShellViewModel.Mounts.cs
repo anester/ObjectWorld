@@ -82,6 +82,10 @@ public sealed partial class ShellViewModel
         ? DocumentWorld.TryGetSnapshot(app) is { } edited && Declares(edited)
         : DocumentWorld.CaptureSnapshot().Objects.Values.Any(Declares);
 
+    /// <summary>The mounts of whatever is shown, by name, as its scripts have them.</summary>
+    internal IReadOnlyList<string> DeclaredMountNames => MountOwner is ({ } world, var app) && world.TryGetSnapshot(app ?? world.RootId) is { } declares
+        ? [.. MountDeclarations.Parse(Text(declares, PropertyKeys.Mounts), out _).Select(m => m.Name)] : [];
+
     private static bool Declares(ObjectSnapshot obj) => MountDeclarations.Parse(Text(obj, PropertyKeys.Mounts), out _).Count > 0;
 
     /// <summary>Shows a copy of the world, or runs the app being edited in one, with stand-ins for all mounts.</summary>

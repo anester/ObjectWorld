@@ -20,13 +20,15 @@ namespace ObjectWorld.Scripting.Language;
 /// for in this editor. The shell builds it on the UI thread and passes it in with the request.
 /// </summary>
 /// <param name="Files">What the <c>Files</c> global can use when that isn't the world's own files: in an app, those of the world it is in.</param>
+/// <param name="Mounts">The mounts that the world, or the app, declares.</param>
 public sealed record WorldCompletionContext(
     WorldSnapshot World,
     TypeRegistry Types,
     HandleRegistry Handles,
     IReadOnlyList<string> SecretNames,
     ObjectId? Self = null,
-    FileTree? Files = null);
+    FileTree? Files = null,
+    IReadOnlyList<string>? Mounts = null);
 
 /// <summary>
 /// Completion inside string literals whose parameter carries <see cref="WorldObjectNameAttribute"/>,
@@ -77,6 +79,9 @@ internal static class WorldCompletion
         if (root is not null && StringAt(root, caret) is { } assigned
             && assigned.Parent is LiteralExpressionSyntax { Parent: AssignmentExpressionSyntax assignment } value && assignment.Right == value)
             return await AssignedValuesAsync(document, assigned, assignment, cancellationToken).ConfigureAwait(false);
+        if (root is not null && StringAt(root, caret) is { } key
+            && key.Parent is LiteralExpressionSyntax { Parent: ArgumentSyntax { Parent: BracketedArgumentListSyntax { Parent: ElementAccessExpressionSyntax access } } })
+            return await MountNamesAsync(document, key, access, world, cancellationToken).ConfigureAwait(false);
         if (root is null || StringAt(root, caret) is not { } token
             || token.Parent is not LiteralExpressionSyntax literal
             || literal.Parent is not ArgumentSyntax argument
@@ -107,6 +112,17 @@ internal static class WorldCompletion
             ]);
         }
         return null;
+    }
+
+    /// <summary><c>Mounts["…"]</c>: the names that are declared.</summary>
+    private static async Task<ScriptCompletionList?> MountNamesAsync(Document document, SyntaxToken token, ElementAccessExpressionSyntax access, WorldCompletionContext world, CancellationToken cancellationToken)
+    {
+        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (world.Mounts is not { } mounts || model?.GetTypeInfo(access.Expression, cancellationToken).Type?.ToDisplayString() != typeof(ScriptMounts).FullName)
+            return null;
+        var (start, end) = ContentSpan(token);
+        var verbatim = token.Text.StartsWith('@');
+        return new ScriptCompletionList(start, end - start, [.. mounts.Order(StringComparer.OrdinalIgnoreCase).Select(n => Item(new CompletionName(n, "mount"), verbatim, start, end))]);
     }
 
     /// <summary><c>obj.Dock = "…"</c>: the values a <see cref="CompletionValuesAttribute"/> property accepts.</summary>
