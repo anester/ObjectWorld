@@ -149,6 +149,34 @@ public sealed class MountsScriptTests : IDisposable
     }
 
     [Fact]
+    public void A_file_of_the_world_can_be_handed_to_a_control()
+    {
+        Eval("Files.CreateFolder(\"/Music/Sub\"); Files.WriteText(\"/Music/b.txt\", \"bee\"); Files.WriteText(\"/Music/a.txt\", \"ay\"); return 0;");
+        Assert.Equal(true, Eval("Files.Get(\"/Music/a.txt\") == Files.Get(\"/Music/a.txt\")"));
+        var folder = (Core.Files.IFileItem)Eval("Files.Get(\"/Music\")")!;
+        Assert.Equal(["/Music/a.txt", "/Music/b.txt", "/Music/Sub"], folder.List().Select(f => f.Reference));
+        foreach (var file in new[] { (Core.Files.IFileItem)Eval("Files.Get(\"/Music/b.txt\")")!, folder.List()[1], _world.FindFile("/Music/b.txt")! })
+        {
+            Assert.Equal(("b.txt", false, false, "/Music/b.txt"), (file.Name, file.IsFolder, file.IsMounted, file.Reference));
+            Assert.True(file.TryOpenRead(out var stream));
+            using (var reader = new StreamReader(stream))
+                Assert.Equal("bee", reader.ReadToEnd());
+        }
+        Assert.False(folder.TryOpenRead(out _));
+        var gone = _world.FindFile("/Music/b.txt")!;
+        Eval("Files.Delete(\"/Music/b.txt\"); return 0;");
+        Assert.False(gone.TryOpenRead(out _));
+        foreach (var nothing in new[] { "/Music/b.txt", "/Music/../a.txt", "//Music", "", "C:\\Windows\\win.ini", "https://example.com/a", null })
+            Assert.Null(_world.FindFile(nothing));
+    }
+
+    private static bool Closed(Stream stream)
+    {
+        stream.Dispose();
+        return true;
+    }
+
+    [Fact]
     public void An_app_and_the_world_dont_have_each_others_mounts_or_references()
     {
         WorldHasMusic();
@@ -165,6 +193,15 @@ public sealed class MountsScriptTests : IDisposable
         Assert.Equal(true, Eval($"Mounts.TryResolve(\"{apps}\", out _)", instance.Session));
         Assert.Equal(false, Eval($"Mounts.TryResolve(\"{worlds}\", out _)", instance.Session));
         Assert.Equal(false, Eval($"Mounts.TryResolve(\"{apps}\", out _)"));
+
+        // The same for what a control finds by reference (Spec 43).
+        Assert.True(_world.FindFile(worlds) is { IsMounted: true, IsFolder: false, Name: "Queen - One.mp3" } item && item.Reference == worlds && item.TryOpenRead(out var stream) && Closed(stream));
+        Assert.NotNull(instance.World.FindFile(apps));
+        Assert.Null(_world.FindFile(apps));
+        Assert.Null(instance.World.FindFile(worlds));
+        Assert.Null(_world.FindFile(Path.Combine(_songs, "Queen - One.mp3")));
+        _session.Trusted = false;
+        Assert.Null(_world.FindFile(worlds));
     }
 
     [Fact]

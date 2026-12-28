@@ -1178,3 +1178,7 @@ Three things of the decoders are worked around, each with a test:
 - Windows' MP4 reader takes the whole process down on some damaged files, so `Mp4Check` checks the structure first. It is a guard, not a proof.
 - Windows can wait forever on a damaged file, so each call has ten seconds; and it starts a FLAC file over whatever place is asked for, so that is read away.
 - NVorbis never returns from a seek to the very end, and Concentus.OggFile seeks by page only.
+
+**Files that a script hands over** (SDK 1.15). `WorldFile` and `MountItem` are both an `IFileItem` (Core), so an extension's script handle can take
+either without knowing scripting. What is kept is its `Reference`; `WorldRuntime.FindFile` finds it again, in the files this world or app may use
+or in its own mounts, and nowhere else. So a reference that crosses the island finds nothing there. `Playlist` holds such references.

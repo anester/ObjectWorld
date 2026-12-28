@@ -1,4 +1,5 @@
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Help;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Music.MusicExtension))]
@@ -21,10 +22,16 @@ public sealed class MusicExtension : IObjectWorldExtension
         new("music.wma", "Windows Media audio", ["wma"]),
     ];
 
+    /// <summary>A playlist as a file of the world.</summary>
+    public static FileTypeDefinition PlaylistType { get; } = new("music.playlist", "Playlist", ["m3u8"]) { Template = () => "#EXTM3U\n"u8.ToArray() };
+
     public void Register(IExtensionBuilder builder)
     {
         foreach (var type in AudioTypes)
             builder.AddFileType(type);
+        builder.AddFileType(PlaylistType);
+        builder.AddFileViewer(PlaylistType.Id, file => new PlaylistEditor(file));
+        builder.AddFileEditor(PlaylistType.Id, file => new PlaylistEditor(file));
         builder.AddHelpResources(typeof(MusicExtension).Assembly);
     }
 }

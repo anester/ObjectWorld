@@ -10,6 +10,8 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="OggVorbisEncoder" />
   </ItemGroup>
   <ItemGroup>

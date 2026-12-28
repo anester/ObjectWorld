@@ -92,6 +92,28 @@ public sealed class WorldRuntime : IWorldRuntime
 
     private Files.WorldFileAccess? _worldFiles;
 
+    /// <summary>Finds an item of the mounts this world or app declares by its reference; set by the scripting session, and only of use in a trusted world.</summary>
+    public Func<string, Files.IFileItem?>? MountedFiles { get; set; }
+
+    /// <summary>
+    /// The file or folder of an <see cref="Files.IFileItem.Reference"/>: a path in the files this world or app may use, or an item of its own
+    /// mounts (Spec 43, SDK 1.15). Null when it is gone, and for any other text: a path on the computer or a web address finds nothing. From
+    /// any thread; for a mounted item it can take a moment.
+    /// </summary>
+    public Files.IFileItem? FindFile(string? reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return null;
+        if (reference[0] != '/')
+            return MountedFiles?.Invoke(reference);
+        try
+        {
+            Core.Files.WorldPath.Split(reference);
+            return WorldFiles.Files.At(reference) is null ? null : new Core.Files.WorldFileItem(WorldFiles, reference);
+        }
+        catch (Core.Files.WorldFileException) { return null; }
+    }
+
     /// <summary><see cref="FlushFiles"/> for a script's thread: waits until the owner has done it.</summary>
     internal void FlushFilesFromAnyThread(Files.FileId id)
     {

@@ -214,7 +214,7 @@ public sealed class Mount
 }
 
 /// <summary>A file or folder that was found in a mount, as it was then. Reading it can fail, so everything that opens it is a <c>Try…</c>.</summary>
-public sealed class MountItem
+public sealed class MountItem : IFileItem
 {
     private readonly IMountSource _source;
     private readonly Guid _owner;
@@ -242,6 +242,15 @@ public sealed class MountItem
     /// <exception cref="MountException">The folder isn't available any more.</exception>
     public IAsyncEnumerable<MountItem> ListAsync(CancellationToken cancellationToken = default) =>
         Mount.Items(_source, _owner, _mount, IsFolder ? _source.ListAsync(_entry.Path, cancellationToken) : AsyncEnumerable.Empty<IReadOnlyList<MountEntry>>(), cancellationToken);
+
+    bool IFileItem.IsMounted => true;
+
+    IReadOnlyList<IFileItem> IFileItem.List()
+    {
+        using var limit = new CancellationTokenSource(Mount.Patience);
+        try { return Task.Run(async () => await ListAsync(limit.Token).ToListAsync(limit.Token), limit.Token).GetAwaiter().GetResult(); }
+        catch (OperationCanceledException) { throw new IOException("The folder doesn't answer."); }
+    }
 
     /// <summary>Opens a file to read; dispose the stream. False when it is gone, can't be read, or is a folder.</summary>
     public bool TryOpenRead([NotNullWhen(true)] out Stream? stream)

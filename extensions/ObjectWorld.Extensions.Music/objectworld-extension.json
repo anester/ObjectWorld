@@ -3,7 +3,7 @@
   "name": "Music",
   "version": "0.1.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.14",
+  "sdk": "1.15",
   "assembly": "ObjectWorld.Extensions.Music.dll",
   "description": "Plays playlists of audio files: of the world, or of a folder of this computer.",
   "types": [],
@@ -15,7 +15,8 @@
     { "id": "music.wav", "name": "WAV audio", "extensions": ["wav"] },
     { "id": "music.aiff", "name": "AIFF audio", "extensions": ["aif", "aiff"] },
     { "id": "music.m4a", "name": "AAC or ALAC audio", "extensions": ["m4a", "aac"] },
-    { "id": "music.wma", "name": "Windows Media audio", "extensions": ["wma"] }
+    { "id": "music.wma", "name": "Windows Media audio", "extensions": ["wma"] },
+    { "id": "music.playlist", "name": "Playlist", "extensions": ["m3u8"] }
   ],
   "uses": []
 }

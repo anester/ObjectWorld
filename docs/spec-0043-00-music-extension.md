@@ -7,7 +7,7 @@
 |---|---|
 | 43.1 Extension, audio file types and packages | Done |
 | 43.2 Decoders | Done |
-| 43.3 The playlist | Not started |
+| 43.3 The playlist | Done |
 | 43.4 The playback engine | Not started |
 | 43.5 The Player control and its script handle | Not started |
 | 43.6 Opening audio from the Files pane | Not started |

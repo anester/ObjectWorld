@@ -20,8 +20,9 @@ public static class ExtensionSdk
     /// 1.12 added to <c>SqlDialect</c> (ObjectWorld.Extensibility.Sql): text rules for the read-only check, the catalog queries, and what built queries need.
     /// 1.13 added <c>IFileContext.World</c> (ObjectWorld.Extensibility.Avalonia), and data maps (ObjectWorld.Extensibility.Sql).
     /// 1.14 added <c>IToolContext.BeginUserEdit</c> and <c>MenuCommandDefinition.IsWorldCommand</c> (ObjectWorld.Extensibility.Avalonia).
+    /// 1.15 added files that a script hands to a control: <c>IFileItem</c> and <c>WorldRuntime.FindFile</c> (in Core).
     /// </summary>
-    public static readonly Version Version = new(1, 14);
+    public static readonly Version Version = new(1, 15);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);

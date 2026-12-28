@@ -8,9 +8,32 @@ namespace ObjectWorld.Scripting;
 
 /// <summary>A file or folder of the world, as it was when it was asked for.</summary>
 /// <param name="Type">The file type's ID, like <c>markdown</c>; <c>folder</c> for a folder, empty for an unknown type.</param>
-public sealed record WorldFile(string Id, string Path, string Name, string Type, long Size, DateTimeOffset Modified, bool ReadOnly)
+public sealed record WorldFile(string Id, string Path, string Name, string Type, long Size, DateTimeOffset Modified, bool ReadOnly) : IFileItem
 {
+    /// <summary>Kept out of what two files are compared by.</summary>
+    private readonly Source _source = new(null);
+
+    internal WorldFile(WorldFileAccess files, string id, string path, string name, string type, long size, DateTimeOffset modified, bool readOnly)
+        : this(id, path, name, type, size, modified, readOnly) => _source = new(new WorldFileItem(files, path));
+
     public bool IsFolder => Type == "folder";
+    bool IFileItem.IsMounted => false;
+    string IFileItem.Reference => Path;
+    IReadOnlyList<IFileItem> IFileItem.List() => _source.Item?.List() ?? [];
+
+    bool IFileItem.TryOpenRead([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Stream? stream)
+    {
+        stream = null;
+        return _source.Item?.TryOpenRead(out stream) ?? false;
+    }
+
+    private sealed class Source(IFileItem? item)
+    {
+        public IFileItem? Item => item;
+        public override bool Equals(object? obj) => obj is Source;
+        public override int GetHashCode() => 0;
+    }
+
     public override string ToString() => Path;
 }
 
@@ -46,8 +69,8 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     private static FileId? NeedFolder(FileTree files, string path) =>
         path == WorldPath.Root ? null : Need(files, path) is { IsFolder: true } folder ? folder.Id : throw new WorldFileException($"'{path}' is not a folder.");
 
-    private static WorldFile View(FileTree files, FileEntry entry) =>
-        new(entry.Id.Value.ToString(), files.PathOf(entry.Id), entry.Name, entry.IsFolder ? "folder" : entry.TypeId ?? "", entry.Size, entry.Modified, entry.ReadOnly);
+    private static WorldFile View(WorldFileAccess access, FileTree files, FileEntry entry) =>
+        new(access, entry.Id.Value.ToString(), files.PathOf(entry.Id), entry.Name, entry.IsFolder ? "folder" : entry.TypeId ?? "", entry.Size, entry.Modified, entry.ReadOnly);
 
     private static (string Folder, string Name) Parts(string path)
     {
@@ -63,18 +86,20 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     /// <summary>The file or folder with this path; an error when there is none.</summary>
     public WorldFile Get([WorldFilePath] string path)
     {
-        var files = Access.Files;
-        return View(files, Need(files, path));
+        var access = Access;
+        var files = access.Files;
+        return View(access, files, Need(files, path));
     }
 
     /// <summary>The files and folders in a folder, by name. The pattern is for names: <c>*</c> and <c>?</c> stand for anything.</summary>
     public IReadOnlyList<WorldFile> List([WorldFilePath] string folder = "/", string pattern = "*", bool recursive = false)
     {
-        var files = Access.Files;
+        var access = Access;
+        var files = access.Files;
         var root = NeedFolder(files, folder);
         var matches = new Regex("^" + Regex.Escape(pattern).Replace(@"\*", ".*").Replace(@"\?", ".") + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline | RegexOptions.NonBacktracking);
         var found = recursive ? root is { } id ? files.Subtree(id).Skip(1) : files.Children(null).SelectMany(e => files.Subtree(e.Id)) : files.Children(root);
-        return [.. found.Where(e => matches.IsMatch(e.Name)).Select(e => View(files, e)).OrderBy(f => f.Path, WorldPath.Comparer)];
+        return [.. found.Where(e => matches.IsMatch(e.Name)).Select(e => View(access, files, e)).OrderBy(f => f.Path, WorldPath.Comparer)];
     }
 
     /// <summary>Files anywhere whose name matches, e.g. <c>Files.Find("*.csv")</c>.</summary>

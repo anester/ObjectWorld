@@ -68,7 +68,9 @@ public sealed class ScriptingSession : IDisposable
         set
         {
             Behaviors.Mounts?.Dispose();
-            Workspace.Mounts = Behaviors.Mounts = value is null ? null : new MountPort(this, value);
+            var port = value is null ? null : new MountPort(this, value);
+            Workspace.Mounts = Behaviors.Mounts = port;
+            World.MountedFiles = port is null ? null : reference => Trusted && new ScriptMounts(port, "").TryResolve(reference, out var item) ? item : null;
         }
     }
 
