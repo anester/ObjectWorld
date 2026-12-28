@@ -1569,3 +1569,16 @@ a dismissed suggestion; sections are named, ordered and removed here, and made i
 Full run: 2,736 tests pass, 57 skip (servers); the locked restore passes. By hand: the look of the editor.
 
 Spec 44 group B pushed at f3c4322, build not confirmed yet.
+
+Spec 44 group B build green (`f3c4322`).
+
+## 2026-12-27: Spec 44, group C (investigating)
+
+**44.7 to 44.11** (c415de8, one commit, since the control needs them together) `RecordQueries`, `RecordSnapshot`, `RecordExplorerRuntime` and its view, help and tests against the
+made-up shop, with and without foreign keys. Full run: 2,766 tests pass, 57 skip (servers); the locked restore passes.
+Choices: nothing is read until **Read the map** is pressed; besides the map's sections there is one for every other link; a section starts from the record's key and joins its first step, so the
+conditions of links are the database's to judge; at most 1,000 rows a section; a count is only asked when there are more, with 5 seconds; comparing by key reads every section again; Show SQL
+writes the values into the text, for people only; a query object made here has empty parameters, because keys aren't written into the world; events leave out whatever a database's message quotes.
+By hand: the look of the explorer; both real databases, with Cancel on the server; the literals of Show SQL pasted into each database's own tool.
+
+Spec 44 group C pushed at c415de8, build not confirmed yet.
