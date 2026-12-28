@@ -1609,3 +1609,5 @@ the window's preview, which needs a catalog (both are covered by headless tests)
 Choices: the third, made-up dialect of the checks is the tests' SQLite one, which nothing shared knows; completion knows the new objects and their members, but not a map's starting points, since completion sees no files.
 By hand, for all of Spec 44: both real servers (`ReadOnly_WritesNeverPersist`, `SqlServerConformanceTests`, `PostgresConformanceTests`), the sample on both, Cancel on the server, Show SQL pasted into each tool,
 a large real schema, speed, locks, and the look of the schema panel, map editor, explorer, New data page window, Table view and Connection bar.
+
+Spec 44 pushed at b1ffa44, build not confirmed yet. Next: Spec 42, 42.1.
