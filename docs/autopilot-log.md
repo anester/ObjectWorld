@@ -1690,3 +1690,10 @@ Choices:
 By hand: the look of the note and of the question.
 
 Next: 42.8, the sample, completion of `Mounts["…"]`, the UI Automation walk and the remaining checks of §9.
+
+**42.8** (8c6a332) `samples/mounts.oworld.json` ("Pictures of yours", also under Samples), completion in `Mounts["…"]`, help, and the walk `scripts/uia-check-mounts.ps1`, extended with browsing and Test mounts:
+all 22 checks pass in the real app. A test uses a mount in every way and finds its place in no file but `mounts.json`. 2,888 tests pass, 57 skip (servers); the locked restore passes.
+Choice: a favourite picture is kept in `App.Store` of the world, so that the sample shows saved references.
+By hand for Spec 42: the look of the dialogs, the bar and the notes; the real folder dialog; `PickAsync` in the real app; an unplugged drive and a dead network drive; dragging from Mounts.
+
+Spec 42 is complete.
