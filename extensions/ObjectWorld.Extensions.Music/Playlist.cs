@@ -6,7 +6,7 @@ namespace ObjectWorld.Extensions.Music;
 /// <summary>One song of a <see cref="Playlist"/>. The same file can be in it more than once, each time as a track of its own.</summary>
 public sealed class Track
 {
-    internal Track(string reference, string name, string? title, string? artist, bool mounted) =>
+    public Track(string reference, string name, string? title, string? artist, bool mounted) =>
         (Reference, Name, Title, Artist, IsMounted) = (reference, name, Decoding.AudioFile.Plain(title), Decoding.AudioFile.Plain(artist), mounted);
 
     /// <summary>What finds the file: its path in the world, or the reference of a mounted item.</summary>
@@ -101,7 +101,7 @@ public sealed class Playlist
         return Insert(index, new Track(file.Reference, file.Name, title, artist, file.IsMounted));
     }
 
-    internal Track Insert(int index, Track track)
+    public Track Insert(int index, Track track)
     {
         Change(tracks =>
         {

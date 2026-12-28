@@ -1182,3 +1182,7 @@ Three things of the decoders are worked around, each with a test:
 **Files that a script hands over** (SDK 1.15). `WorldFile` and `MountItem` are both an `IFileItem` (Core), so an extension's script handle can take
 either without knowing scripting. What is kept is its `Reference`; `WorldRuntime.FindFile` finds it again, in the files this world or app may use
 or in its own mounts, and nowhere else. So a reference that crosses the island finds nothing there. `Playlist` holds such references.
+
+`MusicEngine` does everything one after the other on a worker: its methods only ask, its events (on the worker) tell. The device reads samples through
+`Fill` on its own thread; `Playing.Lock` keeps that apart from seeking and closing. `ISoundOutput` is the device: `WindowsOutput` is WASAPI in shared
+mode and follows the default device, `FakeOutput` in the tests plays when the test lets time pass. A device that fails is a pause, never a failed track.
