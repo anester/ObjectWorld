@@ -1,0 +1,964 @@
+{
+  "format": "objectworld",
+  "formatVersion": 6,
+  "worldId": "da7a0000-0000-4000-8000-000000000000",
+  "rootId": "da7a0000-0000-4000-8000-000000000001",
+  "desktopId": "da7a0000-0000-4000-8000-000000000002",
+  "revision": 26,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [
+    {
+      "extension": "objectworld.datagrid",
+      "version": "1.1.0",
+      "types": [
+        "grid.datagrid"
+      ]
+    },
+    {
+      "extension": "objectworld.mssql",
+      "version": "1.0.0",
+      "types": [
+        "mssql.connection"
+      ]
+    },
+    {
+      "extension": "objectworld.postgres",
+      "version": "1.0.0",
+      "types": [
+        "pg.connection"
+      ]
+    },
+    {
+      "extension": "objectworld.sqltools",
+      "version": "1.0.0",
+      "types": [
+        "sqltools.connectionbar",
+        "sqltools.record",
+        "sqltools.rows"
+      ],
+      "fileTypes": {
+        "sqltools.datamap": "Data map"
+      }
+    }
+  ],
+  "metadata": {
+    "workspace": "// Opens an order in the Record explorer. Needs the database of samples/data-page.sql.\nawait World.Find\u003CRecordExplorerObject\u003E(\u0022Order\u0022).Open(\u0022Order number\u0022, \u0022A-1042\u0022);"
+  },
+  "objects": [
+    {
+      "id": "da7a0000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "da7a0000-0000-4000-8000-000000000002",
+        "da7a0000-0000-4000-8000-000000000020",
+        "da7a0000-0000-4000-8000-000000000021",
+        "da7a0000-0000-4000-8000-000000000040",
+        "da7a0000-0000-4000-8000-000000000041",
+        "da7a0000-0000-4000-8000-000000000042"
+      ],
+      "revision": 7,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "fixed"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Data page"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [
+        "da7a0000-0000-4000-8000-000000000010",
+        "da7a0000-0000-4000-8000-000000000030"
+      ],
+      "revision": 3,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "da7a0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 120
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. Make the made-up shop: run samples/data-page.sql in an empty SQL Server or PostgreSQL database.\n2. Tools \u2192 Secrets: add \u0027shop-postgres\u0027 or \u0027shop-mssql\u0027 with its connection string, then trust this world.\n3. In Interact mode choose the connection in the bar, press Read the map, type A-1042 as the order number and press Look up.\n4. Click a label to follow it. File \u2192 New data page\u2026 makes a page like this one for your own database."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1016
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 16
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000030",
+      "type": "panel",
+      "typeVersion": 1,
+      "name": "Order page",
+      "parentId": "da7a0000-0000-4000-8000-000000000002",
+      "children": [
+        "da7a0000-0000-4000-8000-000000000031",
+        "da7a0000-0000-4000-8000-000000000032",
+        "da7a0000-0000-4000-8000-000000000050",
+        "da7a0000-0000-4000-8000-000000000060",
+        "da7a0000-0000-4000-8000-000000000051",
+        "da7a0000-0000-4000-8000-000000000061",
+        "da7a0000-0000-4000-8000-000000000052",
+        "da7a0000-0000-4000-8000-000000000062"
+      ],
+      "revision": 9,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 1060
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "scroll": {
+          "kind": "string",
+          "value": "none"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "title": {
+          "kind": "string",
+          "value": "Order"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1016
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 152
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000031",
+      "type": "sqltools.connectionbar",
+      "typeVersion": 1,
+      "name": "Order connection",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 36
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 8
+        }
+      },
+      "references": {
+        "connection": "da7a0000-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000032",
+      "type": "sqltools.record",
+      "typeVersion": 1,
+      "name": "Order",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 480
+        },
+        "loadAll": {
+          "kind": "bool",
+          "value": false
+        },
+        "map": {
+          "kind": "string",
+          "value": "file:da7a0000-0000-4000-8000-000000000100"
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "sections": {
+          "kind": "string",
+          "value": ""
+        },
+        "startingPoint": {
+          "kind": "string",
+          "value": "Order number"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 52
+        }
+      },
+      "references": {
+        "connection": "da7a0000-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000050",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Lines title",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 22
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Lines"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 540
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000060",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "Lines grid",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 130
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 562
+        }
+      },
+      "references": {
+        "source": "da7a0000-0000-4000-8000-000000000040"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000051",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Shipments title",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 22
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Shipments"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 700
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000061",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "Shipments grid",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 130
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 722
+        }
+      },
+      "references": {
+        "source": "da7a0000-0000-4000-8000-000000000041"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000052",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "What happened on the way title",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 22
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "What happened on the way"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 860
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000062",
+      "type": "grid.datagrid",
+      "typeVersion": 1,
+      "name": "What happened on the way grid",
+      "parentId": "da7a0000-0000-4000-8000-000000000030",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "colorRules": {
+          "kind": "string",
+          "value": ""
+        },
+        "columnFilters": {
+          "kind": "map",
+          "value": {}
+        },
+        "columnWidth": {
+          "kind": "double",
+          "value": 120
+        },
+        "columns": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "filter": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 130
+        },
+        "keyColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "rowActions": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortColumn": {
+          "kind": "string",
+          "value": ""
+        },
+        "sortDescending": {
+          "kind": "bool",
+          "value": false
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 1000
+        },
+        "x": {
+          "kind": "double",
+          "value": 8
+        },
+        "y": {
+          "kind": "double",
+          "value": 882
+        }
+      },
+      "references": {
+        "source": "da7a0000-0000-4000-8000-000000000042"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000020",
+      "type": "pg.connection",
+      "typeVersion": 1,
+      "name": "Shop (PostgreSQL)",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "allowProcedures": {
+          "kind": "bool",
+          "value": false
+        },
+        "commandTimeoutSec": {
+          "kind": "int",
+          "value": 30
+        },
+        "connectionString": {
+          "kind": "string",
+          "value": "shop-postgres"
+        },
+        "environment": {
+          "kind": "string",
+          "value": "Development"
+        },
+        "environmentColor": {
+          "kind": "string",
+          "value": "#2E7D32"
+        },
+        "maxRows": {
+          "kind": "int",
+          "value": 100000
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000021",
+      "type": "mssql.connection",
+      "typeVersion": 1,
+      "name": "Shop (SQL Server)",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "allowProcedures": {
+          "kind": "bool",
+          "value": false
+        },
+        "commandTimeoutSec": {
+          "kind": "int",
+          "value": 30
+        },
+        "connectionString": {
+          "kind": "string",
+          "value": "shop-mssql"
+        },
+        "environment": {
+          "kind": "string",
+          "value": "Test"
+        },
+        "environmentColor": {
+          "kind": "string",
+          "value": "#F9A825"
+        },
+        "maxRows": {
+          "kind": "int",
+          "value": 100000
+        },
+        "readOnly": {
+          "kind": "bool",
+          "value": true
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000040",
+      "type": "sqltools.rows",
+      "typeVersion": 1,
+      "name": "Order: Lines",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "section": {
+          "kind": "string",
+          "value": "Lines"
+        }
+      },
+      "references": {
+        "explorer": "da7a0000-0000-4000-8000-000000000032"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000041",
+      "type": "sqltools.rows",
+      "typeVersion": 1,
+      "name": "Order: Shipments",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "section": {
+          "kind": "string",
+          "value": "Shipments"
+        }
+      },
+      "references": {
+        "explorer": "da7a0000-0000-4000-8000-000000000032"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "da7a0000-0000-4000-8000-000000000042",
+      "type": "sqltools.rows",
+      "typeVersion": 1,
+      "name": "Order: What happened on the way",
+      "parentId": "da7a0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "section": {
+          "kind": "string",
+          "value": "What happened on the way"
+        }
+      },
+      "references": {
+        "explorer": "da7a0000-0000-4000-8000-000000000032"
+      },
+      "behaviors": {}
+    }
+  ],
+  "files": [
+    {
+      "id": "da7a0000-0000-4000-8000-000000000100",
+      "name": "Shop.owdatamap",
+      "text": "{\n  \u0022format\u0022: \u0022objectworld.datamap\u0022,\n  \u0022version\u0022: 1,\n  \u0022map\u0022: {\n    \u0022tables\u0022: [\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022title\u0022: \u0022Order\u0022,\n        \u0022label\u0022: [\n          \u0022order_number\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_lines\u0022\n        },\n        \u0022title\u0022: \u0022Line\u0022,\n        \u0022label\u0022: [],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022customers\u0022\n        },\n        \u0022title\u0022: \u0022Customer\u0022,\n        \u0022label\u0022: [\n          \u0022name\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022products\u0022\n        },\n        \u0022title\u0022: \u0022Product\u0022,\n        \u0022label\u0022: [\n          \u0022name\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022statuses\u0022\n        },\n        \u0022title\u0022: \u0022Status\u0022,\n        \u0022label\u0022: [\n          \u0022name\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipments\u0022\n        },\n        \u0022title\u0022: \u0022Shipment\u0022,\n        \u0022label\u0022: [],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_shipments\u0022\n        },\n        \u0022title\u0022: \u0022Order shipment\u0022,\n        \u0022label\u0022: [],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipment_events\u0022\n        },\n        \u0022title\u0022: \u0022Shipment event\u0022,\n        \u0022label\u0022: [\n          \u0022message\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022carriers\u0022\n        },\n        \u0022title\u0022: \u0022Carrier\u0022,\n        \u0022label\u0022: [\n          \u0022name\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      },\n      {\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022import_messages\u0022\n        },\n        \u0022title\u0022: \u0022Import message\u0022,\n        \u0022label\u0022: [\n          \u0022message\u0022\n        ],\n        \u0022hidden\u0022: [],\n        \u0022first\u0022: [],\n        \u0022key\u0022: []\n      }\n    ],\n    \u0022links\u0022: [\n      {\n        \u0022id\u0022: \u0022orders.customer_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022customer_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022customers\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Customer\u0022,\n        \u0022reverseName\u0022: \u0022Orders\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022orders.shipping_customer_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022shipping_customer_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022customers\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Shipping customer\u0022,\n        \u0022reverseName\u0022: \u0022Orders shipped to\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022orders.status_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022status_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022statuses\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Status\u0022,\n        \u0022reverseName\u0022: \u0022Orders\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022order_lines.order_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_lines\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022order_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Order\u0022,\n        \u0022reverseName\u0022: \u0022Lines\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022order_lines.product_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_lines\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022product_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022products\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Product\u0022,\n        \u0022reverseName\u0022: \u0022Order lines\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022order_shipments.order_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_shipments\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022order_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Order\u0022,\n        \u0022reverseName\u0022: \u0022Order shipments\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022order_shipments.shipment_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022order_shipments\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022shipment_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipments\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Shipment\u0022,\n        \u0022reverseName\u0022: \u0022Orders of the shipment\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022shipments.carrier_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipments\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022carrier_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022carriers\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Carrier\u0022,\n        \u0022reverseName\u0022: \u0022Shipments\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022shipments.status_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipments\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022status_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022statuses\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Status\u0022,\n        \u0022reverseName\u0022: \u0022Shipments\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022shipment_events.shipment_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipment_events\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022shipment_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022shipments\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022declared\u0022,\n        \u0022name\u0022: \u0022Shipment\u0022,\n        \u0022reverseName\u0022: \u0022Events\u0022,\n        \u0022conditions\u0022: []\n      },\n      {\n        \u0022id\u0022: \u0022import_messages.entity_id\u0022,\n        \u0022from\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022import_messages\u0022\n        },\n        \u0022fromColumns\u0022: [\n          \u0022entity_id\u0022\n        ],\n        \u0022to\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022toColumns\u0022: [\n          \u0022id\u0022\n        ],\n        \u0022origin\u0022: \u0022added\u0022,\n        \u0022name\u0022: \u0022Order\u0022,\n        \u0022reverseName\u0022: \u0022Import messages\u0022,\n        \u0022conditions\u0022: [\n          {\n            \u0022column\u0022: \u0022entity_type\u0022,\n            \u0022value\u0022: \u0022order\u0022\n          }\n        ]\n      }\n    ],\n    \u0022starts\u0022: [\n      {\n        \u0022name\u0022: \u0022Order number\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022boxes\u0022: [\n          {\n            \u0022name\u0022: \u0022order_number\u0022,\n            \u0022label\u0022: \u0022Order number\u0022,\n            \u0022optional\u0022: false\n          }\n        ]\n      },\n      {\n        \u0022name\u0022: \u0022Order ID\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022boxes\u0022: [\n          {\n            \u0022name\u0022: \u0022id\u0022,\n            \u0022label\u0022: \u0022Order ID\u0022,\n            \u0022optional\u0022: false\n          }\n        ]\n      },\n      {\n        \u0022name\u0022: \u0022Store and year\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022boxes\u0022: [\n          {\n            \u0022name\u0022: \u0022store\u0022,\n            \u0022label\u0022: \u0022Store\u0022,\n            \u0022optional\u0022: false\n          },\n          {\n            \u0022name\u0022: \u0022order_year\u0022,\n            \u0022label\u0022: \u0022Year\u0022,\n            \u0022optional\u0022: true\n          },\n          {\n            \u0022name\u0022: \u0022status_id\u0022,\n            \u0022label\u0022: \u0022Status\u0022,\n            \u0022optional\u0022: true,\n            \u0022choices\u0022: {\n              \u0022table\u0022: {\n                \u0022schema\u0022: \u0022public\u0022,\n                \u0022name\u0022: \u0022statuses\u0022\n              },\n              \u0022value\u0022: \u0022id\u0022,\n              \u0022label\u0022: \u0022name\u0022\n            }\n          }\n        ]\n      }\n    ],\n    \u0022sections\u0022: [\n      {\n        \u0022name\u0022: \u0022Lines\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022path\u0022: [\n          {\n            \u0022link\u0022: \u0022order_lines.order_id\u0022,\n            \u0022back\u0022: true\n          }\n        ],\n        \u0022columns\u0022: [],\n        \u0022filters\u0022: [],\n        \u0022sort\u0022: []\n      },\n      {\n        \u0022name\u0022: \u0022Shipments\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022path\u0022: [\n          {\n            \u0022link\u0022: \u0022order_shipments.order_id\u0022,\n            \u0022back\u0022: true\n          },\n          {\n            \u0022link\u0022: \u0022order_shipments.shipment_id\u0022,\n            \u0022back\u0022: false\n          }\n        ],\n        \u0022columns\u0022: [],\n        \u0022filters\u0022: [],\n        \u0022sort\u0022: []\n      },\n      {\n        \u0022name\u0022: \u0022What happened on the way\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022path\u0022: [\n          {\n            \u0022link\u0022: \u0022order_shipments.order_id\u0022,\n            \u0022back\u0022: true\n          },\n          {\n            \u0022link\u0022: \u0022order_shipments.shipment_id\u0022,\n            \u0022back\u0022: false\n          },\n          {\n            \u0022link\u0022: \u0022shipment_events.shipment_id\u0022,\n            \u0022back\u0022: true\n          }\n        ],\n        \u0022columns\u0022: [],\n        \u0022filters\u0022: [],\n        \u0022sort\u0022: []\n      },\n      {\n        \u0022name\u0022: \u0022Import messages\u0022,\n        \u0022table\u0022: {\n          \u0022schema\u0022: \u0022public\u0022,\n          \u0022name\u0022: \u0022orders\u0022\n        },\n        \u0022path\u0022: [\n          {\n            \u0022link\u0022: \u0022import_messages.entity_id\u0022,\n            \u0022back\u0022: true\n          }\n        ],\n        \u0022columns\u0022: [],\n        \u0022filters\u0022: [],\n        \u0022sort\u0022: []\n      }\n    ],\n    \u0022dismissed\u0022: []\n  }\n}\n",
+      "type": "sqltools.datamap"
+    }
+  ]
+}

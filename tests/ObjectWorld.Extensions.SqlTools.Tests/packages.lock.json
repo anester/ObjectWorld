@@ -506,6 +506,12 @@
           "System.Security.Cryptography.ProtectedData": "[10.0.15, )"
         }
       },
+      "objectworld.persistence": {
+        "type": "Project",
+        "dependencies": {
+          "ObjectWorld.Core": "[1.0.0, )"
+        }
+      },
       "objectworld.scripting": {
         "type": "Project",
         "dependencies": {

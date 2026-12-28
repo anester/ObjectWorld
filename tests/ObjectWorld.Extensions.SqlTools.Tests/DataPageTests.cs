@@ -8,6 +8,7 @@ using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility.Sql;
 using ObjectWorld.Extensibility.Sql.Tests;
+using ObjectWorld.Persistence;
 using static ObjectWorld.Extensibility.Sql.Tests.ShopDatabase;
 
 namespace ObjectWorld.Extensions.SqlTools.Tests;
@@ -299,5 +300,105 @@ public sealed class DataPageTests : IDisposable
         await Idle(() => finding.IsCompleted);
         Assert.Null(explorer.Question);
         Assert.NotEmpty(explorer.Places!);
+    }
+
+    // Care with data
+
+    [AvaloniaFact]
+    public async Task AfterASession_NoValueOfARowIsInTheWorldOrTheLog()
+    {
+        const string marker = "MARKER7Q";
+        _w.Shop.Execute($"UPDATE Orders SET Number = '{marker}-1', Note = '{marker}-2' WHERE Id = 1042; UPDATE Customers SET Name = '{marker}-3'; UPDATE ShipmentEvents SET Message = '{marker}-4'; UPDATE Statuses SET Name = '{marker}-5'");
+        (await WizardAsync()).Click("Create");
+        var table = await WizardAsync();
+        table.Choose("Kind of page", "One table: filters and rows");
+        table.Click("Create");
+        foreach (var each in All(RecordExplorerObject.Type))
+        {
+            var runtime = _w.World.GetRuntime<RecordExplorerRuntime>(each.Id);
+            async Task Do(Task work) => await Idle(() => work.IsCompleted);
+            await Do(runtime.OpenAsync("Orders by Number", new Dictionary<string, string> { ["Number"] = $"{marker}-1" }));
+            Assert.Contains(marker, runtime.Record!.Title);
+            foreach (var section in runtime.Record.Sections)
+                await Do(runtime.LoadAsync(section));
+            await Do(runtime.RememberAsync());
+            await Do(runtime.CompareAsync(runtime.Snapshots[0], []));
+            await Do(runtime.FindAsync($"{marker}-1"));
+            await Do(runtime.OpenAsync("Orders by Number", new Dictionary<string, string> { ["Number"] = $"{marker}-9" })); // not found
+            await Do(runtime.OpenRecordAsync("Orders", [$"{marker}-8"])); // doesn't fit
+        }
+        var view = _w.World.GetRuntime<RecordTableRuntime>(One(RecordTableObject.Type).Id);
+        var searching = view.SearchAsync(new Dictionary<string, string> { ["Number"] = marker });
+        await Idle(() => searching.IsCompleted);
+        var selecting = view.SelectAsync(view.Rows!.Rows.Single());
+        await Idle(() => selecting.IsCompleted);
+
+        // The running world has them, for bindings; the saved one and the log don't.
+        Assert.Contains(marker, _w.World.GetSnapshot(One(RecordTableObject.Type).Id).GetProperty("row").ToString());
+        var saved = WorldDocumentSerializer.Serialize(_w.World.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, _w.World.Types, _w.World.Contents);
+        Assert.DoesNotContain(marker, System.Text.Encoding.UTF8.GetString(saved));
+        foreach (var file in _w.World.Files.Entries.Values.Where(f => f.Content is not null))
+        {
+            using var reader = new StreamReader(_w.World.Contents.Open(file.Content!.Value));
+            Assert.DoesNotContain(marker, await reader.ReadToEndAsync(CancellationToken.None));
+        }
+        Assert.DoesNotContain(_w.World.Diagnostics.Entries, e => e.ToString().Contains(marker, StringComparison.Ordinal));
+        Assert.DoesNotContain(_w.Raised, r => r.Slot is "Failed" or "NotFound" && r.Data?.ToString()?.Contains(marker, StringComparison.Ordinal) == true);
+    }
+
+    private static string Repository()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder!.FullName, "ObjectWorld.sln")))
+            folder = folder.Parent;
+        return folder.FullName;
+    }
+
+    /// <summary>What differs between databases is in their dialects. Only texts for people may say which ones there are.</summary>
+    [Fact]
+    public void TheSharedCode_NamesNoDatabase()
+    {
+        var files = new[] { "src/ObjectWorld.Extensibility.Sql", "extensions/ObjectWorld.Extensions.SqlTools" }
+            .SelectMany(f => Directory.EnumerateFiles(Path.Combine(Repository(), f), "*.cs")).ToList();
+        Assert.True(files.Count > 20);
+        foreach (var file in files)
+        {
+            var code = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), @"(^|\s)//[^\r\n]*", "");
+            code = System.Text.RegularExpressions.Regex.Replace(code, "SQL Server (and|or) PostgreSQL", "");
+            Assert.False(System.Text.RegularExpressions.Regex.IsMatch(code, "sql ?server|mssql|postgres|npgsql|sqlite|mysql|oracle|\"pg\\.", System.Text.RegularExpressions.RegexOptions.IgnoreCase), $"{Path.GetFileName(file)} names a database.");
+        }
+    }
+
+    /// <summary>The sample's script and map, here in a third database.</summary>
+    [Fact]
+    public async Task TheSamplesMap_FitsTheDatabaseItsScriptMakes()
+    {
+        using var stream = File.OpenRead(Path.Combine(Repository(), "samples", "data-page.oworld.json"));
+        using var json = await System.Text.Json.JsonDocument.ParseAsync(stream, cancellationToken: CancellationToken.None);
+        var file = json.RootElement.GetProperty("files").EnumerateArray().Single();
+        var map = DataMap.Read(Bytes(file), out var error);
+        Assert.Null(error);
+
+        using var shop = new ShopDatabase();
+        shop.Execute("DROP VIEW OrderNames; " + string.Concat(new[] { "ShipmentEvents", "OrderShipments", "OrderLines", "ImportMessages", "Shipments", "Orders", "Carriers", "Products", "Customers", "Statuses" }.Select(t => $"DROP TABLE {t};")));
+        shop.Execute(await File.ReadAllTextAsync(Path.Combine(Repository(), "samples", "data-page.sql"), CancellationToken.None));
+        var lite = new SqliteDialect();
+        var database = new MappedDatabase(map!, await shop.ReadSchemaAsync(lite), lite);
+        Assert.DoesNotContain(database.Problems, p => p.IsOff);
+        Assert.Equal(3, database.Starts.Count);
+        Assert.Equal(4, database.Sections.Count);
+        var queries = new RecordQueries(database);
+        var found = queries.Lookup(database.Starts[0], new Dictionary<string, IReadOnlyList<string>> { ["order_number"] = ["A-1042"] }, 10);
+        var order = found.Read(await SqlExecutor.SelectAsync(lite, shop.Settings, found.Select, CancellationToken.None)).Rows.Single();
+        Assert.Contains(order.Cells.SelectMany(c => c.Links), l => l.Label == "Failed");
+        int[] expected = [2, 2, 3, 2];
+        for (var i = 0; i < 4; i++)
+        {
+            var section = queries.Section(order.Key!, database.Sections[i], 100);
+            Assert.Equal(expected[i], section.Read(await SqlExecutor.SelectAsync(lite, shop.Settings, section.Select, CancellationToken.None)).Rows.Count);
+        }
+
+        static byte[] Bytes(System.Text.Json.JsonElement file) => file.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String).Select(p => p.Value.GetString()!)
+            .Where(t => t.Length > 200).Select(t => t[0] == '{' ? System.Text.Encoding.UTF8.GetBytes(t) : Convert.FromBase64String(t)).Single();
     }
 }

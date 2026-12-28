@@ -799,6 +799,8 @@ itself a few seconds after each change, so there is no separate save step. **New
 
 `samples/charts.oworld.json` shows one chart of each kind (column, bar, line, area, stacked, pie, donut, scatter, bubble, histogram, gauge and stat) over made-up numbers kept in a Spreadsheet; it needs the Spreadsheet and Charts extensions.
 
+`samples/data-page.oworld.json` (also under File → Open sample world) investigates a made-up shop: a Record explorer, grids for an order's lines, shipments and what happened on the way, and one bar to switch between a SQL Server and a PostgreSQL database. `samples/data-page.sql` makes the shop in either. It needs the SQL tools, SQL Server, PostgreSQL and Data grid extensions.
+
 `samples/spreadsheet.oworld.json` is a made-up household budget: a Spreadsheet with a Plan and a Log sheet (formulas, formats, a name, a frozen header row), a grid view, a chart on a range of it, a label bound with `{sheet:Budget!Total}`, and a button that appends a made-up expense to the Log with `Sheets["Budget"]`. It needs the Spreadsheet and Charts extensions.
 
 ## Appearance

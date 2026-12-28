@@ -267,6 +267,17 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_SaysThatADataMapNamesTables_AndStopsWhenThatIsNotWanted()
+    {
+        var app = Start();
+        var world = app.Shell.World;
+        Assert.True(world.Execute(new ObjectWorld.Core.Files.CreateFileCommand(null, "Shop.owdatamap", world.Contents.Add(new MemoryStream("{}"u8.ToArray())), "sqltools.datamap", DateTimeOffset.UnixEpoch)).Succeeded);
+        _dialogs.Confirms.Enqueue(false);
+        Assert.False(await app.Document.ExportAsync()); // no file was asked for: the fake has none
+        Assert.Empty(_dialogs.Confirms);
+    }
+
+    [Fact]
     public async Task ExportWithState_ThenImport_AttachesTheStateToTheNewWorld()
     {
         var app = Start();

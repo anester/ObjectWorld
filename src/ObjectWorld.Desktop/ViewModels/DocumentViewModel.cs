@@ -50,6 +50,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         new(Desktop.Samples.FilesSample.Key, Desktop.Samples.FilesSample.Title, Desktop.Samples.FilesSample.Create, ""),
         new(Desktop.Samples.DocsBrowserSample.Key, Desktop.Samples.DocsBrowserSample.Title, Desktop.Samples.DocsBrowserSample.Create,
             Desktop.Samples.DocsBrowserSample.Workspace, Desktop.Samples.DocsBrowserSample.RequiredTypes),
+        new(Desktop.Samples.DataPageSample.Key, Desktop.Samples.DataPageSample.Title, Desktop.Samples.DataPageSample.Create,
+            Desktop.Samples.DataPageSample.Workspace, Desktop.Samples.DataPageSample.RequiredTypes),
     ];
 
     /// <summary>The samples whose extension types are loaded in this session.</summary>
@@ -390,6 +392,9 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (CurrentId is not { } id || !SaveNow())
             return false;
+        if (NamesTables(_shell.DocumentWorld.CaptureSnapshot()) && !await _dialogs.ConfirmAsync("Export world",
+            "This world has a data map or database queries. They contain the names of tables and columns, but no rows and no secrets.\nCheck that whoever gets the file may know them.", "Export"))
+            return false;
         string? path;
         try
         {
@@ -422,6 +427,11 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         _shell.ShowStatus($"Exported '{Title}' to {path}.");
         return true;
     }
+
+    /// <summary>Whether a world, or an app in it, says what tables a database has (Spec 44 §6).</summary>
+    private static bool NamesTables(WorldSnapshot world) =>
+        world.Files.Entries.Values.Any(f => f.TypeId == ObjectWorld.Extensibility.Sql.DataMap.TypeId)
+        || world.Objects.Values.Any(o => (o.Properties.TryGetValue("sql", out var sql) && sql is StringValue { Value.Length: > 0 }) || (o.App is { } app && NamesTables(app.World)));
 
     public const string StateFileExtension = ".oworld-state";
 

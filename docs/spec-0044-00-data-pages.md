@@ -1,6 +1,6 @@
 # Spec 44: Data pages
 
-**Status:** agreed 2026-12-27. Depends on Spec 41 (the data map is a world file). View only.
+**Status:** done 2026-12-27 (agreed the same day); both real databases are left for the hand check. Depends on Spec 41 (the data map is a world file). View only.
 **Idea:** start from an ID, or from a few values that identify something, and see everything the database knows about it, across many normalized tables, without writing joins by hand. For SQL Server and PostgreSQL, through one shared layer that another database can join later.
 
 | Task | State |
@@ -24,7 +24,7 @@
 | 44.13 New data page: one table | Done |
 | 44.14 Switching between databases | Done |
 | **E. Finish** | |
-| 44.15 Sample, help, completion, checks | Not started |
+| 44.15 Sample, help, completion, checks | Done |
 
 **Examples here and everywhere in the repository are made up:** a shop with `Orders`, `OrderLines`, `Customers`, `Shipments` and `Statuses`. A typical session: someone reports order `A-1042`; type it in, see the order with its status *name* and customer,
 its lines, shipments and import messages; follow a shipment to its carrier; go back.
