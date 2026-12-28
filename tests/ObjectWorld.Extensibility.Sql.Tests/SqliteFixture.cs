@@ -20,10 +20,29 @@ public class SqliteDialect : SqlDialect
 
     // SQLite has no INFORMATION_SCHEMA; same columns from its catalog.
     public override string SchemaQuery => """
-        SELECT 'main', m.name, CASE m.type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END, p.name, p.type
-        FROM sqlite_master m JOIN pragma_table_info(m.name) p
+        SELECT 'main', m.name, CASE m.type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END, p.name, p.type,
+               NULL, NULL, NULL, 1 - p."notnull", p.hidden IN (2, 3)
+        FROM sqlite_master m JOIN pragma_table_xinfo(m.name) p
         WHERE m.type IN ('table', 'view') AND m.name NOT LIKE 'sqlite_%'
         ORDER BY m.name, p.cid
+        """;
+
+    public override string? KeysQuery => """
+        SELECT * FROM (
+            SELECT 'main', m.name, 'primary key', 'PRIMARY', p.name FROM sqlite_master m JOIN pragma_table_info(m.name) p
+            WHERE m.type = 'table' AND p.pk > 0 ORDER BY m.name, p.pk)
+        UNION ALL
+        SELECT * FROM (
+            SELECT 'main', m.name, i.name, CASE WHEN i."unique" AND NOT i.partial THEN 'UNIQUE' ELSE 'INDEX' END, c.name
+            FROM sqlite_master m JOIN pragma_index_list(m.name) i JOIN pragma_index_info(i.name) c
+            WHERE m.type = 'table' AND i.origin <> 'pk' ORDER BY m.name, i.name, c.seqno)
+        """;
+
+    public override string? ForeignKeysQuery => """
+        SELECT 'fk_' || m.name || '_' || f.id, 'main', m.name, f."from", 'main', f."table", f."to"
+        FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f
+        WHERE m.type = 'table'
+        ORDER BY m.name, f.id, f.seq
         """;
 }
 

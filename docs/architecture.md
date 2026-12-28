@@ -475,6 +475,9 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   opened. Behind it, the query runs in a transaction that is always rolled back (PostgreSQL also issues
   `SET TRANSACTION READ ONLY`), and a transaction that is gone after the query is an error
   (`SqlDialect.IsTransactionOpenAsync`). Calling procedures needs `allowProcedures`.
+- **Catalog.** `SqlCatalog` reads columns, keys, indexes and foreign keys with four dialect queries. Only
+  the columns must succeed; anything else that fails becomes a note in `SqlSchema.Notes`. The connection
+  runtime keeps the last catalog until it is read again (`GetCachedSchemaAsync`).
 - **Secrets.** The connection string is a secret property. It is resolved on every query, so an
   updated secret applies immediately, and it is never logged (E4 redaction).
 - **Status.** `lastRunAt`, `rowCount`, `elapsedMs`, `lastError` and `serverVersion` are runtime-only

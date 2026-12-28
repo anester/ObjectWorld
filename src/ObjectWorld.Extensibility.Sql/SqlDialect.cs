@@ -44,14 +44,31 @@ public abstract class SqlDialect
     /// <summary>
     /// Lists user tables and views with their columns, one row per column, as
     /// <c>table_schema, table_name, table_type, column_name, data_type</c>, ordered by table then column position.
+    /// Then, where known: length, precision, scale, nullable (0 or 1) and computed (0 or 1).
     /// </summary>
     public virtual string SchemaQuery => """
-        SELECT c.TABLE_SCHEMA, c.TABLE_NAME, t.TABLE_TYPE, c.COLUMN_NAME, c.DATA_TYPE
+        SELECT c.TABLE_SCHEMA, c.TABLE_NAME, t.TABLE_TYPE, c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH,
+               NULL, NULL, CASE c.IS_NULLABLE WHEN 'NO' THEN 0 ELSE 1 END
         FROM INFORMATION_SCHEMA.COLUMNS c
         JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
         WHERE c.TABLE_SCHEMA NOT IN ('information_schema', 'INFORMATION_SCHEMA', 'pg_catalog', 'sys')
         ORDER BY c.TABLE_SCHEMA, c.TABLE_NAME, c.ORDINAL_POSITION
         """;
+
+    /// <summary>
+    /// Lists keys and indexes, one row per column, as <c>schema, table, key name, kind, column</c>, with the columns of
+    /// each in order. The kind is PRIMARY, UNIQUE, or INDEX for one that isn't unique or covers only some rows. Null: not known.
+    /// </summary>
+    public virtual string? KeysQuery => null;
+
+    /// <summary>
+    /// Lists foreign keys, one row per column, as <c>name, schema, table, column, target schema, target table, target
+    /// column</c>, with the columns of each in order. Null: not known.
+    /// </summary>
+    public virtual string? ForeignKeysQuery => null;
+
+    /// <summary>Returns one sentence per row about what the catalog leaves out, such as tables this login may not read; null for none.</summary>
+    public virtual string? CatalogNotesQuery => null;
 
     /// <summary>Quotes an identifier so any name, including one with quotes in it, is safe in SQL text.</summary>
     public virtual string QuoteIdentifier(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";

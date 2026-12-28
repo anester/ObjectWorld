@@ -248,6 +248,22 @@ public sealed class SchemaBrowserModel : INotifyPropertyChanged, IDisposable
         };
     }
 
+    /// <summary>A table's keys, indexes and links in both directions, one line each.</summary>
+    public static IEnumerable<string> DescribeKeys(SqlSchema? schema, SqlTableInfo table)
+    {
+        if (table.PrimaryKey is { } key)
+            yield return $"Primary key: {string.Join(", ", key.Columns)}";
+        foreach (var index in table.Indexes)
+            yield return $"{(index.IsUnique ? "Unique" : "Index")}: {string.Join(", ", index.Columns)}";
+        foreach (var link in schema?.ForeignKeys ?? [])
+        {
+            if (link.Schema == table.Schema && link.Table == table.Name)
+                yield return $"{string.Join(", ", link.Columns)} → {link.TargetSchema}.{link.TargetTable} ({string.Join(", ", link.TargetColumns)})";
+            if (link.TargetSchema == table.Schema && link.TargetTable == table.Name)
+                yield return $"{string.Join(", ", link.TargetColumns)} ← {link.Schema}.{link.Table} ({string.Join(", ", link.Columns)})";
+        }
+    }
+
     private string Describe(SqlSchema schema)
     {
         var tables = schema.Tables.Count(t => !t.IsView);
@@ -257,7 +273,7 @@ public sealed class SchemaBrowserModel : INotifyPropertyChanged, IDisposable
             text += $" (only the first {SqlConnectionRuntime.MaxSchemaColumns:N0} columns were read)";
         if (_visibleTables.Count == MaxVisibleTables)
             text += $"; showing the first {MaxVisibleTables}, filter to find others";
-        return text + ".";
+        return string.Join(" ", schema.Notes.Prepend(text + "."));
     }
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

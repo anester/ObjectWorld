@@ -26,7 +26,7 @@ public abstract class ConnectorTests : IDisposable
     protected abstract string Prefix { get; }
     protected abstract string Dialect { get; }
 
-    /// <summary>SQL that waits about 30 seconds on the server.</summary>
+    /// <summary>SQL that only reads and takes the server about 30 seconds or more.</summary>
     protected abstract string SlowQuery { get; }
 
     /// <summary>A table name unique to the test, so tests never interfere.</summary>
@@ -258,12 +258,10 @@ public sealed class SqlServerConnectorTests(MsSqlFixture db) : ConnectorTests(db
     protected override ExtensionSource Connector => Connectors.MsSql;
     protected override string Prefix => "mssql";
     protected override string Dialect => "SQL Server";
-    protected override string SlowQuery => "WAITFOR DELAY '00:00:30'; SELECT 1";
+    protected override string SlowQuery => "SELECT COUNT_BIG(*) FROM sys.all_columns a CROSS JOIN sys.all_columns b CROSS JOIN sys.all_columns c";
 
     protected override string Adapt(string sql) =>
         sql.Replace("BOOLEAN_TYPE", "BIT").Replace("TIMESTAMP_TYPE", "DATETIME2").Replace("TRUE_VALUE", "1").Replace("FALSE_VALUE", "0");
-
-    // SQL Server cannot refuse writes; it rolls them back instead, so a write should not throw.
 }
 
 public sealed class PostgresConnectorTests(PostgresFixture db) : ConnectorTests(db), IClassFixture<PostgresFixture>
@@ -275,6 +273,4 @@ public sealed class PostgresConnectorTests(PostgresFixture db) : ConnectorTests(
 
     protected override string Adapt(string sql) =>
         sql.Replace("BOOLEAN_TYPE", "BOOLEAN").Replace("TIMESTAMP_TYPE", "TIMESTAMP").Replace("TRUE_VALUE", "TRUE").Replace("FALSE_VALUE", "FALSE");
-
-    // PostgreSQL refuses writes in a READ ONLY transaction (SQLSTATE 25006).
 }

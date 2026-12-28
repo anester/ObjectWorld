@@ -164,7 +164,7 @@ public sealed class SchemaBrowserModelTests : IDisposable
 
         Assert.Equal(SchemaState.Loaded, model.State);
         Assert.Equal(["main.big_orders", "main.customers", "main.orders"], model.VisibleTables.Select(t => t.DisplayName));
-        Assert.Equal("2 tables, 1 view.", model.Status);
+        Assert.StartsWith("2 tables, 1 view.", model.Status);
 
         model.Filter = "ORD";
         Assert.Equal(["main.big_orders", "main.orders"], model.VisibleTables.Select(t => t.DisplayName));
@@ -257,5 +257,19 @@ public sealed class SchemaBrowserModelTests : IDisposable
         model.Dispose();
         Connection("After dispose");
         Assert.Empty(model.Connections);
+    }
+
+    [Fact]
+    public void DescribeKeys_ShowsKeysAndLinks_InBothDirections()
+    {
+        var orders = new SqlTableInfo("shop", "Orders", false, []) { PrimaryKey = new("pk", ["Id"], true), Indexes = [new("ix", ["CustomerId", "Placed"], false), new("ux", ["Number"], true)] };
+        var schema = new SqlSchema([orders], false)
+        {
+            ForeignKeys = [new("f1", "shop", "Orders", ["CustomerId"], "shop", "Customers", ["Id"]), new("f2", "shop", "OrderLines", ["OrderId"], "shop", "Orders", ["Id"])],
+        };
+
+        Assert.Equal(
+            ["Primary key: Id", "Index: CustomerId, Placed", "Unique: Number", "CustomerId → shop.Customers (Id)", "Id ← shop.OrderLines (OrderId)"],
+            SchemaBrowserModel.DescribeKeys(schema, orders));
     }
 }

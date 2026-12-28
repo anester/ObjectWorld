@@ -1545,3 +1545,7 @@ unquoted column with such a name needs quotes. Also refused: `OPENQUERY`, `OPENR
 `EXEC ('text')` even with `allowProcedures`, `SELECT … FOR UPDATE`, `SET` of anything but a @variable (so `SET NOCOUNT ON` too), and text that a server setting could read in two ways.
 **For the release notes:** read-only connections no longer call procedures unless `allowProcedures` is on, and a write is now refused instead of rolled back.
 By hand (needs servers): `ReadOnly_WritesNeverPersist` in the SQL integration tests, for both databases.
+
+**44.2** `SqlCatalog` and the dialects' catalog queries (columns with length, precision, nullable, computed; keys; indexes; foreign keys; notes). The SQL schema panel shows keys
+and links under each table. Choices: an index on an expression is left out; a unique index over some rows counts as not unique. SQL Server hides what a login may not see without
+saying so, so only PostgreSQL can count what is left out. By hand (needs servers): the catalog queries of both databases, and the look of the panel.

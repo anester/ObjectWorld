@@ -31,11 +31,11 @@ public sealed class SchemaBrowserView : UserControl, IDisposable
                 SqlTableInfo table => new TextBlock { Text = table.IsView ? $"{table.DisplayName} (view)" : table.DisplayName },
                 SqlColumnInfo column => new TextBlock
                 {
-                    Inlines = [new Avalonia.Controls.Documents.Run(column.Name), new Avalonia.Controls.Documents.Run($"  {column.DataType}") { Foreground = Brushes.Gray }],
+                    Inlines = [new Avalonia.Controls.Documents.Run(column.Name), new Avalonia.Controls.Documents.Run($"  {column.DisplayType}{(column.Nullable ? "" : ", required")}{(column.Computed ? ", computed" : "")}") { Foreground = Brushes.Gray }],
                 },
                 _ => new TextBlock { Text = item?.ToString() },
             },
-            item => item is SqlTableInfo table ? table.Columns : Array.Empty<object>());
+            item => item is SqlTableInfo table ? [.. table.Columns, .. SchemaBrowserModel.DescribeKeys(Model.Schema, table)] : Array.Empty<object>());
 
         _connections.SelectionChanged += (_, _) =>
         {
