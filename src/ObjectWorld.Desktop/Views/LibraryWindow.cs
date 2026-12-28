@@ -47,18 +47,18 @@ public sealed class LibraryWindow : Window
             Margin = new Thickness(12, 0),
         };
         _list.SelectionChanged += (_, _) => library.Selected = _list.SelectedItem as LibraryRow;
-        _list.DoubleTapped += (_, _) => Act(row => library.Open(row));
+        _list.DoubleTapped += (_, _) => ActAsync(row => library.OpenAsync(row));
         _list.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
             {
-                Act(row => library.Open(row));
+                ActAsync(row => library.OpenAsync(row));
                 e.Handled = true;
             }
         };
 
         _worldActions = Buttons(
-            ("Open", "FolderOpen", () => Act(row => library.Open(row))),
+            ("Open", "FolderOpen", () => ActAsync(row => library.OpenAsync(row))),
             ("Rename…", "TextT", () => ActAsync(row => library.RenameAsync(row))),
             ("Duplicate", "CopyAdd", () => ActAsync(row => library.DuplicateAsync(row))),
             ("Export…", "Send", () => ActAsync(row => library.ExportAsync(row))),

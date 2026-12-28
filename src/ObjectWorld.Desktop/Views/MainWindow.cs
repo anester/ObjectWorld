@@ -77,7 +77,7 @@ public sealed class MainWindow : Window
         AppEditor = new AppEditorChrome(shell, ViewHost.DesktopCanvas)
         {
             OutdatedCount = app => scripting.Apps?.Outdated(app).Count ?? 0,
-            Restart = app => scripting.RestartApp(app),
+            Restart = app => _ = scripting.RestartAppAsync(app),
         };
         _canvasScale = new LayoutTransformControl { Child = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = AppEditor.Frame } };
         // A tool dragged from the Tools panel is created where it is dropped (Spec 28 §2).
@@ -155,6 +155,7 @@ public sealed class MainWindow : Window
         FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
         _filesWorld = shell.World.WorldId;
         FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
+        Document.LibraryShower = ShowLibraryAsync;
         Document.Library.Duplicated += (from, to) => shell.MountChoices.CopyWorld(from, to);
         Document.Library.DeletedForGood += world => shell.MountChoices.RemoveWorld(world);
         PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, shell.OwnFolders = () => [Document.Library.Root, .. OwnFolders]);
@@ -466,19 +467,13 @@ public sealed class MainWindow : Window
 
     /// <summary>
     /// Startup with <c>--run</c>: opens the world it names and enters run mode, trusting it with
-    /// <c>--trust</c> and locking with <c>--locked</c>. When the world can't be found the editor starts
-    /// as usual, with the error in the status bar.
+    /// <c>--trust</c> and locking with <c>--locked</c>. When the world can't be found, or its required
+    /// folders aren't given, the editor starts instead.
     /// </summary>
     public async Task<bool> StartRunAsync(string target, bool trust, bool locked, bool fullScreen = false)
     {
-        if (!await Document.OpenRunTargetAsync(target))
-        {
-            var error = _shell.StatusMessage;
-            await Document.StartAsync();
-            if (!string.IsNullOrEmpty(error))
-                _shell.ShowStatus(error, isError: true);
+        if (!await Document.StartRunAsync(target))
             return false;
-        }
         if (trust)
             _scripting.TrustWorld();
         RunMode.IsLocked = locked;
@@ -632,12 +627,14 @@ public sealed class MainWindow : Window
 
     /// <summary>Scales and centers the desktop for run mode (Spec 3 §5); identity in the editor.</summary>
     /// <summary>Run mode's Reload: the world from its file, or the running app from its document.</summary>
-    public void Reload()
+    public async Task<bool> ReloadAsync()
     {
-        if (_shell.IsEditingApp)
-            _shell.RestartAppRun();
-        else
-            Document.Reload();
+        if (_shell.EditingAppId is not { } app)
+            return await Document.ReloadAsync();
+        if (!await _shell.RequireMountsAsync(_shell.DocumentWorld, app) || _shell.EditingAppId != app)
+            return false;
+        _shell.RestartAppRun();
+        return true;
     }
 
     /// <summary>The app editor's frame and breadcrumb.</summary>
@@ -748,7 +745,7 @@ public sealed class MainWindow : Window
         var reload = new Button { Content = "⟳", Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         ToolTip.SetTip(reload, "Reload: drop changes made while running and read the world again");
         Avalonia.Automation.AutomationProperties.SetName(reload, "Reload");
-        reload.Click += (_, _) => Reload();
+        reload.Click += async (_, _) => await ReloadAsync();
         var menuFlyout = new MenuFlyout { ItemsSource = new object[] { open, safe, secrets, messages, edit, fullScreen, helpItem, new Separator(), exit } };
         menuFlyout.Opened += (_, _) => RunBarHiding.SetMenuOpen(true);
         menuFlyout.Closed += (_, _) => RunBarHiding.SetMenuOpen(false);
@@ -1164,7 +1161,7 @@ public sealed class MainWindow : Window
         restore.Click += (_, _) => dialog.Close(list.SelectedIndex);
         cancel.Click += (_, _) => dialog.Close(-1);
         if (await dialog.ShowDialog<int>(this) is var index and >= 0 && index < versions.Count)
-            Document.RestoreVersion(versions[index]);
+            await Document.RestoreVersionAsync(versions[index]);
     }
 
     /// <summary>File → Recent worlds: the last 10 opened, rebuilt each time it opens.</summary>
@@ -1179,7 +1176,7 @@ public sealed class MainWindow : Window
                 : worlds.Select(w =>
                 {
                     var item = new MenuItem { Header = w.Title };
-                    item.Click += (_, _) => Document.Open(w.Id);
+                    item.Click += async (_, _) => await Document.OpenAsync(w.Id);
                     return (object)item;
                 }).ToArray();
         }
@@ -1223,7 +1220,7 @@ public sealed class MainWindow : Window
                 new MenuItem
                 {
                     Header = "Open sa_mple world",
-                    ItemsSource = Document.AvailableSamples.Select(s => Item(s.Title, () => { Document.OpenSample(s.Key); return Task.CompletedTask; })).ToList(),
+                    ItemsSource = Document.AvailableSamples.Select(s => Item(s.Title, () => Document.OpenSampleAsync(s.Key))).ToList(),
                 },
                 new Separator(),
                 Item("_Save now", () => { Document.SaveNow(); return Task.CompletedTask; }, "Ctrl+S"),
@@ -1436,7 +1433,7 @@ public sealed class MainWindow : Window
             new("world.exportState", "Export state…", world, () => Document.ExportStateAsync(), description: "Save this world's state to a file") { Icon = "Send" },
             new("world.importState", "Import state…", world, () => Document.ImportStateAsync(), description: "Replace this world's state with a state file") { Icon = "ArrowDown" },
             new("world.export", "Export world…", world, Document.ExportAsync, description: "Save a copy of this world to a file") { Icon = "Send" },
-            new("world.sample", "Open sample world", world, () => { Document.OpenSample(); }) { Icon = "Document" },
+            new("world.sample", "Open sample world", world, () => Document.OpenSampleAsync()) { Icon = "Document" },
             new("apps.library", "App library…", world, ShowAppLibraryAsync, description: "Insert an app saved on this machine into the world, or import and export app files") { Icon = "Apps" },
 
             new("mode.interact", "Interact mode", mode,

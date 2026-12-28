@@ -111,8 +111,29 @@ public sealed class RunModeViewModel : ObservableObject
     /// <summary>Enters run mode; does nothing when already running.</summary>
     public void Enter()
     {
+        var entering = EnterAsync();
+        if (entering.IsCompleted)
+            entering.GetAwaiter().GetResult();
+    }
+
+    /// <summary>Enters run mode. An app that is being edited is asked its required folders first (Spec 42 §5); false when that was cancelled.</summary>
+    public async Task<bool> EnterAsync()
+    {
         if (Mode == ShellMode.Run)
-            return;
+            return true;
+        if (_shell.EditingAppId is { } app)
+        {
+            if (!await _shell.RequireMountsAsync(_shell.DocumentWorld, app) || _shell.EditingAppId != app)
+                return false;
+            if (Mode == ShellMode.Run)
+                return true;
+        }
+        EnterNow();
+        return true;
+    }
+
+    private void EnterNow()
+    {
         // In the app editor, what runs is the app, as one instance (Spec 12 §3).
         if (_shell.IsEditingApp)
         {

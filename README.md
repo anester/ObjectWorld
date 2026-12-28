@@ -71,6 +71,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
   than the default, `<settings name>.browser` next to that file.
 - `--secrets <file>` keeps secrets in that file instead of your own, e.g. for a test run.
 - `--mount <name>=<folder>` sets the folder of a world's mount (Spec 42) for this run, without saving it (repeatable).
+  A world with a required mount asks for its folder before it opens; Cancel at startup shows the library.
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a
   world whose behaviors misbehave: open it, fix or disable the behavior, and save.

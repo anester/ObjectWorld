@@ -42,13 +42,13 @@ public sealed class LibraryDialogTests
     }
 
     [Fact]
-    public void Open_SwitchesWorlds_AndClosesTheDialog()
+    public async Task Open_SwitchesWorlds_AndClosesTheDialog()
     {
         var library = ThreeWorlds();
         var closed = false;
         library.Done += (_, _) => closed = true;
 
-        Assert.True(library.Open(library.Rows.Single(r => r.Title == "Alpha report")));
+        Assert.True(await library.OpenAsync(library.Rows.Single(r => r.Title == "Alpha report")));
         Assert.Equal("Alpha report", _document.Title);
         Assert.True(closed);
     }

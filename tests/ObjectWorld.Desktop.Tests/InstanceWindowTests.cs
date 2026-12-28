@@ -317,7 +317,7 @@ public class InstanceWindowTests
     }
 
     [AvaloniaFact]
-    public void RunMode_LaunchesApps_AndLeavingTheWorldClosesThem()
+    public async Task RunMode_LaunchesApps_AndLeavingTheWorldClosesThem()
     {
         var app = CreateApp();
         var launcher = Launcher(app);
@@ -327,17 +327,17 @@ public class InstanceWindowTests
         Assert.True(launcher.Launch());
         var instance = Assert.Single(_window.Instances.All);
 
-        Assert.True(_window.Document.Reload());
+        Assert.True(await _window.Document.ReloadAsync());
         Assert.True(instance.Instance.IsClosed);
         Assert.Empty(_window.Instances.All);
         _window.CloseAndFlush();
     }
 
     [AvaloniaFact]
-    public void TheMiniAppsSample_CountsInEachInstanceOnItsOwn()
+    public async Task TheMiniAppsSample_CountsInEachInstanceOnItsOwn()
     {
         _window.Show();
-        Assert.True(_window.Document.OpenSample(Samples.MiniAppsSample.Key));
+        Assert.True(await _window.Document.OpenSampleAsync(Samples.MiniAppsSample.Key));
         _shell.Mode = Extensibility.Avalonia.CanvasMode.Interact;
         Dispatcher.UIThread.RunJobs();
         var counter = _window.ViewHost.Views.Values.OfType<AppLauncherView>().Single(v => v.DisplayedTitle == "Counter");

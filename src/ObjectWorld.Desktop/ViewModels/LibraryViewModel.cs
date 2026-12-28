@@ -81,11 +81,11 @@ public sealed class LibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(TrashCount));
     }
 
-    public bool Open(LibraryRow row)
+    public async Task<bool> OpenAsync(LibraryRow row)
     {
         if (_showTrash)
             return false;
-        var opened = _document.Open(row.Entry.Id);
+        var opened = await _document.OpenAsync(row.Entry.Id);
         if (opened)
             Done?.Invoke(this, EventArgs.Empty);
         return opened;

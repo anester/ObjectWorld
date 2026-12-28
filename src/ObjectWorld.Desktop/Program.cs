@@ -255,21 +255,28 @@ public sealed class App : Application
         window.PersonalMounts.ShowInExplorer = window.DeclaredMounts.ShowInExplorer = ShowInExplorer;
         window.EnableExternalEdits(ViewModels.ExternalEdits.DefaultFolder, new ViewModels.WindowsProgramLauncher());
 
-        // Open the library world first, so the startup messages below are logged into it.
-        _ = startup.RunTarget is { } run
+        // Open the library world first, so the startup messages below are logged into it. That may take until the user has chosen folders.
+        var starting = startup.RunTarget is { } run
             ? window.StartRunAsync(run, startup.TrustRunWorld, startup.Locked, startup.FullScreen)
             : window.Document.StartAsync(startup.WorldPath is { } path ? Path.GetFullPath(path) : null);
-        if (settings.LoadError is { } settingsError)
-            shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);
-
-        LogExtensionSummary(shell, loaded.Extensions, approvals);
-        var missing = startup.ExtensionFolders.Concat(startup.TrustedExtensionFolders).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Where(f => !Directory.Exists(f)).ToList();
-        foreach (var folder in missing)
-            shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "extensions", $"Extension folder not found: {folder}", shell.World.WorldId);
-        if (missing.Count > 0)
-            shell.ShowStatus($"Extension folder not found: {missing[0]}. Build the solution, or check --extensions.", isError: true);
+        _ = LogStartupAsync();
         return window;
+
+        async Task LogStartupAsync()
+        {
+            try { await starting; }
+            catch (Exception ex) { shell.ReportError($"Startup failed: {ex.Message}"); }
+            if (settings.LoadError is { } settingsError)
+                shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "settings", settingsError, shell.World.WorldId);
+
+            LogExtensionSummary(shell, loaded.Extensions, approvals);
+            var missing = startup.ExtensionFolders.Concat(startup.TrustedExtensionFolders).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(f => !Directory.Exists(f)).ToList();
+            foreach (var folder in missing)
+                shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, "extensions", $"Extension folder not found: {folder}", shell.World.WorldId);
+            if (missing.Count > 0)
+                shell.ShowStatus($"Extension folder not found: {missing[0]}. Build the solution, or check --extensions.", isError: true);
+        }
     }
 
     /// <summary>Shows a folder, or a file selected in its folder. The file itself is never opened.</summary>

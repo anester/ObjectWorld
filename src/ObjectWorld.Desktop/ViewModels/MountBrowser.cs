@@ -74,18 +74,21 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
     protected void ReportChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Asks for a folder and checks it; null when cancelled or refused, which was said.</summary>
-    protected async Task<string?> PickFolderAsync(string title, string? start)
+    protected Task<string?> PickFolderAsync(string title, string? start) => PickFolderAsync(Dialogs, title, start, Own);
+
+    /// <param name="own">ObjectWorld's own folders, which can't be mounted.</param>
+    internal static async Task<string?> PickFolderAsync(IDialogService dialogs, string title, string? start, Func<IEnumerable<string>> own)
     {
-        if (await Dialogs.PickFolderPathAsync(title, start) is not { } folder)
+        if (await dialogs.PickFolderPathAsync(title, start) is not { } folder)
             return null;
-        var (refused, warning) = await Task.Run(() => (MountRules.Refuse(folder, Own()),
+        var (refused, warning) = await Task.Run(() => (MountRules.Refuse(folder, own()),
             MountRules.Warn(folder, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))));
         if (refused is not null)
         {
-            await Dialogs.ShowErrorAsync(title, refused);
+            await dialogs.ShowErrorAsync(title, refused);
             return null;
         }
-        return warning is null || await Dialogs.ConfirmAsync(title, warning, "Use it anyway") ? Path.GetFullPath(folder) : null;
+        return warning is null || await dialogs.ConfirmAsync(title, warning, "Use it anyway") ? Path.GetFullPath(folder) : null;
     }
 
     // ---- Looking ----

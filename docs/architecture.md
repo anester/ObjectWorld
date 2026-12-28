@@ -1145,3 +1145,9 @@ Declared mounts are the `mounts` property of the World and App types (`MountDecl
 folder of each is in `MountChoices`, `mounts.json` in the data folder, by world, App object and name; the library's `Duplicated` and
 `DeletedForGood` events keep it in step. `ShellViewModel.MountOwner` says whose mounts are shown: an instance's app, the app being edited, or the
 world. An instance without a known app gets none rather than the world's. `MountBrowser` is the shared base of both kinds.
+
+Required mounts (§5) have one gate, `ShellViewModel.RequireMountsAsync`: it looks at the folders in the background and, when one isn't
+there, has the user asked through `MountAsker` (`RequiredMountsDialog`). Everything in `DocumentViewModel` that shows a saved world passes
+it first, on a world only read with `WorldLibrary.Peek`, which converts nothing and doesn't count as opening. So new ways to open a world go
+through `TryOpenAsync` or `MayShowAsync`, never straight to `Show`. For apps `AppHost` itself refuses (`AppHostServices.MissingMounts`), which is
+what a script's `Launch()` meets; a user's click asks before it gets there.

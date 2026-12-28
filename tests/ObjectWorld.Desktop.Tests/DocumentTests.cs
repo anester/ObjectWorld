@@ -18,6 +18,21 @@ public sealed class FakeDialogs : IDialogService
     public Queue<string?> Choices { get; } = new();
     public List<string> Chosen { get; } = [];
     public List<string> Errors { get; } = [];
+    /// <summary>What to do when folders are asked for: true goes on, if they are all there by then. Cancels when not set.</summary>
+    public Func<RequiredMountsViewModel, Task<bool>>? OnRequiredMounts { get; set; }
+
+    /// <summary>Each time folders were asked for, and by whom.</summary>
+    public List<RequiredMountsViewModel> MountsAsked { get; } = [];
+
+    public async Task<bool> AskRequiredMountsAsync(RequiredMountsViewModel mounts)
+    {
+        await mounts.Checking; // a slow computer may ask before it has looked; the user would press Open then
+        if (mounts.CanAccept)
+            return true;
+        MountsAsked.Add(mounts);
+        return OnRequiredMounts is { } answer && await answer(mounts);
+    }
+
     public string? FormFieldsResult { get; set; }
     public string? FormFieldsSeen { get; private set; }
 
@@ -226,21 +241,21 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
-    public void Samples_OpenTheirLibraryCopy_UnlessYouRenamedIt()
+    public async Task Samples_OpenTheirLibraryCopy_UnlessYouRenamedIt()
     {
         var app = Start();
-        Assert.True(app.Document.OpenSample("counter"));
+        Assert.True(await app.Document.OpenSampleAsync("counter"));
         var sample = app.Document.CurrentId!.Value;
         Assert.Equal("Counter sample", app.Document.Title);
         Assert.True(app.Scripting.IsTrusted);
 
         app.Document.New();
-        app.Document.OpenSample("counter");
+        await app.Document.OpenSampleAsync("counter");
         Assert.Equal(sample, app.Document.CurrentId); // the same copy, not another
 
         app.Document.Rename("My counter");
         app.Document.New();
-        app.Document.OpenSample("counter");
+        await app.Document.OpenSampleAsync("counter");
         Assert.NotEqual(sample, app.Document.CurrentId); // yours is left alone
         Assert.Equal(["Counter sample", "My counter"], app.Library.Worlds.Select(w => w.Title).Order());
     }
@@ -387,7 +402,7 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
-    public void ACorruptWorld_DoesNotReplaceTheOpenOne()
+    public async Task ACorruptWorld_DoesNotReplaceTheOpenOne()
     {
         var app = Start();
         app.Shell.World.Create<LabelObject>("Current");
@@ -395,10 +410,10 @@ public sealed class DocumentTests : IDisposable
         app.Document.New();
         var broken = app.Document.CurrentId!.Value;
         app.Shell.World.Create<LabelObject>("Doomed");
-        app.Document.Open(current);
+        await app.Document.OpenAsync(current);
         File.WriteAllText(app.Library.PathOf(broken), "{ not a world");
 
-        Assert.False(app.Document.Open(broken));
+        Assert.False(await app.Document.OpenAsync(broken));
         Assert.Equal(current, app.Document.CurrentId);
         Assert.Contains(_dialogs.Errors, e => e.StartsWith("Could not open world"));
     }
@@ -428,7 +443,7 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
-    public void EarlierVersions_CanBeRestored()
+    public async Task EarlierVersions_CanBeRestored()
     {
         var app = Start();
         var label = app.Shell.World.Create<LabelObject>("L");
@@ -440,7 +455,7 @@ public sealed class DocumentTests : IDisposable
 
         Assert.Equal(2, app.Document.Versions.Count); // the world as created, and as it was this morning
         var version = app.Document.Versions[0];
-        Assert.True(app.Document.RestoreVersion(version));
+        Assert.True(await app.Document.RestoreVersionAsync(version));
         Assert.Equal("morning", app.Shell.World.Find<LabelObject>("L")!.Text);
         Assert.True(app.Scripting.IsTrusted);
     }

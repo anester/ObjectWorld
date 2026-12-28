@@ -165,6 +165,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             SharedCode = () => session.SharedCode,
             Bus = () => _bus,
             Connect = ConnectAlerts,
+            MissingMounts = app => _shell.MissingMounts(world, app),
         }, session.Behaviors.Events);
         apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
         apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
@@ -172,10 +173,22 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         return apps;
     }
 
-    /// <summary>Launches an app of the open world, reporting a refusal (such as a limit) in the status bar.</summary>
+    /// <summary>
+    /// The user launches an app of the open world. A refusal (such as a limit) is reported in the status bar. True also while its required
+    /// folders are being asked for.
+    /// </summary>
     public bool LaunchApp(ObjectId appId)
     {
+        var launching = LaunchAppAsync(appId);
+        return !launching.IsCompleted || launching.GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc cref="LaunchApp"/>
+    public async Task<bool> LaunchAppAsync(ObjectId appId)
+    {
         if (Apps is not { } apps || _shell.IsEditingApp)
+            return false;
+        if (!apps.IsActivation(appId) && !await _shell.RequireMountsAsync(_shell.World, appId) || Apps != apps || _shell.IsEditingApp)
             return false;
         try
         {
@@ -190,11 +203,13 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Restarts the instances running an older version of the app.</summary>
-    public void RestartApp(ObjectId appId)
+    public async Task RestartAppAsync(ObjectId appId)
     {
+        if (Apps is not { } apps || !await _shell.RequireMountsAsync(_shell.DocumentWorld, appId) || Apps != apps)
+            return;
         try
         {
-            Apps?.RestartOutdated(appId);
+            apps.RestartOutdated(appId);
         }
         catch (Exception ex) when (ex is WorldException or ObjectNotFoundException or InvalidWorldException)
         {

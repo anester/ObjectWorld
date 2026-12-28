@@ -137,10 +137,21 @@ public sealed partial class WorldLibrary
     }
 
     /// <summary>Reads a world and marks it opened; <see cref="IsTrusted"/> says whether its behaviors may run.</summary>
-    public LoadedWorld Open(Guid id)
+    public LoadedWorld Open(Guid id) => Open(id, Peek(id));
+
+    /// <summary>A world as it is saved, without opening it: nothing is converted, and it doesn't count as used.</summary>
+    /// <exception cref="WorldLoadException">There is no such world, or it can't be read.</exception>
+    public LoadedWorld Peek(Guid id) =>
+        _entries.ContainsKey(id) ? Read(PathOf(id)) : throw new WorldLoadException($"The library has no world {id}.");
+
+    /// <summary>An earlier version as it is saved, without restoring it.</summary>
+    /// <exception cref="WorldLoadException">It can't be read.</exception>
+    public LoadedWorld Peek(WorldVersion version) => Read(version.Path);
+
+    /// <summary>Opens a world that was just read with <see cref="Peek(Guid)"/>.</summary>
+    public LoadedWorld Open(Guid id, LoadedWorld loaded)
     {
         var entry = _entries.GetValueOrDefault(id) ?? throw new WorldLoadException($"The library has no world {id}.");
-        var loaded = Read(PathOf(id));
         StoreInline(id, loaded.InlineContents);
         if (LinkedFiles.NeedsFiles(loaded.Snapshot, loaded.Registry))
         {

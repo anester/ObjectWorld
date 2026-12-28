@@ -40,7 +40,12 @@ that are listed, and whether it is required. That list is saved with the world. 
 - **Mounts** then shows in the pane, and in a File browser. **Choose folder…** says who asks and why. Code in
   that world or app will be able to read the files there, and can't change them.
 - Your choice stays on this computer. **Actions** has **Choose folder…** and **Forget the folder** to change it.
-- An app has only its own mounts, not those of the world it is in. Edit the app to choose its folders.
+- An app has only its own mounts, not those of the world it is in. Edit the app to choose its folders, or launch it when they are required.
+- A **required** folder is asked for before the world opens, or before the app starts, each time it isn't there.
+  Any folder will do, even an empty one. **Cancel** leaves things as they are; at startup it shows your library. You can
+  still rename, copy, export and delete such a world there.
+- If a folder goes away while the world is open, the world stays open. The folder shows again when it is back.
+- A script that launches an app without its required folders gets an error. Click the launcher to be asked.
 - A copy of a world you make here uses the same folders. Deleting a world for good forgets them.
 - Starting ObjectWorld with `--mount Music=D:\Music` sets a world's folder for that run only.
 

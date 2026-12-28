@@ -776,11 +776,15 @@ public sealed class InspectorView : ScrollViewer
                 Avalonia.Automation.AutomationProperties.SetName(edit, "Edit mounts");
                 edit.Click += async (_, _) =>
                 {
-                    if (await dialogs.EditMountsAsync(row.Text) is not { } json)
+                    var json = await dialogs.EditMountsAsync(row.Text);
+                    if (json is not null && row.Settle is { } settle)
+                        json = await settle(json);
+                    if (json is null)
                         return;
                     row.Text = json;
                     row.Commit();
                 };
+                text.IsReadOnly = true; // the dialog asks for the folders of those that become required
                 DockPanel.SetDock(edit, Dock.Right);
                 input = new DockPanel { Children = { edit, text } };
             }

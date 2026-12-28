@@ -180,7 +180,7 @@ public class RunModeTests
     }
 
     [AvaloniaFact]
-    public void Reload_DropsChanges_KeepsTrustUnlessTheFileChanged()
+    public async Task Reload_DropsChanges_KeepsTrustUnlessTheFileChanged()
     {
         var shell = TestApp.CreateShell();
         var scripting = new ScriptingViewModel(shell, TestApp.Compiler);
@@ -192,7 +192,7 @@ public class RunModeTests
         window.RunMode.Trust();
 
         shell.World.Find<LabelObject>("Status").Text = "in memory only";
-        Assert.True(window.Document.Reload());
+        Assert.True(await window.Document.ReloadAsync());
         Assert.Equal("Label", shell.World.Find<LabelObject>("Status").Text);
         Assert.True(scripting.IsTrusted); // same contents: still trusted
         Assert.True(window.RunMode.IsRunning);
@@ -201,7 +201,7 @@ public class RunModeTests
         // Someone changes the file's code: Reload reads the new contents and asks for trust again.
         var path = window.Document.Library.PathOf(window.Document.CurrentId!.Value);
         File.WriteAllText(path, File.ReadAllText(path).Replace("\"Board\"", "\"Board v2\"").Replace("Print(1);", "Print(2);"));
-        Assert.True(window.Document.Reload());
+        Assert.True(await window.Document.ReloadAsync());
         Assert.Equal("Board v2", window.RunMode.Title);
         Assert.False(scripting.IsTrusted);
         window.RunMode.Exit();

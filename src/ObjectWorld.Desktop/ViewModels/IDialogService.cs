@@ -25,6 +25,9 @@ public interface IDialogService
     /// <summary>Edits the folders a world or app asks for (Spec 42 §4): the property's JSON in, the new one out, or null when cancelled.</summary>
     Task<string?> EditMountsAsync(string json) => Task.FromResult<string?>(null);
 
+    /// <summary>Asks for the folders a world or app can't do without (Spec 42 §5). True when the user goes on, false when cancelled.</summary>
+    Task<bool> AskRequiredMountsAsync(RequiredMountsViewModel mounts) => Task.FromResult(false);
+
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
 

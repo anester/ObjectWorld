@@ -185,7 +185,7 @@ public class AppEditorTests
     }
 
     [AvaloniaFact]
-    public void F5InTheEditor_RunsTheApp_AndDiscardsWhatTheRunChanged()
+    public async Task F5InTheEditor_RunsTheApp_AndDiscardsWhatTheRunChanged()
     {
         var window = TestApp.CreateWindow(_shell);
         window.Show();
@@ -206,7 +206,7 @@ public class AppEditorTests
         _shell.Dispatcher().RunPending();
         Assert.Equal("designed", Saved());
 
-        window.Reload();
+        await window.ReloadAsync();
         Assert.Equal("designed", Shown());
         Assert.True(window.RunMode.IsRunning);
         _shell.World.Execute(new SetPropertyCommand(label, PropertyKeys.Text, WorldValue.Of("again")));

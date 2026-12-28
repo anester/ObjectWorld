@@ -206,6 +206,18 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
 
     public Task<string?> EditMountsAsync(string json) => new MountsDialog(json).ShowDialog<string?>(owner);
 
+    public async Task<bool> AskRequiredMountsAsync(RequiredMountsViewModel mounts)
+    {
+        // At startup the world is opened before the main window is on the screen, and a dialog needs one to be over.
+        if (!owner.IsVisible)
+        {
+            var shown = new TaskCompletionSource();
+            owner.Opened += (_, _) => shown.TrySetResult();
+            await shown.Task;
+        }
+        return await new RequiredMountsDialog(mounts).ShowDialog<bool>(owner);
+    }
+
     public Task<string?> EditFormFieldsAsync(string fieldsJson)
     {
         var dialog = new FormFieldsDialog(fieldsJson);

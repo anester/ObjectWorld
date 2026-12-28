@@ -316,7 +316,9 @@ public sealed class InspectorViewModel : ObservableObject
     private IReadOnlyList<PropertyRow> Rows(ObjectId id, ObjectTypeDefinition type) =>
         [.. type.Properties.Values.Where(p => p.Name != PropertyKeys.Tab || IsInTabs(id))
             // An app's desktop always fills its window, so there is nothing to choose.
-            .Where(p => p.Name != PropertyKeys.DesktopSize || !_shell.IsEditingApp).Select(p =>
+            .Where(p => p.Name != PropertyKeys.DesktopSize || !_shell.IsEditingApp)
+            // An app's mounts are its App object's (Spec 42 §4); those of the world inside it would do nothing.
+            .Where(p => p.Name != PropertyKeys.Mounts || !_shell.IsEditingApp).Select(p =>
             new PropertyRow(p.Name, p.Kind, p.AllowNull, v => _shell.Run(new SetPropertyCommand(id, p.Name, v)))
             {
                 IsRuntimeOnly = !p.Persisted,
@@ -324,6 +326,7 @@ public sealed class InspectorViewModel : ObservableObject
                 IsMultiline = p.Multiline,
                 PathHint = p.PathHint,
                 FileFilter = p.FileFilter,
+                Settle = p.Name == PropertyKeys.Mounts ? json => _shell.SettleMountsAsync(id, json) : null,
                 WorldFiles = p.WorldFile ? FileChoices(p, type.LinkedFile is not null) : null,
                 Description = p.Description,
                 Label = p.Label,
@@ -459,6 +462,9 @@ public sealed class PropertyRow(string key, ValueKind kind, bool allowNull, Func
     public PathHint PathHint { get; init; }
 
     public string? FileFilter { get; init; }
+
+    /// <summary>For a value edited in a dialog: asks what else has to be known, and says what to commit; null for nothing.</summary>
+    public Func<string, Task<string?>>? Settle { get; init; }
 
     /// <summary>For one of the world's files: how a reference is shown, and the files that can be chosen, by path.</summary>
     public WorldFileChoices? WorldFiles { get; init; }

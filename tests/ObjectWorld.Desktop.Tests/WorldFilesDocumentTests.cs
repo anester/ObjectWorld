@@ -42,7 +42,7 @@ public sealed class WorldFilesDocumentTests : IDisposable
         var first = _document.CurrentId!.Value;
         Create("a.txt", "kept");
         _document.New();
-        Assert.True(_document.Open(first));
+        Assert.True(await _document.OpenAsync(first));
         Assert.Equal("kept", Text("/a.txt"));
 
         Assert.True(await _document.DuplicateAsync());
@@ -126,14 +126,14 @@ public sealed class WorldFilesDocumentTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_world_over_its_limits_still_opens()
+    public async Task A_world_over_its_limits_still_opens()
     {
         Create("a.txt", new string('x', 2000));
         var id = _document.CurrentId!.Value;
         _document.New();
         _document.SetFileLimits(new WorldFileLimits { MaxFileBytes = 10, MaxWorldBytes = 10, MaxEntries = 0 });
 
-        Assert.True(_document.Open(id));
+        Assert.True(await _document.OpenAsync(id));
 
         Assert.Equal(2000, Text("/a.txt").Length);
         Assert.False(_shell.World.Execute(new CreateFolderCommand(null, "more", T0)).Succeeded);

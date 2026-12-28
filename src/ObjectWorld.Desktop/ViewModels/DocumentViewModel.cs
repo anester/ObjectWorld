@@ -104,6 +104,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
                 _scripting.State.Close();
         };
         _dialogs = dialogs;
+        shell.MountAsker = dialogs.AskRequiredMountsAsync;
         _options = options ?? new DocumentOptions();
         _autosaveTimer = (time ?? TimeProvider.System).CreateTimer(_ => _shell.Dispatcher.Post(() => SaveNow()), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
@@ -182,6 +183,37 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     // ---------------- Opening ----------------
 
+    /// <summary>What came of opening a world. Cancelled is only for its required folders: the user was asked, and said no.</summary>
+    private enum Opening
+    {
+        Opened,
+        Failed,
+        Cancelled,
+    }
+
+    // Counts what was opened or began to: while folders are looked at, the user may open something else, which then wins.
+    private int _openings;
+
+    /// <summary>
+    /// The one gate for required mounts (Spec 42 §5). Everything that shows a saved world passes it first, while the world shown until then
+    /// is untouched and nothing of the new one is loaded or run.
+    /// </summary>
+    private async Task<bool> MayShowAsync(Guid id, WorldSnapshot world)
+    {
+        var turn = ++_openings;
+        return await _shell.RequireMountsAsync(id, world, () => turn == _openings) && turn == _openings;
+    }
+
+    /// <summary>Shows the library; set by the window. Used when the user cancels the world that opens at startup.</summary>
+    public Func<Task>? LibraryShower { get; set; }
+
+    private async Task<bool> StartWithLibraryAsync()
+    {
+        if (CurrentId is null && LibraryShower is { } show)
+            await show();
+        return CurrentId is not null || New();
+    }
+
     /// <summary>
     /// At startup: imports <paramref name="importPath"/> if given (a file passed on the command line),
     /// else reopens the most recent world, else creates one.
@@ -190,30 +222,57 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (Library.IndexWarning is { } warning)
             _shell.World.Diagnostics.Log(DiagnosticSeverity.Warning, Category, warning, _shell.World.WorldId);
-        if (importPath is not null && await ImportAsync(importPath))
-            return true;
+        var opening = importPath is null ? Opening.Failed : await TryImportAsync(importPath);
         foreach (var recent in Library.Worlds)
         {
-            if (Open(recent.Id))
-                return true;
+            if (opening != Opening.Failed)
+                break;
+            opening = await TryOpenAsync(recent.Id);
         }
-        return New();
+        return opening switch
+        {
+            Opening.Opened => true,
+            Opening.Cancelled => await StartWithLibraryAsync(),
+            _ => New(),
+        };
+    }
+
+    /// <summary>
+    /// At startup with <c>--run</c>. When the world can't be found the editor starts as usual, with the error in the status bar; when its
+    /// folders aren't given, with the library.
+    /// </summary>
+    /// <returns>Whether the world is open.</returns>
+    public async Task<bool> StartRunAsync(string target)
+    {
+        var opening = await TryOpenRunTargetAsync(target);
+        if (opening == Opening.Opened)
+            return true;
+        if (opening == Opening.Cancelled)
+        {
+            await StartWithLibraryAsync();
+            return false;
+        }
+        var error = _shell.StatusMessage;
+        await StartAsync();
+        if (!string.IsNullOrEmpty(error))
+            _shell.ShowStatus(error, isError: true);
+        return false;
     }
 
     /// <summary>
     /// Opens the world <c>--run</c> names (Spec 3): a library world's ID or title (the most recently
     /// used one when titles repeat), or else a world file, which is imported first.
     /// </summary>
-    public async Task<bool> OpenRunTargetAsync(string target)
+    private async Task<Opening> TryOpenRunTargetAsync(string target)
     {
         if (Guid.TryParse(target, out var id) && Library.Find(id) is { InTrash: false })
-            return Open(id);
+            return await TryOpenAsync(id);
         if (Library.Worlds.FirstOrDefault(w => string.Equals(w.Title, target.Trim(), StringComparison.CurrentCultureIgnoreCase)) is { } byTitle)
-            return Open(byTitle.Id);
+            return await TryOpenAsync(byTitle.Id);
         if (File.Exists(target))
-            return await ImportAsync(target);
+            return await TryImportAsync(target);
         _shell.ReportError($"No world titled '{target}' in your library, and no such file.");
-        return false;
+        return Opening.Failed;
     }
 
     /// <summary>
@@ -221,7 +280,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// contents are unchanged, since trust is remembered per contents, and is asked for again when
     /// they changed.
     /// </summary>
-    public bool Reload()
+    public async Task<bool> ReloadAsync()
     {
         if (CurrentId is not { } id)
             return false;
@@ -229,6 +288,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         WorldRuntime runtime;
         try
         {
+            if (!await MayShowAsync(id, Library.Peek(id).Snapshot) || CurrentId != id)
+                return false;
             loaded = Library.Open(id);
             runtime = _environment.Restore(loaded);
         }
@@ -253,21 +314,51 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Opens a library world; the current one is saved first. On failure the current world stays.</summary>
-    public bool Open(Guid id)
+    /// <returns>False also when the user cancelled choosing its required folders.</returns>
+    public async Task<bool> OpenAsync(Guid id) => await TryOpenAsync(id) == Opening.Opened;
+
+    private async Task<Opening> TryOpenAsync(Guid id)
     {
         if (id == CurrentId)
-            return true;
+            return Opening.Opened;
+        LoadedWorld read;
+        try
+        {
+            read = Library.Peek(id);
+            if (ShellViewModel.HasRequiredMounts(read.Snapshot))
+            {
+                if (!await MayShowAsync(id, read.Snapshot))
+                    return Opening.Cancelled;
+                read = Library.Peek(id); // the user may have taken a while
+            }
+        }
+        catch (WorldLoadException ex)
+        {
+            ReportCannotOpen(id, ex);
+            return Opening.Failed;
+        }
+        return Open(id, read) ? Opening.Opened : Opening.Failed;
+    }
+
+    private void ReportCannotOpen(Guid id, Exception ex)
+    {
+        _shell.ReportError($"Could not open '{Library.Find(id)?.Title ?? id.ToString()}': {FirstLine(ex.Message)}");
+        _ = _dialogs.ShowErrorAsync("Could not open world", ex.Message);
+    }
+
+    /// <summary>Shows a world of the library that passed <see cref="MayShowAsync"/>, or requires no mounts.</summary>
+    private bool Open(Guid id, LoadedWorld read)
+    {
         LoadedWorld loaded;
         WorldRuntime runtime;
         try
         {
-            loaded = Library.Open(id);
+            loaded = Library.Open(id, read);
             runtime = _environment.Restore(loaded);
         }
         catch (Exception ex) when (ex is WorldLoadException or InvalidWorldException)
         {
-            _shell.ReportError($"Could not open '{Library.Find(id)?.Title ?? id.ToString()}': {FirstLine(ex.Message)}");
-            _ = _dialogs.ShowErrorAsync("Could not open world", ex.Message);
+            ReportCannotOpen(id, ex);
             return false;
         }
         Leave();
@@ -284,14 +375,17 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// Opens the library's copy of a sample, creating it the first time. A copy you renamed is left
     /// alone and a fresh one is made.
     /// </summary>
-    public bool OpenSample(string key = "counter")
+    public Task<bool> OpenSampleAsync(string key = "counter") =>
+        OpenSampleAsync(Samples.FirstOrDefault(s => s.Key == key) ?? throw new ArgumentException($"No sample '{key}'.", nameof(key)));
+
+    public async Task<bool> OpenSampleAsync(SampleWorld sample)
     {
-        var sample = Samples.FirstOrDefault(s => s.Key == key) ?? throw new ArgumentException($"No sample '{key}'.", nameof(key));
+        var key = sample.Key;
         if (Library.FindSample(key) is { } existing && existing.Title == sample.Title)
         {
             if (existing.InTrash)
                 Library.Restore(existing.Id);
-            return Open(existing.Id);
+            return await OpenAsync(existing.Id);
         }
         var world = sample.Create(_environment);
         var contents = world.Contents;
@@ -303,19 +397,24 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             world = _environment.Restore(new LoadedWorld(snapshot with { WorldId = Guid.NewGuid() }, world.Types, WorldMetadata.Empty, WorldFormat.CurrentVersion, []));
             snapshot = world.CaptureSnapshot();
         }
+        if (!await MayShowAsync(snapshot.WorldId, snapshot))
+            return false;
         Leave();
         Library.Add(snapshot, new WorldMetadata(sample.Workspace), $"sample:{key}", trusted: true, world.Types, contents);
         Show(snapshot.WorldId, world, trusted: true, sample.Workspace);
         return true;
     }
 
-    /// <summary>Copies a world file into the library, untrusted, and opens it.</summary>
+    /// <summary>Copies a world file into the library, untrusted, and opens it. It stays in the library when its required folders aren't given.</summary>
     /// <param name="path">File to import; prompts when null.</param>
     public async Task<bool> ImportAsync(string? path = null)
     {
         path ??= await _dialogs.PickOpenPathAsync("Import world", null);
-        if (path is null)
-            return false;
+        return path is not null && await TryImportAsync(path) == Opening.Opened;
+    }
+
+    private async Task<Opening> TryImportAsync(string path)
+    {
         LibraryEntry entry;
         try
         {
@@ -325,16 +424,18 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
             else if (await _dialogs.RunWithProgressAsync("Import world", (progress, cancel) => Task.Run(() => prepared = Library.PrepareImport(path, progress, cancel), cancel)))
                 entry = Library.FinishImport(prepared!);
             else
-                return false;
+                return Opening.Failed;
         }
         catch (Exception ex) when (ex is WorldLoadException or IOException or UnauthorizedAccessException)
         {
             _shell.ReportError($"Could not import {Path.GetFileName(path)}: {FirstLine(ex.Message)}");
             await _dialogs.ShowErrorAsync("Could not import world", ex.Message);
-            return false;
+            return Opening.Failed;
         }
-        var opened = Open(entry.Id);
-        if (opened)
+        var opened = await TryOpenAsync(entry.Id);
+        if (opened == Opening.Cancelled)
+            _shell.ShowStatus($"'{entry.Title}' is in your library now, but isn't open: it needs its folders first.");
+        if (opened == Opening.Opened)
         {
             _shell.World.Diagnostics.Log(DiagnosticSeverity.Info, Category,
                 $"Imported {Path.GetFileName(path)} as '{entry.Title}'. Its behaviors will not run until you trust it.", _shell.World.WorldId);
@@ -560,7 +661,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (CurrentId is not { } id || !SaveNow())
             return false;
-        return await DuplicateAsync(id) is { } copy && Open(copy.Id);
+        return await DuplicateAsync(id) is { } copy && await OpenAsync(copy.Id);
     }
 
     /// <summary>
@@ -672,13 +773,16 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    /// <summary>Moves a world to the trash; trashing the open one switches to the most recent other world, or a new one.</summary>
+    /// <summary>
+    /// Moves a world to the trash; trashing the open one switches to the most recent other world that requires no mounts, or a new one.
+    /// Deleting is no moment to ask for folders.
+    /// </summary>
     public void MoveToTrash(Guid id)
     {
         if (id == CurrentId)
         {
             SaveNow();
-            if (Library.Worlds.FirstOrDefault(w => w.Id != id) is { } next && Open(next.Id))
+            if (Library.Worlds.Any(w => w.Id != id && OpenUnasked(w.Id)))
             {
                 if (Library.Find(id) is not null) // leaving may have discarded it as an empty untitled world
                     Library.MoveToTrash(id);
@@ -693,6 +797,16 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         Library.MoveToTrash(id);
     }
 
+    private bool OpenUnasked(Guid id)
+    {
+        try
+        {
+            var read = Library.Peek(id);
+            return !ShellViewModel.HasRequiredMounts(read.Snapshot) && Open(id, read);
+        }
+        catch (WorldLoadException) { return false; } // it is said when the user opens it
+    }
+
     /// <summary>Earlier versions of the open world, newest first, and then the world as it was before its documents became files.</summary>
     public IReadOnlyList<WorldVersion> Versions => CurrentId is { } id ? [.. Library.Versions(id), .. Library.Originals(id)] : [];
 
@@ -704,12 +818,14 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Makes an earlier version current; the version it replaces is kept in history.</summary>
-    public bool RestoreVersion(WorldVersion version)
+    public async Task<bool> RestoreVersionAsync(WorldVersion version)
     {
-        if (CurrentId is not { } id || !SaveNow())
+        if (CurrentId is not { } id)
             return false;
         try
         {
+            if (!await MayShowAsync(id, Library.Peek(version).Snapshot) || CurrentId != id || !SaveNow())
+                return false;
             var loaded = Library.RestoreVersion(id, version);
             var runtime = _environment.Restore(loaded);
             Show(id, runtime, Library.IsTrusted(id, loaded.Snapshot), loaded.Metadata.WorkspaceText);
@@ -826,6 +942,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void Show(Guid id, WorldRuntime world, bool trusted, string workspace)
     {
+        _openings++;
         _openedId = id;
         world.Contents = Library.Contents(id);
         world.FileLimits = Library.FileLimits;

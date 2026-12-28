@@ -33,6 +33,12 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
     /// <summary>The host world's message bus (Spec 14), which instances connect to.</summary>
     public Func<MessageBus?> Bus { get; init; } = () => null;
 
+    /// <summary>
+    /// The names of an app's required mounts that have no folder on this computer now (Spec 42 §5). It may look at the disk, and is called
+    /// on any thread.
+    /// </summary>
+    public Func<ObjectId, IReadOnlyList<string>> MissingMounts { get; init; } = _ => [];
+
     /// <summary>Called for each new instance's world before its scripts run, to show its pop-ups and questions.</summary>
     public Action<WorldRuntime>? Connect { get; init; }
 }
@@ -200,8 +206,15 @@ public sealed class AppHost : IAppLauncher, IDisposable
     public event EventHandler<AppInstance>? ActivationRequested;
 
     /// <summary>Opens a new instance of the app, or activates the running one of a single-instance app.</summary>
-    /// <exception cref="WorldException">A limit is reached, or the app can't be launched.</exception>
-    public AppInstance LaunchInstance(ObjectId appId)
+    /// <exception cref="WorldException">A limit is reached, a required mount has no folder, or the app can't be launched.</exception>
+    public AppInstance LaunchInstance(ObjectId appId) => LaunchInstance(appId, null);
+
+    /// <summary>Whether launching the app only brings its running instance to the front.</summary>
+    public bool IsActivation(ObjectId appId) =>
+        _host.TryGetSnapshot(appId) is { } app && app.GetProperty(PropertyKeys.SingleInstance).AsBool() && _snapshot.Any(i => i.AppId == appId);
+
+    /// <param name="missing">The required mounts without a folder, when they were looked at already.</param>
+    private AppInstance LaunchInstance(ObjectId appId, IReadOnlyList<string>? missing)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var app = _host.GetSnapshot(appId);
@@ -220,6 +233,8 @@ public sealed class AppHost : IAppLauncher, IDisposable
         if (_instances.Count >= MaxTotalInstances)
             throw new WorldException($"{MaxTotalInstances} apps are already open; close one first.");
 
+        ThrowIfMissing(title, missing ?? _services.MissingMounts(appId));
+
         // A new world ID per instance; the object IDs are the document's, scoped to it.
         var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
         world.Contents = _host.Contents;
@@ -234,6 +249,13 @@ public sealed class AppHost : IAppLauncher, IDisposable
         instance.Session.Start();
         Raise(appId, SlotNames.Launched, instance);
         return instance;
+    }
+
+    private static void ThrowIfMissing(string title, IReadOnlyList<string> missing)
+    {
+        if (missing.Count > 0)
+            throw new WorldException($"{title} needs a folder on this computer for {string.Join(", ", missing.Select(m => $"'{m}'"))} and can't start without. " +
+                "Start it from its launcher or its Launch button to choose one.");
     }
 
     /// <summary>
@@ -290,6 +312,9 @@ public sealed class AppHost : IAppLauncher, IDisposable
     public void RestartOutdated(ObjectId appId)
     {
         var outdated = Outdated(appId);
+        if (outdated.Count == 0)
+            return;
+        ThrowIfMissing(outdated[0].Title, _services.MissingMounts(appId)); // before anything is closed
         foreach (var instance in outdated)
             Close(instance);
         foreach (var _ in outdated)
@@ -309,8 +334,12 @@ public sealed class AppHost : IAppLauncher, IDisposable
 
     // ---- IAppLauncher: called by host scripts on the script worker ----
 
-    AppInstanceInfo IAppLauncher.Launch(ObjectId app) =>
-        _host.Dispatcher.CheckAccess() ? Info(LaunchInstance(app)) : OnDispatcher(() => Info(LaunchInstance(app))).GetAwaiter().GetResult();
+    AppInstanceInfo IAppLauncher.Launch(ObjectId app)
+    {
+        // Folders are looked at here, on the script's thread: a dead network drive must not hold up the window.
+        var missing = IsActivation(app) ? null : _services.MissingMounts(app);
+        return OnDispatcher(() => Info(LaunchInstance(app, missing))).GetAwaiter().GetResult();
+    }
 
     IReadOnlyList<AppInstanceInfo> IAppLauncher.Instances(ObjectId app) => [.. _snapshot.Where(i => i.AppId == app).Select(Info)];
 

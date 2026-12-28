@@ -312,9 +312,9 @@ public sealed class DocumentsAsFilesTests : IDisposable
 
     /// <summary>The World files sample: what its app saves is in the world, and the editor and the label on the desktop follow.</summary>
     [AvaloniaFact]
-    public void The_sample_app_keeps_its_notes_in_the_worlds_files()
+    public async Task The_sample_app_keeps_its_notes_in_the_worlds_files()
     {
-        Assert.True(_document.OpenSample(Samples.FilesSample.Key));
+        Assert.True(await _document.OpenSampleAsync(Samples.FilesSample.Key));
         _shell.Mode = CanvasMode.Interact;
         Settle();
         var app = _shell.World.CaptureSnapshot().Objects.Values.Single(o => o.App is not null).Id;
