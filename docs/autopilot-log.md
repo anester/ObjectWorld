@@ -1483,3 +1483,21 @@ This run stops here, for its budget. Next is group E (41.13 to 41.15), in this o
 restore and the converter first, with tests; then each kind of object switches to files in the same commit as its conversion, so that no commit
 opens an old world without its documents. The conversion goes by what is in the world (the type's `SchemaVersion`), not by format number 6,
 which worlds without converted documents already have.
+
+## 2026-12-27, Spec 41 group E
+
+addc63e, 41.15 first part: links between objects and files (`LinkedFileDefinition`), the kept original in `History/<id>/original/`, its restore as
+"Before files", and the converter for worlds, apps, imports and old versions. That commit was tested before one small later edit to the
+inspector's file choices; the full run for d37e4cb covers it.
+
+d37e4cb, 41.13: a Document is a link to a file. Real worlds from before (five old samples, kept in `OldWorlds`) open, import, save and restore with
+every property, reference, behavior and binding the same. Three samples were regenerated. Full run: all 2,511 tests pass; the locked
+restore passes.
+
+Choices: a new file is named after the object, in `/Documents`, with the object's ID; renaming the object doesn't rename the file, changing
+the kind changes its extension; a copy is written as UTF-8 in a file of its own; `readOnly` is the file's own mark; the columns of a text
+document stay in the object; rows that don't fit their columns are kept in the table file as "unfinished"; a missing or unreadable file
+refuses writes; a Document in an app uses only the app's own files; a converted world is saved at once; an object that wouldn't come back the
+same keeps its contents, with a warning; restoring "Before files" converts again; undoing a new document removes its file, not the folder.
+
+Next: 41.14, spreadsheets as `.owsheet` files, the Image's `file`, Copy into world, and dragging files to the canvas.
