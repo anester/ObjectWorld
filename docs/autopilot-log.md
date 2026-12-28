@@ -1556,3 +1556,5 @@ Choices: numbers of more than 28 digits travel as text; types the PostgreSQL dri
 By hand (needs servers): `SqlServerConformanceTests` and `PostgresConformanceTests`; set `OBJECTWORLD_TEST_MSSQL` / `OBJECTWORLD_TEST_POSTGRES` or start Docker.
 
 Spec 44 group A pushed at f353a0f, build not confirmed yet.
+
+Spec 44 group A build green (`f353a0f`). Next: group B, 44.5 (the data map).
