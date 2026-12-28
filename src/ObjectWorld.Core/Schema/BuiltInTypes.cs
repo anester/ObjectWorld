@@ -50,6 +50,7 @@ public static class PropertyKeys
 {
     public const string WindowWidth = "windowWidth";
     public const string FilesAccess = "filesAccess";
+    public const string Mounts = "mounts";
 
     /// <summary>The file of the world a control shows, where <c>file</c> already means a reference to a File object.</summary>
     public const string WorldFile = "worldFile";
@@ -391,6 +392,17 @@ public static class BuiltInTypes
         TargetTypes = [TypeKeys.App],
     };
 
+    /// <summary>The folders of the computer a world or an app asks for (Spec 42 §4): names and purposes, never a folder.</summary>
+    private static PropertyDefinition MountsProperty() => new(PropertyKeys.Mounts, ValueKind.String, WorldValue.Of(""), validator: v =>
+    {
+        ObjectWorld.Core.Mounts.MountDeclarations.Parse(v.AsStringOrNull(), out var error);
+        return error;
+    })
+    {
+        Description = "Folders of the computer that are asked for by name, read-only: a JSON list with name, purpose, fileTypes and required. Each computer says where they are.",
+        DisplayName = "Mounts",
+    };
+
     public static IEnumerable<ObjectTypeDefinition> Definitions()
     {
         yield return new(TypeKeys.World, "World", isVisual: false, isUserCreatable: false, ContainmentKind.WorldRoot,
@@ -411,6 +423,7 @@ public static class BuiltInTypes
                     Description = "Shows a taskbar along the bottom of the desktop in interact and run mode: a button for each open window, a Start menu for the world's apps and a clock. Minimized windows go to it instead of becoming desktop icons.",
                     DisplayName = "Taskbar",
                 },
+                MountsProperty(),
             ],
             // Raised on an app's own world when an instance of it is about to close (Spec 12 §7).
             [SlotNames.Closing, SlotNames.Started, SlotNames.FilesChanged]);
@@ -494,6 +507,7 @@ public static class BuiltInTypes
                     Description = "What the app may do with the world's files: full, read or none. It applies to open apps at once. The app's own files aren't affected.",
                     DisplayName = "World files",
                 },
+                MountsProperty(),
                 Size(PropertyKeys.WindowWidth, 640, "The instance window's width when it opens; the app is designed at this size."),
                 Size(PropertyKeys.WindowHeight, 480, "The instance window's height when it opens."),
                 Size(PropertyKeys.MinWindowWidth, 200, "The smallest width the user can resize the instance window to."),

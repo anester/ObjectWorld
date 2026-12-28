@@ -154,6 +154,8 @@ public sealed class MainWindow : Window
         FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
         _filesWorld = shell.World.WorldId;
         FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
+        Document.Library.Duplicated += (from, to) => shell.MountChoices.CopyWorld(from, to);
+        Document.Library.DeletedForGood += world => shell.MountChoices.RemoveWorld(world);
         PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, () => [Document.Library.Root, .. OwnFolders]);
         PersonalMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
         PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, PersonalMounts);

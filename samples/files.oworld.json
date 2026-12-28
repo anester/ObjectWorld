@@ -27,6 +27,10 @@
           "kind": "string",
           "value": "stretch"
         },
+        "mounts": {
+          "kind": "string",
+          "value": ""
+        },
         "runScale": {
           "kind": "string",
           "value": "none"
@@ -576,6 +580,10 @@
           "kind": "double",
           "value": 200
         },
+        "mounts": {
+          "kind": "string",
+          "value": ""
+        },
         "singleInstance": {
           "kind": "bool",
           "value": false
@@ -615,6 +623,10 @@
               "desktopSize": {
                 "kind": "string",
                 "value": "fixed"
+              },
+              "mounts": {
+                "kind": "string",
+                "value": ""
               },
               "runScale": {
                 "kind": "string",

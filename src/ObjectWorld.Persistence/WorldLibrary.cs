@@ -95,6 +95,12 @@ public sealed partial class WorldLibrary
     /// </summary>
     public Action<Guid>? StateAboutToBeDeleted { get; set; }
 
+    /// <summary>A world was duplicated: the original's ID and the copy's. For what this computer keeps about worlds elsewhere.</summary>
+    public event Action<Guid, Guid>? Duplicated;
+
+    /// <summary>A world was deleted for good.</summary>
+    public event Action<Guid>? DeletedForGood;
+
     /// <summary>Set when the index had to be rebuilt from the world files (trust was reset).</summary>
     public string? IndexWarning { get; private set; }
 
@@ -251,6 +257,7 @@ public sealed partial class WorldLibrary
         Remember(copy); // what is missing in the original is missing in the copy too
         var entry = Add(copy, loaded.Metadata, "duplicate", original.Trusted && IsTrusted(id, loaded.Snapshot), loaded.Registry);
         CopyState(id, entry.Id);
+        Duplicated?.Invoke(id, entry.Id);
         return entry;
     }
 
@@ -314,6 +321,7 @@ public sealed partial class WorldLibrary
         }
         _entries.Remove(id);
         SaveIndex();
+        DeletedForGood?.Invoke(id);
     }
 
     public void EmptyTrash()

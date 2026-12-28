@@ -36,6 +36,10 @@
           "kind": "string",
           "value": "fixed"
         },
+        "mounts": {
+          "kind": "string",
+          "value": ""
+        },
         "runScale": {
           "kind": "string",
           "value": "none"

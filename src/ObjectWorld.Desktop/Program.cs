@@ -28,6 +28,7 @@ namespace ObjectWorld.Desktop;
 /// <item><c>--secrets &lt;file&gt;</c>: keep secrets in this file instead of the user's own, e.g. for a test run.</item>
 /// <item><c>--run &lt;world&gt;</c>: start in run mode (Spec 3) with a library world, given by title or ID,
 /// or a world file, which is imported into the library first.</item>
+/// <item><c>--mount &lt;name&gt;=&lt;folder&gt;</c>: the folder of a world's own mount (Spec 42 §4) for this run; it isn't saved (repeatable).</item>
 /// <item><c>--trust</c>: trust the world given with <c>--run</c> (ignored without it).</item>
 /// <item><c>--locked</c>: with <c>--run</c>, hide Edit this world and Open…, and turn Esc/F5 off.</item>
 /// <item><c>--fullscreen</c>: with <c>--run</c>, start in full screen (Spec 8 §4).</item>
@@ -58,7 +59,8 @@ public sealed record StartupOptions(
     bool FullScreen = false,
     string? BrowserDataPath = null,
     string? DataPath = null,
-    string? SecretsPath = null)
+    string? SecretsPath = null,
+    IReadOnlyDictionary<string, string>? Mounts = null)
 {
     /// <summary>
     /// The browser's profile folder (Spec 11 §4): <c>--browser-data</c>; else, for a <c>--settings</c>
@@ -109,6 +111,7 @@ public sealed record StartupOptions(
         var folders = new List<string>();
         var trusted = new List<string>();
         string? library = null, settings = null, run = null, browserData = null, data = null, secretsFile = null;
+        var mounts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         bool trust = false, locked = false, fullScreen = false;
         for (var i = 0; i < args.Count; i++)
         {
@@ -126,6 +129,12 @@ public sealed record StartupOptions(
                 case "--browser-data": browserData = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 case "--data": data = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a folder."); break;
                 case "--secrets": secretsFile = i + 1 < args.Count ? Path.GetFullPath(args[++i]) : throw new ArgumentException($"{arg} needs a file."); break;
+                case "--mount":
+                    var mount = i + 1 < args.Count ? args[++i].Split('=', 2) : [];
+                    if (mount.Length < 2 || !Core.Mounts.MountDeclarations.IsName(mount[0]) || !Path.IsPathFullyQualified(mount[1]))
+                        throw new ArgumentException($"{arg} needs a name and a folder with its full path, such as Music=D:\\Music.");
+                    mounts[mount[0]] = Path.GetFullPath(mount[1]);
+                    break;
                 case "--trust": trust = true; break;
                 case "--locked": locked = true; break;
                 case "--fullscreen": fullScreen = true; break;
@@ -137,7 +146,7 @@ public sealed record StartupOptions(
         }
         // --trust, --locked and --fullscreen only mean something for the world given with --run.
         return new StartupOptions(world, safeMode, noExtensions, folders, trusted, library, settings, run,
-            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData, data, secretsFile);
+            trust && run is not null, locked && run is not null, fullScreen && run is not null, browserData, data, secretsFile, mounts);
     }
 
     /// <summary>
@@ -225,6 +234,7 @@ public sealed class App : Application
         {
             UrlLauncher = uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
         };
+        shell.MountChoices = new MountChoices(startup.DataFolder(UserSettingsStore.DefaultPath, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), startup.Mounts);
         var (secrets, redact) = CreateSecretStore(startup.SecretsPath);
         var libraryPath = startup.LibraryPath ?? WorldLibrary.DefaultRoot;
         var scripting = new ScriptingViewModel(shell, environment.CreateCompiler(), catalog: environment.Catalog, secrets: secrets, redact: redact,

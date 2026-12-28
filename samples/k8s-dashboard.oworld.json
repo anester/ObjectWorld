@@ -53,6 +53,10 @@
           "kind": "string",
           "value": "stretch"
         },
+        "mounts": {
+          "kind": "string",
+          "value": ""
+        },
         "runScale": {
           "kind": "string",
           "value": "none"

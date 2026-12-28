@@ -294,6 +294,9 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     /// <summary>The browser profile folder (Spec 11 §4); set at startup. Null (as in tests) starts no browser.</summary>
     public string? BrowserDataFolder { get; set; }
 
+    /// <summary>Which folder of this computer each declared mount is (Spec 42 §4); in memory only unless the app gives another.</summary>
+    public Hosting.MountChoices MountChoices { get; set; } = new(null);
+
     private Func<bool> _trusted = () => true;
     private Func<bool> _safeMode = () => false;
 
