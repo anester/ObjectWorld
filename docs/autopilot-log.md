@@ -1734,3 +1734,25 @@ Choices:
 `WindowsOutput` itself has no test: it needs a sound device. By hand: real sound, unplugging headphones, changing the default device.
 
 Next: 43.5, the Player control and its script handle.
+
+**43.5** (cd376dd) The Music player control (`music.player`), its script handle `MusicPlayerObject`, and `PlayerRuntime`.
+Choices:
+- Volume goes from 0 to 100, and positions are in seconds. `muted` and `showControls` are additions; `muted` isn't saved.
+- A script's `Play` throws in design mode, in safe mode and in a world that isn't trusted. Before the control exists it waits for it, so the start script of a trusted world can start music.
+- Going to design mode, closing the control and safe mode pause it.
+- The user's volume, shuffle and repeat are saved with the world, but aren't undo steps.
+
+**43.6** (974bb0f) Audio files open in one player window, from the world's files and from any mount. SDK 1.16: `AddFileSetView`, for views that take several files.
+Choices:
+- The window plays at once, because the user opened the files. A folder means the audio files directly in it.
+- It closes with the world or app its files are from, and stays for the user's own folders. A file that was moved while it is listed counts as gone.
+
+**43.7** (9d7b4c5) `samples/music.oworld.json` ("Music" under Samples), its tests, help, and the walk `scripts/uia-check-music.ps1`. 2,957 tests pass, 57 skip (servers); the locked restore passes.
+Choices:
+- The sample's app runs once at a time, because what a search found is kept in `App.Store`: a saved property refuses references into a mount. It lists at most 500 songs.
+- Saved playlists can be added and replaced, not removed.
+Fixed on the way: tracks that were added to a new player before any `Load` never played.
+Checked in the real app, at volume 0 with generated tones: the app asks for its folder, search, add, play, pause, next, save, stop, and closing while it plays. That also ran `WindowsOutput` on a real device for the first time, with silence.
+By hand: real sound in every format, seeking, unplugging headphones or a drive while playing, changing the default device, long playlists; the look of the player, its compact form and the player window, which only headless tests have opened.
+
+Next: push, and wait for the build.
