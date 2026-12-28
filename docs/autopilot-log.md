@@ -1531,3 +1531,5 @@ Choice: the Files pane got a button with the same actions as a right-click, for 
 
 To check by hand for Spec 41: the look of the Files pane, file windows and the File browser; dragging between Windows, the pane and the desktop;
 editing in a real other program; a big import with Cancel; and opening a copy of a real older world, then "Before files".
+
+Spec 41 pushed at fe824fa, build not confirmed yet.
