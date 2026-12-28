@@ -1682,3 +1682,11 @@ Choices and deviations:
 By hand: the look of the bar.
 
 Next: 42.7, the "depends on this computer" note.
+
+**42.7** (90456f7) The "Depends on this computer" note under a path in the inspector, and a list of such objects and of the declared mounts before an export. 2,884 tests pass, 57 skip (servers).
+Choices:
+- It goes for every property with a path hint: the Files extension's File and Folder, an Image's path, and also the picture paths of windows and apps. An Image that shows a file of the world has no note.
+- Export asks once, together with the question about table names (Spec 44 §6), and only when there is something to say. Exporting from the library and from the app library say it too.
+By hand: the look of the note and of the question.
+
+Next: 42.8, the sample, completion of `Mounts["…"]`, the UI Automation walk and the remaining checks of §9.
