@@ -1697,3 +1697,5 @@ Choice: a favourite picture is kept in `App.Store` of the world, so that the sam
 By hand for Spec 42: the look of the dialogs, the bar and the notes; the real folder dialog; `PickAsync` in the real app; an unplugged drive and a dead network drive; dragging from Mounts.
 
 Spec 42 is complete.
+
+Spec 42 pushed at 38b39ad, build not confirmed yet.
