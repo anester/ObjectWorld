@@ -126,6 +126,12 @@ public sealed partial class ShellViewModel
         }));
     }
 
+    /// <summary>Set for an app's instance: the world it is in.</summary>
+    public WorldRuntime? HostWorld { get; init; }
+
+    /// <summary>The world whose files a File browser shows (Spec 41 §9): in an app, the world the app is in. Only the host's own views may use it, and only as far as the app's <c>WorldFiles</c> allows.</summary>
+    internal WorldRuntime FilesWorld => HostWorld ?? _app?.Host ?? _world;
+
     /// <summary>Opens the app editor on an App object of the open world. False when it can't be edited.</summary>
     public bool EditApp(ObjectId appId)
     {
@@ -137,6 +143,7 @@ public sealed partial class ShellViewModel
         {
             inner = WorldRuntime.Restore(document.World, host.Dispatcher, host.Types, host.Handles);
             inner.Contents = host.Contents;
+            inner.WorldFiles = Hosting.AppHost.AccessFor(host, appId);
             inner.FileLimits = host.FileLimits;
         }
         catch (InvalidWorldException ex)

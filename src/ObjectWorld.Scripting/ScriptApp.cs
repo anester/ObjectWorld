@@ -28,6 +28,12 @@ public sealed class ScriptApp
         _store = store;
     }
 
+    /// <summary>
+    /// The app's own files (Spec 41 §9), which travel with it: its pictures, templates and documents. In a running app, changes to them last
+    /// until it closes; what should last goes in <c>Files</c>, the world's, or in <see cref="Store"/>.
+    /// </summary>
+    public ScriptFiles Files { get; init; } = ScriptFiles.None;
+
     /// <summary>Named values that survive closing the app and the world (Spec 14 §4); one store per app.</summary>
     public ScriptStore Store => _store ?? throw new InvalidOperationException("App.Store is available in the open world and in running apps, not here.");
 

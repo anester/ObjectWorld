@@ -70,6 +70,35 @@ public sealed class WorldRuntime : IWorldRuntime
     /// <summary>This computer's limits on the world's files; applied to every change from now on.</summary>
     public Files.WorldFileLimits FileLimits { get; set; } = Core.Files.WorldFileLimits.Default;
 
+    /// <summary>The files the <c>Files</c> global, bindings and events use: this world's, or in an app those of the world it is in, as far as it may (Spec 41 §9).</summary>
+    public Files.WorldFileAccess WorldFiles
+    {
+        get => _worldFiles ??= new Files.WorldFileAccess(this);
+        set => _worldFiles = value;
+    }
+
+    private Files.WorldFileAccess? _worldFiles;
+
+    /// <summary><see cref="FlushFiles"/> for a script's thread: waits until the owner has done it.</summary>
+    internal void FlushFilesFromAnyThread(Files.FileId id)
+    {
+        if (FlushingFiles is null)
+            return;
+        if (_dispatcher.CheckAccess())
+        {
+            FlushFiles(id);
+            return;
+        }
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dispatcher.Post(() =>
+        {
+            try { FlushFiles(id); }
+            finally { done.TrySetResult(); }
+        });
+        try { done.Task.Wait(_closing.Token); }
+        catch (OperationCanceledException) { throw new WorldClosedException(); }
+    }
+
     /// <summary>Asks open editors to write what was typed in a file, or in every file (null), and is not yet stored; true when the world is about to close.</summary>
     public event Action<Files.FileId?, bool>? FlushingFiles;
 

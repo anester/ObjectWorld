@@ -117,10 +117,11 @@ public sealed class ScriptDocs(WorldRuntime? world, Func<bool>? trusted = null)
         {
             var table = _docs.Load(_name, out _);
             var rows = where is null ? Enumerable.Range(0, table.Rows.Count) : table.Find(where);
-            return [.. rows.Select(r => (IReadOnlyDictionary<string, object?>)table.Columns
-                .Select((c, i) => (c.Name, Value: Typed(c, table.Rows[r][i])))
-                .ToDictionary(p => p.Name, p => p.Value))];
+            return [.. rows.Select(r => Row(table, r))];
         }
+
+        internal static IReadOnlyDictionary<string, object?> Row(DocumentTable table, int row) =>
+            table.Columns.Select((c, i) => (c.Name, Value: Typed(c, table.Rows[row][i]))).ToDictionary(p => p.Name, p => p.Value);
 
         private static object? Typed(DocumentColumn column, string? text)
         {

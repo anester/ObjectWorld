@@ -390,7 +390,10 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         var host = new HostSession(Session, Runtimes, Refresh, _services, _workspaceText);
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
-        Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"));
+        Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"))
+        {
+            Files = OwnFiles(_shell.World),
+        };
         var appCode = Session.SharedCode;
         appCode.Inherited = host.Session.SharedCode;
         // Trusting the world from inside the app editor loads the world's shared code straight away.
@@ -653,5 +656,11 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _warmUp.Cancel();
         if (_language.IsValueCreated)
             _language.Value.Dispose();
+    }
+
+    private ScriptFiles OwnFiles(WorldRuntime app)
+    {
+        var own = new Core.Files.WorldFileAccess(app);
+        return new ScriptFiles(() => own, () => IsTrusted);
     }
 }

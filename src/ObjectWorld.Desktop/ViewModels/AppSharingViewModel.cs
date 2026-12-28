@@ -126,6 +126,14 @@ public sealed class AppSharingViewModel(
         var notes = new List<string>();
         if (disabled)
             notes.Add("its behaviors are off until you enable them");
+        // The one thing of the world an app can reach by itself (Spec 41 §9), so it is said when one arrives.
+        if (shell.World.TryGetSnapshot(app.Id)?.GetProperty(PropertyKeys.FilesAccess).AsStringOrNull() is { } files)
+            notes.Add(files switch
+            {
+                Core.Files.FileAccessLevels.None => "it may not use this world's files",
+                Core.Files.FileAccessLevels.Read => "it may read this world's files",
+                _ => "it may read and change this world's files (World files in the inspector)",
+            });
         if (missing.Count > 0)
             notes.Add($"it needs secret{(missing.Count > 1 ? "s" : "")} {string.Join(", ", missing)} (Tools → Secrets)");
         if (missingExtensions.Count > 0)

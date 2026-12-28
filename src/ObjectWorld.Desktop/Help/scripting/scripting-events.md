@@ -13,6 +13,8 @@ A type declares **slots**, the events its objects raise. A behavior is the code 
 | `Click` | Buttons, hyperlinks, images and stat tiles, when clicked in interact mode. |
 | `Changed` | Input controls, when the **user** changes the value. `Event.Data` holds the new value. |
 | `SelectionChanged` | Lists and tabs, when the user picks a row or page. |
+| `FileOpened` | File browsers, when the user opens a file. |
+| `FilesChanged` | The world, when its [files](help:scripting/files) change. |
 | `Tick` | Clocks, every `intervalMs` while running. |
 
 Extensions add their own, such as `Completed` and `Failed` on queries and requests.

@@ -64,7 +64,7 @@ public sealed class MainWindow : Window
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         FileViews = environment.CreateFileViews();
         FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
-        shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is not null);
+        shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is { } window ? window.Close : null);
         ViewHost = new WorldViewHost(shell, renderers, time);
         Instances = new InstanceWindows(shell, scripting, renderers, ViewHost, time);
         // After the views have applied a change (handlers run in order), so overlaps use the new bounds.

@@ -76,7 +76,7 @@ public sealed partial class ExtensionCatalog
 
     public TypeRegistry CreateTypeRegistry()
     {
-        var registry = new TypeRegistry();
+        var registry = new TypeRegistry { TypeOfFileName = FileTypes.TypeIdFor };
         foreach (var (type, owner) in _types)
             registry.Register(type, owner);
         foreach (var (id, name, owner) in _fileTypeOwners)

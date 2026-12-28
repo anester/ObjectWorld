@@ -13,6 +13,7 @@ These names are available in every behavior:
 | `World` | The open world: find, get, create and delete objects. |
 | `Self` | The object whose behavior is running, as an `ObjectHandle`. |
 | `Event` | What happened: `Slot`, `SourceId`, `Timestamp` (UTC), `Text`, `Data` and `Depth`. |
+| `Files` | The [files kept in the world](help:scripting/files) by path: `Files.ReadText("/Notes/todo.md")`. |
 | `Vars` | The world's [variables](help:types/variable) by name: `Vars["CurrentUser"].Value`. |
 | `Bus` | The message bus: `Bus.Publish(queue, data)` and `Bus.Subscribe(queue, handler)`; see [Queue](help:types/queue). |
 | `App` | Inside an [app](help:types/app): this instance and its window. `App.Store` keeps values between runs, also in the world; see [Queue](help:types/queue). |

@@ -49,6 +49,7 @@ public static class TypeKeys
 public static class PropertyKeys
 {
     public const string WindowWidth = "windowWidth";
+    public const string FilesAccess = "filesAccess";
     public const string WindowHeight = "windowHeight";
     public const string MinWindowWidth = "minWindowWidth";
     public const string MinWindowHeight = "minWindowHeight";
@@ -139,6 +140,9 @@ public static class SlotNames
 
     /// <summary>A file was opened in a File browser (Spec 41 §8).</summary>
     public const string FileOpened = "FileOpened";
+
+    /// <summary>On the world: files were added, changed, moved or deleted (Spec 41 §9).</summary>
+    public const string FilesChanged = "FilesChanged";
 
     /// <summary>Ctrl+Enter in a Source editor.</summary>
     public const string Submitted = "Submitted";
@@ -406,7 +410,7 @@ public static class BuiltInTypes
                 },
             ],
             // Raised on an app's own world when an instance of it is about to close (Spec 12 §7).
-            [SlotNames.Closing, SlotNames.Started]);
+            [SlotNames.Closing, SlotNames.Started, SlotNames.FilesChanged]);
 
         yield return new(TypeKeys.Desktop, "Desktop", isVisual: true, isUserCreatable: false, ContainmentKind.Visual,
             [
@@ -481,6 +485,11 @@ public static class BuiltInTypes
                     Description = "Optional: a picture to use instead of icon. Relative paths start at the world file's folder.",
                     PathHint = PathHint.File,
                     FileFilter = ImageFileFilter,
+                },
+                new(PropertyKeys.FilesAccess, ValueKind.String, WorldValue.Of(Files.FileAccessLevels.Full), validator: OneOf(Files.FileAccessLevels.All))
+                {
+                    Description = "What the app may do with the world's files: full, read or none. It applies to open apps at once. The app's own files aren't affected.",
+                    DisplayName = "World files",
                 },
                 Size(PropertyKeys.WindowWidth, 640, "The instance window's width when it opens; the app is designed at this size."),
                 Size(PropertyKeys.WindowHeight, 480, "The instance window's height when it opens."),

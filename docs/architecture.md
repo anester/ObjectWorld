@@ -1066,3 +1066,11 @@ lists the same types under `fileTypes` (`id`, `name`, `extensions`); registratio
   leaves and at `WorldRuntime.FlushFiles` (every save calls it). When a file changes under unwritten typing the user chooses; closing
   without an answer keeps both, the typing as "name (my changes)".
 - A table file (`.owtable`, `TableFile`) is JSON with the column types and one row a line.
+
+**In the window.** `FilesViewModel` and `FilesView` are the Files pane and the File browser control (`FileBrowserView`). `FileWindows` holds the
+windows of open files, `ExternalEdits` the copies being edited in another program (only `Program` turns it on, so no test can start one).
+
+**Scripts and apps.** `WorldRuntime.WorldFiles` is a `WorldFileAccess`: what the `Files` global, `{file:/path}` bindings and the `FilesChanged`
+event use. In an app's instance it is one for the host world, made by `AppHost.AccessFor`. This is the one exception to the island rule: it
+keeps the host world private, offers nothing but files, and looks up the App object's `filesAccess` at every use. The app's own files are
+`App.Files`. A File browser in an app is the app's too, so its changes go through the same access.

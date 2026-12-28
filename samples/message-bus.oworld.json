@@ -429,6 +429,10 @@
       "children": [],
       "revision": 2,
       "properties": {
+        "filesAccess": {
+          "kind": "string",
+          "value": "full"
+        },
         "icon": {
           "kind": "string",
           "value": "Cube"

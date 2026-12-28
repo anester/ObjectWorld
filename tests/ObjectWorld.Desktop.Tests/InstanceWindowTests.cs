@@ -42,6 +42,39 @@ public class InstanceWindowTests
         return app;
     }
 
+    [AvaloniaFact]
+    public void A_file_browser_in_an_app_shows_the_worlds_files_as_far_as_filesAccess_allows()
+    {
+        var content = _shell.World.Contents.Add(new MemoryStream("x"u8.ToArray()));
+        Assert.True(_shell.Run(new Core.Files.CreateFileCommand(null, "a.txt", content, "text", DateTimeOffset.UtcNow)).Succeeded);
+        _shell.CreateFromPalette(TypeKeys.App);
+        var app = _shell.SelectedId!.Value;
+        Assert.True(_shell.EditApp(app));
+        _shell.CreateFromPalette(TypeKeys.FileBrowser);
+        var browser = _shell.SelectedId!.Value;
+        Set(browser, "allowEdit", WorldValue.Of(true));
+        _shell.CloseAppEditor();
+        Dispatcher.UIThread.RunJobs();
+
+        var window = Launch(app);
+        var view = (Rendering.FileBrowserView)window.Content.Views[browser];
+        var file = Assert.Single(view.Model!.Rows).Entry;
+        Assert.True(view.Model.Rename(file, "b.txt"));
+        Assert.NotNull(_shell.World.Files.At("/b.txt"));
+        view.Model.Open(file.Id);
+        Assert.Single(_window.FileWindows.Open);
+
+        Set(app, PropertyKeys.FilesAccess, WorldValue.Of("read"));
+        Assert.Empty(_window.FileWindows.Open);
+        Assert.False(view.Model.CanEdit);
+        Assert.Single(view.Model.Rows);
+        Set(app, PropertyKeys.FilesAccess, WorldValue.Of("none"));
+        Assert.Contains("may not use", view.Message);
+        Set(app, PropertyKeys.FilesAccess, WorldValue.Of("full"));
+        Assert.Null(view.Message);
+        Assert.True(view.Model.CanEdit);
+    }
+
     private void Set(ObjectId id, string key, WorldValue value) => Assert.True(_shell.Run(new SetPropertyCommand(id, key, value)).Succeeded);
 
     private InstanceWindow Launch(ObjectId app)

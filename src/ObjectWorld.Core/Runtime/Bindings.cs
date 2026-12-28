@@ -41,7 +41,14 @@ public sealed class BindingTemplate
     public bool IsSingleHole => Parts is [{ IsHole: true }];
 
     /// <summary>Whether any hole is more than a plain <c>Object.property</c> path, so it must be compiled as C#.</summary>
-    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null && DocPathOf(p.Text) is null && SourcePathOf(p.Text) is null);
+    public bool HasExpressions => Parts.Any(p => p.IsHole && PathOf(p.Text) is null && StatePathOf(p.Text) is null && DocPathOf(p.Text) is null && SourcePathOf(p.Text) is null && FilePathOf(p.Text) is null);
+
+    /// <summary>The path of a hole that is exactly <c>file:/Notes/todo.md</c> (Spec 41 §9), the text of a file of the world; null otherwise.</summary>
+    public static string? FilePathOf(string code)
+    {
+        code = code.Trim();
+        return code.StartsWith("file:", StringComparison.Ordinal) && code[5..].Trim() is ['/', _, ..] path ? path : null;
+    }
 
     /// <summary>Whether any hole reads a stored value, <c>{state:Object.key}</c> (Spec 32 §1).</summary>
     public bool ReadsState => Parts.Any(p => p.IsHole && StatePathOf(p.Text) is not null);
@@ -76,7 +83,7 @@ public sealed class BindingTemplate
 
     /// <summary>Whether this can name a binding source: lower case letters and digits, starting with a letter, and not one the engine keeps.</summary>
     public static bool IsSourcePrefix(string? prefix) =>
-        !string.IsNullOrEmpty(prefix) && prefix is not ("state" or "doc") && char.IsAsciiLetterLower(prefix[0]) && prefix.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c));
+        !string.IsNullOrEmpty(prefix) && prefix is not ("state" or "doc" or "file") && char.IsAsciiLetterLower(prefix[0]) && prefix.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c));
 
     /// <summary>
     /// The parts of a hole that is exactly <c>prefix:Object!rest</c>, a read from an extension's binding source (Spec 40.3),
@@ -157,7 +164,9 @@ public sealed class BindingTemplate
             }
 
             var names = new List<(int Start, int Length)>();
-            var end = CodeScanner.Scan(text, i + 1, names);
+            // A path is text, not code: a quote in it doesn't open anything.
+            var isFile = text.AsSpan(i + 1).TrimStart().StartsWith("file:/");
+            var end = isFile ? text.IndexOf('}', i) is var close and >= 0 ? close : text.Length : CodeScanner.Scan(text, i + 1, names);
             if (end >= text.Length)
             {
                 error = "A '{' is not closed. Write '{{' for a brace in the text.";

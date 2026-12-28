@@ -1456,3 +1456,22 @@ Choices: `allowEdit` is off by default, and then files open read-only too; a fol
 above it; `selected` isn't saved. In an app the control shows the app's own files until 41.12.
 
 To check by hand: how the control looks on a desktop, in a window and docked.
+
+41.11: the `Files` global (workspace and behaviors), `FilesChanged` on the world, and `{file:/path}` bindings. A help page.
+
+Choices: a chain of handlers that keep writing files is stopped by the existing limit of 8 behavior-triggered steps, not a new one of 20
+rounds: the same rule as every other event. `WriteText` keeps the encoding of a file that is there. `Move` and `Copy` never replace. A path
+with a `}` can't be used in a binding. Completion of paths comes with 41.16, whose task names it.
+
+41.12: `filesAccess` on the App object (full, read, none; full by default, also for apps saved before), enforced in `WorldFileAccess`, the
+object an instance is given; it covers the API, bindings, events, the File browser and the windows it opened, and applies to open apps at
+once. `App.Files` is the app's own files. Tests cover each level, the live change, and that nothing but files crosses. Adding an app says
+what it may do with the world's files. Three samples were regenerated (only the new property).
+
+Full run: 2,481 tests, where the three sample comparisons and one new test failed; the samples were regenerated, and a file window now also
+opens when the main window is hidden. Those test classes were run again and pass (183).
+
+Left for 41.13 and 41.14: copying an App with files between worlds takes only the entries, not yet the contents from the other world's
+store; objects in an app that use a file from either place (nothing uses file references yet).
+
+To check by hand: the message when adding an app, and World files in the App's inspector.

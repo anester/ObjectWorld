@@ -14,8 +14,8 @@ using ObjectWorld.Hosting;
 namespace ObjectWorld.Desktop.Rendering;
 
 /// <summary>What the window gives the canvases it shows, so an object can show files (Spec 41 §8).</summary>
-/// <param name="Open">Opens a file in its own window; the last argument allows no changes.</param>
-public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, bool> Open);
+/// <param name="Open">Opens a file in its own window and gives what closes it; the last argument allows no changes.</param>
+public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, Action?> Open);
 
 /// <summary>The File browser control (Spec 41 §8): the Files pane's view, held inside one folder.</summary>
 public sealed class FileBrowserView : ObjectView
@@ -24,11 +24,17 @@ public sealed class FileBrowserView : ObjectView
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Margin = new Avalonia.Thickness(8), Foreground = Brushes.Gray };
     private readonly FilesViewModel? _model;
     private readonly FilesView? _view;
+    private readonly WorldRuntime _files;
+    private readonly WorldFileAccess _access;
+    private readonly List<Action> _opened = [];
+    private FileAccessLevel _level;
     private string _folder = "/";
     private bool _allowEdit;
 
     public FileBrowserView(IRenderContext context, ObjectId id) : base(context, id)
     {
+        _files = (context as ShellViewModel)?.FilesWorld ?? context.World;
+        _access = context.World.WorldFiles;
         SetContent(_frame);
         if (context is not ShellViewModel { FileServices: { } services } shell)
         {
@@ -36,7 +42,7 @@ public sealed class FileBrowserView : ObjectView
             _frame.Child = _message;
             return;
         }
-        _model = new FilesViewModel(new FilesHost(context.World, context.Run, shell.History.BeginGroup, message => context.ReportError(message, id)), services.Types, services.Dialogs);
+        _model = new FilesViewModel(new FilesHost(_files, Run, _files == context.World ? shell.History.BeginGroup : _ => null, message => context.ReportError(message, id)), services.Types, services.Dialogs);
         _view = new FilesView(_model, services.Views, services.Dialogs);
         _model.SelectionChanged += (_, _) =>
         {
@@ -51,9 +57,19 @@ public sealed class FileBrowserView : ObjectView
             if (Context.Mode != CanvasMode.Interact || IsDisposed || _model.Files.Find(file) is not { } entry)
                 return;
             Context.RaiseObjectEvent(Id, SlotNames.FileOpened, Describe(entry));
-            services.Open(Context.World, file, Context.Run, type, !_allowEdit);
+            if (services.Open(_files, file, Run, type, !_model.AllowEdit) is { } close)
+                _opened.Add(close);
         };
-        context.World.Changed += OnWorldChanged;
+        _access.Changed += OnFilesChanged;
+    }
+
+    /// <summary>In an app every change goes through what the app may do with the world's files, looked up at that moment.</summary>
+    private CommandResult Run(WorldCommand command)
+    {
+        if (command is not FileCommand file || _files == Context.World)
+            return Context.Run(command);
+        try { return _access.Run(file); }
+        catch (WorldFileException ex) { return CommandResult.Failure(ex.Message); }
     }
 
     public FilesViewModel? Model => _model;
@@ -71,10 +87,20 @@ public sealed class FileBrowserView : ObjectView
         ["isFolder"] = WorldValue.Of(file.IsFolder),
     });
 
-    private void OnWorldChanged(object? sender, WorldChange change)
+    private void OnFilesChanged(System.Collections.Immutable.ImmutableArray<FileChange> changes, object? by)
     {
-        if (change.Kind == WorldChangeKind.FilesChanged && !IsDisposed)
-            Limit(); // the folder may be there now, or gone
+        if (IsDisposed)
+            return;
+        if (_access.Level < _level)
+            CloseOpened(); // a window opened with more than is allowed now
+        Limit(); // the folder may be there now, or gone
+    }
+
+    private void CloseOpened()
+    {
+        foreach (var close in _opened)
+            close();
+        _opened.Clear();
     }
 
     protected override void Update(ObjectSnapshot snapshot)
@@ -83,7 +109,6 @@ public sealed class FileBrowserView : ObjectView
             return;
         _folder = snapshot.GetProperty("folder").AsString().Trim();
         _allowEdit = snapshot.GetProperty("allowEdit").AsBool();
-        _model.AllowEdit = _allowEdit;
         var icons = snapshot.GetProperty("view").AsString() == "icons";
         if (_model.Icons != icons)
             _model.SetIcons(icons);
@@ -95,10 +120,18 @@ public sealed class FileBrowserView : ObjectView
     private void Limit(string? extensions = null)
     {
         FileId? root = null;
+        _level = _access.Level;
+        _model!.AllowEdit = _allowEdit && _level == FileAccessLevel.Full;
+        if (_level == FileAccessLevel.None)
+        {
+            _message.Text = "This app may not use the world's files.";
+            _frame.Child = _message;
+            return;
+        }
         if (_folder is not ("" or "/"))
         {
             FileEntry? found = null;
-            try { found = Context.World.Files.At(_folder.StartsWith('/') ? _folder : "/" + _folder); }
+            try { found = _files.Files.At(_folder.StartsWith('/') ? _folder : "/" + _folder); }
             catch (WorldFileException) { }
             if (found is not { IsFolder: true })
             {
@@ -108,13 +141,13 @@ public sealed class FileBrowserView : ObjectView
             }
             root = found.Id;
         }
-        _model!.Limit(root, extensions?.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(e => e.TrimStart('*').TrimStart('.').ToLowerInvariant()).ToList() ?? _model.Extensions);
+        _model.Limit(root, extensions?.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(e => e.TrimStart('*').TrimStart('.').ToLowerInvariant()).ToList() ?? _model.Extensions);
         _frame.Child = _view;
     }
 
     public override void Dispose()
     {
-        Context.World.Changed -= OnWorldChanged;
+        _access.Changed -= OnFilesChanged;
         _view?.Dispose();
         _model?.Dispose();
         base.Dispose();

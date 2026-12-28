@@ -49,6 +49,8 @@ public sealed class BindingEngine : IDisposable
         _code = code;
         _time = time ?? TimeProvider.System;
         _world.Changed += OnWorldChanged;
+        _files = _world.WorldFiles;
+        _files.Changed += OnFilesChanged;
         _code.Rebuilt += Restart;
     }
 
@@ -115,6 +117,8 @@ public sealed class BindingEngine : IDisposable
 
     /// <summary>Why a binding last failed, or null. On the dispatcher.</summary>
     public string? ErrorFor(ObjectId target, string key) => _bindings.GetValueOrDefault((target, key))?.Error;
+
+    private readonly Core.Files.WorldFileAccess _files;
 
     private void OnWorldChanged(object? sender, WorldChange change)
     {
@@ -247,7 +251,7 @@ public sealed class BindingEngine : IDisposable
             if (!template.HasExpressions)
             {
                 binding.Note = null;
-                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : BindingTemplate.SourcePathOf(p.Text) is { } src ? ReadSource(src.Prefix, src.Object, src.Tail) : ReadPath(names, BindingTemplate.DocPathOf(p.Text) ?? BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
+                Apply(binding, template, [.. template.Parts.Select(p => p.IsHole ? (BindingTemplate.StatePathOf(p.Text) is { } sp ? ReadState(binding, sp.Object, sp.Key) : BindingTemplate.FilePathOf(p.Text) is { } file ? ReadFile(file) : BindingTemplate.SourcePathOf(p.Text) is { } src ? ReadSource(src.Prefix, src.Object, src.Tail) : ReadPath(names, BindingTemplate.DocPathOf(p.Text) ?? BindingTemplate.PathOf(p.Text)!)) : WorldValue.Of(p.Text))], origin);
                 return;
             }
 
@@ -427,6 +431,46 @@ public sealed class BindingEngine : IDisposable
         return BusValues.FromJson(json);
     }
 
+    /// <summary>The text of a file of the world (Spec 41 §9), by path.</summary>
+    private WorldValue ReadFile(string path)
+    {
+        try
+        {
+            var space = _world.WorldFiles;
+            if (space.Files.At(path) is not { IsFolder: false } file)
+                throw new BindingException($"There is no file '{path}'.");
+            if (file.Size > Core.Files.ContentStoreExtensions.MaxWholeRead)
+                throw new BindingException($"'{path}' is too large to show in a binding.");
+            using var stream = space.Open(file.Content!.Value);
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            return Core.Files.TextFormat.TryRead(bytes.ToArray(), out var text, out _) ? WorldValue.Of(text) : throw new BindingException($"'{path}' isn't text.");
+        }
+        catch (IOException ex)
+        {
+            throw new BindingException($"'{path}' can't be read: {ex.Message}");
+        }
+    }
+
+    private static bool ReadsFiles(Binding binding, IReadOnlyCollection<Core.Files.FileChange> changes) =>
+        binding.Template is { } template && template.Parts.Any(p => p.IsHole && BindingTemplate.FilePathOf(p.Text) is { } path &&
+            (changes.Count == 0 || changes.Any(c => Touches(c.Path, path) || c.OldPath is { } old && Touches(old, path))));
+
+    /// <summary>A change of the file itself, or of a folder it is in.</summary>
+    private static bool Touches(string changed, string path) =>
+        path.StartsWith(changed, StringComparison.OrdinalIgnoreCase) && (path.Length == changed.Length || path[changed.Length] == '/');
+
+    private void OnFilesChanged(System.Collections.Immutable.ImmutableArray<Core.Files.FileChange> changes, object? by)
+    {
+        if (!_enabled || _disposed)
+            return;
+        var dirty = _bindings.Values.Where(b => ReadsFiles(b, changes)).ToList();
+        foreach (var binding in dirty)
+            Mark(binding, by);
+        if (dirty.Count > 0)
+            Schedule();
+    }
+
     /// <summary>A read from an extension's binding source, e.g. <c>{sheet:Budget!Sheet1!B2}</c> (Spec 40.3).</summary>
     private WorldValue ReadSource(string prefix, string objectName, string tail)
     {
@@ -553,6 +597,7 @@ public sealed class BindingEngine : IDisposable
             return;
         _disposed = true;
         _world.Changed -= OnWorldChanged;
+        _files.Changed -= OnFilesChanged;
         _code.Rebuilt -= Restart;
         if (_state is not null)
             _state.ValueChanged -= OnStateChanged;

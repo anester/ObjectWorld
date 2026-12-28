@@ -19,6 +19,13 @@ public sealed class AppObject : ObjectHandle
         set => Set(PropertyKeys.Title, WorldValue.Of(value));
     }
 
+    /// <summary>What the app may do with the world's files: <c>full</c>, <c>read</c> or <c>none</c>.</summary>
+    public string FilesAccess
+    {
+        get => GetString(PropertyKeys.FilesAccess);
+        set => Set(PropertyKeys.FilesAccess, WorldValue.Of(value));
+    }
+
     /// <summary>The instance window's width when it opens.</summary>
     public double WindowWidth
     {

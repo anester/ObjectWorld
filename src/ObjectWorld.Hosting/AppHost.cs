@@ -63,8 +63,9 @@ public sealed class AppInstance : IScriptAppWindow
             SafeMode = shared.SafeMode(),
             Help = shared.Help,
         };
+        var own = new Core.Files.WorldFileAccess(world);
         Session.SharedCode.Inherited = shared.SharedCode();
-        Session.App = new ScriptApp(this, shared.Bus() is { } bus ? new ScriptStore(bus.Store, ScriptStore.AppScope(appId)) : null);
+        Session.App = new ScriptApp(this, shared.Bus() is { } bus ? new ScriptStore(bus.Store, ScriptStore.AppScope(appId)) : null) { Files = new ScriptFiles(() => own, () => Session.Trusted) };
         Session.Bus = shared.Bus()?.Connect(Session, new BusSender(Id, title));
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)
@@ -223,6 +224,7 @@ public sealed class AppHost : IAppLauncher, IDisposable
         var world = WorldRuntime.Restore(document.World with { WorldId = Guid.NewGuid() }, _host.Dispatcher, _host.Types, _host.Handles);
         world.Contents = _host.Contents;
         world.FileLimits = _host.FileLimits;
+        world.WorldFiles = AccessFor(_host, appId);
         FillTheWindow(world);
         var instance = new AppInstance(appId, document, world, title, _services);
         instance.CloseRequested = () => RequestClose(instance);
@@ -352,8 +354,19 @@ public sealed class AppHost : IAppLauncher, IDisposable
         ]));
     }
 
+    /// <summary>
+    /// The host's files as an app may use them (Spec 41 §9), the one exception to the island rule. The App object says how much, at every use,
+    /// so a change applies to open apps at once; without the object there is nothing.
+    /// </summary>
+    public static Core.Files.WorldFileAccess AccessFor(WorldRuntime host, ObjectId app) =>
+        new(host, () => host.IsClosed || host.TryGetSnapshot(app) is not { } found ? Core.Files.FileAccessLevel.None
+            : Core.Files.FileAccessLevels.Parse(found.GetProperty(PropertyKeys.FilesAccess).AsStringOrNull()));
+
     private void OnHostChanged(object? sender, WorldChange change)
     {
+        if (change.Kind == WorldChangeKind.PropertiesChanged && change.ChangedKeys.Contains(PropertyKeys.FilesAccess))
+            foreach (var instance in _instances.Where(i => i.AppId == change.ObjectId).ToList())
+                instance.World.WorldFiles.LevelChanged();
         if (change.Kind != WorldChangeKind.Deleted)
             return;
         // Deleting an app deletes its store, which is kept outside the world.

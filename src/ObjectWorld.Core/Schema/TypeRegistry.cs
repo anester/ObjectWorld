@@ -22,6 +22,9 @@ public sealed class TypeRegistry
     /// <summary>Adds a file type; also one whose extension is missing, from a saved world. The first one with an ID stays.</summary>
     public void RegisterFileType(string id, string name, TypeOwner? owner) => _fileTypes.TryAdd(id, new FileTypeInfo(id, name, owner));
 
+    /// <summary>The file type ID a file name means; none until the host sets it.</summary>
+    public Func<string, string?>? TypeOfFileName { get; set; }
+
     public FileTypeInfo? FileType(string? id) => id is null ? null : _fileTypes.GetValueOrDefault(id);
 
     private readonly Dictionary<string, BindingSourceReader> _bindingSources = new(StringComparer.Ordinal);

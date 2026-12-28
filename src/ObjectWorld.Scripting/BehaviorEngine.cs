@@ -54,6 +54,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
             if (_world.Types.TryGet(existing.TypeKey, out var type) && type.DescribeChange is not null)
                 _seen[existing.Id] = existing;
         _world.Changed += OnWorldChanged;
+        _worldFiles = _world.WorldFiles;
+        _worldFiles.Changed += OnFilesChanged;
     }
 
     // Objects whose type describes its changes (Spreadsheet): the snapshot last seen, and the changes waiting for the next batch.
@@ -91,6 +93,44 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
         pending.Items.Add(item);
         pending.Cause = by;
         pending.Timer ??= _time.CreateTimer(_ => _world.Dispatcher.Post(() => FlushChanges(change.ObjectId)), null, ChangeBatch, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Files changed: one <c>FilesChanged</c> on the world for what happens within 100 ms (Spec 41 §9). A handler's own writes count as its chain, which has an end.</summary>
+    private void OnFilesChanged(System.Collections.Immutable.ImmutableArray<Core.Files.FileChange> changes, object? by)
+    {
+        if (changes.Length == 0 || _world.IsClosed)
+            return;
+        _files ??= new PendingChanges();
+        _files.Items.AddRange(changes.Select(c =>
+        {
+            var item = new Dictionary<string, WorldValue>
+            {
+                ["path"] = WorldValue.Of(c.Path),
+                ["change"] = WorldValue.Of(c.Kind.ToString().ToLowerInvariant()),
+                ["isFolder"] = WorldValue.Of(c.IsFolder),
+                ["by"] = WorldValue.Of(by is null ? "user" : "script"),
+            };
+            if (c.OldPath is { } old)
+                item["oldPath"] = WorldValue.Of(old);
+            return new MapValue(item);
+        }));
+        _files.Cause = by ?? _files.Cause;
+        _files.Timer ??= _time.CreateTimer(_ => _world.Dispatcher.Post(FlushFiles), null, ChangeBatch, Timeout.InfiniteTimeSpan);
+    }
+
+    private readonly Core.Files.WorldFileAccess _worldFiles;
+    private PendingChanges? _files;
+
+    private void FlushFiles()
+    {
+        if (_files is not { } pending)
+            return;
+        _files = null;
+        pending.Timer?.Dispose();
+        if (_world.IsClosed || pending.Items.Count == 0)
+            return;
+        var data = new Dictionary<string, WorldValue>(((MapValue)pending.Items[0]).Entries) { ["changes"] = new ListValue(pending.Items.Take(100)), ["count"] = WorldValue.Of((long)pending.Items.Count) };
+        RaiseCore(_world.RootId, SlotNames.FilesChanged, null, new MapValue(data), pending.Cause);
     }
 
     private void FlushChanges(ObjectId id)
@@ -287,7 +327,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 new ScriptBus(Bus, $"{target}/{evt.Slot}", evt.Depth),
                 StateFor?.Invoke(ScriptState.ObjectScope(target)),
                 new ScriptDocs(_world, DocsTrusted),
-                new ScriptSheets(_world));
+                new ScriptSheets(_world),
+                new ScriptFiles(() => _world.WorldFiles, DocsTrusted));
 
             try
             {
@@ -355,6 +396,7 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     {
         _enabled = false;
         _world.Changed -= OnWorldChanged;
+        _worldFiles.Changed -= OnFilesChanged;
         foreach (var pending in _pending.Values)
             pending.Timer?.Dispose();
     }

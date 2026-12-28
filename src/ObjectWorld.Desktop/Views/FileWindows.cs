@@ -48,7 +48,10 @@ public sealed class FileWindows(Window owner, FileViewRegistry views, UserSettin
             view.Dispose();
         };
         _open[(world, id)] = window;
-        window.Show(owner);
+        if (owner.IsVisible)
+            window.Show(owner);
+        else
+            window.Show();
         return window;
     }
 
