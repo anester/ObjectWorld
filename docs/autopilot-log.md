@@ -1668,3 +1668,17 @@ Choices:
 By hand: the look of the pick dialog, `PickAsync` in the real app (only tested headless), and an unplugged drive.
 
 Next: 42.6, test mounts.
+
+**42.6** (78ca148) Test mounts: Missing, Empty, Scrambled and Vanishing, for the world or the app being edited. 2,882 tests pass, 57 skip (servers).
+Choices and deviations:
+- It is in the View menu, under *Run mode*: there is no Run menu.
+- The world is saved first, then a copy with the same ID runs. When the test ends, the world is shown as it was, with its undo history; its scripts start again, as after Reload.
+- Scrambled keeps the shape of the folder tree and the file extensions, and gives every file and folder a made-up name that stays the same during a test. The order changes within each page of 500.
+- Without a folder, Scrambled and Vanishing use made-up text files, which get the mount's file types. A folder that is chosen but gone stays unavailable.
+- The count has errors of scripts and failing bindings, of the world shown and of apps started from it. The bar's link shows the messages of this test.
+- No folder is asked for during a test, also for required mounts. ⟳ starts the test again.
+- In the app editor `App.Store` normally isn't available; in a test it is, in memory.
+- Requests, secrets and other extensions work for real during a test; the help says so.
+By hand: the look of the bar.
+
+Next: 42.7, the "depends on this computer" note.
