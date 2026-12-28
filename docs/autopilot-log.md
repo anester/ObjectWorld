@@ -1584,3 +1584,13 @@ By hand: the look of the explorer; both real databases, with Cancel on the serve
 Spec 44 group C pushed at c415de8, build not confirmed yet.
 
 Spec 44 group C build green (`c415de8`). Next: group D, 44.12 (New data page).
+
+## 2026-12-27: Spec 44, group D (pages)
+
+**44.12 to 44.14** (743cfa6) New data page (File menu, World group of the ribbon, schema panel), `sqltools.rows`, `sqltools.table`, `sqltools.connectionbar`, `environment` and `environmentColor`, SDK 1.14
+(`IToolContext.BeginUserEdit`, `MenuCommandDefinition.IsWorldCommand`). Full run: 2,784 tests pass, 57 skip (servers); the locked restore passes.
+Deviations and choices: the grids of a page read from **Record rows** objects, not from query objects with bound parameters, because a bound `parameters` value is saved with the world and keys never may be (§6);
+for the same reason the input boxes are the ones of the Record explorer and the Table view, not text boxes. On the desktop a page is a panel, so it can be moved and removed as one. A page's connection bar switches everything
+in its container and the sources shown there, and offers only connections that all of them can use. An app gets the one connection chosen. A new map takes the tables up to two links away, 40 at most.
+A table with no key has one page. Production asks once for loadAll, and at each search without an index.
+By hand: the look of the window, the pages, the bar and its colours; paging and filters on both real databases.
