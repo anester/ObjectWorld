@@ -11,6 +11,8 @@ Audio files in a world have types of their own: MP3, Ogg Vorbis, Opus, FLAC, WAV
 What a file is, is seen from its contents, not from its name. FLAC, AAC, ALAC and WMA are read by Windows, so
 they need a Windows that has a decoder for them.
 
+The [Music player](help:objectworld.music/player) plays them.
+
 ## Playlists
 
 A **playlist** file (`.m3u8`, under **New** in the Files pane) is a list of songs of the world. Its editor adds,

@@ -12,7 +12,7 @@ namespace ObjectWorld.Extensions.Music;
 /// <summary>Edits a playlist file of the world (Spec 43 §3): add, remove and reorder. It holds files of the world only.</summary>
 public sealed class PlaylistEditor : UserControl, IDisposable
 {
-    private const int MaxBytes = 16 * 1024 * 1024;
+    internal const int MaxBytes = 16 * 1024 * 1024;
     private readonly IFileContext _file;
     private readonly AutoCompleteBox _path = new() { PlaceholderText = "/Music/song.mp3", FilterMode = AutoCompleteFilterMode.Contains, MinWidth = 200, MaxDropDownHeight = 240 };
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 0, 8, 6), IsVisible = false };

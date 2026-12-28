@@ -135,6 +135,14 @@ public sealed class Playlist
 
     public void Clear() => Change(tracks => tracks.Clear());
 
+    /// <summary>Takes over the tracks of another; those that are in both stay the same tracks, so what plays goes on.</summary>
+    internal void Become(Playlist other) => Change(tracks =>
+    {
+        var old = tracks.GroupBy(t => (t.Reference, t.Title, t.Artist, t.IsMounted)).ToDictionary(g => g.Key, g => new Queue<Track>(g));
+        tracks.Clear();
+        tracks.AddRange(other._tracks.Select(t => old.TryGetValue((t.Reference, t.Title, t.Artist, t.IsMounted), out var same) && same.TryDequeue(out var kept) ? kept : t));
+    });
+
     private void Change(Action<List<Track>> change)
     {
         lock (_lock)

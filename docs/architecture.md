@@ -1186,3 +1186,7 @@ or in its own mounts, and nowhere else. So a reference that crosses the island f
 `MusicEngine` does everything one after the other on a worker: its methods only ask, its events (on the worker) tell. The device reads samples through
 `Fill` on its own thread; `Playing.Lock` keeps that apart from seeking and closing. `ISoundOutput` is the device: `WindowsOutput` is WASAPI in shared
 mode and follows the default device, `FakeOutput` in the tests plays when the test lets time pass. A device that fails is a pause, never a failed track.
+
+`PlayerRuntime` owns the engine of a player object. It writes the runtime-only properties and raises the slots, both on the world's dispatcher, and reads the
+playlist file. Scripts start it through `PlayForScript`, which needs a trusted world and a `PlayerView` that said it is in interact mode (`Show`); what a script
+asks before there is any view waits for the first one. `PlayerControl` is the look, over any engine and without a world; its buttons go straight to the engine.

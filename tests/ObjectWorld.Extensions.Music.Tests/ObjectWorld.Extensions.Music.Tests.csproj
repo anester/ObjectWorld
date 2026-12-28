@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\ObjectWorld.Hosting\ObjectWorld.Hosting.csproj" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Music\ObjectWorld.Extensions.Music.csproj" Private="true" />
   </ItemGroup>
 </Project>

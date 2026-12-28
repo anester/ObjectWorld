@@ -9,7 +9,7 @@
 | 43.2 Decoders | Done |
 | 43.3 The playlist | Done |
 | 43.4 The playback engine | Done |
-| 43.5 The Player control and its script handle | Not started |
+| 43.5 The Player control and its script handle | Done |
 | 43.6 Opening audio from the Files pane | Not started |
 | 43.7 Sample, help, checks | Not started |
 

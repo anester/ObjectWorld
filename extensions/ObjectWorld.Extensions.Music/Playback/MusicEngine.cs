@@ -104,6 +104,9 @@ public sealed class MusicEngine : IAsyncDisposable
     public event Action<PlayStatus>? TrackChanged;
     public event Action<PlayStatus>? StateChanged;
 
+    /// <summary>Another playlist, other tracks in it, or other <see cref="Failures"/>. On the worker.</summary>
+    public event Action? ListChanged;
+
     /// <summary>The playlist came to its end.</summary>
     public event Action? Ended;
 
@@ -130,6 +133,7 @@ public sealed class MusicEngine : IAsyncDisposable
             Failures = new Dictionary<Track, string>();
             NewRound();
             Tell(PlayStatus.Nothing);
+            Raise(() => ListChanged?.Invoke());
         });
     }
 
@@ -146,6 +150,7 @@ public sealed class MusicEngine : IAsyncDisposable
         }
         _failed.Clear(); // they may be there again
         Failures = new Dictionary<Track, string>();
+        Raise(() => ListChanged?.Invoke());
         Go(_status.Track is { } track && _playlist.Tracks.Contains(track) ? track : Choose(-1, wraps: false));
     });
 
@@ -297,7 +302,11 @@ public sealed class MusicEngine : IAsyncDisposable
             var index = IndexOf(track);
             if (Open(track, out var error) is { } audio)
             {
-                _failed.Remove(track);
+                if (_failed.Remove(track))
+                {
+                    Failures = new Dictionary<Track, string>(_failed);
+                    Raise(() => ListChanged?.Invoke());
+                }
                 var playing = _playing = new Playing(audio);
                 var status = new PlayStatus(PlayState.Playing, track, index, track.Title ?? audio.Title ?? Path.GetFileNameWithoutExtension(track.Name), track.Artist ?? audio.Artist, TimeSpan.Zero, audio.Duration, null);
                 if (_status.Track == track && _status.State == PlayState.Playing)
@@ -333,6 +342,7 @@ public sealed class MusicEngine : IAsyncDisposable
         _failed[track] = error;
         Failures = new Dictionary<Track, string>(_failed);
         _status = _status with { Error = $"{track.Name}: {error}" };
+        Raise(() => ListChanged?.Invoke());
         Raise(() => Failed?.Invoke(track, error));
     }
 
@@ -521,6 +531,7 @@ public sealed class MusicEngine : IAsyncDisposable
         foreach (var gone in _failed.Keys.Except(_playlist.Tracks).ToList())
             _failed.Remove(gone);
         Failures = new Dictionary<Track, string>(_failed);
+        Raise(() => ListChanged?.Invoke());
         if (_status.Track is not { } track)
             return;
         var index = IndexOf(track);

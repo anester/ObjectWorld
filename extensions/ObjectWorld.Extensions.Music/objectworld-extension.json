@@ -6,7 +6,7 @@
   "sdk": "1.15",
   "assembly": "ObjectWorld.Extensions.Music.dll",
   "description": "Plays playlists of audio files: of the world, or of a folder of this computer.",
-  "types": [],
+  "types": ["music.player"],
   "fileTypes": [
     { "id": "music.mp3", "name": "MP3 audio", "extensions": ["mp3"] },
     { "id": "music.ogg", "name": "Ogg audio", "extensions": ["ogg", "oga"] },

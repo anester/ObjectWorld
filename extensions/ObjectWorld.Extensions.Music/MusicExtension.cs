@@ -1,14 +1,18 @@
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Help;
+using ObjectWorld.Extensions.Music.Playback;
 
 [assembly: ObjectWorldExtension(typeof(ObjectWorld.Extensions.Music.MusicExtension))]
 
 namespace ObjectWorld.Extensions.Music;
 
 /// <summary>Plays playlists (Spec 43). There is no library or playlist manager here: those are made of ordinary objects and scripts.</summary>
-public sealed class MusicExtension : IObjectWorldExtension
+public sealed class MusicExtension(Func<ISoundOutput> output) : IObjectWorldExtension
 {
+    /// <summary>What the host makes: it plays through Windows. No device is opened before something plays.</summary>
+    public MusicExtension() : this(() => new WindowsOutput()) { }
+
     /// <summary>The audio file types. They can be imported, not created.</summary>
     public static IReadOnlyList<FileTypeDefinition> AudioTypes { get; } =
     [
@@ -27,6 +31,11 @@ public sealed class MusicExtension : IObjectWorldExtension
 
     public void Register(IExtensionBuilder builder)
     {
+        builder.AddType(PlayerType.Definition)
+            .WithHandle((world, id) => new MusicPlayerObject(world, id))
+            .WithRuntime(context => new PlayerRuntime(context, output()));
+        builder.AddRenderer(PlayerType.TypeKey, (context, id) => new PlayerView(context, id));
+        builder.AddScriptImport("ObjectWorld.Extensions.Music");
         foreach (var type in AudioTypes)
             builder.AddFileType(type);
         builder.AddFileType(PlaylistType);
