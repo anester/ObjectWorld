@@ -33,7 +33,7 @@ public class RibbonTests
             builder.AddType(Type("demo.api", "Demo endpoint", false, "Web", DataSources.ConnectionCapability));
             builder.AddType(Type("demo.query", "Demo query", false, "Data", DataSources.Capability));
             builder.AddType(Type("demo.chart", "Demo chart", true, "Data"));
-            builder.AddType(Type("demo.watcher", "File watcher", false, "Files"));
+            builder.AddType(Type("demo.watcher", "File watcher", false, "Computer files"));
             builder.AddType(Type("demo.misc", "Misc", false, null));
             builder.AddPanel(new PanelDefinition("probe", "Probe panel", _ => new TextBlock()));
             builder.AddMenuCommand(new MenuCommandDefinition("hello", "Say hello", (c, _) => { c.ShowStatus("hello"); return Task.CompletedTask; }));
@@ -67,7 +67,7 @@ public class RibbonTests
         var s = Create();
 
         Assert.Equal(
-            ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Files", "Other", "Arrange", "Panels", "Tools"],
+            ["World", "Mode", "Edit", "Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Computer files", "Other", "Arrange", "Panels", "Tools"],
             s.Ribbon.Groups.Select(g => g.Name));
         Assert.Equal(["+ Autocomplete box", "+ Button", "+ Check box", "+ Date picker", "+ Document editor", "+ Dropdown", "+ Form", "+ Group box", "+ Hyperlink", "+ Image", "+ Label", "+ Note", "+ Number box", "+ Panel", "+ Progress bar", "+ Radio group", "+ Slider", "+ Source editor", "+ Status light", "+ Tabs", "+ Text box", "+ Window"], Labels(s.Ribbon, "Controls"));
         Assert.Equal(["+ Clock", "+ Counter", "+ Queue", "+ Variable"], Labels(s.Ribbon, "Time & logic"));
@@ -75,7 +75,7 @@ public class RibbonTests
         Assert.Equal(["+ Demo connection", "+ Demo endpoint"], Labels(s.Ribbon, "Connections")); // across categories
         Assert.Equal(["+ Demo query", "+ Document", "+ State table", "+ Text table"], Labels(s.Ribbon, "Queries"));
         Assert.Equal(["+ App", "+ App launcher"], Labels(s.Ribbon, "Apps"));
-        Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Files"));
+        Assert.Equal(["+ File watcher"], Labels(s.Ribbon, "Computer files"));
         Assert.Equal(["+ Misc"], Labels(s.Ribbon, "Other"));
         Assert.Equal(["Probe panel"], Labels(s.Ribbon, "Panels"));
         Assert.Equal(["Secrets…", "Say hello"], Labels(s.Ribbon, "Tools"));
@@ -107,7 +107,7 @@ public class RibbonTests
         Assert.True(s.Ribbon.IsDefault);
         Assert.All(s.Ribbon.Items, i => Assert.Equal(RibbonItemKind.Category, i.Kind));
         Assert.Equal(
-            ["Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Files", "Other"],
+            ["Controls", "Time & logic", "Data views", "Connections", "Queries", "Apps", "Computer files", "Other"],
             s.Ribbon.Items.Select(i => i.Key));
         Assert.DoesNotContain(s.Ribbon.Items, i => RibbonViewModel.IsHostGroup(i.Key));
         s.Window.CloseAndFlush();

@@ -184,7 +184,7 @@ Shipped so far:
   - One profile is shared by all worlds, so sign-ins persist; `privateSession` uses an InPrivate
     profile instead. **Clear browsing data…** in the ⋯ menu clears the shared profile after asking.
 - **Files & folders** (`objectworld.files`, uses the file system): read-only local files. It never
-  writes, deletes or moves anything. The ribbon shows it in a **Files** group; the explorer lists
+  writes, deletes or moves anything. The ribbon shows it in a **Computer files** group; the explorer lists
   its objects under Other.
   - A **File** has a `path` (with Browse…), `encoding` (used when there's no byte-order mark),
     `format` and `watch`. Its status (`exists`, `size`, `modified` and a status line) is checked on

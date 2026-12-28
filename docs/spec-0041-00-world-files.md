@@ -18,7 +18,7 @@ writes outside the world's own storage, except an import, export or edit the use
 | 41.6 File type registry and the extension API | Done |
 | 41.7 Built-in types, viewers and editors | Done |
 | **C. The explorer** | |
-| 41.8 The Files pane | Not started |
+| 41.8 The Files pane | Done |
 | 41.9 Edit in another program, Export folder | Not started |
 | 41.10 The File browser control | Not started |
 | **D. Scripts and apps** | |

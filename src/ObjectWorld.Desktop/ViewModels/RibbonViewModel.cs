@@ -91,7 +91,7 @@ public static class RibbonGroups
     public const string Other = "Other";
 
     /// <summary>The files extension's category: its types get their own group even when they are data sources (spec 7 §1).</summary>
-    public const string Files = "Files";
+    public const string Files = "Computer files";
     public const string Arrange = "Arrange";
     public const string Panels = "Panels";
     public const string Tools = "Tools";

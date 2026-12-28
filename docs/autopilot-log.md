@@ -1423,3 +1423,17 @@ file beside it; a picture is decoded at most 8,192 pixels wide or high; shell sc
 
 To check by hand: how the editors, the choice bar and pictures look. Headless tests don't decode pictures, so real sizes, zoom and
 thumbnails are untested. The Document editor still edits the object's own text until 41.13.
+
+Spec 41 group B build green (9ee6e1d).
+
+41.8: the Files pane, a third tab beside Explorer and Tools: folder tree (when the pane is wide enough), list or icons with thumbnails,
+path bar, back, forward, up, search, sorting, New, import, cut, copy, paste, duplicate, delete, recycle bin, Open with…, properties, keys
+and drag and drop. A file opens in its own window. The Files extension's ribbon group is now "Computer files". Every test passes: 2,437 in
+the full run, where one test that counted two tabs failed; it was corrected and its class run again.
+
+Choices: the tree hides below 460 pixels; icons show at most 500 files (the list is virtualized and has no such limit); pasting a name
+that is taken numbers the copy; Import a file… takes one file (drag in several); a pinned "Files" ribbon category has to be pinned again.
+
+Left for 41.13 and 41.14, which it needs: dragging an image or table file onto the canvas.
+
+To check by hand: how the pane, icons and thumbnails look; dragging inside the pane and from Windows; the import progress window.

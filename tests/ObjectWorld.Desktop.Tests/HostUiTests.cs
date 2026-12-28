@@ -149,14 +149,14 @@ public class HostUiTests
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), document, environment);
         window.Show();
         var tabs = window.Frame.LeftPane.GetLogicalDescendants().OfType<TabControl>().Single();
-        Assert.Equal(2, tabs.ItemCount); // the explorer and the Tools panel
+        Assert.Equal(3, tabs.ItemCount); // the explorer, the Tools panel and the files
 
         window.Tools.Open("demo.ui/probe");
-        Assert.Equal(3, tabs.ItemCount);
+        Assert.Equal(4, tabs.ItemCount);
         Assert.IsType<ProbePanel>(((TabItem)tabs.SelectedItem!).Content);
 
         window.Tools.Close("demo.ui/probe");
-        Assert.Equal(2, tabs.ItemCount);
+        Assert.Equal(3, tabs.ItemCount);
         window.CloseAndFlush();
     }
 

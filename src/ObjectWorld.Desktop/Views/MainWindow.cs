@@ -140,6 +140,20 @@ public sealed class MainWindow : Window
             Panes.SetSnapToGrid(shell.SnapToGrid);
             ShowGrid();
         };
+        FileViews = environment.CreateFileViews();
+        FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
+        _filesMemory = new ExplorerMemory(Document.Library.StateFolder);
+        FilesModel = new FilesViewModel(FilesHostOf(shell), environment.Catalog.FileTypes, Dialogs);
+        FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
+        _filesWorld = shell.World.WorldId;
+        FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
+        shell.WorldReplaced += (_, _) =>
+        {
+            SaveFilesView();
+            _filesWorld = shell.World == shell.DocumentWorld ? shell.World.WorldId : default;
+            FilesModel.SetHost(FilesHostOf(shell), _filesWorld == default ? null : _filesMemory.LoadFiles(_filesWorld));
+            FileWindows.CloseExcept(shell.World, shell.DocumentWorld);
+        };
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs, ObjectMenu = ObjectMenu }, _toolsHost);
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
@@ -263,6 +277,7 @@ public sealed class MainWindow : Window
             else if (WindowState == WindowState.Maximized)
                 Panes.SaveWindow(Panes.Layout.WindowWidth ?? Width, Panes.Layout.WindowHeight ?? Height, Panes.Layout.WindowX ?? Position.X, Panes.Layout.WindowY ?? Position.Y, maximized: true);
             Panes.SaveExplorerView();
+            SaveFilesView();
             _shell.CloseAppEditor();
             Document.Leave(); // save, or drop an empty untitled world
             Document.Dispose();
@@ -961,12 +976,32 @@ public sealed class MainWindow : Window
             SetFullScreen(true);
     }
 
-    /// <summary>The explorer plus a tab for each open extension panel.</summary>
+    /// <summary>The Files pane (Spec 41 §8), on the files of the world shown: an app's own while the app is edited.</summary>
+    public FilesViewModel FilesModel { get; }
+
+    public Rendering.FileViewRegistry FileViews { get; }
+    public FileWindows FileWindows { get; }
+
+    private readonly ExplorerMemory _filesMemory;
+    private Guid _filesWorld;
+
+    private static FilesHost FilesHostOf(ShellViewModel shell) =>
+        new(shell.World, shell.Run, shell.History.BeginGroup, message => shell.ShowStatus(message, isError: true));
+
+    private void SaveFilesView()
+    {
+        // An app being edited has no state of its own to keep this in.
+        if (_filesWorld != default)
+            _filesMemory.SaveFiles(_filesWorld, FilesModel.State);
+    }
+
+    /// <summary>The explorer, the tools and the files, plus a tab for each open extension panel.</summary>
     private Control BuildLeftDock(Control explorer, Control toolsPanel)
     {
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
         tabs.Items.Add(new TabItem { Header = TabHeader("Tools"), Content = toolsPanel });
+        tabs.Items.Add(new TabItem { Header = TabHeader("Files"), Content = new FilesView(FilesModel, FileViews, Dialogs, _settings) });
         // The Explorer | Tools switch is remembered (Spec 28 §2); extension panels' tabs don't change it.
         tabs.SelectedIndex = Panes.LeftTools ? 1 : 0;
         tabs.SelectionChanged += (_, e) =>

@@ -19,7 +19,7 @@ namespace ObjectWorld.Extensions.Files;
 /// </summary>
 public sealed class FilesExtension : IObjectWorldExtension
 {
-    public const string Category = "Files";
+    public const string Category = "Computer files";
 
     /// <summary>Runs when a watched file or folder changes; <c>Event.Data</c> is <c>{ path, change }</c>.</summary>
     public const string ChangedSlot = "Changed";

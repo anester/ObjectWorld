@@ -16,6 +16,7 @@ public sealed class ExplorerMemory(string stateFolder)
 
     private const string CollapsedKey = "collapsed";
     private const string ViewKey = "view";
+    private const string FilesKey = "files";
 
     public IReadOnlyList<string>? LoadCollapsed(Guid world) => Read<List<string>>(world, CollapsedKey);
 
@@ -26,6 +27,12 @@ public sealed class ExplorerMemory(string stateFolder)
 
     public bool SaveView(Guid world, ExplorerViewState view) =>
         Write(world, ViewKey, view is { Tab: "Objects", Scroll: 0 } ? null : JsonSerializer.Serialize(view));
+
+    /// <summary>The Files pane's folder, view and sorting (Spec 41 §8).</summary>
+    public FilesViewState? LoadFiles(Guid world) => Read<FilesViewState>(world, FilesKey);
+
+    public bool SaveFiles(Guid world, FilesViewState view) =>
+        Write(world, FilesKey, view == new FilesViewState() ? null : JsonSerializer.Serialize(view));
 
     private string PathOf(Guid world) => SqliteWorldState.FileFor(stateFolder, world);
 
