@@ -1582,3 +1582,5 @@ writes the values into the text, for people only; a query object made here has e
 By hand: the look of the explorer; both real databases, with Cancel on the server; the literals of Show SQL pasted into each database's own tool.
 
 Spec 44 group C pushed at c415de8, build not confirmed yet.
+
+Spec 44 group C build green (`c415de8`). Next: group D, 44.12 (New data page).
