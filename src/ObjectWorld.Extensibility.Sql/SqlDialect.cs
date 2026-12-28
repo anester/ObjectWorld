@@ -100,6 +100,21 @@ public abstract class SqlDialect
         parameter.Value = value;
     }
 
+    /// <summary>Writes a value into text that people see and copy. The application itself never sends such text.</summary>
+    public virtual string Literal(SqlColumnInfo column, object value)
+    {
+        var text = new SqlExactValue(column, value).Text;
+        var quoted = "'" + text.Replace("'", "''", StringComparison.Ordinal) + "'";
+        return KindOf(column) switch
+        {
+            SqlValueKind.Text => column.DataType.StartsWith("n", StringComparison.OrdinalIgnoreCase) ? "N" + quoted : quoted,
+            SqlValueKind.Binary => text,
+            SqlValueKind.Byte or SqlValueKind.Int16 or SqlValueKind.Int32 or SqlValueKind.Int64 or SqlValueKind.Decimal => text,
+            SqlValueKind.Bool => $"CAST('{(text.ToLowerInvariant() is "true" or "1" ? 1 : 0)}' AS {column.DataType})",
+            _ => $"CAST({quoted} AS {column.DataType})",
+        };
+    }
+
     /// <summary>Has the server give up on a locked row after some seconds, for the rest of this transaction. Nothing by default.</summary>
     public virtual Task LimitLockWaitAsync(DbConnection connection, DbTransaction transaction, int seconds, CancellationToken cancellationToken) => Task.CompletedTask;
 

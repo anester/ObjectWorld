@@ -90,12 +90,21 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
     private readonly SemaphoreSlim _selects = new(MaxConcurrentSelects);
 
     /// <summary>Runs a built query: always read-only, a few at a time, and stopped on the server when cancelled.</summary>
-    public async Task<SqlRowSet> SelectAsync(SqlSelect select, CancellationToken cancellationToken)
+    /// <param name="timeoutSeconds">A shorter time limit than the connection's.</param>
+    public Task<SqlRowSet> SelectAsync(SqlSelect select, CancellationToken cancellationToken, int? timeoutSeconds = null) =>
+        InTurnAsync((settings, ct) => SqlExecutor.SelectAsync(Dialect,
+            timeoutSeconds is { } seconds ? settings with { CommandTimeoutSeconds = Math.Min(seconds, settings.CommandTimeoutSeconds) } : settings, select, ct), cancellationToken);
+
+    /// <summary>Runs a person's own SELECT, with the same care as a built one.</summary>
+    public Task<SqlTextRows> ReadTextAsync(string sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object? Value)> parameters, int limit, CancellationToken cancellationToken) =>
+        InTurnAsync((settings, ct) => SqlExecutor.ReadTextAsync(Dialect, settings, sql, parameters, Math.Min(limit, settings.MaxRows), ct), cancellationToken);
+
+    private async Task<T> InTurnAsync<T>(Func<SqlSettings, CancellationToken, Task<T>> run, CancellationToken cancellationToken)
     {
         EnsureTrusted();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing);
         await _selects.WaitAsync(linked.Token).ConfigureAwait(false);
-        try { return await SqlExecutor.SelectAsync(Dialect, Settings(), select, linked.Token).ConfigureAwait(false); }
+        try { return await run(Settings(), linked.Token).ConfigureAwait(false); }
         finally { _selects.Release(); }
     }
 

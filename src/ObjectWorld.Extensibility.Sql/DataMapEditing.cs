@@ -139,6 +139,13 @@ public static class DataMapEditing
             .Select(k => new DataMapStart($"{table.Title} by {string.Join(", ", k)}", table.Map.Table, [.. k.Select(c => new DataMapBox(c))]))];
     }
 
+    /// <summary>Adds a section, with the foreign keys it follows that aren't in the map yet.</summary>
+    public static DataMap AddSection(DataMap map, MappedDatabase database, DataMapSection section)
+    {
+        var links = section.Path.Where(p => map.FindLink(p.Link) is null).Select(p => database.FindLink(p.Link)?.Map).OfType<DataMapLink>().DistinctBy(l => l.Id);
+        return map with { Links = [.. map.Links, .. links], Sections = [.. map.Sections, section] };
+    }
+
     private static DataMap WithoutLinks(DataMap map, Func<DataMapLink, bool> remove)
     {
         var gone = map.Links.Where(remove).Select(l => l.Id).ToHashSet(StringComparer.Ordinal);

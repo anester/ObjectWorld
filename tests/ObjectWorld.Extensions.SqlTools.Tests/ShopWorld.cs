@@ -43,7 +43,7 @@ public sealed class ShopWorld : IDisposable
     public ShopWorld(bool foreignKeys = true)
     {
         Shop = new ShopDatabase(foreignKeys);
-        Catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, new ExtensionSource("lite", new LiteExtension(), typeof(LiteExtension).Assembly),
+        Catalog = ExtensionCatalog.Build([BuiltInTypesExtension.Source, new ExtensionSource("lite", new LiteExtension(Lite), typeof(LiteExtension).Assembly),
             new ExtensionSource("objectworld.sqltools", new SqlToolsExtension(), typeof(SqlToolsExtension).Assembly)]);
         World = WorldRuntime.CreateNew(Dispatcher, Catalog.CreateTypeRegistry(), Catalog.Handles);
         _runtimes = new ObjectRuntimeManager(World, Catalog, _events, new ExtensionServices(World.Diagnostics, TimeProvider.System, Secrets) { Trusted = () => Trusted });
@@ -51,6 +51,7 @@ public sealed class ShopWorld : IDisposable
         Connection = AddConnection("Shop", "shop");
     }
 
+    public SqliteDialect Lite { get; } = new();
     public ShopDatabase Shop { get; }
     public ExtensionCatalog Catalog { get; }
     public ManualDispatcher Dispatcher { get; } = new();

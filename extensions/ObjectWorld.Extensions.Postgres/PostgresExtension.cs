@@ -117,6 +117,9 @@ public sealed class PostgresDialect : SqlDialect
             base.SetExactValue(parameter, column, value);
     }
 
+    public override string Literal(SqlColumnInfo column, object value) =>
+        value is byte[] bytes ? $"'\\x{Convert.ToHexString(bytes)}'::bytea" : base.Literal(column, value);
+
     public override async Task LimitLockWaitAsync(DbConnection connection, DbTransaction transaction, int seconds, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();

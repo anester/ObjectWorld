@@ -13,10 +13,10 @@ using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Extensions.SqlTools.Tests;
 
-public sealed class LiteExtension : IObjectWorldExtension
+public sealed class LiteExtension(SqliteDialect? dialect = null) : IObjectWorldExtension
 {
     public void Register(IExtensionBuilder builder) =>
-        SqlTypes.RegisterConnector(builder, new SqliteDialect(), "lite", "SQLite",
+        SqlTypes.RegisterConnector(builder, dialect ?? new SqliteDialect(), "lite", "SQLite",
             (w, id) => new SqlConnectionObjectStub(w, id), (w, id) => new SqlQueryObjectStub(w, id), "ObjectWorld.Extensions.SqlTools.Tests");
 }
 

@@ -9,6 +9,9 @@ public sealed record SqlSettings(string ConnectionString, bool ReadOnly, int Com
 
 public sealed record SqlQueryOutcome(DataResult Result, TimeSpan Elapsed);
 
+/// <summary>The rows of a person's own SELECT, as the driver gave them.</summary>
+public sealed record SqlTextRows(IReadOnlyList<SqlColumnInfo> Columns, IReadOnlyList<IReadOnlyList<object?>> Rows, bool Truncated);
+
 /// <summary>
 /// Runs one query: open a pooled connection, optionally inside a read-only transaction, bind real
 /// parameters (never concatenated into SQL), read the first result set into a capped
@@ -57,6 +60,40 @@ public static class SqlExecutor
             }
         }, reader => SqlRowSet.ReadAsync(select, reader, cancellationToken), LockWaitSeconds, cancellationToken);
     }
+
+    /// <summary>
+    /// Runs a person's own SELECT with typed parameters, and gives the values as the driver did. Always read-only.
+    /// </summary>
+    /// <param name="parameters">Names without prefix; a null value is NULL.</param>
+    public static Task<SqlTextRows> ReadTextAsync(
+        SqlDialect dialect, SqlSettings settings, string sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object? Value)> parameters, int limit, CancellationToken cancellationToken) =>
+        RunAsync(dialect, settings with { ReadOnly = true }, sql, command =>
+        {
+            foreach (var (name, column, value) in parameters)
+            {
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = dialect.ParameterPrefix + name;
+                if (value is null)
+                    parameter.Value = DBNull.Value;
+                else
+                    dialect.SetExactValue(parameter, column, value);
+                command.Parameters.Add(parameter);
+            }
+        }, async reader =>
+        {
+            var columns = UniqueColumnNames(Enumerable.Range(0, reader.FieldCount).Select(reader.GetName)).Select((n, i) => new SqlColumnInfo(n, reader.GetDataTypeName(i))).ToList();
+            var rows = new List<IReadOnlyList<object?>>();
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (rows.Count == limit)
+                    return new SqlTextRows(columns, rows, true);
+                var row = new object?[columns.Count];
+                for (var i = 0; i < row.Length; i++)
+                    row[i] = await reader.IsDBNullAsync(i, cancellationToken).ConfigureAwait(false) ? null : reader.GetValue(i);
+                rows.Add(row);
+            }
+            return new SqlTextRows(columns, rows, false);
+        }, LockWaitSeconds, cancellationToken);
 
     private static async Task<T> RunAsync<T>(
         SqlDialect dialect,

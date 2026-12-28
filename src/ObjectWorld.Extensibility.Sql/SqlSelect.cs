@@ -12,7 +12,11 @@ public enum SqlComparison { Equal, NotEqual, Less, LessOrEqual, Greater, Greater
 public sealed record SqlSelectColumn(int Table, SqlColumnInfo Column);
 
 /// <summary>A condition on a column. With several values, one of them must match.</summary>
-public sealed record SqlCondition(int Table, SqlColumnInfo Column, SqlComparison Comparison, params IReadOnlyList<SqlExactValue> Values);
+public sealed record SqlCondition(int Table, SqlColumnInfo Column, SqlComparison Comparison, params IReadOnlyList<SqlExactValue> Values)
+{
+    /// <summary>A name for the parameter, without its prefix, when people see the text; null for a numbered one.</summary>
+    public string? Parameter { get; init; }
+}
 
 /// <param name="From">The table it is joined to: 0 for the first, 1 for the first join.</param>
 /// <param name="Columns">Pairs of a column of that table and a column of the joined one; all must be equal.</param>
@@ -24,7 +28,7 @@ public sealed record SqlJoin(string Schema, string Table, int From, IReadOnlyLis
 }
 
 /// <summary>
-/// A query made of names and values instead of text. <see cref="ToSql"/> has the dialect quote every
+/// A query made of names and values instead of text. <see cref="ToSql(SqlDialect)"/> has the dialect quote every
 /// name and makes every value a parameter, so nothing a person or a database wrote becomes SQL.
 /// </summary>
 public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSelectColumn> Columns)
@@ -39,18 +43,34 @@ public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSel
     /// <summary>Leaves out rows that repeat, which joins through several tables can give.</summary>
     public bool Distinct { get; init; }
 
+    /// <summary>Gives one row with the number of rows, instead of the rows. The columns, the order and the limit don't matter then.</summary>
+    public bool Count { get; init; }
+
+    /// <summary>The column of a <see cref="Count"/>.</summary>
+    internal static readonly SqlColumnInfo CountColumn = new("count", "bigint");
+
     /// <summary>The text, and the value of each parameter by name.</summary>
     /// <remarks>It asks for one row more than <see cref="Limit"/>, to know whether there are more.</remarks>
-    public (string Sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object Value)> Parameters) ToSql(SqlDialect dialect)
+    public (string Sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object Value)> Parameters) ToSql(SqlDialect dialect) => ToSql(dialect, Limit + 1L, literals: false);
+
+    /// <summary>The text with its values written into it, to paste into a query tool. It is for people, and is never sent from here.</summary>
+    public string ToScript(SqlDialect dialect) => ToSql(dialect, Limit, literals: true).Sql;
+
+    /// <summary>The text with parameters, for a query object: it asks for <see cref="Limit"/> rows, and no more.</summary>
+    public (string Sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object Value)> Parameters) ToQuery(SqlDialect dialect) => ToSql(dialect, Limit, literals: false);
+
+    private (string Sql, IReadOnlyList<(string Name, SqlColumnInfo Column, object Value)> Parameters) ToSql(SqlDialect dialect, long limit, bool literals)
     {
-        if (Columns.Count == 0)
+        if (Columns.Count == 0 && !Count)
             throw new InvalidOperationException("The query has no columns.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Limit);
 
         var parameters = new List<(string, SqlColumnInfo, object)>();
-        var (select, end) = dialect.LimitRows(Distinct ? "SELECT DISTINCT" : "SELECT", Limit + 1L);
+        var (select, end) = dialect.LimitRows(Distinct ? "SELECT DISTINCT" : "SELECT", limit);
+        if (Count)
+            (select, end) = ("SELECT", "");
         var sql = new StringBuilder(select).Append(' ')
-            .AppendJoin(", ", Columns.Select((c, i) => $"{dialect.SelectExpression(c.Column, Name(c.Table, c.Column.Name))} AS c{i.ToString(CultureInfo.InvariantCulture)}"))
+            .AppendJoin(", ", Count ? ["COUNT(*) AS c0"] : Columns.Select((c, i) => $"{dialect.SelectExpression(c.Column, Name(c.Table, c.Column.Name))} AS c{i.ToString(CultureInfo.InvariantCulture)}"))
             .Append("\nFROM ").Append(TableName(Schema, Table, 0));
         for (var i = 0; i < Joins.Count; i++)
         {
@@ -62,7 +82,7 @@ public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSel
         }
         if (Conditions.Count > 0)
             sql.Append("\nWHERE ").AppendJoin(" AND ", Conditions.Select(Condition));
-        if (OrderBy.Count > 0)
+        if (OrderBy.Count > 0 && !Count)
             sql.Append("\nORDER BY ").AppendJoin(", ", OrderBy.Select(o => Name(o.Column.Table, o.Column.Column.Name) + (o.Descending ? " DESC" : "")));
         return (sql.Append(end).ToString(), parameters);
 
@@ -86,15 +106,19 @@ public sealed record SqlSelect(string Schema, string Table, IReadOnlyList<SqlSel
 
             var column = dialect.ConditionExpression(condition.Column, name);
             var all = condition.Values.Select(v => condition.Comparison == SqlComparison.StartsWith
-                ? $"{column} LIKE {Parameter(condition.Column with { MaxLength = null }, LikePattern(v.Text))} ESCAPE '!'"
-                : $"{column} {Operator(condition.Comparison)} {dialect.ParameterExpression(condition.Column, Parameter(condition.Column, v.Value))}");
+                ? $"{column} LIKE {Parameter(condition.Column with { MaxLength = null }, LikePattern(v.Text), condition.Parameter)} ESCAPE '!'"
+                : $"{column} {Operator(condition.Comparison)} {dialect.ParameterExpression(condition.Column, Parameter(condition.Column, v.Value, condition.Parameter))}");
             return condition.Values.Count == 1 ? all.Single()
                 : $"({string.Join(condition.Comparison == SqlComparison.NotEqual ? " AND " : " OR ", all)})";
         }
 
-        string Parameter(SqlColumnInfo column, object value)
+        string Parameter(SqlColumnInfo column, object value, string? named)
         {
-            var name = $"{dialect.ParameterPrefix}p{parameters.Count.ToString(CultureInfo.InvariantCulture)}";
+            if (literals)
+                return dialect.Literal(column, value);
+            var name = dialect.ParameterPrefix + (named ?? $"p{parameters.Count.ToString(CultureInfo.InvariantCulture)}");
+            if (parameters.Any(p => p.Item1 == name))
+                name = $"{name}_{parameters.Count.ToString(CultureInfo.InvariantCulture)}";
             parameters.Add((name, column, value));
             return name;
         }
@@ -136,6 +160,11 @@ public sealed record SqlRowSet(IReadOnlyList<SqlSelectColumn> Columns, IReadOnly
     internal static async Task<SqlRowSet> ReadAsync(SqlSelect select, DbDataReader reader, CancellationToken cancellationToken)
     {
         var rows = new List<IReadOnlyList<object?>>();
+        if (select.Count)
+        {
+            await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            return new SqlRowSet([new(0, SqlSelect.CountColumn)], [[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)]], Truncated: false);
+        }
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             if (rows.Count == select.Limit)

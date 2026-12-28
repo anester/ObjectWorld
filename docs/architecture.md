@@ -660,6 +660,11 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
   unknown. `MappedDatabase` lays it over one `SqlSchema`: it adds the foreign keys between the map's tables, finds tables under another
   schema when there is only one, and lists what is off and why. `LinkSuggestions` guesses links from names and types; `DataMapEditing` has
   the changes. None of these reads rows. `DataMapEditorModel` saves each change through `IFileContext`, so each is one undo step.
+- **Record explorer** (Spec 44 §3 and §4). `RecordQueries` builds every query from a `MappedDatabase`: a section starts from the record's key
+  and joins along its path, and the labels of what a row points at come by left joins in the same query. Keys stay `SqlExactValue`s.
+  `RecordExplorerRuntime` holds everything about rows, in memory; the view only draws it. The world gets the runtime-only `table`, `key` and
+  `row`. Each section has its own cancellation, and a connection runs 4 built queries at once. Events carry no text of a database error
+  that could quote a value (`WithoutValues`).
 - **Tests.**
   - `Desktop.Tests/HostUiTests` covers ID qualification and validation, recreation on a new world,
     stale contexts, factory and command failures, and tabs in the real window. It also loads

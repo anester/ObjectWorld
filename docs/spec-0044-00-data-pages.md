@@ -14,11 +14,11 @@
 | 44.5 The map: tables, links, labels, starting points | Done |
 | 44.6 The map editor and suggested links | Done |
 | **C. Investigating** | |
-| 44.7 Starting points and lookup | Not started |
-| 44.8 The Record explorer control | Not started |
-| 44.9 Sections through several tables | Not started |
-| 44.10 Find a value | Not started |
-| 44.11 Compare before and after | Not started |
+| 44.7 Starting points and lookup | Done |
+| 44.8 The Record explorer control | Done |
+| 44.9 Sections through several tables | Done |
+| 44.10 Find a value | Done |
+| 44.11 Compare before and after | Done |
 | **D. Pages** | |
 | 44.12 New data page: an investigation | Not started |
 | 44.13 New data page: one table | Not started |
