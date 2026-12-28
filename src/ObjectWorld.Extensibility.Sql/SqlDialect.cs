@@ -77,6 +77,32 @@ public abstract class SqlDialect
     public virtual string SampleQuery(string schema, string table, int rows) =>
         $"SELECT * FROM {QuoteIdentifier(schema)}.{QuoteIdentifier(table)} LIMIT {rows}";
 
+    /// <summary>Limits a query's rows: the beginning (given as <c>SELECT</c> or <c>SELECT DISTINCT</c>) and the end of its text.</summary>
+    public virtual (string Select, string End) LimitRows(string select, long rows) => (select, $"\nLIMIT {rows.ToString(CultureInfo.InvariantCulture)}");
+
+    /// <summary>What a column holds. Override for type names that mean something else here.</summary>
+    public virtual SqlValueKind KindOf(SqlColumnInfo column) => SqlExactValue.CommonKind(column.DataType);
+
+    /// <summary>How a built query selects a column. Where the driver would lose digits or fail, make it text here.</summary>
+    /// <param name="name">The quoted name; the only part that isn't constant text.</param>
+    public virtual string SelectExpression(SqlColumnInfo column, string name) => name;
+
+    /// <summary>How a built query compares a column.</summary>
+    public virtual string ConditionExpression(SqlColumnInfo column, string name) => name;
+
+    /// <summary>How a built query compares with a parameter, for types the driver can't send as they are.</summary>
+    public virtual string ParameterExpression(SqlColumnInfo column, string parameter) => parameter;
+
+    /// <summary>Gives a parameter the type of its column and an exact value.</summary>
+    public virtual void SetExactValue(DbParameter parameter, SqlColumnInfo column, object value)
+    {
+        SqlExactValue.SetType(parameter, column, KindOf(column));
+        parameter.Value = value;
+    }
+
+    /// <summary>Has the server give up on a locked row after some seconds, for the rest of this transaction. Nothing by default.</summary>
+    public virtual Task LimitLockWaitAsync(DbConnection connection, DbTransaction transaction, int seconds, CancellationToken cancellationToken) => Task.CompletedTask;
+
     /// <summary>Converts one non-null cell to a world value. Override for provider-specific types.</summary>
     public virtual WorldValue ToWorldValue(object value) => value switch
     {

@@ -8,8 +8,8 @@
 | **A. The shared layer** | |
 | 44.1 Read-only that can't be escaped | Done |
 | 44.2 Catalog: keys, indexes, foreign keys | Done |
-| 44.3 Query builder and exact key values | Not started |
-| 44.4 Conformance tests for any dialect | Not started |
+| 44.3 Query builder and exact key values | Done |
+| 44.4 Conformance tests for any dialect | Done |
 | **B. The data map** | |
 | 44.5 The map: tables, links, labels, starting points | Not started |
 | 44.6 The map editor and suggested links | Not started |

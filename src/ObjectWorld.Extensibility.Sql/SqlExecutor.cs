@@ -24,22 +24,9 @@ public static class SqlExecutor
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(sql))
-            throw new InvalidOperationException("The query has no SQL.");
-        if (settings.ReadOnly)
-            SqlReadOnlyCheck.Check(sql, dialect.TextRules, settings.AllowProcedures);
-
         var stopwatch = Stopwatch.StartNew();
-        await using var connection = dialect.CreateConnection(settings.ConnectionString);
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-        DbTransaction? transaction = settings.ReadOnly ? await dialect.BeginReadOnlyAsync(connection, cancellationToken).ConfigureAwait(false) : null;
-        try
+        var result = await RunAsync(dialect, settings, sql, command =>
         {
-            await using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.CommandTimeout = settings.CommandTimeoutSeconds;
-            command.Transaction = transaction;
             foreach (var (name, value) in parameters)
             {
                 var parameter = command.CreateParameter();
@@ -47,13 +34,64 @@ public static class SqlExecutor
                 parameter.Value = dialect.ToParameterValue(value);
                 command.Parameters.Add(parameter);
             }
+        }, reader => ReadAsync(dialect, reader, settings.MaxRows, time, cancellationToken), lockWaitSeconds: null, cancellationToken).ConfigureAwait(false);
+        return new SqlQueryOutcome(result, stopwatch.Elapsed);
+    }
 
-            DataResult result;
+    /// <summary>How long a built query waits for a row that someone else has locked.</summary>
+    public const int LockWaitSeconds = 5;
+
+    /// <summary>Runs a built query. Always read-only, whatever the settings say, and it doesn't wait long for locks.</summary>
+    public static Task<SqlRowSet> SelectAsync(SqlDialect dialect, SqlSettings settings, SqlSelect select, CancellationToken cancellationToken)
+    {
+        select = select with { Limit = Math.Min(select.Limit, settings.MaxRows) };
+        var (sql, parameters) = select.ToSql(dialect);
+        return RunAsync(dialect, settings with { ReadOnly = true, AllowProcedures = false }, sql, command =>
+        {
+            foreach (var (name, column, value) in parameters)
+            {
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = name;
+                dialect.SetExactValue(parameter, column, value);
+                command.Parameters.Add(parameter);
+            }
+        }, reader => SqlRowSet.ReadAsync(select, reader, cancellationToken), LockWaitSeconds, cancellationToken);
+    }
+
+    private static async Task<T> RunAsync<T>(
+        SqlDialect dialect,
+        SqlSettings settings,
+        string sql,
+        Action<DbCommand> addParameters,
+        Func<DbDataReader, Task<T>> read,
+        int? lockWaitSeconds,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(sql))
+            throw new InvalidOperationException("The query has no SQL.");
+        if (settings.ReadOnly)
+            SqlReadOnlyCheck.Check(sql, dialect.TextRules, settings.AllowProcedures);
+
+        await using var connection = dialect.CreateConnection(settings.ConnectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        DbTransaction? transaction = settings.ReadOnly ? await dialect.BeginReadOnlyAsync(connection, cancellationToken).ConfigureAwait(false) : null;
+        try
+        {
+            if (transaction is not null && lockWaitSeconds is { } seconds)
+                await dialect.LimitLockWaitAsync(connection, transaction, seconds, cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.CommandTimeout = settings.CommandTimeoutSeconds;
+            command.Transaction = transaction;
+            addParameters(command);
+
+            T result;
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
-                result = await ReadAsync(dialect, reader, settings.MaxRows, time, cancellationToken).ConfigureAwait(false);
+                result = await read(reader).ConfigureAwait(false);
             if (transaction is not null)
                 await EndReadOnlyAsync(dialect, connection, transaction, cancellationToken).ConfigureAwait(false);
-            return new SqlQueryOutcome(result, stopwatch.Elapsed);
+            return result;
         }
         finally
         {
@@ -108,7 +146,7 @@ public static class SqlExecutor
     }
 
     /// <summary>Unnamed or repeated columns (e.g. <c>SELECT 1, 1</c>) get distinct names: column1, value, value_2.</summary>
-    private static List<string> UniqueColumnNames(IEnumerable<string> names)
+    internal static List<string> UniqueColumnNames(IEnumerable<string> names)
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

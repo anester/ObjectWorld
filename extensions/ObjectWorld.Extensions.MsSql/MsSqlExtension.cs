@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Data.SqlTypes;
 using Microsoft.Data.SqlClient;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Runtime;
@@ -77,6 +78,29 @@ public sealed class MsSqlDialect : SqlDialect
         """;
 
     public override string QuoteIdentifier(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
+
+    public override (string Select, string End) LimitRows(string select, long rows) => ($"{select} TOP ({rows})", "");
+
+    /// <summary>What sys.types calls <c>timestamp</c> is a row version, not a time.</summary>
+    public override SqlValueKind KindOf(SqlColumnInfo column) => column.DataType == "timestamp" ? SqlValueKind.Binary : base.KindOf(column);
+
+    /// <summary>A .NET decimal holds 28 digits, and SQL Server's up to 38: the long ones travel as text.</summary>
+    public override string SelectExpression(SqlColumnInfo column, string name) => SqlExactValue.IsWide(column) ? $"CONVERT(varchar(41), {name})" : name;
+
+    public override void SetExactValue(DbParameter parameter, SqlColumnInfo column, object value)
+    {
+        base.SetExactValue(parameter, column, value);
+        if (SqlExactValue.IsWide(column) && value is string digits)
+            parameter.Value = SqlDecimal.Parse(digits);
+    }
+
+    public override async Task LimitLockWaitAsync(DbConnection connection, DbTransaction transaction, int seconds, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SET LOCK_TIMEOUT {seconds * 1000}"; // the pool resets it for the next user
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public override string SampleQuery(string schema, string table, int rows) =>
         $"SELECT TOP ({rows}) * FROM {QuoteIdentifier(schema)}.{QuoteIdentifier(table)}";

@@ -7,7 +7,7 @@ public sealed class DialectTextTests
 {
     public static TheoryData<string> Dialects => ["mssql", "pg"];
 
-    private static SqlDialect Dialect(string key) =>
+    internal static SqlDialect Dialect(string key) =>
         (SqlDialect)Activator.CreateInstance((key == "mssql" ? Connectors.MsSql : Connectors.Postgres).Assembly!.GetTypes().Single(t => t.IsSubclassOf(typeof(SqlDialect))))!;
 
     [Theory]

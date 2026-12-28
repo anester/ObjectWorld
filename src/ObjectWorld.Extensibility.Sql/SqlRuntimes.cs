@@ -69,6 +69,20 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
             ? known.Schema
             : await GetSchemaAsync(cancellationToken).ConfigureAwait(false);
 
+    /// <summary>Built queries that run at once on one connection; more wait their turn.</summary>
+    public const int MaxConcurrentSelects = 4;
+
+    private readonly SemaphoreSlim _selects = new(MaxConcurrentSelects);
+
+    /// <summary>Runs a built query: always read-only, a few at a time, and stopped on the server when cancelled.</summary>
+    public async Task<SqlRowSet> SelectAsync(SqlSelect select, CancellationToken cancellationToken)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing);
+        await _selects.WaitAsync(linked.Token).ConfigureAwait(false);
+        try { return await SqlExecutor.SelectAsync(Dialect, Settings(), select, linked.Token).ConfigureAwait(false); }
+        finally { _selects.Release(); }
+    }
+
     public async Task<SqlQueryOutcome> QueryAsync(string sql, IReadOnlyDictionary<string, WorldValue> parameters, CancellationToken cancellationToken, int? maxRows = null)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing);

@@ -27,4 +27,7 @@
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.MsSql\ObjectWorld.Extensions.MsSql.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\extensions\ObjectWorld.Extensions.Postgres\ObjectWorld.Extensions.Postgres.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ObjectWorld.Extensibility.Sql.Tests\SqlDialectConformance.cs" Link="SqlDialectConformance.cs" />
+  </ItemGroup>
 </Project>

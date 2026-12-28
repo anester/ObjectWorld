@@ -18,6 +18,16 @@ public class SqliteDialect : SqlDialect
     public override SqlTextRules TextRules { get; } = new() { NestedComments = false, BracketNames = true, BacktickNames = true, StatementsNeedSemicolons = true };
     public override DbConnection CreateConnection(string connectionString) => new SqliteConnection(connectionString);
 
+    /// <summary>Deferred: an ordinary SQLite transaction locks the database for writing, so two readers couldn't overlap.</summary>
+    public override Task<DbTransaction> BeginReadOnlyAsync(DbConnection connection, CancellationToken cancellationToken) =>
+        Task.FromResult<DbTransaction>(((SqliteConnection)connection).BeginTransaction(deferred: true));
+
+    /// <summary>Runs inside every built query, before it is sent.</summary>
+    public Func<Task>? DuringSelect { get; set; }
+
+    public override Task LimitLockWaitAsync(DbConnection connection, System.Data.Common.DbTransaction transaction, int seconds, CancellationToken cancellationToken) =>
+        DuringSelect?.Invoke() ?? Task.CompletedTask;
+
     // SQLite has no INFORMATION_SCHEMA; same columns from its catalog.
     public override string SchemaQuery => """
         SELECT 'main', m.name, CASE m.type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END, p.name, p.type,

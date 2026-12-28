@@ -91,6 +91,40 @@ public sealed class PostgresDialect : SqlDialect
         HAVING count(*) > 0
         """;
 
+    /// <summary>A number without a declared size, or with more digits than a .NET decimal holds.</summary>
+    private bool TravelsAsText(SqlColumnInfo column) =>
+        KindOf(column) == SqlValueKind.Other || (column.DataType == "numeric" && (column.Precision is null || SqlExactValue.IsWide(column)));
+
+    /// <summary>PostgreSQL's money is text in the format of the server's language.</summary>
+    public override SqlValueKind KindOf(SqlColumnInfo column) => column.DataType == "money" ? SqlValueKind.Other : base.KindOf(column);
+
+    public override string SelectExpression(SqlColumnInfo column, string name) => TravelsAsText(column) ? $"{name}::text" : name;
+
+    /// <summary>Types the driver doesn't know are compared as text.</summary>
+    public override string ConditionExpression(SqlColumnInfo column, string name) => KindOf(column) == SqlValueKind.Other ? $"{name}::text" : name;
+
+    /// <summary>Compared as <c>text</c>, a <c>character</c> column would lose the spaces at its end.</summary>
+    public override string ParameterExpression(SqlColumnInfo column, string parameter) =>
+        column.DataType == "character" ? $"CAST({parameter} AS bpchar)"
+        : column.DataType == "numeric" && TravelsAsText(column) ? $"CAST({parameter} AS numeric)"
+        : parameter;
+
+    public override void SetExactValue(DbParameter parameter, SqlColumnInfo column, object value)
+    {
+        if (TravelsAsText(column))
+            parameter.Value = value is string text ? text : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+        else
+            base.SetExactValue(parameter, column, value);
+    }
+
+    public override async Task LimitLockWaitAsync(DbConnection connection, DbTransaction transaction, int seconds, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SET LOCAL lock_timeout = '{seconds}s'";
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>The server rejects writes in a READ ONLY transaction, so read-only is enforced by PostgreSQL itself.</summary>
     public override async Task<DbTransaction> BeginReadOnlyAsync(DbConnection connection, CancellationToken cancellationToken)
     {

@@ -478,6 +478,12 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 - **Catalog.** `SqlCatalog` reads columns, keys, indexes and foreign keys with four dialect queries. Only
   the columns must succeed; anything else that fails becomes a note in `SqlSchema.Notes`. The connection
   runtime keeps the last catalog until it is read again (`GetCachedSchemaAsync`).
+- **Built queries.** `SqlSelect` holds names and values; the dialect quotes every name and every value is
+  a parameter typed like its column (`SetExactValue`), so indexes are used. Keys stay as the driver gave
+  them (`SqlExactValue`), never as world values. `SqlConnectionRuntime.SelectAsync` runs them read-only,
+  with a row limit, a lock wait of 5 seconds, and at most 4 at once per connection.
+- **Conformance.** `SqlDialectConformance` in the tests is what every dialect must do. SQLite runs it on
+  every build; SQL Server and PostgreSQL run it in the integration tests when there is a server.
 - **Secrets.** The connection string is a secret property. It is resolved on every query, so an
   updated secret applies immediately, and it is never logged (E4 redaction).
 - **Status.** `lastRunAt`, `rowCount`, `elapsedMs`, `lastError` and `serverVersion` are runtime-only

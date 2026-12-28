@@ -17,8 +17,9 @@ public static class ExtensionSdk
     /// 1.10 added file types: <c>AddFileType</c>, the manifest's <c>fileTypes</c>, and <c>AddFileViewer</c>, <c>AddFileEditor</c> and
     /// <c>AddFileThumbnail</c> with <c>IFileContext</c> (ObjectWorld.Extensibility.Avalonia).
     /// 1.11 added objects that are links to files (<c>ObjectTypeDefinition.LinkedFile</c>, in Core) and <c>IFileContext.CreateBeside</c>.
+    /// 1.12 added to <c>SqlDialect</c> (ObjectWorld.Extensibility.Sql): text rules for the read-only check, the catalog queries, and what built queries need.
     /// </summary>
-    public static readonly Version Version = new(1, 11);
+    public static readonly Version Version = new(1, 12);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);

@@ -1549,3 +1549,8 @@ By hand (needs servers): `ReadOnly_WritesNeverPersist` in the SQL integration te
 **44.2** `SqlCatalog` and the dialects' catalog queries (columns with length, precision, nullable, computed; keys; indexes; foreign keys; notes). The SQL schema panel shows keys
 and links under each table. Choices: an index on an expression is left out; a unique index over some rows counts as not unique. SQL Server hides what a login may not see without
 saying so, so only PostgreSQL can count what is left out. By hand (needs servers): the catalog queries of both databases, and the look of the panel.
+
+**44.3** `SqlSelect` (query builder), `SqlExactValue` (keys as the driver gave them, and typed text turned into the column's type) and `SelectAsync` (read-only, limited, 5 seconds for locks, 4 at once).
+Choices: numbers of more than 28 digits travel as text; types the PostgreSQL driver can't type (enums, json, money) are compared as text, so without their index.
+**44.4** `SqlDialectConformance`: SQLite passes it on every build; both servers run the same class in the integration tests, which skip without one. Help page "Adding another database". SDK 1.12.
+By hand (needs servers): `SqlServerConformanceTests` and `PostgresConformanceTests`; set `OBJECTWORLD_TEST_MSSQL` / `OBJECTWORLD_TEST_POSTGRES` or start Docker.

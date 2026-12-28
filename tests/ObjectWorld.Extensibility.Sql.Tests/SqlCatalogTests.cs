@@ -80,6 +80,36 @@ public sealed class SqlCatalogTests : IDisposable
         Assert.Same(again, _f.Run(runtime.GetCachedSchemaAsync));
     }
 
+    [Fact]
+    public void BuiltQueries_RunAFewAtATime()
+    {
+        var (connection, _) = _f.CreateObjects();
+        var runtime = _f.World.GetRuntime<SqlConnectionRuntime>(connection.Id);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int running = 0, most = 0;
+        ((SqliteDialect)runtime.Dialect).DuringSelect = async () =>
+        {
+            var now = Interlocked.Increment(ref running);
+            InterlockedMax(ref most, now);
+            if (now == SqlConnectionRuntime.MaxConcurrentSelects)
+                gate.TrySetResult(); // so many did run together
+            await gate.Task;
+            Interlocked.Decrement(ref running);
+        };
+
+        var select = new SqlSelect("main", "orders", [new(0, new SqlColumnInfo("id", "bigint"))]);
+        var results = _f.Run(ct => Task.WhenAll(Enumerable.Range(0, 12).Select(_ => runtime.SelectAsync(select, ct))));
+
+        Assert.All(results, r => Assert.Equal(3, r.Rows.Count));
+        Assert.Equal(SqlConnectionRuntime.MaxConcurrentSelects, most);
+
+        static void InterlockedMax(ref int target, int value)
+        {
+            for (var seen = Volatile.Read(ref target); value > seen; seen = Volatile.Read(ref target))
+                Interlocked.CompareExchange(ref target, value, seen);
+        }
+    }
+
     [Theory]
     [InlineData(50, null, null, "t(50)")]
     [InlineData(null, 10, 2, "t(10,2)")]
