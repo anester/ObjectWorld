@@ -656,6 +656,10 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
       `SampleQuery`, with quoted identifiers: `TOP (100)` on SQL Server, `LIMIT 100` elsewhere.
   - **Tools → Test all SQL connections** tests every object whose type has the `sql-connection`
     capability (`SqlTypes.ConnectionCapability`), concurrently, and reports each failure.
+- **Data maps** (Spec 44 §2). `DataMap` (Extensibility.Sql) is the file: immutable records, written as JSON, refused when anything in it is
+  unknown. `MappedDatabase` lays it over one `SqlSchema`: it adds the foreign keys between the map's tables, finds tables under another
+  schema when there is only one, and lists what is off and why. `LinkSuggestions` guesses links from names and types; `DataMapEditing` has
+  the changes. None of these reads rows. `DataMapEditorModel` saves each change through `IFileContext`, so each is one undo step.
 - **Tests.**
   - `Desktop.Tests/HostUiTests` covers ID qualification and validation, recreation on a new world,
     stale contexts, factory and command failures, and tabs in the real window. It also loads

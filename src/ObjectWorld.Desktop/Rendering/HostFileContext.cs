@@ -1,4 +1,5 @@
 using ObjectWorld.Core.Files;
+using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility.Avalonia;
 
 namespace ObjectWorld.Desktop.Rendering;
@@ -13,6 +14,9 @@ public abstract class HostFileContext : IFileContext, IDisposable
     public abstract Stream OpenRead();
     public abstract bool Save(byte[] contents, out string? error);
     public abstract event EventHandler? Changed;
+
+    /// <inheritdoc cref="IFileContext.World"/>
+    public virtual WorldRuntime? World => null;
 
     /// <summary>The largest file a text or table editor opens.</summary>
     public virtual long MaxEditorBytes => WorldFileLimits.Default.MaxEditorBytes;

@@ -10,10 +10,17 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The made-up shop and the dialect to read it with. -->
+    <Compile Include="..\ObjectWorld.Extensibility.Sql.Tests\SqliteDialect.cs" />
+    <Compile Include="..\ObjectWorld.Extensibility.Sql.Tests\ShopDatabase.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ObjectWorld.Extensibility.Avalonia\ObjectWorld.Extensibility.Avalonia.csproj" />

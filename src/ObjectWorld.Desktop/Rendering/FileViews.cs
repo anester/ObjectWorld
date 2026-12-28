@@ -126,6 +126,7 @@ public sealed class WorldFileContext : HostFileContext
     public override string Name => _entry.Name;
     public override string? TypeId => _entry.TypeId;
     public override long Size => _entry.Size;
+    public override WorldRuntime? World => _world;
     public override long MaxEditorBytes => _world.FileLimits.MaxEditorBytes;
 
     /// <summary>Opens another file of the world, for a view that made one.</summary>

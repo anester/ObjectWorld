@@ -7,7 +7,7 @@ using ObjectWorld.Extensibility.Help;
 
 namespace ObjectWorld.Extensions.SqlTools;
 
-/// <summary>Host UI for the SQL connectors: no types of its own, only a panel and a menu command.</summary>
+/// <summary>Host UI for the SQL connectors: the schema panel, a menu command, and the editor of data maps.</summary>
 public sealed class SqlToolsExtension : IObjectWorldExtension
 {
     public const string SchemaPanelId = "schema";
@@ -15,6 +15,9 @@ public sealed class SqlToolsExtension : IObjectWorldExtension
 
     public void Register(IExtensionBuilder builder) => builder
         .AddHelpResources(typeof(SqlToolsExtension).Assembly)
+        .AddFileType(new FileTypeDefinition(DataMap.TypeId, "Data map", [DataMap.Extension]) { Icon = "Database", Template = () => new DataMap().Write() })
+        .AddFileViewer(DataMap.TypeId, file => new DataMapEditorView(file))
+        .AddFileEditor(DataMap.TypeId, file => new DataMapEditorView(file))
         .AddPanel(new PanelDefinition(SchemaPanelId, "SQL schema", context => new SchemaBrowserView(new SchemaBrowserModel(context)))
         {
             Description = "Tables and columns of a SQL connection; double-click a table to create a query for it.",

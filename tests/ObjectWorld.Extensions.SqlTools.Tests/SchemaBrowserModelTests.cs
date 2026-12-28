@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
@@ -9,23 +8,10 @@ using ObjectWorld.Core.Values;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Extensibility.Sql;
+using ObjectWorld.Extensibility.Sql.Tests;
 using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Extensions.SqlTools.Tests;
-
-public sealed class SqliteDialect : SqlDialect
-{
-    public override string Name => "SQLite";
-    public override string ServerVersionQuery => "SELECT sqlite_version()";
-    public override DbConnection CreateConnection(string connectionString) => new SqliteConnection(connectionString);
-
-    public override string SchemaQuery => """
-        SELECT 'main', m.name, CASE m.type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END, p.name, p.type
-        FROM sqlite_master m JOIN pragma_table_info(m.name) p
-        WHERE m.type IN ('table', 'view') AND m.name NOT LIKE 'sqlite_%'
-        ORDER BY m.name, p.cid
-        """;
-}
 
 public sealed class LiteExtension : IObjectWorldExtension
 {

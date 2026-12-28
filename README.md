@@ -221,6 +221,10 @@ Shipped so far:
     connection, or of the selected query's connection. Reading the schema is always read-only.
   - Double-click a table to create a query for its first 100 rows, already bound to the connection.
     Then run it, or pick it as a grid's `source`.
+  - A **data map** (`.owdatamap`, a file of the world) says once what the database doesn't: friendly names, the column that names a
+    row, links between tables, and starting points. Open it to add tables with those around them, accept **suggested links**
+    (guessed from names and types), and check a link against 100 values. It holds names only, and works with any database that has
+    the same tables.
   - **Tools → Test all SQL connections** tests every SQL connection in the world.
   - Scripts can read the schema too: `await World.Find<SqlConnectionObject>("DB").GetSchemaAsync(CancellationToken)`.
 - **Auto-refresh**: SQL queries, Redis commands and HTTP requests have `autoRun` and `refreshSec`.

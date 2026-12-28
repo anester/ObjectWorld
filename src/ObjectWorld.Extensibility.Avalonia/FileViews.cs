@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using ObjectWorld.Core.Runtime;
 
 namespace ObjectWorld.Extensibility.Avalonia;
 
@@ -25,6 +26,12 @@ public interface IFileContext
 
     /// <summary>Replaces the contents. False when that was refused; <paramref name="error"/> says why, and nothing changed.</summary>
     bool Save(byte[] contents, out string? error);
+
+    /// <summary>
+    /// The world the file is in, for a view that works with its objects (SDK 1.13); null for a file outside a world and for thumbnails.
+    /// Change the file with <see cref="Save"/> only.
+    /// </summary>
+    WorldRuntime? World => null;
 
     /// <summary>
     /// Makes another file in the same folder, with a number in its name when that is taken, and opens it (SDK 1.11). For converting a

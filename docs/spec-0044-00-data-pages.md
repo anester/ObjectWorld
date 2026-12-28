@@ -12,7 +12,7 @@
 | 44.4 Conformance tests for any dialect | Done |
 | **B. The data map** | |
 | 44.5 The map: tables, links, labels, starting points | Done |
-| 44.6 The map editor and suggested links | Not started |
+| 44.6 The map editor and suggested links | Done |
 | **C. Investigating** | |
 | 44.7 Starting points and lookup | Not started |
 | 44.8 The Record explorer control | Not started |

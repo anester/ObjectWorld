@@ -299,7 +299,7 @@ public sealed class MappedDatabase
     }
 
     /// <summary>A column by its name, or by the only name that differs in capitals alone.</summary>
-    internal static SqlColumnInfo? FindColumn(SqlTableInfo table, string name)
+    public static SqlColumnInfo? FindColumn(SqlTableInfo table, string name)
     {
         if (table.Columns.FirstOrDefault(c => c.Name == name) is { } exact)
             return exact;
