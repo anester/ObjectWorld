@@ -1596,3 +1596,16 @@ A table with no key has one page. Production asks once for loadAll, and at each 
 By hand: the look of the window, the pages, the bar and its colours; paging and filters on both real databases.
 
 Spec 44 group D pushed at d034744, build not confirmed yet.
+
+Spec 44 group D build green (`d034744`).
+
+## 2026-12-27: Spec 44, group E (finish)
+
+**44.15** (269fc5e) `samples/data-page.oworld.json` and `samples/data-page.sql` (one script for both databases), in the Samples menu when the extensions are loaded; Export asks when a world names tables;
+`docs/release-notes.md`; tests: no row value in the saved world, its files or the log after a session, the shared code names no database, the sample's script and map fit each other (run in SQLite).
+Full run: 2,791 tests pass, 57 skip (servers); the locked restore passes. One run hung in the shell after every test host had ended; that project (Observability) was run again by itself and passed.
+UI Automation walk of the real app without a server: File → New data page… says there is no connection; the sample opens with its environment in sight; the window offers its connections. Not walked: the map editor and
+the window's preview, which needs a catalog (both are covered by headless tests).
+Choices: the third, made-up dialect of the checks is the tests' SQLite one, which nothing shared knows; completion knows the new objects and their members, but not a map's starting points, since completion sees no files.
+By hand, for all of Spec 44: both real servers (`ReadOnly_WritesNeverPersist`, `SqlServerConformanceTests`, `PostgresConformanceTests`), the sample on both, Cancel on the server, Show SQL pasted into each tool,
+a large real schema, speed, locks, and the look of the schema panel, map editor, explorer, New data page window, Table view and Connection bar.
