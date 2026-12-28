@@ -1611,3 +1611,9 @@ By hand, for all of Spec 44: both real servers (`ReadOnly_WritesNeverPersist`, `
 a large real schema, speed, locks, and the look of the schema panel, map editor, explorer, New data page window, Table view and Connection bar.
 
 Spec 44 pushed at b1ffa44, build not confirmed yet. Next: Spec 42, 42.1.
+
+## 2026-12-27: Spec 42
+
+**42.1** (2d11368) `IMountSource`, `FolderMountSource`, `MountPath`, `MountRules` in Core. Full run: 2,826 tests pass, 57 skip (servers). Choices: a file type that isn't wanted doesn't open either; files that a cloud drive
+keeps as links are skipped like other links; a mounted folder may itself be reached over a link, since the user chose it; searching looks at names of files, not folders. Not tested: a dead network drive, and a swap for a link
+between the check and the opening (the code asks the open file for its place). Next: 42.2, personal mounts in the Files pane.
