@@ -88,6 +88,20 @@ public sealed record StartupOptions(
         return Path.Combine(localAppData, "ObjectWorld", "Data");
     }
 
+    /// <summary>Every folder this run keeps something of its own in, whether it is there yet or not. None can be mounted (Spec 42 §2).</summary>
+    public IReadOnlyList<string> OwnFolders(string defaultSettingsPath, string defaultSecretsPath, string defaultLibrary, string localAppData) =>
+    [
+        LibraryPath ?? defaultLibrary,
+        DataFolder(defaultSettingsPath, localAppData),
+        BrowserDataFolder(defaultSettingsPath, localAppData),
+        Path.GetDirectoryName(Path.GetFullPath(SettingsPath ?? defaultSettingsPath))!,
+        Path.GetDirectoryName(Path.GetFullPath(SecretsPath ?? defaultSecretsPath))!,
+        // The user's own stay closed when a run is told to use others.
+        defaultLibrary,
+        Path.GetDirectoryName(defaultSettingsPath)!,
+        Path.GetDirectoryName(defaultSecretsPath)!,
+    ];
+
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
         string? world = null;
@@ -226,6 +240,9 @@ public sealed class App : Application
         shell.BrowserDataFolder = startup.BrowserDataFolder(UserSettingsStore.DefaultPath,
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
+        window.OwnFolders = [.. startup.OwnFolders(UserSettingsStore.DefaultPath, OperatingSystem.IsWindows() ? DpapiSecretStore.DefaultPath : UserSettingsStore.DefaultPath, WorldLibrary.DefaultRoot,
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), ViewModels.ExternalEdits.DefaultFolder];
+        window.PersonalMounts.ShowInExplorer = ShowInExplorer;
         window.EnableExternalEdits(ViewModels.ExternalEdits.DefaultFolder, new ViewModels.WindowsProgramLauncher());
 
         // Open the library world first, so the startup messages below are logged into it.
@@ -243,6 +260,17 @@ public sealed class App : Application
         if (missing.Count > 0)
             shell.ShowStatus($"Extension folder not found: {missing[0]}. Build the solution, or check --extensions.", isError: true);
         return window;
+    }
+
+    /// <summary>Shows a folder, or a file selected in its folder. The file itself is never opened.</summary>
+    private static void ShowInExplorer(string path)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows() && (File.Exists(path) || Directory.Exists(path)))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { ArgumentList = { File.Exists(path) ? "/select," + path : path } })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
     /// <summary>DPAPI-encrypted secrets on Windows (the supported platform); an in-memory store elsewhere.</summary>

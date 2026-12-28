@@ -154,6 +154,10 @@ public sealed class MainWindow : Window
         FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
         _filesWorld = shell.World.WorldId;
         FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
+        PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, () => [Document.Library.Root, .. OwnFolders]);
+        PersonalMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
+        PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, PersonalMounts);
+        Closed += (_, _) => PersonalMounts.Dispose();
         shell.WorldReplaced += (_, _) =>
         {
             SaveFilesView();
@@ -163,6 +167,7 @@ public sealed class MainWindow : Window
         };
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs, ObjectMenu = ObjectMenu }, _toolsHost);
         var inspector = new InspectorView(shell.Inspector, Dialogs);
+        PersonalMountsView.OfferCopyOn(inspector, PersonalMounts);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
         // The bar takes its height from the desktop (Spec 15 §1): the scroller, and so a stretching desktop, is just what is left.
         Taskbar = new TaskbarView(shell, () => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(ViewHost.DesktopCanvas).OfType<WindowView>()
@@ -986,6 +991,24 @@ public sealed class MainWindow : Window
     /// <summary>The Files pane (Spec 41 §8), on the files of the world shown: an app's own while the app is edited.</summary>
     public FilesViewModel FilesModel { get; }
 
+    /// <summary>On this computer (Spec 42 §3): the user's own folders, which no world can see.</summary>
+    public PersonalMountsViewModel PersonalMounts { get; }
+
+    /// <summary>Folders beside the library that ObjectWorld keeps things in; they can't be mounted.</summary>
+    public IReadOnlyList<string> OwnFolders { get; set; } = [];
+
+    private Grid FilesTab()
+    {
+        var files = new FilesView(FilesModel, FileViews, Dialogs, _settings) { Mounted = PersonalMounts };
+        var computer = new Expander
+        {
+            Header = "On this computer", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            Content = new PersonalMountsView(PersonalMounts) { Height = 280 },
+        };
+        Grid.SetRow(computer, 1);
+        return new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { files, computer } };
+    }
+
     public Rendering.FileViewRegistry FileViews { get; }
     public FileWindows FileWindows { get; }
 
@@ -1025,7 +1048,7 @@ public sealed class MainWindow : Window
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = TabHeader("Explorer"), Content = explorer });
         tabs.Items.Add(new TabItem { Header = TabHeader("Tools"), Content = toolsPanel });
-        tabs.Items.Add(new TabItem { Header = TabHeader("Files"), Content = new FilesView(FilesModel, FileViews, Dialogs, _settings) });
+        tabs.Items.Add(new TabItem { Header = TabHeader("Files"), Content = FilesTab() });
         // The Explorer | Tools switch is remembered (Spec 28 §2); extension panels' tabs don't change it.
         tabs.SelectedIndex = Panes.LeftTools ? 1 : 0;
         tabs.SelectionChanged += (_, e) =>

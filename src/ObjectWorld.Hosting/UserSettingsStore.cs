@@ -68,6 +68,9 @@ public sealed record ShellLayout
 /// list of favorite command IDs and the window layout. A missing file gives the defaults; an unreadable one
 /// gives the defaults and <see cref="LoadError"/>, and is rewritten on the next change.
 /// </summary>
+/// <summary>A folder of this computer the user looks at (Spec 42 §3). It is only ever in the settings, never in a world.</summary>
+public sealed record PersonalMount(string Name, string Folder);
+
 public sealed class UserSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -161,10 +164,21 @@ public sealed class UserSettingsStore
         Save();
     }
 
+    /// <summary>The folders under On this computer in the Files pane, the same in every world (Spec 42 §3).</summary>
+    public IReadOnlyList<PersonalMount> Mounts { get; private set; } = [];
+
+    public void SetMounts(IReadOnlyList<PersonalMount> mounts)
+    {
+        if (mounts.SequenceEqual(Mounts))
+            return;
+        Mounts = [.. mounts];
+        Save();
+    }
+
     private static List<string> Distinct(IEnumerable<string> ids) =>
         [.. ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)];
 
-    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null, WorldFileLimits? WorldFiles = null, Dictionary<string, string>? OpenWith = null);
+    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null, WorldFileLimits? WorldFiles = null, Dictionary<string, string>? OpenWith = null, List<PersonalMount>? Mounts = null);
 
     private void Load()
     {
@@ -183,6 +197,8 @@ public sealed class UserSettingsStore
                 WorldFiles = limits.Clamped();
             if (model?.OpenWith is { } openWith)
                 OpenWith = openWith;
+            if (model?.Mounts is { } mounts)
+                Mounts = [.. mounts.Where(m => m is { Name.Length: > 0, Folder: not null } && Path.IsPathFullyQualified(m.Folder))];
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -198,7 +214,7 @@ public sealed class UserSettingsStore
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
         File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon, WorldFiles == WorldFileLimits.Default ? null : WorldFiles,
-            OpenWith.Count == 0 ? null : new Dictionary<string, string>(OpenWith)), JsonOptions));
+            OpenWith.Count == 0 ? null : new Dictionary<string, string>(OpenWith), Mounts.Count == 0 ? null : [.. Mounts]), JsonOptions));
         File.Move(temp, _path, overwrite: true);
         LoadError = null;
     }

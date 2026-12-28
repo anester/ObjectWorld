@@ -1,5 +1,6 @@
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Files;
+using ObjectWorld.Core.Mounts;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility;
 using ObjectWorld.Hosting;
@@ -587,19 +588,28 @@ public sealed class FilesViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Copies files and folders of the computer into a folder here. Cancelled or refused, nothing is added.</summary>
-    public async Task<bool> ImportAsync(IReadOnlyList<string> paths, FileId? into = null)
+    public Task<bool> ImportAsync(IReadOnlyList<string> paths, FileId? into = null) =>
+        paths.Count == 0 ? Task.FromResult(false) : ImportAsync(into, (folder, tree, contents, limits, now, read, cancel) =>
+            Task.FromResult(WorldFileImport.Read(paths, folder, tree, contents, limits, _types.TypeIdFor, now, read, cancel)));
+
+    /// <summary>Copies files and folders of a mounted folder into a folder here (Spec 42 §3), reading them only through the mount.</summary>
+    public Task<bool> CopyFromMountAsync(IMountSource source, IReadOnlyList<MountEntry> from, FileId? into = null) =>
+        from.Count == 0 ? Task.FromResult(false) : ImportAsync(into, (folder, tree, contents, limits, now, read, cancel) =>
+            WorldFileImport.ReadMountAsync(source, from, folder, tree, contents, limits, _types.TypeIdFor, now, read, cancel));
+
+    private async Task<bool> ImportAsync(FileId? into, Func<FileId?, FileTree, IContentStore, WorldFileLimits, DateTimeOffset, IProgress<int>, CancellationToken, Task<FileImportPlan>> plans)
     {
-        if (!CanEdit || paths.Count == 0)
+        if (!CanEdit)
             return false;
         var folder = into ?? _folder;
         var (host, tree, contents, limits, now) = (_host, Files, World.Contents, World.FileLimits, Now);
         FileImportPlan? plan = null;
         try
         {
-            var finished = await _dialogs.RunWithProgressAsync("Importing files", (progress, cancel) => Task.Run(() =>
+            var finished = await _dialogs.RunWithProgressAsync("Importing files", (progress, cancel) => Task.Run(async () =>
             {
                 var read = new Counter(n => progress.Report(1 - 1 / (1 + n / 50.0)));
-                plan = WorldFileImport.Read(paths, folder, tree, contents, limits, _types.TypeIdFor, now, read, cancel);
+                plan = await plans(folder, tree, contents, limits, now, read, cancel);
             }, cancel));
             if (!finished || plan is null)
                 return false;

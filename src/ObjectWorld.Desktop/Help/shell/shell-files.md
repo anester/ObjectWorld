@@ -1,7 +1,7 @@
 ---
 id: shell/files
 path: The shell
-keywords: files, folder, explorer, import, export, recycle bin, owtable, owsheet, picture, open with, before files
+keywords: files, folder, explorer, import, export, recycle bin, owtable, owsheet, picture, open with, before files, on this computer, mount, mounted folder
 order: 65
 ---
 # The Files pane
@@ -18,6 +18,20 @@ saved with the world and are not files of your computer, until you export them.
 - The actions button, or a right-click, has Rename, Duplicate, Delete, Export and Properties.
 - **Delete** moves to the **recycle bin**, where you can restore files or remove them for good.
 - **Edit in another program** opens a copy; saving it there updates the file here.
+
+## On this computer
+
+Open **On this computer** at the bottom of the pane to look in folders of your own. **Add folder…** asks for
+a folder and a name; the list is the same in every world you open here, and is never saved in one.
+
+- You can browse, search by name and open files to look at them. Nothing here can change, rename or delete a
+  file of the computer. **Remove from this list…** leaves the folder as it is.
+- **Copy into world**, or dragging to the list above, makes files of the world from them.
+- Worlds, apps and scripts can't see these folders, or that there are any.
+- Links, hidden files and system files aren't shown. ObjectWorld's own folders, and folders that contain
+  them, can't be added.
+
+## Where files show
 
 Documents, spreadsheets and images show these files, so a change in one place shows in the others.
 Deleting such an object leaves its file.

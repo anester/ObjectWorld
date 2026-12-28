@@ -1135,3 +1135,8 @@ and nothing that says where the folder is. `FolderMountSource` reads a real one.
 looked at (links, junctions, hidden and system ones lead nowhere); and what was opened is asked for its real place before anyone gets it.
 Its streams and `MountException` never have the real path. `MountRules` refuses ObjectWorld's own folders, what is in them and what contains
 them, compared by real place and by folder identity, so that a link or a network name to them is refused too.
+
+The user's own folders (`PersonalMount`, in the settings file) are the app's: `PersonalMountsViewModel` has no world, says what goes wrong in
+dialogs because a world's log can be read by its scripts, and checks `MountRules` again each time a folder is shown. A viewer gets a
+`MountedFileContext`, a copy already read in the background, with no world and no path. A drag from there carries only a mark. The one way into a
+world is `FilesViewModel.CopyFromMountAsync`, which reads through the `IMountSource`.

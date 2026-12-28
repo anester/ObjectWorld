@@ -55,6 +55,30 @@ public sealed class FileWindows(Window owner, FileViewRegistry views, UserSettin
         return window;
     }
 
+    /// <summary>Shows a file of this computer that was already read (Spec 42 §3). The window is the app's: it stays when another world is opened.</summary>
+    public Window ShowMounted(string name, byte[] contents, Core.Schema.TypeRegistry types)
+    {
+        var type = views.OpenAs(name, views.Types.TypeIdFor(name), settings?.OpenWith ?? new Dictionary<string, string>());
+        var view = new FileView(views, new MountedFileContext(name, type, contents) { OpenUrl = openUrl }, type, types);
+        var window = new Window { Title = $"{name} (on this computer)", Width = 760, Height = 560, MinWidth = 280, MinHeight = 160, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = new Border { Padding = new Thickness(6), Child = view } };
+        window.Closed += (_, _) =>
+        {
+            _mounted.Remove(window);
+            view.Dispose();
+        };
+        _mounted.Add(window);
+        if (owner.IsVisible)
+            window.Show(owner);
+        else
+            window.Show();
+        return window;
+    }
+
+    private readonly List<Window> _mounted = [];
+
+    /// <summary>The windows with a file of this computer.</summary>
+    public IReadOnlyCollection<Window> Mounted => _mounted;
+
     /// <summary>Closes the windows of worlds that aren't the given one.</summary>
     public void CloseExcept(params WorldRuntime[] worlds)
     {

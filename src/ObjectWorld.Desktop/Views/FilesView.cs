@@ -166,6 +166,9 @@ public sealed class FilesView : DockPanel, IDisposable
 
     private PointerPressedEventArgs? _press;
 
+    /// <summary>The user's own folders, whose files can be dropped here to copy them. Only the Files pane has it, never a File browser.</summary>
+    public PersonalMountsViewModel? Mounted { get; init; }
+
     public ListBox List => _list;
     public TreeView Folders => _tree;
     public string Status => _status.Text ?? "";
@@ -453,6 +456,7 @@ public sealed class FilesView : DockPanel, IDisposable
 
     private DragDropEffects EffectOf(DragEventArgs e) =>
         !_model.CanEdit ? DragDropEffects.None
+        : PersonalMountsView.IsIn(e) ? Mounted?.CanCopyIntoWorld == true ? DragDropEffects.Copy : DragDropEffects.None
         : e.DataTransfer.TryGetValue(Format) is not null ? e.KeyModifiers.HasFlag(KeyModifiers.Control) ? DragDropEffects.Copy : DragDropEffects.Move
         : e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
 
@@ -464,6 +468,11 @@ public sealed class FilesView : DockPanel, IDisposable
         e.Handled = true;
         var folder = RowOf(e.Source) is { Entry.IsFolder: true } row ? row.Entry.Id
             : (e.Source as StyledElement)?.DataContext is FolderNode node ? node.Id : _model.Folder;
+        if (PersonalMountsView.IsIn(e))
+        {
+            _ = Mounted!.CopyIntoWorldAsync(folder);
+            return;
+        }
         if (FilesOf(e) is { Count: > 0 } ids)
         {
             // IDs of another world's files aren't found here, so nothing happens to them.
