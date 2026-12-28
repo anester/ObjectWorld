@@ -37,6 +37,8 @@ raises it again, but such a chain is stopped after a few rounds.
 A binding `{file:/Notes/todo.md}` shows a text file and follows its changes. It goes by path, so after
 a rename it says that the file is gone.
 
+The code editor and the **Bind…** prompt offer the paths there are.
+
 ## In an app
 
 `Files` in an app is the files of the world the app is in. The App object's `filesAccess` says how far:

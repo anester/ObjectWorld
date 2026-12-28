@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Documents;
 using ObjectWorld.Core.Files;
+using ObjectWorld.Core.Handles;
 
 namespace ObjectWorld.Scripting;
 
@@ -57,17 +58,17 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>True when there is a file or folder with this path.</summary>
-    public bool Exists(string path) => path == WorldPath.Root || Find(Access.Files, path) is not null;
+    public bool Exists([WorldFilePath] string path) => path == WorldPath.Root || Find(Access.Files, path) is not null;
 
     /// <summary>The file or folder with this path; an error when there is none.</summary>
-    public WorldFile Get(string path)
+    public WorldFile Get([WorldFilePath] string path)
     {
         var files = Access.Files;
         return View(files, Need(files, path));
     }
 
     /// <summary>The files and folders in a folder, by name. The pattern is for names: <c>*</c> and <c>?</c> stand for anything.</summary>
-    public IReadOnlyList<WorldFile> List(string folder = "/", string pattern = "*", bool recursive = false)
+    public IReadOnlyList<WorldFile> List([WorldFilePath] string folder = "/", string pattern = "*", bool recursive = false)
     {
         var files = Access.Files;
         var root = NeedFolder(files, folder);
@@ -82,14 +83,14 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     // ---- Reading ----
 
     /// <summary>The contents as a stream; dispose it. Later changes to the file don't affect it.</summary>
-    public Stream OpenRead(string path)
+    public Stream OpenRead([WorldFilePath] string path)
     {
         var space = Access;
         space.Flush(NeedFile(space.Files, path).Id);
         return space.Open(NeedFile(space.Files, path).Content!.Value);
     }
 
-    public byte[] ReadBytes(string path)
+    public byte[] ReadBytes([WorldFilePath] string path)
     {
         using var stream = OpenRead(path);
         using var bytes = new MemoryStream();
@@ -98,11 +99,11 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>The text of a file in UTF-8 or UTF-16.</summary>
-    public string ReadText(string path) =>
+    public string ReadText([WorldFilePath] string path) =>
         TextFormat.TryRead(ReadBytes(path), out var text, out _) ? text : throw new WorldFileException($"'{path}' isn't text in UTF-8 or UTF-16.");
 
     /// <summary>The rows of a table file (<c>.owtable</c>) as column name → value.</summary>
-    public IReadOnlyList<IReadOnlyDictionary<string, object?>> ReadTable(string path)
+    public IReadOnlyList<IReadOnlyDictionary<string, object?>> ReadTable([WorldFilePath] string path)
     {
         var table = Table(path);
         return [.. Enumerable.Range(0, table.Rows.Count).Select(r => ScriptDocs.DocTable.Row(table, r))];
@@ -121,7 +122,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     private static DateTimeOffset Now => TimeProvider.System.GetUtcNow();
 
     /// <summary>Makes the file, or replaces its contents. Its folder must exist.</summary>
-    public void WriteBytes(string path, byte[] bytes) => Write(path, new MemoryStream(bytes ?? throw new ArgumentNullException(nameof(bytes)), writable: false), default);
+    public void WriteBytes([WorldFilePath] string path, byte[] bytes) => Write(path, new MemoryStream(bytes ?? throw new ArgumentNullException(nameof(bytes)), writable: false), default);
 
     private void Write(string path, Stream contents, CancellationToken cancellationToken)
     {
@@ -139,7 +140,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Makes a text file, or replaces its text. A file that is there keeps its encoding; a new one is UTF-8.</summary>
-    public void WriteText(string path, string text)
+    public void WriteText([WorldFilePath] string path, string text)
     {
         var space = Writing();
         var format = TextFormat.Utf8;
@@ -149,13 +150,13 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Adds text at the end; makes the file when there is none.</summary>
-    public void AppendText(string path, string text) => WriteText(path, Exists(path) ? ReadText(path) + text : text);
+    public void AppendText([WorldFilePath] string path, string text) => WriteText(path, Exists(path) ? ReadText(path) + text : text);
 
     /// <summary>
     /// Replaces the rows of a table file: <c>Files.WriteTable("/Orders.owtable", new[] { new { name = "x", qty = 2 } })</c>. A table that is
     /// there keeps its columns; a new one gets them from the first row.
     /// </summary>
-    public void WriteTable(string path, IEnumerable<object> rows)
+    public void WriteTable([WorldFilePath] string path, IEnumerable<object> rows)
     {
         var records = rows.Select(ScriptStateRecords.Fields).ToList();
         var table = Exists(path) ? Table(path) : DocumentTable.Create((records.FirstOrDefault() ?? []).Select(f => new DocumentColumn(f.Key, f.Value switch
@@ -173,7 +174,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Makes a folder, and those above it that are missing. One that is there is left as it is.</summary>
-    public void CreateFolder(string path)
+    public void CreateFolder([WorldFilePath] string path)
     {
         var space = Writing();
         var at = "";
@@ -190,7 +191,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Moves a file or folder to a new path; nothing there may have that path yet.</summary>
-    public void Move(string from, string to)
+    public void Move([WorldFilePath] string from, [WorldFilePath] string to)
     {
         var space = Writing();
         var entry = Need(space.Files, from);
@@ -201,7 +202,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Gives a file or folder a new name in the same folder.</summary>
-    public void Rename(string path, string name)
+    public void Rename([WorldFilePath] string path, string name)
     {
         var space = Writing();
         var entry = Need(space.Files, path);
@@ -210,7 +211,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Copies a file, or a folder with everything in it.</summary>
-    public void Copy(string from, string to)
+    public void Copy([WorldFilePath] string from, [WorldFilePath] string to)
     {
         var space = Writing();
         var (folder, name) = Parts(to);
@@ -218,7 +219,7 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
     }
 
     /// <summary>Moves a file or folder to the recycle bin.</summary>
-    public void Delete(string path)
+    public void Delete([WorldFilePath] string path)
     {
         var space = Writing();
         Check(space.Run(new DeleteFileCommand(Need(space.Files, path).Id, Now)), path);
@@ -226,13 +227,13 @@ public sealed class ScriptFiles(Func<WorldFileAccess?> access, Func<bool>? trust
 
     // ---- In the background ----
 
-    public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default) => Task.Run(() => ReadText(path), cancellationToken);
-    public Task<byte[]> ReadBytesAsync(string path, CancellationToken cancellationToken = default) => Task.Run(() => ReadBytes(path), cancellationToken);
-    public Task WriteTextAsync(string path, string text, CancellationToken cancellationToken = default) => Task.Run(() => WriteText(path, text), cancellationToken);
+    public Task<string> ReadTextAsync([WorldFilePath] string path, CancellationToken cancellationToken = default) => Task.Run(() => ReadText(path), cancellationToken);
+    public Task<byte[]> ReadBytesAsync([WorldFilePath] string path, CancellationToken cancellationToken = default) => Task.Run(() => ReadBytes(path), cancellationToken);
+    public Task WriteTextAsync([WorldFilePath] string path, string text, CancellationToken cancellationToken = default) => Task.Run(() => WriteText(path, text), cancellationToken);
 
-    public Task WriteBytesAsync(string path, byte[] bytes, CancellationToken cancellationToken = default) =>
+    public Task WriteBytesAsync([WorldFilePath] string path, byte[] bytes, CancellationToken cancellationToken = default) =>
         Task.Run(() => Write(path, new MemoryStream(bytes, writable: false), cancellationToken), cancellationToken);
 
     /// <summary>Makes a file, or replaces it, with everything a stream has. Cancelled, the file stays as it was.</summary>
-    public Task WriteAsync(string path, Stream contents, CancellationToken cancellationToken = default) => Task.Run(() => Write(path, contents, cancellationToken), cancellationToken);
+    public Task WriteAsync([WorldFilePath] string path, Stream contents, CancellationToken cancellationToken = default) => Task.Run(() => Write(path, contents, cancellationToken), cancellationToken);
 }

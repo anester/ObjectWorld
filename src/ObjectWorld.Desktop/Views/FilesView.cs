@@ -64,6 +64,9 @@ public sealed class FilesView : DockPanel, IDisposable
         _import = Tool("FolderOpen", "Import", () => { });
         _import.Flyout = new MenuFlyout { ItemsSource = new[] { Item("Import a file…", () => _ = _model.ImportFilesAsync()), Item("Import a folder…", () => _ = _model.ImportFolderAsync()) } };
         _icons = Tool("Grid", "List or icons", () => _model.SetIcons(!_model.Icons));
+        // What a right-click offers, for touch and for people who don't use a mouse.
+        Button? more = null;
+        more = Tool("TextBulletList", "Actions for the selected files", () => new MenuFlyout { ItemsSource = ContextItems() }.ShowAt(more!));
         _bin = Tool("Delete", "Recycle bin", () => _model.ShowsRecycleBin = !_model.ShowsRecycleBin);
         AutomationProperties.SetName(_path, "Path");
         AutomationProperties.SetName(_search, "Search files");
@@ -85,7 +88,7 @@ public sealed class FilesView : DockPanel, IDisposable
         };
 
         var bar = new WrapPanel { Margin = new Thickness(4, 4, 4, 0) };
-        foreach (var control in new Control[] { _back, _forward, _up, _new, _import, _icons, _bin, _search })
+        foreach (var control in new Control[] { _back, _forward, _up, _new, _import, _icons, more, _bin, _search })
             bar.Children.Add(control);
         _path.Margin = new Thickness(4, 2);
         foreach (var top in new Control[] { bar, _path })

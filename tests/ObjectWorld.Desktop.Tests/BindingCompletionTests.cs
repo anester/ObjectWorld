@@ -273,4 +273,21 @@ public sealed class BindingCompletionTests : IDisposable
         Assert.Null(BindingCompletion.At(_shell.World, "{state:Visits.", 14, null));
         Assert.Contains("Visits", BindingCompletion.At(_shell.World, "{state:V", 8, null)!.Items.Select(i => i.Text));
     }
+
+    [Fact]
+    public void File_paths_are_offered_after_file_and_only_those_that_can_be_bound() // Spec 41 §9
+    {
+        Core.Files.FileId Make(string name, string? type) => _shell.World.ExecuteOrThrow(new Core.Files.CreateFileCommand(null, name,
+            _shell.World.Contents.Add(new MemoryStream("x"u8.ToArray())), type, DateTimeOffset.UtcNow)).FileId!.Value;
+        Make("todo.md", "markdown");
+        Make("Tea.txt", "text");
+        Make("odd}.txt", "text");
+        Make("logo.png", "image");
+        _shell.World.ExecuteOrThrow(new Core.Files.DeleteFileCommand(Make("trashed.txt", "text"), DateTimeOffset.UtcNow));
+        Assert.Equal(["/Tea.txt", "/todo.md"], Offered("{file:"));
+        Assert.Equal(["/Tea.txt", "/todo.md"], Offered("Now: {file:/t"));
+        Assert.Equal(["/todo.md"], Offered("{file:/to"));
+        Assert.Equal(6, BindingCompletion.At(_shell.World, "{file:/to", 9)!.Start);
+        Assert.Empty(Offered("{file:/x"));
+    }
 }

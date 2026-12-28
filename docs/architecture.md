@@ -1073,6 +1073,10 @@ lists the same types under `fileTypes` (`id`, `name`, `extensions`); registratio
 **In the window.** `FilesViewModel` and `FilesView` are the Files pane and the File browser control (`FileBrowserView`). `FileWindows` holds the
 windows of open files, `ExternalEdits` the copies being edited in another program (only `Program` turns it on, so no test can start one).
 
+**Completion.** `[WorldFilePath]` on a string parameter makes the code editor offer paths (`WorldCompletion`), from the host world in an app and
+from the app's own files after `App.Files`; `BindingCompletion` does the same after `{file:`. `scripts/uia-check-world-files.ps1` walks through
+the pane in the real app, and `samples/files.oworld.json` (`FilesSample`) has one file of each built-in type and an app that keeps notes.
+
 **Objects that are links to files** (§10). A type with a `LinkedFile` (`LinkedFileDefinition`) keeps some of its properties in a file:
 Document its `kind`, `content`, `columns` and `readOnly` (`DocumentFiles.Link`), Spreadsheet its `workbook` and `readOnly`. Extensions
 can do it too (SDK 1.11). The properties stay in the running snapshot, so scripts,

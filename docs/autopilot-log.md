@@ -1519,3 +1519,5 @@ Seen once, not explained: `ChoiceSourceTests.Dropdown_KeepsItsSelection…` fail
 To check by hand: the spreadsheet window opened from the Files pane, dragging from the Files pane to the desktop, and Copy into world.
 
 Spec 41 group E pushed at e5daa23, build not confirmed yet.
+
+Spec 41 group E build green (e5daa23).

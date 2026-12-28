@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Tags;
 using ObjectWorld.Core;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
@@ -18,12 +19,14 @@ namespace ObjectWorld.Scripting.Language;
 /// type and handle registries, secret <b>names</b>, and the object <c>Self</c>/<c>Selected</c> stands
 /// for in this editor. The shell builds it on the UI thread and passes it in with the request.
 /// </summary>
+/// <param name="Files">What the <c>Files</c> global can use when that isn't the world's own files: in an app, those of the world it is in.</param>
 public sealed record WorldCompletionContext(
     WorldSnapshot World,
     TypeRegistry Types,
     HandleRegistry Handles,
     IReadOnlyList<string> SecretNames,
-    ObjectId? Self = null);
+    ObjectId? Self = null,
+    FileTree? Files = null);
 
 /// <summary>
 /// Completion inside string literals whose parameter carries <see cref="WorldObjectNameAttribute"/>,
@@ -32,6 +35,9 @@ public sealed record WorldCompletionContext(
 /// </summary>
 internal static class WorldCompletion
 {
+    /// <summary>More paths than this aren't listed; a list that long helps nobody.</summary>
+    private const int MaxPaths = 5000;
+
     internal const string Marker = "ow.world";
     internal const string InsertKey = "InsertionText"; // what the editor inserts on accept
     internal const string StartKey = "ow.start";
@@ -39,6 +45,7 @@ internal static class WorldCompletion
     internal const string DescriptionKey = "ow.description";
 
     private static readonly string WorldObjectName = typeof(WorldObjectNameAttribute).FullName!;
+    private static readonly string WorldFilePath = typeof(WorldFilePathAttribute).FullName!;
     private static readonly string PropertyKey = typeof(PropertyKeyAttribute).FullName!;
     private static readonly string SecretName = typeof(SecretNameAttribute).FullName!;
     private static readonly string CompletionNames = typeof(CompletionNamesAttribute).FullName!;
@@ -128,6 +135,8 @@ internal static class WorldCompletion
                 return ObjectNames(world, method.TypeArguments.FirstOrDefault());
             if (name == SecretName)
                 return world.SecretNames.Select(n => new CompletionName(n, "secret"));
+            if (name == WorldFilePath)
+                return FilePaths(Receiver(invocation) is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Files" } ? world.World.Files : world.Files ?? world.World.Files);
             if (name == PropertyKey)
                 return PropertyKeys(world, Receiver(invocation), model, cancellationToken);
             if (name == CompletionValues)
@@ -150,6 +159,10 @@ internal static class WorldCompletion
                 yield return new CompletionName(o.Name!, Describe(world, o.TypeKey));
         }
     }
+
+    /// <summary>The paths of files and folders that aren't in the recycle bin.</summary>
+    private static IEnumerable<CompletionName> FilePaths(FileTree files) =>
+        files.Entries.Values.Where(e => !files.IsDeleted(e.Id)).Select(e => new CompletionName(files.PathOf(e.Id), e.IsFolder ? "folder" : "file")).Take(MaxPaths);
 
     private static string Describe(WorldCompletionContext world, string typeKey) =>
         world.Types.TryGet(typeKey, out var type) ? $"{type.DisplayName} ({typeKey})" : typeKey;

@@ -236,6 +236,38 @@ public class SampleWorldTests
         Assert.All(behaviors, b => Assert.True(TestApp.Compiler.Compile<Scripting.BehaviorGlobals>(b.Source).Succeeded, b.Source));
     }
 
+    private static byte[] GenerateFiles()
+    {
+        var w = FilesSample.Create(WorldEnvironment.BuiltIn(new ManualDispatcher()));
+        return WorldDocumentSerializer.Serialize(w.CaptureSnapshot(), WorldMetadata.Empty, DateTimeOffset.UnixEpoch, w.Types, w.Contents);
+    }
+
+    [Fact]
+    public void FilesSample_MatchesGenerator_HasEveryBuiltInTypeAndItsBehaviorsCompile() // Spec 41 §12
+    {
+        var path = Path.Combine(RepoRoot(), "samples", FilesSample.FileName);
+        var generated = GenerateFiles();
+        Assert.Equal(generated, GenerateFiles());
+        if (Environment.GetEnvironmentVariable("OBJECTWORLD_REGENERATE_SAMPLES") == "1")
+            File.WriteAllBytes(path, generated);
+        Assert.True(File.Exists(path), $"Missing {path}; run with OBJECTWORLD_REGENERATE_SAMPLES=1.");
+        Assert.Equal(generated, File.ReadAllBytes(path));
+
+        var environment = WorldEnvironment.BuiltIn(new ManualDispatcher());
+        var world = environment.Restore(WorldDocumentSerializer.Deserialize(generated, environment.Catalog.CreateTypeRegistry));
+        var used = world.Files.Entries.Values.Select(e => e.TypeId).ToHashSet();
+        Assert.All(environment.Catalog.FileTypes.All, t => Assert.Contains(t.Id, used));
+        Assert.Equal("table", world.Find<DocumentObject>("Tasks")!.Kind);
+        var snapshot = world.CaptureSnapshot();
+        var behaviors = snapshot.Objects.Values.Concat(snapshot.Objects.Values.SelectMany(o => o.App?.World.Objects.Values ?? [])).SelectMany(o => o.Behaviors.Values).ToList();
+        Assert.Equal(5, behaviors.Count);
+        Assert.All(behaviors, b =>
+        {
+            var result = TestApp.Compiler.Compile<BehaviorGlobals>(b.Source);
+            Assert.True(result.Succeeded, result.FormatErrors());
+        });
+    }
+
     private static byte[] GenerateAppLayout()
     {
         var world = SampleWorlds.CreateAppLayoutWorld(WorldEnvironment.BuiltIn(new ManualDispatcher()));

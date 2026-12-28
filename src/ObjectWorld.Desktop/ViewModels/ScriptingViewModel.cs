@@ -125,7 +125,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     public ObjectWorld.Scripting.Language.WorldCompletionContext CompletionContext(ObjectId? self)
     {
         var world = _shell.World;
-        return new(world.CaptureSnapshot(), world.Types, world.Handles, [.. _secrets.Names], self);
+        return new(world.CaptureSnapshot(), world.Types, world.Handles, [.. _secrets.Names], self,
+            world.WorldFiles.Level == Core.Files.FileAccessLevel.None ? Core.Files.FileTree.Empty : world.WorldFiles.Files);
     }
 
     /// <summary>The workspace editor's context: <c>Selected</c> is the shell selection.</summary>

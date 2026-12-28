@@ -135,4 +135,25 @@ public sealed class WorldCompletionTests : IDisposable
         Assert.True(_service.ShouldTrigger(document, "World.Find(\"", 12, '"'));
         Assert.True(_service.ShouldTrigger(document, "World.Find(\"\")", 12, '"'));
     }
+
+    [Fact]
+    public async Task Files_calls_offer_paths_and_App_Files_the_apps_own() // Spec 41 §9
+    {
+        void Make(WorldRuntime world, string name)
+        {
+            var folder = world.ExecuteOrThrow(new Core.Files.CreateFolderCommand(null, "Notes", DateTimeOffset.UtcNow)).FileId;
+            world.ExecuteOrThrow(new Core.Files.CreateFileCommand(folder, name, world.Contents.Add(new MemoryStream([1])), "text", DateTimeOffset.UtcNow));
+        }
+        Make(_f.World, "own.txt");
+        Assert.Equal(["/Notes", "/Notes/own.txt"], Names(await At<WorkspaceGlobals>("Files.ReadText(\"|\")")));
+        Assert.Equal(["/Notes", "/Notes/own.txt"], Names(await At<WorkspaceGlobals>("Files.Move(\"/a\", \"/N|\")")));
+
+        var host = WorldRuntime.CreateNew(new Core.Threading.ManualDispatcher());
+        Make(host, "of the world.txt");
+        var inApp = Context() with { Files = host.CaptureSnapshot().Files };
+        Assert.Contains("/Notes/of the world.txt", Names(await At<BehaviorGlobals>("Files.ReadText(\"|\")", inApp)));
+        Assert.DoesNotContain("/Notes/own.txt", Names(await At<BehaviorGlobals>("Files.ReadText(\"|\")", inApp)));
+        Assert.Contains("/Notes/own.txt", Names(await At<BehaviorGlobals>("App.Files.ReadText(\"|\")", inApp)));
+        Assert.DoesNotContain("/Notes/own.txt", Names(await At<WorkspaceGlobals>("Files.WriteText(\"/a.txt\", \"|\")"))); // text, not a path
+    }
 }

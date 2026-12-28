@@ -32,6 +32,8 @@ public static class BindingCompletion
 
         if (code.TrimStart().StartsWith("state:", StringComparison.Ordinal))
             return StateAt(world, code, caret, state);
+        if (code.TrimStart().StartsWith("file:", StringComparison.Ordinal))
+            return FilesAt(world, code, caret);
 
         var start = caret;
         while (start > 0 && IsNamePart(text[start - 1]))
@@ -47,6 +49,22 @@ public static class BindingCompletion
             .Where(s => s.Text.StartsWith(word, StringComparison.OrdinalIgnoreCase))
             .ToList();
         return items.Count == 0 ? null : new BindingSuggestions(start, items);
+    }
+
+    /// <summary>Inside <c>{file:/path}</c> (Spec 41 §9): the files a binding there may use, by path. Pictures and tables aren't text, so they are left out.</summary>
+    private static BindingSuggestions? FilesAt(WorldRuntime world, string code, int caret)
+    {
+        var typed = code[(code.IndexOf("file:", StringComparison.Ordinal) + 5)..].TrimStart();
+        if (world.WorldFiles.Level == Core.Files.FileAccessLevel.None)
+            return null;
+        var files = world.WorldFiles.Files;
+        var paths = files.Entries.Values
+            .Where(e => !e.IsFolder && e.TypeId is not ("image" or Core.Documents.TableFile.TypeId) && !files.IsDeleted(e.Id))
+            .Select(e => files.PathOf(e.Id))
+            .Where(p => p.StartsWith(typed, StringComparison.OrdinalIgnoreCase) && !p.Contains('}'))
+            .Order(StringComparer.OrdinalIgnoreCase).Take(50)
+            .Select(p => new BindingSuggestion(p, "file", p)).ToList();
+        return paths.Count == 0 ? null : new BindingSuggestions(caret - typed.Length, paths);
     }
 
     /// <summary>

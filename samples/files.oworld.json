@@ -1,0 +1,1037 @@
+{
+  "format": "objectworld",
+  "formatVersion": 6,
+  "worldId": "f11e0000-0000-4000-8000-000000000000",
+  "rootId": "f11e0000-0000-4000-8000-000000000001",
+  "desktopId": "f11e0000-0000-4000-8000-000000000002",
+  "revision": 35,
+  "savedAt": "1970-01-01T00:00:00+00:00",
+  "requires": [],
+  "metadata": {
+    "workspace": ""
+  },
+  "objects": [
+    {
+      "id": "f11e0000-0000-4000-8000-000000000001",
+      "type": "world",
+      "typeVersion": 1,
+      "name": "World",
+      "children": [
+        "f11e0000-0000-4000-8000-000000000002",
+        "f11e0000-0000-4000-8000-000000000011",
+        "f11e0000-0000-4000-8000-000000000020"
+      ],
+      "revision": 5,
+      "properties": {
+        "desktopSize": {
+          "kind": "string",
+          "value": "stretch"
+        },
+        "runScale": {
+          "kind": "string",
+          "value": "none"
+        },
+        "taskbar": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "World files"
+        }
+      },
+      "references": {},
+      "behaviors": {
+        "FilesChanged": {
+          "source": "if (Event.Data is MapValue change)\n    World.Find\u003CLabelObject\u003E(\u0022Last change\u0022).Text = $\u0022{change.Entries[\u0022by\u0022]}: {change.Entries[\u0022change\u0022]} {change.Entries[\u0022path\u0022]}\u0022;",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000002",
+      "type": "desktop",
+      "typeVersion": 1,
+      "name": "Desktop",
+      "parentId": "f11e0000-0000-4000-8000-000000000001",
+      "children": [
+        "f11e0000-0000-4000-8000-000000000010",
+        "f11e0000-0000-4000-8000-000000000012",
+        "f11e0000-0000-4000-8000-000000000013",
+        "f11e0000-0000-4000-8000-000000000014",
+        "f11e0000-0000-4000-8000-000000000015",
+        "f11e0000-0000-4000-8000-000000000016",
+        "f11e0000-0000-4000-8000-000000000040"
+      ],
+      "revision": 8,
+      "properties": {
+        "height": {
+          "kind": "double",
+          "value": 1000
+        },
+        "minHeight": {
+          "kind": "double",
+          "value": 600
+        },
+        "minWidth": {
+          "kind": "double",
+          "value": 800
+        },
+        "padding": {
+          "kind": "double",
+          "value": 0
+        },
+        "width": {
+          "kind": "double",
+          "value": 1600
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000010",
+      "type": "note",
+      "typeVersion": 1,
+      "name": "Read me",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 130
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "1. Open the Files pane to see this world\u0027s files. Double-click one to open it.\n2. Trust this world, switch on Interact mode and open the Notes app: it keeps its notes in /Notes.\n3. Change Welcome.md in the Files pane, the editor or the app: the others follow."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000012",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "Tasks editor",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
+        "height": {
+          "kind": "double",
+          "value": 170
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 170
+        }
+      },
+      "references": {
+        "document": "f11e0000-0000-4000-8000-000000000011"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000013",
+      "type": "documenteditor",
+      "typeVersion": 1,
+      "name": "Welcome editor",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "file": {
+          "kind": "string",
+          "value": "file:f11e0000-0000-4000-8000-000000001010"
+        },
+        "height": {
+          "kind": "double",
+          "value": 280
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "mode": {
+          "kind": "string",
+          "value": "split"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "wordWrap": {
+          "kind": "bool",
+          "value": true
+        },
+        "x": {
+          "kind": "double",
+          "value": 460
+        },
+        "y": {
+          "kind": "double",
+          "value": 60
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000014",
+      "type": "image",
+      "typeVersion": 1,
+      "name": "Dot",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "path": {
+          "kind": "string",
+          "value": ""
+        },
+        "stretch": {
+          "kind": "string",
+          "value": "uniform"
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 24
+        },
+        "worldFile": {
+          "kind": "string",
+          "value": "file:f11e0000-0000-4000-8000-000000001034"
+        },
+        "x": {
+          "kind": "double",
+          "value": 460
+        },
+        "y": {
+          "kind": "double",
+          "value": 24
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000015",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Plain text",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "Label"
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 356
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "bindings": {
+        "text": {
+          "text": "/Everything/Plain.txt says: {file:/Everything/Plain.txt}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000016",
+      "type": "label",
+      "typeVersion": 1,
+      "name": "Last change",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "background": {
+          "kind": "string",
+          "value": ""
+        },
+        "color": {
+          "kind": "string",
+          "value": ""
+        },
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "fontSize": {
+          "kind": "double",
+          "value": 14
+        },
+        "height": {
+          "kind": "double",
+          "value": 24
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "text": {
+          "kind": "string",
+          "value": "No file has changed yet."
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 420
+        },
+        "x": {
+          "kind": "double",
+          "value": 24
+        },
+        "y": {
+          "kind": "double",
+          "value": 388
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000040",
+      "type": "applauncher",
+      "typeVersion": 1,
+      "name": "Notes launcher",
+      "parentId": "f11e0000-0000-4000-8000-000000000002",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "dock": {
+          "kind": "string",
+          "value": "none"
+        },
+        "enabled": {
+          "kind": "bool",
+          "value": true
+        },
+        "height": {
+          "kind": "double",
+          "value": 90
+        },
+        "margin": {
+          "kind": "double",
+          "value": 0
+        },
+        "tab": {
+          "kind": "int",
+          "value": 0
+        },
+        "tooltip": {
+          "kind": "string",
+          "value": ""
+        },
+        "width": {
+          "kind": "double",
+          "value": 80
+        },
+        "x": {
+          "kind": "double",
+          "value": 500
+        },
+        "y": {
+          "kind": "double",
+          "value": 356
+        }
+      },
+      "references": {
+        "app": "f11e0000-0000-4000-8000-000000000020"
+      },
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000011",
+      "type": "document",
+      "typeVersion": 2,
+      "name": "Tasks",
+      "parentId": "f11e0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 1,
+      "properties": {
+        "file": {
+          "kind": "string",
+          "value": "file:f11e0000-0000-4000-8000-000000001033"
+        }
+      },
+      "references": {},
+      "behaviors": {}
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000000020",
+      "type": "app",
+      "typeVersion": 1,
+      "name": "Notes",
+      "parentId": "f11e0000-0000-4000-8000-000000000001",
+      "children": [],
+      "revision": 2,
+      "properties": {
+        "filesAccess": {
+          "kind": "string",
+          "value": "full"
+        },
+        "icon": {
+          "kind": "string",
+          "value": "Document"
+        },
+        "iconPath": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryHash": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryId": {
+          "kind": "string",
+          "value": ""
+        },
+        "libraryVersion": {
+          "kind": "int",
+          "value": 0
+        },
+        "maxInstances": {
+          "kind": "int",
+          "value": 8
+        },
+        "minWindowHeight": {
+          "kind": "double",
+          "value": 150
+        },
+        "minWindowWidth": {
+          "kind": "double",
+          "value": 200
+        },
+        "singleInstance": {
+          "kind": "bool",
+          "value": false
+        },
+        "title": {
+          "kind": "string",
+          "value": "Notes"
+        },
+        "windowHeight": {
+          "kind": "double",
+          "value": 280
+        },
+        "windowWidth": {
+          "kind": "double",
+          "value": 460
+        }
+      },
+      "references": {},
+      "behaviors": {},
+      "app": {
+        "worldId": "f11e0000-0000-4000-8000-000000002000",
+        "rootId": "f11e0000-0000-4000-8000-000000000001",
+        "desktopId": "f11e0000-0000-4000-8000-000000000002",
+        "revision": 10,
+        "workspace": "",
+        "objects": [
+          {
+            "id": "f11e0000-0000-4000-8000-000000000001",
+            "type": "world",
+            "typeVersion": 1,
+            "name": "World",
+            "children": [
+              "f11e0000-0000-4000-8000-000000000002"
+            ],
+            "revision": 4,
+            "properties": {
+              "desktopSize": {
+                "kind": "string",
+                "value": "fixed"
+              },
+              "runScale": {
+                "kind": "string",
+                "value": "none"
+              },
+              "taskbar": {
+                "kind": "bool",
+                "value": false
+              },
+              "title": {
+                "kind": "string",
+                "value": "Notes"
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "FilesChanged": {
+                "source": "if (!Files.Exists(\u0022/Notes\u0022))\n    Files.CreateFolder(\u0022/Notes\u0022);\nWorld.Find\u003CDropdownObject\u003E(\u0022Notes\u0022).Items = Files.List(\u0022/Notes\u0022, \u0022*.md\u0022).Select(f =\u003E f.Name).ToArray();",
+                "enabled": true
+              },
+              "Started": {
+                "source": "if (!Files.Exists(\u0022/Notes\u0022))\n    Files.CreateFolder(\u0022/Notes\u0022);\nWorld.Find\u003CDropdownObject\u003E(\u0022Notes\u0022).Items = Files.List(\u0022/Notes\u0022, \u0022*.md\u0022).Select(f =\u003E f.Name).ToArray();",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "f11e0000-0000-4000-8000-000000000002",
+            "type": "desktop",
+            "typeVersion": 1,
+            "name": "Desktop",
+            "parentId": "f11e0000-0000-4000-8000-000000000001",
+            "children": [
+              "f11e0000-0000-4000-8000-000000000003",
+              "f11e0000-0000-4000-8000-000000000004",
+              "f11e0000-0000-4000-8000-000000000005"
+            ],
+            "revision": 5,
+            "properties": {
+              "height": {
+                "kind": "double",
+                "value": 280
+              },
+              "minHeight": {
+                "kind": "double",
+                "value": 600
+              },
+              "minWidth": {
+                "kind": "double",
+                "value": 800
+              },
+              "padding": {
+                "kind": "double",
+                "value": 0
+              },
+              "width": {
+                "kind": "double",
+                "value": 460
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "f11e0000-0000-4000-8000-000000000003",
+            "type": "dropdown",
+            "typeVersion": 1,
+            "name": "Notes",
+            "parentId": "f11e0000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "column": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "items": {
+                "kind": "list",
+                "value": [
+                  {
+                    "kind": "string",
+                    "value": "Option 1"
+                  },
+                  {
+                    "kind": "string",
+                    "value": "Option 2"
+                  },
+                  {
+                    "kind": "string",
+                    "value": "Option 3"
+                  }
+                ]
+              },
+              "labelColumn": {
+                "kind": "string",
+                "value": ""
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "placeholder": {
+                "kind": "string",
+                "value": "Choose\u2026"
+              },
+              "selected": {
+                "kind": "string",
+                "value": ""
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 436
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 12
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Changed": {
+                "source": "var name = World.Find\u003CDropdownObject\u003E(\u0022Notes\u0022).Selected;\nWorld.Find\u003CTextBoxObject\u003E(\u0022Text\u0022).Text = name == \u0022\u0022 ? \u0022\u0022 : Files.ReadText(\u0022/Notes/\u0022 \u002B name);",
+                "enabled": true
+              }
+            }
+          },
+          {
+            "id": "f11e0000-0000-4000-8000-000000000004",
+            "type": "textbox",
+            "typeVersion": 2,
+            "name": "Text",
+            "parentId": "f11e0000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 1,
+            "properties": {
+              "changeOn": {
+                "kind": "string",
+                "value": "commit"
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 170
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "multiline": {
+                "kind": "bool",
+                "value": true
+              },
+              "placeholder": {
+                "kind": "string",
+                "value": ""
+              },
+              "readOnly": {
+                "kind": "bool",
+                "value": false
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": ""
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 436
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 52
+              }
+            },
+            "references": {},
+            "behaviors": {}
+          },
+          {
+            "id": "f11e0000-0000-4000-8000-000000000005",
+            "type": "button",
+            "typeVersion": 1,
+            "name": "Save",
+            "parentId": "f11e0000-0000-4000-8000-000000000002",
+            "children": [],
+            "revision": 2,
+            "properties": {
+              "background": {
+                "kind": "string",
+                "value": ""
+              },
+              "color": {
+                "kind": "string",
+                "value": ""
+              },
+              "dock": {
+                "kind": "string",
+                "value": "none"
+              },
+              "enabled": {
+                "kind": "bool",
+                "value": true
+              },
+              "height": {
+                "kind": "double",
+                "value": 32
+              },
+              "margin": {
+                "kind": "double",
+                "value": 0
+              },
+              "tab": {
+                "kind": "int",
+                "value": 0
+              },
+              "text": {
+                "kind": "string",
+                "value": "Save"
+              },
+              "tooltip": {
+                "kind": "string",
+                "value": ""
+              },
+              "width": {
+                "kind": "double",
+                "value": 100
+              },
+              "x": {
+                "kind": "double",
+                "value": 12
+              },
+              "y": {
+                "kind": "double",
+                "value": 232
+              }
+            },
+            "references": {},
+            "behaviors": {
+              "Click": {
+                "source": "var list = World.Find\u003CDropdownObject\u003E(\u0022Notes\u0022);\nvar name = list.Selected == \u0022\u0022 ? $\u0022Note {Files.List(\u0022/Notes\u0022, \u0022*.md\u0022).Count \u002B 1}.md\u0022 : list.Selected;\nFiles.WriteText(\u0022/Notes/\u0022 \u002B name, World.Find\u003CTextBoxObject\u003E(\u0022Text\u0022).Text);\nlist.Items = Files.List(\u0022/Notes\u0022, \u0022*.md\u0022).Select(f =\u003E f.Name).ToArray();\nlist.Selected = name;",
+                "enabled": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Everything",
+      "folder": true
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001034",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "type": "image"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001029",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Greet.ps1",
+      "text": "Write-Output \u0027Hello\u0027\n",
+      "type": "powershell"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001030",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Greet.sh",
+      "text": "echo Hello\n",
+      "type": "shell"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001027",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Hello.cs",
+      "text": "// Opening a script file never runs it.\nConsole.WriteLine(\u0022Hello\u0022);\n",
+      "type": "csharp"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001023",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Order.xml",
+      "text": "\u003Corder id=\u00221\u0022\u003E\n  \u003Citem\u003ETea\u003C/item\u003E\n\u003C/order\u003E\n",
+      "type": "xml"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001028",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Orders.sql",
+      "text": "select item, count(*) from orders group by item;\n",
+      "type": "sql"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001022",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Page.html",
+      "text": "\u003Ch1\u003EA page\u003C/h1\u003E\n\u003Cp\u003EShown as a safe preview.\u003C/p\u003E\n",
+      "type": "html"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001032",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Page.js",
+      "text": "console.log(\u0027Hello\u0027);\n",
+      "type": "javascript"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001020",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Plain.txt",
+      "text": "Just text.\n",
+      "type": "text"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001026",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Prices.csv",
+      "text": "item,price\nTea,2.5\nBiscuits,1\n",
+      "type": "csv"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001021",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Readme.md",
+      "text": "# One of each\n\nThis folder has one file of each built-in type.\n",
+      "type": "markdown"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001025",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Service.yaml",
+      "text": "name: tea-shop\nreplicas: 2\n",
+      "type": "yaml"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001024",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Settings.json",
+      "text": "{\n  \u0022colour\u0022: \u0022green\u0022\n}\n",
+      "type": "json"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001031",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Style.css",
+      "text": "h1 { color: green; }\n",
+      "type": "css"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001033",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Tasks.owtable",
+      "text": "{\n\u0022format\u0022: \u0022objectworld.table\u0022,\n\u0022version\u0022: 1,\n\u0022columns\u0022: [\u0022task:text\u0022,\u0022done:bool\u0022],\n\u0022rows\u0022: [\n[\u0022Make tea\u0022,\u0022true\u0022],\n[\u0022Drink tea\u0022,\u0022false\u0022]\n]\n}\n",
+      "type": "table"
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001035",
+      "parentId": "f11e0000-0000-4000-8000-000000001002",
+      "name": "Unknown.bin",
+      "base64": "AAECAw=="
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001001",
+      "name": "Notes",
+      "folder": true
+    },
+    {
+      "id": "f11e0000-0000-4000-8000-000000001010",
+      "parentId": "f11e0000-0000-4000-8000-000000001001",
+      "name": "Welcome.md",
+      "text": "# Welcome\n\nThis note is a **file** in the world. The Notes app and the Files pane show the same one.\n",
+      "type": "markdown"
+    }
+  ]
+}

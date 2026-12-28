@@ -17,6 +17,13 @@ public sealed class WorldObjectNameAttribute : Attribute;
 [AttributeUsage(AttributeTargets.Parameter)]
 public sealed class PropertyKeyAttribute : Attribute;
 
+/// <summary>
+/// On a <c>string</c> parameter: the argument is the path of one of the world's files or folders (Spec 41 §9), so the code editor offers
+/// them. After <c>App.Files</c> it offers the app's own.
+/// </summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class WorldFilePathAttribute : Attribute;
+
 /// <summary>On a <c>string</c> parameter: the argument is a secret's name. The editor offers names, never values.</summary>
 [AttributeUsage(AttributeTargets.Parameter)]
 public sealed class SecretNameAttribute : Attribute;

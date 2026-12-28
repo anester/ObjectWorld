@@ -309,4 +309,28 @@ public sealed class DocumentsAsFilesTests : IDisposable
         Assert.Equal(before, _shell.World.CaptureSnapshot().Objects.Count);
         Assert.Equal(3, Files);
     }
+
+    /// <summary>The World files sample: what its app saves is in the world, and the editor and the label on the desktop follow.</summary>
+    [AvaloniaFact]
+    public void The_sample_app_keeps_its_notes_in_the_worlds_files()
+    {
+        Assert.True(_document.OpenSample(Samples.FilesSample.Key));
+        _shell.Mode = CanvasMode.Interact;
+        Settle();
+        var app = _shell.World.CaptureSnapshot().Objects.Values.Single(o => o.App is not null).Id;
+        Assert.True(_scripting.LaunchApp(app));
+        void Pump(Func<bool> until) => Assert.True(_shell.Dispatcher().RunUntil(() =>
+        {
+            Settle();
+            return until();
+        }, TimeSpan.FromSeconds(30)), "Timed out.");
+        var inner = _window.Instances.All.Single().Content;
+        var world = _window.Instances.All.Single().Instance.World;
+        Pump(() => world.Find<DropdownObject>("Notes").Items.Contains("Welcome.md"));
+        world.Find<TextBoxObject>("Text").Text = "Buy tea";
+        ((ButtonView)inner.Views[world.Find("Save").Id]).Click();
+        Pump(() => _shell.World.Files.At("/Notes/Note 2.md") is not null);
+        Assert.Equal("Buy tea", Text(_shell.World.Files.At("/Notes/Note 2.md")!.Id));
+        Pump(() => _shell.World.Find<LabelObject>("Last change")!.Text.Contains("Note 2.md"));
+    }
 }

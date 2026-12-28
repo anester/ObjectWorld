@@ -1,6 +1,6 @@
 # Spec 41: World files
 
-**Status:** agreed 2026-12-27. Replaces draft Spec 38 (its questions are answered here).
+**Status:** done 2026-12-27. Replaces draft Spec 38 (its questions are answered here).
 **Idea:** every world has its own file system: folders and files of any supported type, shown in a file explorer inside the world, open to scripts and apps, and extendable by extensions. Everything that is a document today becomes a file.
 
 Mounted folders from the computer are **Spec 42**; the music extension is **Spec 43**. Nothing in this spec reads or
@@ -29,7 +29,7 @@ writes outside the world's own storage, except an import, export or edit the use
 | 41.14 Spreadsheets and images | Done (Image's property is `worldFile`: `file` was already its reference to a File object) |
 | 41.15 Converting existing worlds and apps | Done |
 | **F. Finish** | |
-| 41.16 Samples, help, completion, UI Automation walk | Not started |
+| 41.16 Samples, help, completion, UI Automation walk | Done |
 
 ## 1. The content store (41.1)
 
