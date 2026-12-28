@@ -1,6 +1,7 @@
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Diagnostics;
 using ObjectWorld.Core.Files;
+using ObjectWorld.Core.Mounts;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -860,6 +861,28 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     }
 
     private bool _savingSuspended;
+
+    /// <summary>
+    /// Test mounts (Spec 42 §6): saves the world, then shows a copy of it that is never saved, with stand-ins for its folders. False when it
+    /// can't be saved, which was said, or there is nothing to test.
+    /// </summary>
+    internal bool BeginMountTest(TestMountKind kind)
+    {
+        if (!_shell.DeclaresMounts)
+        {
+            _shell.ReportError($"This {(_shell.IsEditingApp ? "app" : "world")} asks for no folders, so there are no mounts to test. Add them under Mounts in its settings.");
+            return false;
+        }
+        if (!SaveNow())
+            return false;
+        SavingSuspended = true;
+        _shell.BeginMountTest(kind);
+        RaiseTitle();
+        return true;
+    }
+
+    /// <summary>Back to the world as it was before the test. Saving goes on when run mode ends.</summary>
+    internal bool EndMountTest() => _shell.EndMountTest(MarkSaved);
 
     /// <summary>Writes the open world now (Ctrl+S, autosave, leaving). False when the write failed.</summary>
     public bool SaveNow()

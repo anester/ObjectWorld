@@ -28,6 +28,9 @@ public sealed class DeclaredMountsViewModel : MountBrowser
     protected override IEnumerable<string> Own() => _shell.OwnFolders();
     protected override string TypesOf(PersonalMount mount) => Declaration(mount.Name)?.FileTypes ?? "";
 
+    protected override IMountSource? SourceOf(PersonalMount mount) => _shell.TestMounts is { } kind
+        ? TestMounts.Create(kind, base.SourceOf(mount), TypesOf(mount)) : base.SourceOf(mount);
+
     public MountDeclaration? Declaration(string name) => _declared.FirstOrDefault(m => m.Name == name);
 
     private void OnReplaced(object? sender, EventArgs e) => Reread();

@@ -72,6 +72,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
 - `--secrets <file>` keeps secrets in that file instead of your own, e.g. for a test run.
 - `--mount <name>=<folder>` sets the folder of a world's mount (Spec 42) for this run, without saving it (repeatable).
   Scripts read declared mounts with `Mounts["Music"]`, and never by a typed path.
+  *View → Test mounts* runs a copy with missing, empty, scrambled or vanishing folders, to find code that relies on yours.
   A world with a required mount asks for its folder before it opens; Cancel at startup shows the library.
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a

@@ -405,6 +405,7 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     /// </summary>
     public void ReplaceWorld(WorldRuntime world, bool trusted)
     {
+        ForgetMountTest();
         CloseAppEditor();
         _appHistories.Clear();
         _world.Changed -= OnWorldChanged;

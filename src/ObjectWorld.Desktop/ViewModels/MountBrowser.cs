@@ -41,6 +41,9 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
     /// <summary>The file types a mount lists; empty for all.</summary>
     protected virtual string TypesOf(PersonalMount mount) => "";
 
+    /// <summary>What a mount is read through; null when no folder is chosen for it.</summary>
+    protected virtual IMountSource? SourceOf(PersonalMount mount) => mount.Folder.Length == 0 ? null : new GuardedMountSource(mount.Folder, TypesOf(mount), Own);
+
     /// <summary>The folders there are; one that isn't chosen yet has an empty path.</summary>
     public abstract IReadOnlyList<PersonalMount> Mounts { get; }
 
@@ -151,11 +154,9 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
         string status;
         try
         {
-            if (mount.Folder.Length == 0)
-                throw new MountException("No folder is chosen for it on this computer yet.");
             if (_source is null)
             {
-                _source = new GuardedMountSource(mount.Folder, TypesOf(mount), Own);
+                _source = SourceOf(mount) ?? throw new MountException("No folder is chosen for it on this computer yet.");
                 _source.Changed += OnSourceChanged;
             }
             var pages = term.Length > 0 ? _source.SearchAsync(term, cancel) : _source.ListAsync(folder, cancel);

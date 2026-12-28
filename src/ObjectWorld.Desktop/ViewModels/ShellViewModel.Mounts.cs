@@ -23,13 +23,13 @@ public sealed partial class ShellViewModel
 
     /// <summary>The same for an app that is about to start.</summary>
     internal Task<bool> RequireMountsAsync(WorldRuntime host, ObjectId app) =>
-        host.TryGetSnapshot(app) is { } found
+        TestMounts is null && host.TryGetSnapshot(app) is { } found
             ? RequireAsync(MountNeed.StartApp, Text(found, PropertyKeys.Title), host.WorldId, app.Value, Required(found))
             : Task.FromResult(true); // there is nothing to start, which the launch itself says
 
     /// <summary>The required mounts of an app that have no folder now. It looks at the disk; may be called on any thread.</summary>
     internal IReadOnlyList<string> MissingMounts(WorldRuntime host, ObjectId app) =>
-        host.TryGetSnapshot(app) is { } found
+        TestMounts is null && host.TryGetSnapshot(app) is { } found
             ? [.. Required(found).Where(m => RequiredMountsViewModel.ProblemWith(MountChoices.Find(host.WorldId, app.Value, m.Name), OwnFolders()) is not null).Select(m => m.Name)]
             : [];
 
@@ -64,6 +64,81 @@ public sealed partial class ShellViewModel
         var asked = new RequiredMountsViewModel(need, who, world, app, mounts, MountChoices, () => OwnFolders());
         await Task.WhenAny(asked.CheckAsync(), Task.Delay(QuietCheck));
         return asked.CanAccept || (wanted?.Invoke() ?? true) && MountAsker is { } ask && await ask(asked) && asked.CanAccept;
+    }
+
+    // ---- Test mounts (Spec 42 §6) ----
+
+    /// <summary>The world as it was before the test, with its undo histories and the app that was being edited.</summary>
+    private sealed record Untested(WorldSnapshot World, WorldRuntime Was, ObjectId? App, UndoHistory History, Dictionary<ObjectId, UndoHistory> AppHistories);
+
+    private Untested? _untested;
+    private bool _testSwitching;
+
+    /// <summary>What code gets instead of the folders its mounts have; null outside a test. The open world is then a copy that is never saved.</summary>
+    public TestMountKind? TestMounts { get; internal set; }
+
+    /// <summary>Whether there is something to test: the app being edited, or the world or an app in it, declares a mount.</summary>
+    public bool DeclaresMounts => EditingAppId is { } app
+        ? DocumentWorld.TryGetSnapshot(app) is { } edited && Declares(edited)
+        : DocumentWorld.CaptureSnapshot().Objects.Values.Any(Declares);
+
+    private static bool Declares(ObjectSnapshot obj) => MountDeclarations.Parse(Text(obj, PropertyKeys.Mounts), out _).Count > 0;
+
+    /// <summary>Shows a copy of the world, or runs the app being edited in one, with stand-ins for all mounts.</summary>
+    internal void BeginMountTest(TestMountKind kind)
+    {
+        if (TestMounts is not null)
+            return;
+        var app = EditingAppId;
+        CloseAppEditor();
+        FlushFileEdits();
+        var histories = new Dictionary<ObjectId, UndoHistory>(_appHistories);
+        _untested = new Untested(_world.CaptureSnapshot(), _world, app, History.Swap(null), histories);
+        TestMounts = kind;
+        ShowCopy(_untested, run: true);
+    }
+
+    /// <summary>Starts the test again from the world as it was.</summary>
+    internal void RestartMountTest()
+    {
+        if (_untested is { } was)
+            ShowCopy(was, run: true);
+    }
+
+    /// <summary>The world as it was before the test, with its undo history. False when no test runs, as when another world was opened from it.</summary>
+    internal bool EndMountTest(Action shown)
+    {
+        if (_untested is not { } was)
+            return false;
+        TestMounts = null;
+        ShowCopy(was with { App = null }, run: false);
+        _untested = null;
+        foreach (var (app, history) in was.AppHistories)
+            _appHistories[app] = history;
+        History.Swap(was.History);
+        shown();
+        if (was.App is { } edited)
+            EditApp(edited);
+        return true;
+    }
+
+    private void ShowCopy(Untested was, bool run)
+    {
+        var world = WorldRuntime.Restore(was.World, was.Was.Dispatcher, was.Was.Types, was.Was.Handles);
+        world.Contents = was.Was.Contents;
+        world.FileLimits = was.Was.FileLimits;
+        _testSwitching = true;
+        try { ReplaceWorld(world, IsTrusted); }
+        finally { _testSwitching = false; }
+        if (was.App is { } app && EditApp(app) && run)
+            BeginAppRun();
+    }
+
+    /// <summary>Another world is shown: a test of this one is over, and what it was is what was saved.</summary>
+    private void ForgetMountTest()
+    {
+        if (!_testSwitching)
+            (TestMounts, _untested) = (null, null);
     }
 
     private static List<MountDeclaration> Required(ObjectSnapshot declares) =>

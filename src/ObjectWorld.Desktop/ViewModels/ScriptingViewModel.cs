@@ -306,7 +306,8 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private void AttachState()
     {
         _state?.Dispose();
-        _state = new SqliteWorldState(_stateFolder is { } folder ? SqliteWorldState.FileFor(folder, _shell.World.WorldId) : null);
+        // Testing mounts (Spec 42 §6) keeps nothing: the state and App.Store are then in memory.
+        _state = new SqliteWorldState(_stateFolder is { } folder && _shell.TestMounts is null ? SqliteWorldState.FileFor(folder, _shell.World.WorldId) : null);
         Session.State = _state;
     }
 
@@ -317,7 +318,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private void AttachBus()
     {
         // The durable store opens its file on first use, so worlds without standard queues leave nothing behind.
-        IBusStore? store = _dataFolder is { } folder ? new SqliteBusStore(SqliteBusStore.FileFor(folder, _shell.World.WorldId)) : null;
+        IBusStore? store = _dataFolder is { } folder && _shell.TestMounts is null ? new SqliteBusStore(SqliteBusStore.FileFor(folder, _shell.World.WorldId)) : null;
         _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
         Session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
@@ -408,7 +409,10 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _runCancellation?.Cancel();
         var host = new HostSession(Session, Runtimes, Refresh, _services, _workspaceText);
         (Session, Runtimes, Refresh) = StartSession(_shell.World, _shell.WorldTrustedOnOpen);
-        Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"))
+        // The app editor has no App.Store, so that trying a behavior doesn't change what the real app keeps. In a test it isn't kept anyway,
+        // and without one the test would show errors that users don't get.
+        var store = _shell.TestMounts is not null && _shell.EditingAppId is { } edited && _bus is { } bus ? new ScriptStore(bus.Store, ScriptStore.AppScope(edited)) : null;
+        Session.App = new ScriptApp(new EditorAppWindow(_shell.World, _shell.AppBreadcrumb?.App ?? "App"), store)
         {
             Files = OwnFiles(_shell.World),
         };
@@ -683,7 +687,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
     private DeclaredMounts MountsOf(WorldRuntime world, ObjectId? app) =>
         new(world, app, _shell.MountChoices, () => _shell.OwnFolders(), (name, mount, cancel) => MountPicker is { } pick
             ? pick(name, mount, cancel)
-            : Task.FromException<string?>(new InvalidOperationException("Choosing a file needs a window to ask in.")));
+            : Task.FromException<string?>(new InvalidOperationException("Choosing a file needs a window to ask in.")), _shell.TestMounts);
 
     private ScriptFiles OwnFiles(WorldRuntime app)
     {

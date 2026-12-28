@@ -1,7 +1,7 @@
 ---
 id: scripting/mounts
 path: Scripting
-keywords: Mounts, mount, folder of the computer, SearchAsync, ListAsync, PickAsync, TryResolve, Reference, IsAvailable, read-only
+keywords: Mounts, mount, test mounts, Missing, Empty, Scrambled, Vanishing, folder of the computer, SearchAsync, ListAsync, PickAsync, TryResolve, Reference, IsAvailable, read-only
 order: 97
 ---
 # Mounts from scripts
@@ -53,6 +53,25 @@ if (Mounts.TryResolve(App.Store.Get("song", ""), out var song) && song.TryOpenRe
 `Reference` is a text to keep in `App.Store` or `State`. It works only in the world or app that made it, and
 stops working when the file is gone. A property that is saved with the world refuses one, because the world
 would then depend on a file it doesn't have. To make a file part of the world, copy it in.
+
+## Before you share it: test mounts
+
+Your own folder is the one folder your code surely works with. **View → Test mounts** runs a copy of the
+world, or the app you are editing, with stand-ins for all its folders:
+
+| Choice | What your code sees |
+|---|---|
+| Missing | `IsAvailable` is false |
+| Empty | A folder with nothing in it |
+| Scrambled | The real files under made-up names and folders, in a new order each time. Without a folder, small made-up text files |
+| Vanishing | Files that are listed, but fail to open |
+
+The bar says which one is on and counts the script errors; click the count for the log. Try all four before
+you share a world or an app. Nothing it does to the world, to `State` or to `App.Store` is kept, and your
+folder isn't changed. What it does elsewhere, such as sending a request, is done for real.
+
+This finds accidents. It can't stop code that means to rely on your computer: scripts can still read files
+with `System.IO`, and can compare a name with a text of their own.
 
 ## Who sees what
 

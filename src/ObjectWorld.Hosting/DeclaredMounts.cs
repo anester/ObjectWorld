@@ -22,6 +22,7 @@ public sealed class DeclaredMounts : IMountProvider, IDisposable
     private readonly MountChoices _choices;
     private readonly Func<IEnumerable<string>> _own;
     private readonly MountPicker? _picker;
+    private readonly TestMountKind? _test;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Slot> _slots = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<MountDeclaration> _declared = [];
@@ -29,9 +30,10 @@ public sealed class DeclaredMounts : IMountProvider, IDisposable
 
     /// <param name="app">The App object of the world that declares them; null for the world's own.</param>
     /// <param name="own">ObjectWorld's own folders, which can't be mounted.</param>
-    public DeclaredMounts(WorldRuntime world, ObjectId? app, MountChoices choices, Func<IEnumerable<string>> own, MountPicker? picker = null)
+    /// <param name="test">Stand-ins instead of the folders, while an author tests.</param>
+    public DeclaredMounts(WorldRuntime world, ObjectId? app, MountChoices choices, Func<IEnumerable<string>> own, MountPicker? picker = null, TestMountKind? test = null)
     {
-        (_world, _app, _choices, _own, _picker) = (world, app, choices, own, picker);
+        (_world, _app, _choices, _own, _picker, _test) = (world, app, choices, own, picker, test);
         _world.Changed += OnWorldChanged;
         _choices.Changed += Reread;
         Reread();
@@ -79,11 +81,11 @@ public sealed class DeclaredMounts : IMountProvider, IDisposable
             {
                 if (!_slots.TryGetValue(mount.Name, out var slot))
                     _slots.Add(mount.Name, slot = new Slot(_own));
-                if (slot.Use(_choices.Find(_world.WorldId, _app?.Value, mount.Name), mount.FileTypes))
+                if (slot.Use(_choices.Find(_world.WorldId, _app?.Value, mount.Name), mount.FileTypes, _test))
                     changed.Add(slot);
             }
             // A script may still hold one that is no longer declared: it has nothing behind it.
-            changed.AddRange(_slots.Where(s => !declared.Any(m => string.Equals(m.Name, s.Key, StringComparison.OrdinalIgnoreCase)) && s.Value.Use(null, "")).Select(s => s.Value));
+            changed.AddRange(_slots.Where(s => !declared.Any(m => string.Equals(m.Name, s.Key, StringComparison.OrdinalIgnoreCase)) && s.Value.Use(null, "", null)).Select(s => s.Value));
         }
         foreach (var slot in changed)
             slot.Tell();
@@ -104,21 +106,23 @@ public sealed class DeclaredMounts : IMountProvider, IDisposable
     /// <summary>One name, whatever folder is behind it now.</summary>
     private sealed class Slot(Func<IEnumerable<string>> own) : IMountSource
     {
-        private volatile GuardedMountSource? _source;
-        private (string? Folder, string Types) _uses;
+        private volatile IMountSource? _source;
+        private (string? Folder, string Types, TestMountKind? Test) _uses;
 
         public event Action? Changed;
 
         /// <summary>True when that is another folder than before, or lists other types.</summary>
-        public bool Use(string? folder, string types)
+        public bool Use(string? folder, string types, TestMountKind? test)
         {
-            if (_uses == (folder, types))
+            if (_uses == (folder, types, test))
                 return false;
-            _uses = (folder, types);
+            _uses = (folder, types, test);
             Drop();
-            if (folder is null)
+            IMountSource? source = folder is null ? null : new GuardedMountSource(folder, types, own);
+            if (test is { } kind)
+                source = TestMounts.Create(kind, source, types);
+            if (source is null)
                 return true;
-            var source = new GuardedMountSource(folder, types, own);
             source.Changed += Tell;
             _source = source;
             _ = source.CheckAsync(CancellationToken.None);

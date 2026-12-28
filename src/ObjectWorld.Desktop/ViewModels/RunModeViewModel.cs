@@ -1,5 +1,6 @@
 using ObjectWorld.Core;
 using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Mounts;
 using ObjectWorld.Extensibility.Avalonia;
 
 namespace ObjectWorld.Desktop.ViewModels;
@@ -51,11 +52,21 @@ public sealed class RunModeViewModel : ObservableObject
                 OnPropertyChanged(nameof(Title));
         };
         shell.WorldReplaced += (_, _) => AttachLog();
+        scripting.AppLaunched += AttachInstance;
         AttachLog();
     }
 
     /// <summary>Most messages kept for ☰ → Messages.</summary>
     public const int MaxMessages = 100;
+
+    private int _scriptErrors;
+    private readonly List<DiagnosticsLog> _instanceLogs = [];
+
+    /// <summary>Which stand-ins the mounts have now (Run → Test mounts); null when the world just runs.</summary>
+    public TestMountKind? TestMounts => IsRunning ? _shell.TestMounts : null;
+
+    /// <summary>Errors of scripts and bindings since the test began, in the world and in its running apps.</summary>
+    public int ScriptErrors => _scriptErrors;
 
     private readonly List<DiagnosticEntry> _messages = [];
     private DiagnosticsLog? _log;
@@ -72,6 +83,31 @@ public sealed class RunModeViewModel : ObservableObject
             _log.EntryAdded -= OnEntryAdded;
         _log = _shell.World.Diagnostics;
         _log.EntryAdded += OnEntryAdded;
+        if (_shell.TestMounts is not null)
+            foreach (var entry in _log.Entries)
+                OnEntryAdded(entry); // the copy's scripts have started by now
+        foreach (var log in _instanceLogs)
+            log.EntryAdded -= OnInstanceEntryAdded;
+        _instanceLogs.Clear();
+        OnPropertyChanged(nameof(TestMounts)); // another world ends a test
+    }
+
+    // Only for a test: an app's messages otherwise stay in its own log.
+    private void AttachInstance(Hosting.AppInstance instance)
+    {
+        if (_shell.TestMounts is null)
+            return;
+        var log = instance.World.Diagnostics;
+        log.EntryAdded += OnInstanceEntryAdded;
+        foreach (var entry in log.Entries)
+            OnInstanceEntryAdded(entry);
+        _instanceLogs.Add(log);
+    }
+
+    private void OnInstanceEntryAdded(DiagnosticEntry entry)
+    {
+        if (_shell.TestMounts is not null)
+            OnEntryAdded(entry);
     }
 
     // Entries may be logged from background threads (a failing query, a behavior).
@@ -81,11 +117,16 @@ public sealed class RunModeViewModel : ObservableObject
             return;
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!IsRunning)
+            if (!IsRunning || _shell.TestMounts is not null && _messages.Exists(m => ReferenceEquals(m, entry)))
                 return;
             _messages.Add(entry);
             if (_messages.Count > MaxMessages)
                 _messages.RemoveAt(0);
+            if (entry.Severity >= DiagnosticSeverity.Error || entry.Category == "binding")
+            {
+                _scriptErrors++;
+                OnPropertyChanged(nameof(ScriptErrors));
+            }
             MessageArrived?.Invoke(entry);
         });
     }
@@ -128,26 +169,51 @@ public sealed class RunModeViewModel : ObservableObject
             if (Mode == ShellMode.Run)
                 return true;
         }
-        EnterNow();
+        EnterNow(null);
         return true;
     }
 
-    private void EnterNow()
+    /// <summary>
+    /// Run → Test mounts (Spec 42 §6): runs a copy of the world, or the app being edited, with stand-ins instead of the real folders. No
+    /// folder is asked for, and nothing it does is kept. False when that can't be done, which was said.
+    /// </summary>
+    public bool Test(TestMountKind kind) => !IsRunning && EnterNow(kind);
+
+    /// <summary>Starts the test again from the world as it was; false when no test runs.</summary>
+    public bool RestartTest()
     {
+        if (TestMounts is null)
+            return false;
+        _messages.Clear();
+        _scriptErrors = 0;
+        _shell.RestartMountTest();
+        Raise();
+        return true;
+    }
+
+    private bool EnterNow(TestMountKind? test)
+    {
+        var (canvasMode, selection) = (_shell.Mode, _shell.SelectedId);
+        if (test is { } kind)
+        {
+            if (!_document.BeginMountTest(kind))
+                return false;
+        }
         // In the app editor, what runs is the app, as one instance (Spec 12 §3).
-        if (_shell.IsEditingApp)
+        else if (_shell.IsEditingApp)
         {
             _shell.BeginAppRun();
             _document.SaveNow();
         }
-        _editorCanvasMode = _shell.Mode;
-        _editorSelection = _shell.SelectedId;
+        (_editorCanvasMode, _editorSelection) = (canvasMode, selection);
         _messages.Clear();
+        _scriptErrors = 0;
         _document.SavingSuspended = true;
         Mode = ShellMode.Run;
         _shell.SelectedId = null;
         _shell.Mode = CanvasMode.Interact;
         Raise();
+        return true;
     }
 
     /// <summary>Back to the editor (Esc, F5, Edit this world). Refused when locked.</summary>
@@ -158,7 +224,8 @@ public sealed class RunModeViewModel : ObservableObject
         if (IsLocked)
             return false;
         Mode = ShellMode.Edit;
-        _shell.EndAppRun();
+        if (!_document.EndMountTest())
+            _shell.EndAppRun();
         _shell.Mode = _editorCanvasMode;
         if (_editorSelection is { } selected && _shell.World.Contains(selected))
             _shell.SelectedId = selected;
@@ -182,6 +249,8 @@ public sealed class RunModeViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Mode));
         OnPropertyChanged(nameof(IsRunning));
+        OnPropertyChanged(nameof(TestMounts));
+        OnPropertyChanged(nameof(ScriptErrors));
         OnPropertyChanged(nameof(TrustText));
     }
 }

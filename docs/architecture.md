@@ -1157,3 +1157,8 @@ Scripts reach mounts through `ScriptMounts` (the `Mounts` global) over a session
 `GuardedMountSource`s, which ask `MountRules` again while they are used and look for a folder that went until it is back. A
 `MountReference` encodes mount and path with a check over the owner's ID; it isn't a secret, only proof that the text wasn't typed.
 `CommandApplier` refuses one in any persisted property. Reading a saved world doesn't, so that such a world would still open.
+
+Test mounts (§6) is `RunModeViewModel.Test`: the world is saved, and `ShellViewModel.BeginMountTest` keeps its snapshot and undo histories and
+shows a copy with the same ID. While `ShellViewModel.TestMounts` is set, `DeclaredMounts` and `DeclaredMountsViewModel` wrap each source with
+`TestMounts.Create`, no folder is required, and `ScriptingViewModel` keeps the state and `App.Store` in memory. Ending it shows the kept snapshot
+again; `ReplaceWorld` with another world just forgets it.

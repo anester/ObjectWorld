@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Diagnostics;
+using ObjectWorld.Core.Mounts;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Desktop.Help;
 using ObjectWorld.Desktop.Rendering;
@@ -650,6 +651,8 @@ public sealed class MainWindow : Window
     /// <summary>Run mode's Reload: the world from its file, or the running app from its document.</summary>
     public async Task<bool> ReloadAsync()
     {
+        if (RunMode.RestartTest())
+            return true;
         if (_shell.EditingAppId is not { } app)
             return await Document.ReloadAsync();
         if (!await _shell.RequireMountsAsync(_shell.DocumentWorld, app) || _shell.EditingAppId != app)
@@ -753,7 +756,8 @@ public sealed class MainWindow : Window
         edit.Click += (_, _) => RunMode.Exit();
         var messages = new MenuItem { Header = "Messages" };
         messages.SubmenuOpened += (_, _) => FillMessages();
-        void FillMessages() => messages.ItemsSource = RunMode.Messages.Count == 0
+        void FillMessages() => messages.ItemsSource = MessageItems();
+        object[] MessageItems() => RunMode.Messages.Count == 0
             ? new object[] { new MenuItem { Header = "No messages", IsEnabled = false } }
             : RunMode.Messages.Reverse().Select(m => (object)new MenuItem { Header = $"{m.Timestamp.ToLocalTime():t}  {m.Message}" }).ToArray();
         FillMessages();
@@ -781,9 +785,25 @@ public sealed class MainWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(menuButton, "Menu");
         _runMenuButton = menuButton;
 
+        var test = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 6, 0) };
+        var errorsMenu = new MenuFlyout();
+        errorsMenu.Opened += (_, _) => RunBarHiding.SetMenuOpen(true);
+        errorsMenu.Closed += (_, _) => RunBarHiding.SetMenuOpen(false);
+        errorsMenu.Opening += (_, _) => errorsMenu.ItemsSource = MessageItems();
+        var errors = new Button { Padding = new Thickness(8, 0), Height = 22, VerticalAlignment = VerticalAlignment.Center, Flyout = errorsMenu };
+        ToolTip.SetTip(errors, "Show the log of this test");
+
         void Sync()
         {
             title.Text = RunMode.Title;
+            test.IsVisible = errors.IsVisible = RunMode.TestMounts is not null;
+            if (RunMode.TestMounts is { } kind)
+            {
+                test.Text = $"Test mounts: {kind}";
+                ToolTip.SetTip(test, $"{TestMounts.Describe(kind)} Nothing the world does now is saved.");
+                errors.Content = RunMode.ScriptErrors == 1 ? "1 script error" : $"{RunMode.ScriptErrors} script errors";
+                Avalonia.Automation.AutomationProperties.SetName(errors, $"{errors.Content}, show the log");
+            }
             trustText.Text = RunMode.TrustText;
             trust.IsVisible = RunMode.CanTrust;
             trustText.Foreground = RunMode.TrustText == "Trusted" ? Brushes.Gray : new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C));
@@ -798,7 +818,7 @@ public sealed class MainWindow : Window
             BorderThickness = new Thickness(0, 0, 0, 1),
             Child = new DockPanel
             {
-                Children = { WithDock(menuButton, Dock.Right), WithDock(reload, Dock.Right), WithDock(trust, Dock.Right), WithDock(trustText, Dock.Right), title },
+                Children = { WithDock(menuButton, Dock.Right), WithDock(reload, Dock.Right), WithDock(trust, Dock.Right), WithDock(trustText, Dock.Right), WithDock(errors, Dock.Right), WithDock(test, Dock.Right), title },
             },
         };
     }
@@ -1303,6 +1323,18 @@ public sealed class MainWindow : Window
         var runItem = new MenuItem { Header = "_Run mode", InputGesture = new KeyGesture(Key.F5) };
         ToolTip.SetTip(runItem, "Show only the world, in interact mode. Esc or F5 returns to the editor.");
         runItem.Click += (_, _) => RunMode.Enter();
+        var testItem = new MenuItem
+        {
+            Header = "_Test mounts",
+            ItemsSource = Enum.GetValues<TestMountKind>().Select(kind =>
+            {
+                var item = new MenuItem { Header = $"_{kind}" };
+                ToolTip.SetTip(item, TestMounts.Describe(kind));
+                item.Click += (_, _) => RunMode.Test(kind);
+                return item;
+            }).ToArray(),
+        };
+        ToolTip.SetTip(testItem, "Run a copy of the world, or the app being edited, with stand-ins instead of the folders it asks for. Nothing it does is saved.");
         var fullScreenItem = new MenuItem { Header = "_Full screen", ToggleType = MenuItemToggleType.CheckBox, InputGesture = new KeyGesture(Key.F11) };
         ToolTip.SetTip(fullScreenItem, "Give the whole screen to ObjectWorld. F11 again returns.");
         fullScreenItem.Click += (_, _) => ToggleFullScreen();
@@ -1310,6 +1342,7 @@ public sealed class MainWindow : Window
         var panelItems = new List<object>
         {
             runItem,
+            testItem,
             fullScreenItem,
             new Separator(),
             PaneToggle("_Explorer", "Ctrl+D1", () => !Panes.LeftCollapsed && !Panes.LeftTools, () => Panes.ToggleLeftTab(false)),

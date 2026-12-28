@@ -198,7 +198,8 @@ public sealed partial class ShellViewModel
     public IEnumerable<Core.Files.ContentRef> UndoableContents() =>
         History.NamedContents()
             .Concat(_hostHistory is { } host ? UndoManager.NamedContents(host) : [])
-            .Concat(_appHistories.Values.SelectMany(UndoManager.NamedContents));
+            .Concat(_appHistories.Values.SelectMany(UndoManager.NamedContents))
+            .Concat(_untested is { } was ? [.. UndoManager.NamedContents(was.History), .. was.AppHistories.Values.SelectMany(UndoManager.NamedContents)] : []);
 
     private void Switch(WorldRuntime world, WorldSwitch why)
     {
