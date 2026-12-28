@@ -1501,3 +1501,19 @@ refuses writes; a Document in an app uses only the app's own files; a converted 
 same keeps its contents, with a warning; restoring "Before files" converts again; undoing a new document removes its file, not the folder.
 
 Next: 41.14, spreadsheets as `.owsheet` files, the Image's `file`, Copy into world, and dragging files to the canvas.
+
+288600d, 41.14 and 41.15: a Spreadsheet is a link to an `.owsheet` file; Image shows a file of the world; Copy into world; dragging pictures and
+tables to the desktop. Five old samples convert with every value the same, an old spreadsheet waits for a missing extension, and every
+sample imports with its files. Two samples were regenerated. Full run: all 2,522 tests pass; then 18 more conversion and sample cases were
+added to one test class, which was run by itself and passes. The locked restore passes.
+
+Choices: Image's property is `worldFile`, because `file` was already its reference to a File object; the order is worldFile, file, path. Copy
+into world puts the picture in `/Images` and leaves `path` as it was. Only pictures and `.owtable` files can be dropped on the desktop, others are
+named in the status line. An `.xlsx` offers Import, which makes an `.owsheet` beside it.
+
+Found on the way, older than this spec: when a spreadsheet edit couldn't be saved, the message went away at once. It now stays until a save works.
+
+Seen once, not explained: `ChoiceSourceTests.Dropdown_KeepsItsSelection…` failed in one full run while Avalonia's headless platform was starting
+("a different thread owns it", in the test framework's own set-up). It passed in the four runs after that. If a build fails with that, start here.
+
+To check by hand: the spreadsheet window opened from the Files pane, dragging from the Files pane to the desktop, and Copy into world.
