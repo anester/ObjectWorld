@@ -22,6 +22,9 @@ public interface IDialogService
     /// <summary>Edits a form's fields (Spec 40.20): the fields as JSON in, the new JSON out, or null when cancelled.</summary>
     Task<string?> EditFormFieldsAsync(string fieldsJson) => Task.FromResult<string?>(null);
 
+    /// <summary>Edits the folders a world or app asks for (Spec 42 §4): the property's JSON in, the new one out, or null when cancelled.</summary>
+    Task<string?> EditMountsAsync(string json) => Task.FromResult<string?>(null);
+
     /// <summary>Asks for a line of text, e.g. a new title; null when cancelled.</summary>
     Task<string?> PromptTextAsync(string title, string label, string initial);
 

@@ -105,7 +105,7 @@ public sealed class InstanceWindows : IDisposable
     /// <summary>The shell that shows an instance's world: always in interact mode, with the instance's own scripting.</summary>
     private ShellViewModel CreateShell(AppInstance instance)
     {
-        var shell = new ShellViewModel(() => instance.World) { Mode = CanvasMode.Interact, HostWorld = _host.DocumentWorld };
+        var shell = new ShellViewModel(() => instance.World) { Mode = CanvasMode.Interact, HostWorld = _host.DocumentWorld, HostApp = instance.AppId, MountChoices = _host.MountChoices, OwnFolders = () => _host.OwnFolders() };
         shell.SetTrustSource(() => instance.Session.Trusted, () => instance.Session.SafeMode);
         shell.ObjectEventRaised += (_, e) =>
         {

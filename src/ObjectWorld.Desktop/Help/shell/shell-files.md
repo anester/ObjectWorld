@@ -31,6 +31,19 @@ a folder and a name; the list is the same in every world you open here, and is n
 - Links, hidden files and system files aren't shown. ObjectWorld's own folders, and folders that contain
   them, can't be added.
 
+## Mounts: folders a world asks for
+
+A world or an app can ask for a folder of the computer by name, such as "Music". The author lists them in
+**World settings → Mounts → Edit…** (or in the settings of an App): a name, what it is for, the file types
+that are listed, and whether it is required. That list is saved with the world. The folder isn't.
+
+- **Mounts** then shows in the pane, and in a File browser. **Choose folder…** says who asks and why. Code in
+  that world or app will be able to read the files there, and can't change them.
+- Your choice stays on this computer. **Actions** has **Choose folder…** and **Forget the folder** to change it.
+- An app has only its own mounts, not those of the world it is in. Edit the app to choose its folders.
+- A copy of a world you make here uses the same folders. Deleting a world for good forgets them.
+- Starting ObjectWorld with `--mount Music=D:\Music` sets a world's folder for that run only.
+
 ## Where files show
 
 Documents, spreadsheets and images show these files, so a change in one place shows in the others.

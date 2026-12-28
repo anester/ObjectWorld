@@ -129,6 +129,13 @@ public sealed partial class ShellViewModel
     /// <summary>Set for an app's instance: the world it is in.</summary>
     public WorldRuntime? HostWorld { get; init; }
 
+    /// <summary>Set for an app's instance: its App object in <see cref="HostWorld"/>.</summary>
+    public ObjectId? HostApp { get; init; }
+
+    /// <summary>Who declares the mounts that are shown: the app of an instance or of the app editor, or the world. An instance whose app isn't known gets none, never the world's.</summary>
+    internal (WorldRuntime? World, ObjectId? App) MountOwner =>
+        HostWorld is { } host ? HostApp is { } app ? (host, app) : (null, null) : _app is { } edited ? (edited.Host, edited.App) : (_world, null);
+
     /// <summary>The world whose files a File browser shows (Spec 41 §9): in an app, the world the app is in. Only the host's own views may use it, and only as far as the app's <c>WorldFiles</c> allows.</summary>
     internal WorldRuntime FilesWorld => HostWorld ?? _app?.Host ?? _world;
 

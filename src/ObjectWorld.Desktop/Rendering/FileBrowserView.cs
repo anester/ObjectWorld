@@ -15,7 +15,7 @@ namespace ObjectWorld.Desktop.Rendering;
 
 /// <summary>What the window gives the canvases it shows, so an object can show files (Spec 41 §8).</summary>
 /// <param name="Open">Opens a file in its own window and gives what closes it; the last argument allows no changes.</param>
-public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, Action?> Open);
+public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, Action?> Open, Action<string, byte[]>? ShowMounted = null);
 
 /// <summary>The File browser control (Spec 41 §8): the Files pane's view, held inside one folder.</summary>
 public sealed class FileBrowserView : ObjectView
@@ -24,6 +24,8 @@ public sealed class FileBrowserView : ObjectView
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Margin = new Avalonia.Thickness(8), Foreground = Brushes.Gray };
     private readonly FilesViewModel? _model;
     private readonly FilesView? _view;
+    private readonly DeclaredMountsViewModel? _mounts;
+    private readonly Grid? _content;
     private readonly WorldRuntime _files;
     private readonly WorldFileAccess _access;
     private readonly List<Action> _opened = [];
@@ -43,7 +45,13 @@ public sealed class FileBrowserView : ObjectView
             return;
         }
         _model = new FilesViewModel(new FilesHost(_files, Run, _files == context.World ? shell.History.BeginGroup : _ => null, message => context.ReportError(message, id)), services.Types, services.Dialogs);
-        _view = new FilesView(_model, services.Views, services.Dialogs);
+        // Only what this world or app declared itself (Spec 42 §4); the user's own folders are never here.
+        _mounts = new DeclaredMountsViewModel(shell, _model, services.Dialogs);
+        _mounts.OpenRequested += (name, contents) => services.ShowMounted?.Invoke(name, contents);
+        _view = new FilesView(_model, services.Views, services.Dialogs) { Declared = _mounts };
+        var section = PersonalMountsView.Section(_mounts);
+        Grid.SetRow(section, 1);
+        _content = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { _view, section } };
         _model.SelectionChanged += (_, _) =>
         {
             if (Context.Mode != CanvasMode.Interact || IsDisposed)
@@ -75,7 +83,10 @@ public sealed class FileBrowserView : ObjectView
     public FilesViewModel? Model => _model;
     public string? Message => _frame.Child == _message ? _message.Text : null;
 
-    protected override Control? InteractiveContent => _view;
+    protected override Control? InteractiveContent => _content;
+
+    /// <summary>The folders this browser's world or app asks for.</summary>
+    public DeclaredMountsViewModel? Mounts => _mounts;
 
     private WorldValue Describe(FileEntry file) => WorldValue.Map(new Dictionary<string, WorldValue>
     {
@@ -142,12 +153,13 @@ public sealed class FileBrowserView : ObjectView
             root = found.Id;
         }
         _model.Limit(root, extensions?.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(e => e.TrimStart('*').TrimStart('.').ToLowerInvariant()).ToList() ?? _model.Extensions);
-        _frame.Child = _view;
+        _frame.Child = _content;
     }
 
     public override void Dispose()
     {
         _access.Changed -= OnFilesChanged;
+        _mounts?.Dispose();
         _view?.Dispose();
         _model?.Dispose();
         base.Dispose();

@@ -64,7 +64,8 @@ public sealed class MainWindow : Window
         settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         FileViews = environment.CreateFileViews();
         FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
-        shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is { } window ? window.Close : null);
+        shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is { } window ? window.Close : null,
+            (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types));
         ViewHost = new WorldViewHost(shell, renderers, time);
         Instances = new InstanceWindows(shell, scripting, renderers, ViewHost, time);
         // After the views have applied a change (handlers run in order), so overlaps use the new bounds.
@@ -156,10 +157,17 @@ public sealed class MainWindow : Window
         FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
         Document.Library.Duplicated += (from, to) => shell.MountChoices.CopyWorld(from, to);
         Document.Library.DeletedForGood += world => shell.MountChoices.RemoveWorld(world);
-        PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, () => [Document.Library.Root, .. OwnFolders]);
+        PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, shell.OwnFolders = () => [Document.Library.Root, .. OwnFolders]);
+        DeclaredMounts = new DeclaredMountsViewModel(shell, FilesModel, Dialogs);
+        DeclaredMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
+        PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, DeclaredMounts);
         PersonalMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
         PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, PersonalMounts);
-        Closed += (_, _) => PersonalMounts.Dispose();
+        Closed += (_, _) =>
+        {
+            PersonalMounts.Dispose();
+            DeclaredMounts.Dispose();
+        };
         shell.WorldReplaced += (_, _) =>
         {
             SaveFilesView();
@@ -170,6 +178,7 @@ public sealed class MainWindow : Window
         var explorer = BuildLeftDock(new ExplorerView(shell, Edits) { Dialogs = Dialogs, ObjectMenu = ObjectMenu }, _toolsHost);
         var inspector = new InspectorView(shell.Inspector, Dialogs);
         PersonalMountsView.OfferCopyOn(inspector, PersonalMounts);
+        PersonalMountsView.OfferCopyOn(inspector, DeclaredMounts);
         DockPanel.SetDock(AppEditor.Breadcrumb, Dock.Top);
         // The bar takes its height from the desktop (Spec 15 §1): the scroller, and so a stretching desktop, is just what is left.
         Taskbar = new TaskbarView(shell, () => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(ViewHost.DesktopCanvas).OfType<WindowView>()
@@ -996,19 +1005,24 @@ public sealed class MainWindow : Window
     /// <summary>On this computer (Spec 42 §3): the user's own folders, which no world can see.</summary>
     public PersonalMountsViewModel PersonalMounts { get; }
 
+    /// <summary>Mounts (Spec 42 §4): the folders the world, or the app being edited, asks for.</summary>
+    public DeclaredMountsViewModel DeclaredMounts { get; }
+
     /// <summary>Folders beside the library that ObjectWorld keeps things in; they can't be mounted.</summary>
     public IReadOnlyList<string> OwnFolders { get; set; } = [];
 
     private Grid FilesTab()
     {
-        var files = new FilesView(FilesModel, FileViews, Dialogs, _settings) { Mounted = PersonalMounts };
+        var files = new FilesView(FilesModel, FileViews, Dialogs, _settings) { Mounted = PersonalMounts, Declared = DeclaredMounts };
+        var mounts = PersonalMountsView.Section(DeclaredMounts);
+        Grid.SetRow(mounts, 1);
         var computer = new Expander
         {
             Header = "On this computer", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             Content = new PersonalMountsView(PersonalMounts) { Height = 280 },
         };
-        Grid.SetRow(computer, 1);
-        return new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { files, computer } };
+        Grid.SetRow(computer, 2);
+        return new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto"), Children = { files, mounts, computer } };
     }
 
     public Rendering.FileViewRegistry FileViews { get; }

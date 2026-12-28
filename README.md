@@ -70,6 +70,7 @@ ObjectWorld.Desktop [--safe-mode] [--no-extensions] [--extensions <dir>]... [--t
   Without it the profile is `%LOCALAPPDATA%\ObjectWorld\Browser`, or, with a `--settings` file other
   than the default, `<settings name>.browser` next to that file.
 - `--secrets <file>` keeps secrets in that file instead of your own, e.g. for a test run.
+- `--mount <name>=<folder>` sets the folder of a world's mount (Spec 42) for this run, without saving it (repeatable).
 
 - `--safe-mode` starts with every authored behavior disabled and clocks paused. Use it to recover a
   world whose behaviors misbehave: open it, fix or disable the behavior, and save.

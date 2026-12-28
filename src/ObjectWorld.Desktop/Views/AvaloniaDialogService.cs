@@ -204,6 +204,8 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return await dialog.ShowDialog<string?>(owner);
     }
 
+    public Task<string?> EditMountsAsync(string json) => new MountsDialog(json).ShowDialog<string?>(owner);
+
     public Task<string?> EditFormFieldsAsync(string fieldsJson)
     {
         var dialog = new FormFieldsDialog(fieldsJson);

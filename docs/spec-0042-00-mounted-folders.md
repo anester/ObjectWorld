@@ -7,7 +7,7 @@
 |---|---|
 | 42.1 Mount source and safe reading | Done |
 | 42.2 Personal mounts in the Files pane | Done |
-| 42.3 Declared mounts and where they are kept | Not started |
+| 42.3 Declared mounts and where they are kept | Done |
 | 42.4 Required mounts: asking, and refusing to open | Not started |
 | 42.5 The `Mounts` API and saved references | Not started |
 | 42.6 Test mounts | Not started |

@@ -1140,3 +1140,8 @@ The user's own folders (`PersonalMount`, in the settings file) are the app's: `P
 dialogs because a world's log can be read by its scripts, and checks `MountRules` again each time a folder is shown. A viewer gets a
 `MountedFileContext`, a copy already read in the background, with no world and no path. A drag from there carries only a mark. The one way into a
 world is `FilesViewModel.CopyFromMountAsync`, which reads through the `IMountSource`.
+
+Declared mounts are the `mounts` property of the World and App types (`MountDeclarations`: JSON, validated, undoable like any property). The
+folder of each is in `MountChoices`, `mounts.json` in the data folder, by world, App object and name; the library's `Duplicated` and
+`DeletedForGood` events keep it in step. `ShellViewModel.MountOwner` says whose mounts are shown: an instance's app, the app being edited, or the
+world. An instance without a known app gets none rather than the world's. `MountBrowser` is the shared base of both kinds.

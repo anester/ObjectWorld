@@ -13,34 +13,36 @@ using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop.Views;
 
-/// <summary><b>On this computer</b> in the Files pane (Spec 42 §3): the user's own folders, to look at and to copy from.</summary>
+/// <summary>Folders of this computer, to look at and to copy from (Spec 42 §3, §4): the user's own, or those a world or an app asks for.</summary>
 public sealed class PersonalMountsView : DockPanel
 {
     /// <summary>Marks a drag from here. It carries nothing, so whatever else it is dropped on learns nothing.</summary>
     public static readonly DataFormat<string> Format = DataFormat.CreateStringApplicationFormat("objectworld-mounted");
 
-    private readonly PersonalMountsViewModel _model;
+    private readonly MountBrowser _model;
     private readonly ComboBox _mounts = new() { PlaceholderText = "No folder", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox _search = new() { PlaceholderText = "Search this folder", MinWidth = 90 };
     private readonly TextBlock _path = new() { Margin = new Thickness(6, 2), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _status = new() { FontSize = 12, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly ListBox _list = new() { SelectionMode = SelectionMode.Multiple, Padding = new Thickness(0) };
-    private readonly Button _up, _refresh, _more, _cancel;
+    private readonly Button _add, _up, _refresh, _more, _cancel;
     private bool _applying;
     private Point? _pressed;
     private PointerPressedEventArgs? _press;
 
-    public PersonalMountsView(PersonalMountsViewModel model)
+    public PersonalMountsView(MountBrowser model)
     {
         _model = model;
-        var add = Text("Add folder…", () => _ = model.AddAsync());
+        _add = model is PersonalMountsViewModel personal ? Text("Add folder…", () => _ = personal.AddAsync())
+            : Text("Choose folder…", () => _ = model.Current is { } mount ? ((DeclaredMountsViewModel)model).ChooseFolderAsync(mount.Name) : null);
+        var of = model is PersonalMountsViewModel ? "on this computer" : "in mounts";
         _up = Text("Up", model.Up);
         _refresh = Text("Refresh", model.Refresh);
         _cancel = Text("Cancel", model.Cancel);
         _more = Text("Actions", () => new MenuFlyout { ItemsSource = Items() }.ShowAt(_more!));
-        AutomationProperties.SetName(_mounts, "Folders on this computer");
-        AutomationProperties.SetName(_search, "Search on this computer");
-        AutomationProperties.SetName(_list, "Files on this computer");
+        AutomationProperties.SetName(_mounts, $"Folders {of}");
+        AutomationProperties.SetName(_search, $"Search {of}");
+        AutomationProperties.SetName(_list, $"Files {of}");
 
         _mounts.ItemTemplate = new FuncDataTemplate<PersonalMount>((m, _) => new TextBlock { Text = m?.Name });
         _mounts.SelectionChanged += (_, _) =>
@@ -99,7 +101,7 @@ public sealed class PersonalMountsView : DockPanel
         _list.AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel);
         _list.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
 
-        var bar = new WrapPanel { Children = { add, _up, _refresh, _more, _search } };
+        var bar = new WrapPanel { Children = { _add, _up, _refresh, _more, _search } };
         var foot = new DockPanel { Margin = new Thickness(6, 2) };
         SetDock(_cancel, Dock.Right);
         foot.Children.Add(_cancel);
@@ -123,22 +125,22 @@ public sealed class PersonalMountsView : DockPanel
     public string Status => _status.Text ?? "";
 
     /// <summary>Whether a drag came from here.</summary>
-    internal static bool IsIn(DragEventArgs e) => e.DataTransfer.TryGetValue(Format) is not null;
+    internal static bool IsIn(DragEventArgs e, MountBrowser? model) => e.DataTransfer.TryGetValue(Format) is { } mark && mark == model?.DragMark;
 
     /// <summary>Makes a place where a file of the computer can't be used offer to copy it into the world, and do nothing else.</summary>
-    internal static void OfferCopyOn(Control place, PersonalMountsViewModel model)
+    internal static void OfferCopyOn(Control place, MountBrowser model)
     {
         DragDrop.SetAllowDrop(place, true);
         place.AddHandler(DragDrop.DragOverEvent, (_, e) =>
         {
-            if (!IsIn(e))
+            if (!IsIn(e, model))
                 return;
             e.DragEffects = model.CanCopyIntoWorld ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
         place.AddHandler(DragDrop.DropEvent, (_, e) =>
         {
-            if (!IsIn(e))
+            if (!IsIn(e, model))
                 return;
             e.Handled = true;
             _ = model.OfferCopyAsync();
@@ -164,9 +166,11 @@ public sealed class PersonalMountsView : DockPanel
                 _search.Text = _model.Search;
             var chosen = _model.Current is not null;
             _search.IsVisible = _refresh.IsVisible = _up.IsVisible = _more.IsVisible = chosen;
+            _add.IsVisible = _model is PersonalMountsViewModel || (chosen && !_model.HasFolder);
+            ToolTip.SetTip(_mounts, _model is DeclaredMountsViewModel asked && _model.Current is { } one ? asked.Declaration(one.Name)?.Purpose : null);
             _up.IsEnabled = _model.CanGoUp;
             _path.Text = _model.Current is { } mount ? _model.Search.Trim().Length > 0 ? $"Found in {mount.Name}" : string.Join(" / ", _model.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries).Prepend(mount.Name)) : "";
-            _status.Text = chosen ? _model.Status : "Add a folder of this computer to look in it. Worlds and scripts can't see these.";
+            _status.Text = chosen ? _model.Status : _model is DeclaredMountsViewModel ? "The folders this world or app asks for. Choose one to look in it." : "Add a folder of this computer to look in it. Worlds and scripts can't see these.";
             _cancel.IsVisible = _model.IsLoading;
             if (!ReferenceEquals(_list.ItemsSource, _model.Rows))
                 _list.ItemsSource = _model.Rows;
@@ -190,8 +194,16 @@ public sealed class PersonalMountsView : DockPanel
         if (_model.ShowInExplorer is not null)
             items.Add(Item("Show in Windows Explorer", _model.ShowSelectedInExplorer));
         items.Add(new Separator());
-        items.Add(Item("Rename this folder's entry…", () => _ = _model.RenameAsync()));
-        items.Add(Item("Remove from this list…", () => _ = _model.RemoveAsync()));
+        if (_model is PersonalMountsViewModel personal)
+        {
+            items.Add(Item("Rename this folder's entry…", () => _ = personal.RenameAsync()));
+            items.Add(Item("Remove from this list…", () => _ = personal.RemoveAsync()));
+        }
+        else if (_model is DeclaredMountsViewModel declared && _model.Current is { } mount)
+        {
+            items.Add(Item("Choose folder…", () => _ = declared.ChooseFolderAsync(mount.Name)));
+            items.Add(Item("Forget the folder", () => declared.ClearFolder(mount.Name), _model.HasFolder));
+        }
         return items;
     }
 
@@ -206,7 +218,15 @@ public sealed class PersonalMountsView : DockPanel
             return;
         _pressed = null;
         var transfer = new DataTransfer();
-        transfer.Add(DataTransferItem.Create(Format, "files"));
+        transfer.Add(DataTransferItem.Create(Format, _model.DragMark));
         await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy);
+    }
+
+    /// <summary>The Mounts section of the Files pane and of a File browser; there only while something is asked for.</summary>
+    internal static Expander Section(DeclaredMountsViewModel model)
+    {
+        var section = new Expander { Header = "Mounts", HorizontalAlignment = HorizontalAlignment.Stretch, Content = new PersonalMountsView(model) { Height = 240 }, IsVisible = model.Mounts.Count > 0 };
+        model.MountsChanged += (_, _) => section.IsVisible = model.Mounts.Count > 0;
+        return section;
     }
 }

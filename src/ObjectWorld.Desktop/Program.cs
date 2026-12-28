@@ -252,7 +252,7 @@ public sealed class App : Application
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
         window.OwnFolders = [.. startup.OwnFolders(UserSettingsStore.DefaultPath, OperatingSystem.IsWindows() ? DpapiSecretStore.DefaultPath : UserSettingsStore.DefaultPath, WorldLibrary.DefaultRoot,
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), ViewModels.ExternalEdits.DefaultFolder];
-        window.PersonalMounts.ShowInExplorer = ShowInExplorer;
+        window.PersonalMounts.ShowInExplorer = window.DeclaredMounts.ShowInExplorer = ShowInExplorer;
         window.EnableExternalEdits(ViewModels.ExternalEdits.DefaultFolder, new ViewModels.WindowsProgramLauncher());
 
         // Open the library world first, so the startup messages below are logged into it.

@@ -770,6 +770,20 @@ public sealed class InspectorView : ScrollViewer
             input = text;
             if (row.PathHint != PathHint.None && dialogs is not null && row.IsEditable)
                 input = WithBrowse(row, text, dialogs);
+            if (row.Key == PropertyKeys.Mounts && dialogs is not null && row.IsEditable)
+            {
+                var edit = new Button { Content = "Edit…", Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch };
+                Avalonia.Automation.AutomationProperties.SetName(edit, "Edit mounts");
+                edit.Click += async (_, _) =>
+                {
+                    if (await dialogs.EditMountsAsync(row.Text) is not { } json)
+                        return;
+                    row.Text = json;
+                    row.Commit();
+                };
+                DockPanel.SetDock(edit, Dock.Right);
+                input = new DockPanel { Children = { edit, text } };
+            }
         }
 
         row.PropertyChanged += (_, e) =>

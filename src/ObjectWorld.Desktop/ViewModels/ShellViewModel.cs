@@ -297,6 +297,9 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     /// <summary>Which folder of this computer each declared mount is (Spec 42 §4); in memory only unless the app gives another.</summary>
     public Hosting.MountChoices MountChoices { get; set; } = new(null);
 
+    /// <summary>ObjectWorld's own folders in this run, which can't be mounted (Spec 42 §2).</summary>
+    public Func<IReadOnlyList<string>> OwnFolders { get; set; } = () => [];
+
     private Func<bool> _trusted = () => true;
     private Func<bool> _safeMode = () => false;
 
