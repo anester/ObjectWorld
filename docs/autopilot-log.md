@@ -1554,3 +1554,5 @@ saying so, so only PostgreSQL can count what is left out. By hand (needs servers
 Choices: numbers of more than 28 digits travel as text; types the PostgreSQL driver can't type (enums, json, money) are compared as text, so without their index.
 **44.4** `SqlDialectConformance`: SQLite passes it on every build; both servers run the same class in the integration tests, which skip without one. Help page "Adding another database". SDK 1.12.
 By hand (needs servers): `SqlServerConformanceTests` and `PostgresConformanceTests`; set `OBJECTWORLD_TEST_MSSQL` / `OBJECTWORLD_TEST_POSTGRES` or start Docker.
+
+Spec 44 group A pushed at f353a0f, build not confirmed yet.
