@@ -46,7 +46,15 @@ public sealed class FakeDialogs : IDialogService
     public Task<string?> PickSavePathAsync(string suggestedFileName, string? startDirectory) => Task.FromResult(SavePaths.Dequeue());
     public Task<string?> PickMarkdownSavePathAsync(string title, string suggestedFileName) => Task.FromResult(SavePaths.Dequeue());
     public Task<string?> PickAppSavePathAsync(string suggestedFileName) => Task.FromResult(SavePaths.Dequeue());
-    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) => Task.FromResult(!Confirms.TryDequeue(out var answer) || answer);
+    /// <summary>The questions that were asked.</summary>
+    public List<string> Asked { get; } = [];
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel)
+    {
+        Asked.Add(message);
+        return Task.FromResult(!Confirms.TryDequeue(out var answer) || answer);
+    }
+
     public Task<string?> ChooseAsync(string title, string message, IReadOnlyList<string> choices)
     {
         Chosen.AddRange(choices);

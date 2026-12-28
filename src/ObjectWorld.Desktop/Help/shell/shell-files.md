@@ -49,6 +49,10 @@ that are listed, and whether it is required. That list is saved with the world. 
 - A copy of a world you make here uses the same folders. Deleting a world for good forgets them.
 - Starting ObjectWorld with `--mount Music=D:\Music` sets a world's folder for that run only.
 
+A **File**, a **Folder** and an **Image** can also have a path of this computer of their own. The inspector then says
+**Depends on this computer**, because another one won't have it. **Export world…** lists these objects, and the folders
+that whoever gets the world will be asked for.
+
 ## Where files show
 
 Documents, spreadsheets and images show these files, so a change in one place shows in the others.

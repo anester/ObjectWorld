@@ -215,6 +215,15 @@ public sealed class AppSharingViewModel(
     /// <summary>Export…: writes an app's library file somewhere else, for sending to someone.</summary>
     public async Task<bool> ExportAsync(AppLibraryEntry entry)
     {
+        string? depends = null;
+        try
+        {
+            var file = Library.Open(entry.AppId, registryFactory, new Core.Files.InMemoryContentStore());
+            depends = Core.Mounts.ComputerDependence.Of([file.App], file.Registry).Describe();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorldLoadException) { } // the export itself says what is wrong
+        if (depends is not null && !await dialogs.ConfirmAsync("Export app", depends, "Export"))
+            return false;
         if (await dialogs.PickAppSavePathAsync(SafeFileName(entry.Title) + (entry.Path.EndsWith(AppFiles.ZipExtension, StringComparison.OrdinalIgnoreCase) ? AppFiles.ZipExtension : AppFiles.FileExtension)) is not { } path)
             return false;
         try

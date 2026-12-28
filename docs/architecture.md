@@ -1162,3 +1162,6 @@ Test mounts (§6) is `RunModeViewModel.Test`: the world is saved, and `ShellView
 shows a copy with the same ID. While `ShellViewModel.TestMounts` is set, `DeclaredMounts` and `DeclaredMountsViewModel` wrap each source with
 `TestMounts.Create`, no folder is required, and `ScriptingViewModel` keeps the state and `App.Store` in memory. Ending it shows the kept snapshot
 again; `ReplaceWorld` with another world just forgets it.
+
+`ComputerDependence` (§7) finds what won't travel: a property with a `PathHint` and a value, unless a file of the world is chosen beside it, and
+the declared mounts. The inspector and both exports (world, app) use it, so an extension's path property gets the note by its `PathHint` alone.

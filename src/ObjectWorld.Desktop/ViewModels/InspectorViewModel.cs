@@ -248,6 +248,9 @@ public sealed class InspectorViewModel : ObservableObject
         yield return new ActionRow(launch, () => Task.FromResult(launcher(id)));
     }
 
+    /// <summary>Shown under a path of this computer (Spec 42 §7).</summary>
+    public const string DependsNote = "Depends on this computer: another one won't have this file or folder.";
+
     private void Refresh()
     {
         if (_snapshot is { } previous)
@@ -261,6 +264,9 @@ public sealed class InspectorViewModel : ObservableObject
                     .Where(b => b.Key == row.Key || b.Key.StartsWith(row.Key + ".", StringComparison.Ordinal))
                     .Select(b => new BindingInfo(b.Key, b.Value.Text, b.Value.Enabled, BindingErrorProvider?.Invoke(obj.Id, b.Key), BindingNoteProvider?.Invoke(obj.Id, b.Key)))];
                 row.Refresh(obj.GetProperty(row.Key));
+                if (row.PathHint != PathHint.None)
+                    row.Note = _shell.World.Types.TryGet(obj.TypeKey, out var type) && type.Properties.TryGetValue(row.Key, out var definition)
+                        && Core.Mounts.ComputerDependence.Uses(obj, type, definition) ? DependsNote : null;
             }
             if (Properties.FirstOrDefault(r => r.Key == PropertyKeys.Dock) is { } dockRow)
                 dockRow.Note = HasNoRoom(obj) ? Extensibility.Avalonia.DockLayout.NoRoomMessage : null;

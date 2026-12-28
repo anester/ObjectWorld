@@ -11,7 +11,7 @@
 | 42.4 Required mounts: asking, and refusing to open | Done |
 | 42.5 The `Mounts` API and saved references | Done |
 | 42.6 Test mounts | Done |
-| 42.7 The "Depends on this computer" note | Not started |
+| 42.7 The "Depends on this computer" note | Done |
 | 42.8 Sample, help, completion, UI Automation walk | Not started |
 
 ## 1. Two kinds

@@ -478,6 +478,8 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task<string?> ExportWorldAsync(Guid id, string title)
     {
+        if (!await ConfirmExportAsync(id))
+            return null;
         var zip = Library.ExportsAsZip(id);
         if (await _dialogs.PickSavePathAsync(WorldLibrary.ExportFileName(title, zip), null) is not { } picked)
             return null;
@@ -493,9 +495,6 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public async Task<bool> ExportAsync()
     {
         if (CurrentId is not { } id || !SaveNow())
-            return false;
-        if (NamesTables(_shell.DocumentWorld.CaptureSnapshot()) && !await _dialogs.ConfirmAsync("Export world",
-            "This world has a data map or database queries. They contain the names of tables and columns, but no rows and no secrets.\nCheck that whoever gets the file may know them.", "Export"))
             return false;
         string? path;
         try
@@ -528,6 +527,20 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         }
         _shell.ShowStatus($"Exported '{Title}' to {path}.");
         return true;
+    }
+
+    /// <summary>Says once what whoever gets the world should know of it. A world that can't be read here says nothing, and the export itself what is wrong.</summary>
+    private async Task<bool> ConfirmExportAsync(Guid id)
+    {
+        LoadedWorld world;
+        try { world = Library.Peek(id); }
+        catch (Exception ex) when (ex is WorldLoadException or IOException or UnauthorizedAccessException) { return true; }
+        var notes = new List<string>();
+        if (NamesTables(world.Snapshot))
+            notes.Add("This world has a data map or database queries. They contain the names of tables and columns, but no rows and no secrets.\nCheck that whoever gets the file may know them.");
+        if (ComputerDependence.Of(world.Snapshot.Objects.Values, world.Registry).Describe() is { } depends)
+            notes.Add(depends);
+        return notes.Count == 0 || await _dialogs.ConfirmAsync("Export world", string.Join("\n\n", notes), "Export");
     }
 
     /// <summary>Whether a world, or an app in it, says what tables a database has (Spec 44 §6).</summary>
