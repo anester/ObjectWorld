@@ -88,6 +88,9 @@ public sealed class ObjectMenu(
             case TypeKeys.Document:
                 list.Add(new("Open in editor", () => Do(() => OpenInEditor(id))));
                 break;
+            case TypeKeys.Image when s.GetProperty(PropertyKeys.Path).AsString().Length > 0 && s.GetProperty(PropertyKeys.WorldFile).AsString().Length == 0:
+                list.Add(new("Copy into world", () => shell.CopyImageIntoWorldAsync(id)));
+                break;
             case TypeKeys.Button:
                 list.Add(new("Click", () => Do(() => shell.RaiseObjectEvent(id, SlotNames.Click))));
                 break;

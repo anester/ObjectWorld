@@ -91,8 +91,8 @@ public sealed class OldWorldTests : IDisposable
     [InlineData("documents", 2)]
     [InlineData("document-workspace", 2)]
     [InlineData("forms", 1)]
-    [InlineData("spreadsheet", 0)]
-    [InlineData("charts", 0)]
+    [InlineData("spreadsheet", 1)]
+    [InlineData("charts", 1)]
     public void Every_old_world_opens_with_all_it_had_now_in_files_and_its_original_kept(string name, int files)
     {
         var old = Old(name);
@@ -107,14 +107,11 @@ public sealed class OldWorldTests : IDisposable
         var world = Run(library, loaded);
         SameObjects(old, world);
         Assert.Equal(files, world.Files.Entries.Values.Count(e => !e.IsFolder));
-        if (files > 0)
-            Assert.Equal(old, File.ReadAllBytes(Assert.Single(library.Originals(id)).Path));
+        Assert.Equal(old, File.ReadAllBytes(Assert.Single(library.Originals(id)).Path));
 
         // Saved, opened again, and once more from the kept original: the same each time, and converted only once.
         library.Save(world.CaptureSnapshot(), loaded.Metadata, world.Types);
         SameObjects(old, Run(library, library.Open(id)));
-        if (files == 0)
-            return;
         SameObjects(old, Run(library, library.RestoreVersion(id, library.Originals(id).Single())));
         Assert.Equal(old, File.ReadAllBytes(Assert.Single(library.Originals(id)).Path));
     }
@@ -135,5 +132,48 @@ public sealed class OldWorldTests : IDisposable
         var entry = library.Import(file);
         SameObjects(old, Run(library, library.Open(entry.Id)));
         Assert.Equal(old, File.ReadAllBytes(file));
+    }
+
+    /// <summary>A world whose extension is missing keeps its workbook as it is, through saving, and converts once the extension is back.</summary>
+    [Fact]
+    public void An_old_spreadsheet_waits_for_its_extension()
+    {
+        var old = Old("spreadsheet");
+        var id = JsonDocument.Parse(old).RootElement.GetProperty("worldId").GetGuid();
+        var builtIn = ExtensionCatalog.Build([BuiltInTypesExtension.Source, BuiltInRenderersExtension.Source]);
+        var without = new WorldLibrary(Path.Combine(_root, "library"), registryFactory: builtIn.CreateTypeRegistry);
+        Directory.CreateDirectory(Path.GetDirectoryName(without.PathOf(id))!);
+        File.WriteAllBytes(without.PathOf(id), old);
+        without = new WorldLibrary(Path.Combine(_root, "library"), registryFactory: builtIn.CreateTypeRegistry);
+        var loaded = without.Open(id);
+        Assert.Empty(without.Originals(id));
+        var world = new WorldEnvironment(new ManualDispatcher(), builtIn).Restore(loaded);
+        world.Contents = without.Contents(id);
+        world.ExecuteOrThrow(new Core.Commands.SetPropertyCommand(world.RootId, PropertyKeys.Title, world.GetSnapshot(world.RootId).GetProperty(PropertyKeys.Title)));
+        without.Save(world.CaptureSnapshot(), loaded.Metadata, world.Types);
+
+        var library = Library();
+        var back = Run(library, library.Open(id));
+        SameObjects(old, back);
+        Assert.Single(back.Files.Entries.Values, e => !e.IsFolder);
+        Assert.Single(library.Originals(id));
+    }
+
+    public static TheoryData<string> Samples => [.. Directory.GetFiles(SamplesFolder, "*" + WorldFormat.FileExtension).Select(f => Path.GetFileName(f)!)];
+
+    private static string SamplesFolder => Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.Parent!.Parent!.Parent!.Parent!.FullName, "samples");
+
+    [Theory]
+    [MemberData(nameof(Samples))]
+    public void Every_sample_can_be_imported_with_its_files(string name)
+    {
+        var library = Library();
+        var entry = library.Import(Path.Combine(SamplesFolder, name));
+        var loaded = library.Open(entry.Id);
+        var world = Run(library, loaded);
+        Assert.Empty(library.Originals(entry.Id)); // a sample is never an old world
+        Assert.All(world.CaptureSnapshot().Objects.Values.Where(o => o.Properties.ContainsKey(LinkedFileDefinition.StatusProperty)),
+            o => Assert.Equal("", o.GetProperty(LinkedFileDefinition.StatusProperty).AsString()));
+        Assert.All(world.Files.Contents, c => Assert.True(world.Contents.Exists(c.Hash)));
     }
 }

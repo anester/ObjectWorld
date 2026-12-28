@@ -50,6 +50,9 @@ public static class PropertyKeys
 {
     public const string WindowWidth = "windowWidth";
     public const string FilesAccess = "filesAccess";
+
+    /// <summary>The file of the world a control shows, where <c>file</c> already means a reference to a File object.</summary>
+    public const string WorldFile = "worldFile";
     public const string WindowHeight = "windowHeight";
     public const string MinWindowWidth = "minWindowWidth";
     public const string MinWindowHeight = "minWindowHeight";
@@ -895,6 +898,12 @@ public static class BuiltInTypes
                     Description = "A local image file (PNG, JPEG, BMP, GIF). Relative paths start at the world file's folder.",
                     PathHint = PathHint.File,
                     FileFilter = ImageFileFilter,
+                },
+                new(PropertyKeys.WorldFile, ValueKind.String, WorldValue.Of(""))
+                {
+                    WorldFile = true,
+                    WorldFileTypes = ["image"],
+                    Description = "A picture in the world's files (Files pane), shown instead of path. It travels with the world.",
                 },
                 new(PropertyKeys.Stretch, ValueKind.String, WorldValue.Of(ImageStretches.Uniform), validator: OneOf(ImageStretches.All))
                 {

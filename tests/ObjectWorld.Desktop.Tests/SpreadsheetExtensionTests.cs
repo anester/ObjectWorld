@@ -1,3 +1,4 @@
+using ObjectWorld.Core.Files;
 using Avalonia.Headless.XUnit;
 using ObjectWorld.Core.Threading;
 using ObjectWorld.Core.Values;
@@ -120,6 +121,37 @@ public class SpreadsheetExtensionTests
         Assert.Equal(["Sheet1"], Get<IReadOnlyList<string>>(v, "TabNames"));
         Assert.Equal("Sheet1", Get<string>(v, "ActiveSheetName"));
         Assert.DoesNotContain("Sheet2", sheet.GetProperty("workbook").AsString());
+    }
+
+    [AvaloniaFact]
+    public void The_workbook_is_in_a_file_that_the_object_and_the_file_both_change()
+    {
+        var (shell, host) = Create();
+        using var _ = host;
+        var world = shell.World;
+        var sheet = world.Create("spreadsheet.spreadsheet", "Book");
+        sheet.SetProperty("workbook", Workbook);
+        var file = world.Files.At("/Spreadsheets/Book.owsheet")!;
+        string InFile() => System.Text.Encoding.UTF8.GetString(world.Contents.ReadAll(world.Files.Find(file.Id)!.Content!.Value));
+        Assert.Equal("spreadsheet.owsheet", file.TypeId);
+        Assert.Equal(Workbook, InFile());
+
+        // The file changes, as its own editor does it: the object, its views and its readers follow.
+        var view = world.Create("spreadsheet.view", "View");
+        view.SetReference("workbook", sheet);
+        var changed = Workbook.Replace("\"v\":2", "\"v\":7", StringComparison.Ordinal);
+        Assert.NotEqual(Workbook, changed);
+        world.ExecuteOrThrow(new Core.Files.WriteFileCommand(file.Id, world.Contents.Add(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(changed))), DateTimeOffset.UtcNow));
+        Assert.Equal(changed, sheet.GetProperty("workbook").AsString());
+
+        // Without its file there is nothing to show or change.
+        world.ExecuteOrThrow(new Core.Files.DeleteFileCommand(file.Id, DateTimeOffset.UtcNow));
+        shell.Dispatcher().RunPending();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Contains("recycle bin", Get<string>(host.Views[view.Id], "MessageText"));
+        Assert.ThrowsAny<Exception>(() => sheet.SetProperty("workbook", Workbook));
+        world.ExecuteOrThrow(new Core.Files.RestoreFileCommand(file.Id, DateTimeOffset.UtcNow));
+        Assert.Equal(changed, sheet.GetProperty("workbook").AsString());
     }
 
     private const string FormattedWorkbook = """

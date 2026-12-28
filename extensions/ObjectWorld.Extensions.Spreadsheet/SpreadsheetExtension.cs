@@ -1,4 +1,5 @@
 using ObjectWorld.Core;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Handles;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
@@ -20,14 +21,28 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
             new PropertyDefinition("workbook", ValueKind.String, WorldValue.Of(""), validator: CheckSize)
             {
                 Multiline = true,
-                Description = "The workbook as JSON (format objectworld-workbook). Empty is a new workbook with one empty sheet. At most 25 MB; edit it in a spreadsheet view, not by hand.",
+                Description = "The workbook as JSON (format objectworld-workbook), kept in the file. Empty is a new workbook with one empty sheet. At most 25 MB; edit it in a spreadsheet view, not by hand.",
             },
             new PropertyDefinition(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false))
             {
-                Description = "Stops edits by people in a view; scripts can still write.",
+                Description = "Stops edits by people in a view; scripts can still write. It is the file's own read-only mark.",
+            },
+            new PropertyDefinition(LinkedFileDefinition.FileProperty, ValueKind.String, WorldValue.Of(""))
+            {
+                Description = "The .owsheet file in this world (or app) that holds the workbook. Clear it to get a new file with the same workbook.",
+                WorldFile = true,
+                WorldFileTypes = [SheetFiles.TypeId],
+            },
+            new PropertyDefinition(LinkedFileDefinition.StatusProperty, ValueKind.String, WorldValue.Of(""), persisted: false)
+            {
+                Description = "Why the file can't be read; empty when it can. The workbook can't be changed while this says something.",
             },
         ], [SlotNames.Changed])
     {
+        // Version 2: the workbook is in a file (Spec 41 §10). Loading leaves it here; the library then makes the file.
+        SchemaVersion = 2,
+        MigrateProperties = (_, _) => { },
+        LinkedFile = SheetFiles.Link,
         DescribeChange = SheetChanges.Describe,
         Category = "Data",
         Icon = "Table",
@@ -81,6 +96,11 @@ public sealed class SpreadsheetExtension : IObjectWorldExtension
         builder.AddType(ViewDefinition);
         builder.AddRenderer(ViewTypeKey, (context, id) => new SpreadsheetView(context, id));
         builder.AddBindingSource(SheetBindings.Prefix, SheetBindings.Read);
+        builder.AddFileType(new FileTypeDefinition(SheetFiles.TypeId, "Spreadsheet", [SheetFiles.Extension]) { Icon = "Table", Template = SheetFiles.Template });
+        builder.AddFileType(new FileTypeDefinition(SheetFiles.XlsxTypeId, "Excel workbook", ["xlsx"]) { Icon = "Table" });
+        builder.AddFileViewer(SheetFiles.TypeId, file => new SheetFileView(file));
+        builder.AddFileEditor(SheetFiles.TypeId, file => new SheetFileView(file));
+        builder.AddFileViewer(SheetFiles.XlsxTypeId, file => new XlsxFileView(file));
         builder.AddScriptImport("ObjectWorld.Extensions.Spreadsheet");
         builder.AddHelpResources(typeof(SpreadsheetExtension).Assembly);
     }

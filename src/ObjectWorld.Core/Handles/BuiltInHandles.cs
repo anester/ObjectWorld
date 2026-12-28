@@ -987,6 +987,13 @@ public sealed class ImageObject : VisualObject
         set => Set(PropertyKeys.Path, WorldValue.Of(value));
     }
 
+    /// <summary>A picture in the world's files, shown instead of <see cref="Path"/>: <c>file:</c> and its ID, or <c>world-file:</c> in an app.</summary>
+    public string WorldFile
+    {
+        get => GetString(PropertyKeys.WorldFile);
+        set => Set(PropertyKeys.WorldFile, WorldValue.Of(value));
+    }
+
     /// <summary>"uniform", "fill" or "none".</summary>
     public string Stretch
     {

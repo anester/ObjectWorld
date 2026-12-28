@@ -83,15 +83,20 @@ public sealed class MainWindow : Window
         DragDrop.SetAllowDrop(ViewHost.DesktopCanvas, true);
         DragDrop.AddDragOverHandler(ViewHost.DesktopCanvas, (_, e) =>
         {
-            e.DragEffects = ToolDrag.TypeKeyOf(e) is not null && shell.Mode == CanvasMode.Design ? DragDropEffects.Copy : DragDropEffects.None;
+            e.DragEffects = (ToolDrag.TypeKeyOf(e) is not null || FilesView.FilesOf(e).Count > 0) && shell.Mode == CanvasMode.Design ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         });
         DragDrop.AddDropHandler(ViewHost.DesktopCanvas, (_, e) =>
         {
-            if (ToolDrag.TypeKeyOf(e) is not { } typeKey || shell.Mode != CanvasMode.Design)
+            if (shell.Mode != CanvasMode.Design)
                 return;
             var at = e.GetPosition(ViewHost.DesktopCanvas);
-            shell.CreateFromPalette(typeKey, (at.X, at.Y));
+            if (ToolDrag.TypeKeyOf(e) is { } typeKey)
+                shell.CreateFromPalette(typeKey, (at.X, at.Y));
+            else if (FilesView.FilesOf(e) is { Count: > 0 } files)
+                shell.AddFiles(files, (at.X, at.Y));
+            else
+                return;
             e.Handled = true;
         });
         var canvasScroller = new ScrollViewer

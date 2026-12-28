@@ -689,6 +689,9 @@ Command line: `--no-extensions` loads none, `--extensions <dir>` adds a search r
 
 - **Model.** `Workbook` > `Sheet` > sparse `Cell` (value, formula, style number); styles are shared in a table. `CellAddress` is
   one-based A1. All limits are in `SpreadsheetLimits`; `Sheet.Set` refuses past them and changes nothing.
+- **Files (Spec 41.14).** The object is a link to an `.owsheet` file (`SheetFiles.Link`) with exactly the text of the `workbook` property.
+  `WorkbookPane` is the whole screen of a workbook over an `IWorkbookSource`: the `SpreadsheetView` object and `SheetFileView` (the file
+  editor) are the two. `XlsxFileView` imports an `.xlsx` into a new file with `IFileContext.CreateBeside`.
 - **Storage.** `WorkbookSerializer` writes one JSON document (`objectworld-workbook`, version 1) in a fixed order, so equal workbooks
   give equal text; unknown keys are kept; a newer version is refused (`WorkbookFormatException.IsNewer`). The `Spreadsheet` object's
   `workbook` property holds it; reading it is strict and happens when a view or script needs the model, not in the property validator.
@@ -1071,7 +1074,8 @@ lists the same types under `fileTypes` (`id`, `name`, `extensions`); registratio
 windows of open files, `ExternalEdits` the copies being edited in another program (only `Program` turns it on, so no test can start one).
 
 **Objects that are links to files** (§10). A type with a `LinkedFile` (`LinkedFileDefinition`) keeps some of its properties in a file:
-Document its `kind`, `content`, `columns` and `readOnly` (`DocumentFiles.Link`). The properties stay in the running snapshot, so scripts,
+Document its `kind`, `content`, `columns` and `readOnly` (`DocumentFiles.Link`), Spreadsheet its `workbook` and `readOnly`. Extensions
+can do it too (SDK 1.11). The properties stay in the running snapshot, so scripts,
 bindings, grids and forms read them as before; `WorldDocumentSerializer` leaves them out of the saved object.
 
 - `CommandApplier.SyncLinkedFiles` keeps the two alike inside one command: a property change writes the file, a file change sets the
@@ -1080,7 +1084,7 @@ bindings, grids and forms read them as before; `WorldDocumentSerializer` leaves 
   contents has empty properties, so restore a loaded document with `WorldEnvironment.Restore`.
 - A missing or unreadable file gives a `fileStatus`, and writes are refused: a file that couldn't be read is never overwritten.
 - A new object's file has the object's own ID, so samples and redo are repeatable. A copy is detached first and gets its own file.
-- `ReferencedFile` (Desktop) is for a control that only shows a file (`file:<id>`, or `world-file:<id>` in an app, under its `filesAccess`).
+- `ReferencedFile` (Desktop) is for a control that only shows a file, such as Image with `worldFile` (`file:<id>`, or `world-file:<id>` in an app, under its `filesAccess`).
 
 **Older worlds** (`FileConversion`). `WorldLibrary.Open` converts a world whose linked types still keep their contents themselves. It works
 everything out in memory, keeps the untouched bytes in `History/<id>/original/`, stores the contents and then saves the world. When the

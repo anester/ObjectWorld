@@ -216,4 +216,97 @@ public sealed class DocumentsAsFilesTests : IDisposable
         Assert.NotNull(view.FileEditor);
         Assert.Equal("one", Text(file));
     }
+
+    // ---- Pictures and files on the desktop (41.14) ----
+
+    private const string OnePixelPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+    private FileId NewPicture(string name, byte[]? bytes = null) => _shell.World.ExecuteOrThrow(new CreateFileCommand(null, name,
+        _shell.World.Contents.Add(bytes ?? Convert.FromBase64String(OnePixelPng)), "image", DateTimeOffset.UtcNow)).FileId!.Value;
+
+    [AvaloniaFact]
+    public async Task An_image_shows_a_file_of_the_world_and_follows_it()
+    {
+        var file = NewPicture("logo.png");
+        var image = _shell.CreateFromPalette(TypeKeys.Image).ObjectId!.Value;
+        Set(image, PropertyKeys.Path, "nowhere.png");
+        var view = (ImageView)_window.ViewHost.Views[image];
+        Assert.False(view.HasImage);
+        Set(image, PropertyKeys.WorldFile, new FileReference(file).ToString());
+        await view.Loaded;
+        Assert.True(view.HasImage);
+
+        Assert.True(_shell.Run(new WriteFileCommand(file, _shell.World.Contents.Add("not a picture"u8.ToArray()), DateTimeOffset.UtcNow)).Succeeded);
+        await view.Loaded;
+        Assert.False(view.HasImage);
+        Assert.Contains("logo.png", view.PlaceholderText);
+        _shell.History.Undo();
+        await view.Loaded;
+        Assert.True(view.HasImage);
+
+        Assert.True(_shell.Run(new DeleteFileCommand(file, DateTimeOffset.UtcNow)).Succeeded);
+        await view.Loaded;
+        Assert.Contains("recycle bin", view.PlaceholderText);
+        Set(image, PropertyKeys.WorldFile, "");
+        Assert.Contains("nowhere.png", view.PlaceholderText + Get(image, PropertyKeys.Path)); // its path again
+        Assert.False(view.HasImage);
+    }
+
+    [AvaloniaFact]
+    public async Task Copy_into_world_is_one_undo_step_and_only_when_asked()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "photo.png");
+        File.WriteAllBytes(path, Convert.FromBase64String(OnePixelPng));
+        var image = _shell.CreateFromPalette(TypeKeys.Image).ObjectId!.Value;
+        var menu = new ObjectMenu(_shell, null, null, null);
+        Assert.DoesNotContain(menu.For(image), e => e.Header == "Copy into world");
+        Set(image, PropertyKeys.Path, path);
+        Assert.Equal(0, Files); // showing a picture of the computer copies nothing
+
+        await menu.For(image).Single(e => e.Header == "Copy into world").Run!();
+        var file = _shell.World.Files.At("/Images/photo.png")!;
+        Assert.Equal(new FileReference(file.Id).ToString(), Get(image, PropertyKeys.WorldFile));
+        Assert.Equal(File.ReadAllBytes(path), _shell.World.Contents.ReadAll(file.Content!.Value));
+        Assert.DoesNotContain(menu.For(image), e => e.Header == "Copy into world");
+        _shell.History.Undo();
+        Assert.Equal(0, Files);
+        Assert.Equal("", Get(image, PropertyKeys.WorldFile));
+
+        Set(image, PropertyKeys.Path, Path.Combine(_root, "gone.png"));
+        Assert.False(await _shell.CopyImageIntoWorldAsync(image));
+        Assert.StartsWith("Not copied", _shell.StatusMessage);
+        Assert.Equal(0, Files);
+    }
+
+    [AvaloniaFact]
+    public void Files_dropped_on_the_desktop_become_an_image_and_a_table_with_its_editor()
+    {
+        var picture = NewPicture("logo.png");
+        var table = _shell.World.ExecuteOrThrow(new CreateFileCommand(null, "Tasks.owtable",
+            _shell.World.Contents.Add(Core.Documents.TableFile.Write("task:text", "Tea\n")), Core.Documents.TableFile.TypeId, DateTimeOffset.UtcNow)).FileId!.Value;
+        var text = NewFile("notes.txt", "x");
+        var before = _shell.World.CaptureSnapshot().Objects.Count;
+
+        Assert.Equal(2, _shell.AddFiles([picture, table, text], (40, 60)));
+        Assert.Contains("notes.txt", _shell.StatusMessage);
+        var made = _shell.World.CaptureSnapshot().Objects.Values;
+        var image = made.Single(o => o.TypeKey == TypeKeys.Image);
+        Assert.Equal(new FileReference(picture).ToString(), image.GetProperty(PropertyKeys.WorldFile).AsString());
+        Assert.Equal(40.0, image.GetProperty(PropertyKeys.X).AsDouble());
+        var document = made.Single(o => o.TypeKey == TypeKeys.Document);
+        Assert.Equal("Tasks", document.Name);
+        Assert.Equal("table", document.GetProperty("kind").AsString());
+        Assert.Contains("Tea", document.GetProperty("content").AsString());
+        Assert.Equal(document.Id, made.Single(o => o.TypeKey == TypeKeys.DocumentEditor).References["document"]);
+        Assert.Equal(3, Files); // no copies
+
+        // The same table again shows the same document; undo takes back a whole drop, and never the files.
+        Assert.Equal(1, _shell.AddFiles([table], (80, 80)));
+        Assert.Single(_shell.World.CaptureSnapshot().Objects.Values, o => o.TypeKey == TypeKeys.Document);
+        _shell.History.Undo();
+        _shell.History.Undo();
+        Assert.Equal(before, _shell.World.CaptureSnapshot().Objects.Count);
+        Assert.Equal(3, Files);
+    }
 }

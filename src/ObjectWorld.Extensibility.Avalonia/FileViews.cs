@@ -26,6 +26,13 @@ public interface IFileContext
     /// <summary>Replaces the contents. False when that was refused; <paramref name="error"/> says why, and nothing changed.</summary>
     bool Save(byte[] contents, out string? error);
 
+    /// <summary>
+    /// Makes another file in the same folder, with a number in its name when that is taken, and opens it (SDK 1.11). For converting a
+    /// file to another type, for example.
+    /// </summary>
+    /// <returns>Null when it was made, or why not.</returns>
+    string? CreateBeside(string name, string typeId, byte[] contents) => "A file can't be made here.";
+
     /// <summary>The name, contents or read-only setting changed, whoever did it (also <see cref="Save"/>).</summary>
     event EventHandler? Changed;
 }

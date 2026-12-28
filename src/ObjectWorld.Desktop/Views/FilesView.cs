@@ -444,6 +444,10 @@ public sealed class FilesView : DockPanel, IDisposable
         await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy | DragDropEffects.Move);
     }
 
+    /// <summary>The files of a drag that began in a Files pane or File browser; none for any other drag.</summary>
+    internal static IReadOnlyList<FileId> FilesOf(DragEventArgs e) =>
+        e.DataTransfer.TryGetValue(Format) is { } text ? [.. text.Split('\n').Select(t => Guid.TryParse(t, out var id) ? new FileId(id) : default)] : [];
+
     private DragDropEffects EffectOf(DragEventArgs e) =>
         !_model.CanEdit ? DragDropEffects.None
         : e.DataTransfer.TryGetValue(Format) is not null ? e.KeyModifiers.HasFlag(KeyModifiers.Control) ? DragDropEffects.Copy : DragDropEffects.Move
@@ -457,10 +461,9 @@ public sealed class FilesView : DockPanel, IDisposable
         e.Handled = true;
         var folder = RowOf(e.Source) is { Entry.IsFolder: true } row ? row.Entry.Id
             : (e.Source as StyledElement)?.DataContext is FolderNode node ? node.Id : _model.Folder;
-        if (e.DataTransfer.TryGetValue(Format) is { } text)
+        if (FilesOf(e) is { Count: > 0 } ids)
         {
             // IDs of another world's files aren't found here, so nothing happens to them.
-            var ids = text.Split('\n').Select(t => Guid.TryParse(t, out var id) ? new FileId(id) : default).ToList();
             if (effect == DragDropEffects.Copy)
                 _model.CopyTo(ids, folder);
             else

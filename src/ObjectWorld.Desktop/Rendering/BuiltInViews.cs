@@ -409,7 +409,7 @@ public sealed class DatePickerView : ObjectView
 }
 
 /// <summary>
-/// A local image file. Relative paths resolve against the world file's folder; a missing or unreadable
+/// A picture in the world's files, or a local image file. Relative paths resolve against the world file's folder; a missing or unreadable
 /// file shows a placeholder naming the problem. Clicking it in interact mode raises Click.
 /// </summary>
 public sealed class ImageView : ObjectView
@@ -427,9 +427,13 @@ public sealed class ImageView : ObjectView
     private string? _loadedPath;
     private ObjectId? _fileId;
     private string? _fileStamp;
+    private readonly ReferencedFile _worldFile;
+    private bool _showsWorldFile;
+    private int _loads;
 
     public ImageView(IRenderContext context, ObjectId id) : base(context, id)
     {
+        _worldFile = new ReferencedFile(context, LoadWorldFile);
         Context.World.Changed += OnWorldChanged;
         _host.Child = new Grid { Children = { _image, _placeholder } };
         _host.PointerReleased += (_, e) =>
@@ -445,6 +449,9 @@ public sealed class ImageView : ObjectView
     public bool HasImage => _image.Source is not null;
     public string PlaceholderText => _placeholder.IsVisible ? _placeholder.Text ?? "" : "";
     public Stretch DisplayedStretch => _image.Stretch;
+
+    /// <summary>Done when the picture of one of the world's files is shown, or its problem is.</summary>
+    public new Task Loaded { get; private set; } = Task.CompletedTask;
 
     public void Click()
     {
@@ -502,38 +509,92 @@ public sealed class ImageView : ObjectView
 
     protected override void Update(ObjectSnapshot snapshot)
     {
-        var path = PathToShow(snapshot, out var stamp);
         _image.Stretch = snapshot.GetProperty(PropertyKeys.Stretch).AsString().ToLowerInvariant() switch
         {
             ImageStretches.Fill => Stretch.Fill,
             ImageStretches.None => Stretch.None,
             _ => Stretch.Uniform,
         };
+        ControlViews.SetAutomationName(_host, null, snapshot);
+        ControlViews.SetAutomationName(_image, null, snapshot); // the Image element is what UI Automation exposes
+        var worldFile = snapshot.GetProperty(PropertyKeys.WorldFile).AsString();
+        var changed = _worldFile.Look(worldFile);
+        if (worldFile.Length > 0)
+        {
+            _fileId = null;
+            if (changed || !_showsWorldFile)
+                LoadWorldFile();
+            return;
+        }
+        if (_showsWorldFile)
+        {
+            _showsWorldFile = false;
+            _loadedPath = null;
+        }
+        var path = PathToShow(snapshot, out var stamp);
         var full = Resolve(path, Context.WorldFolder, out var problem);
         if (full != _loadedPath || full is null || stamp != _fileStamp)
         {
             _fileStamp = stamp;
             Load(full, problem, path);
         }
-        ControlViews.SetAutomationName(_host, null, snapshot);
-        ControlViews.SetAutomationName(_image, null, snapshot); // the Image element is what UI Automation exposes
+    }
+
+    private void LoadWorldFile()
+    {
+        _showsWorldFile = true;
+        Loaded = LoadWorldFileAsync();
+    }
+
+    private async Task LoadWorldFileAsync()
+    {
+        var load = ++_loads;
+        Avalonia.Media.Imaging.Bitmap? picture = null;
+        var problem = _worldFile.Problem;
+        if (_worldFile is { World: { } world, Entry: { } entry })
+        {
+            try
+            {
+                // Opened here, on the world's thread; only the decoding is in the background. The old picture stays until then.
+                var stream = world.Contents.Open(entry.Content!.Value);
+                picture = await Task.Run(() =>
+                {
+                    using (stream)
+                        return ImageFileViewer.Decode(stream, ImageFileViewer.MaxPixels);
+                });
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { problem = $"Can't show {entry.Name}: {ex.Message}"; }
+        }
+        if (IsDisposed || load != _loads)
+        {
+            picture?.Dispose();
+            return;
+        }
+        Show(picture, problem);
     }
 
     private void Load(string? full, string? problem, string path)
     {
         _loadedPath = full;
-        (_image.Source as IDisposable)?.Dispose();
-        _image.Source = null;
+        _loads++; // a world file still being decoded isn't wanted any more
+        Avalonia.Media.Imaging.Bitmap? picture = null;
         if (full is not null && !File.Exists(full))
             problem = $"Image not found:\n{path}";
         else if (full is not null)
         {
             try
             {
-                _image.Source = new Avalonia.Media.Imaging.Bitmap(full);
+                picture = new Avalonia.Media.Imaging.Bitmap(full);
             }
             catch (Exception ex) { problem = $"Can't show {path}: {ex.Message}"; }
         }
+        Show(picture, problem);
+    }
+
+    private void Show(Avalonia.Media.Imaging.Bitmap? picture, string? problem)
+    {
+        (_image.Source as IDisposable)?.Dispose();
+        _image.Source = picture;
         _placeholder.Text = problem ?? "";
         _placeholder.IsVisible = _image.Source is null;
         _host.BorderBrush = _image.Source is null ? Brushes.LightGray : null;
@@ -543,6 +604,7 @@ public sealed class ImageView : ObjectView
     public override void Dispose()
     {
         Context.World.Changed -= OnWorldChanged;
+        _worldFile.Dispose();
         (_image.Source as IDisposable)?.Dispose();
         _image.Source = null;
         base.Dispose();

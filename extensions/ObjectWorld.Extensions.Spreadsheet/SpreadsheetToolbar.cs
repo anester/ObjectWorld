@@ -145,6 +145,9 @@ public sealed class SpreadsheetToolbar : WrapPanel
         flyout.Items.Add(fill);
         flyout.Opening += (_, _) =>
         {
+            // Only where there are other objects: not for a file on its own.
+            make.IsVisible = MakeTableRequested is not null;
+            fill.IsVisible = FillFromTableRequested is not null;
             fill.Items.Clear();
             var names = TableNames?.Invoke() ?? [];
             fill.IsEnabled = names.Count > 0;
