@@ -51,6 +51,8 @@ public sealed class MainWindow : Window
             Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskAsync(title, message, cancellationToken));
         _scripting.Prompter = (title, message, cancellationToken) =>
             Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskTextAsync(title, message, cancellationToken));
+        _scripting.MountPicker = (name, mount, cancellationToken) =>
+            Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskFileAsync(name, mount, cancellationToken));
         Document = document ?? new DocumentViewModel(shell, scripting,
             library ?? new WorldLibrary(Path.Combine(Path.GetTempPath(), "ObjectWorld", "ScratchLibrary"), registryFactory: environment.Catalog.CreateTypeRegistry),
             Dialogs, environment: environment);
@@ -553,6 +555,25 @@ public sealed class MainWindow : Window
     }
 
     // A script's Confirm: one question at a time, with the window brought back to ask it.
+    /// <summary>A script's <c>PickAsync</c>. A script that is stopped meanwhile takes the dialog with it.</summary>
+    private async Task<string?> AskFileAsync(string name, Core.Mounts.IMountSource mount, CancellationToken cancellationToken)
+    {
+        await _asking.WaitAsync(cancellationToken);
+        try
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+            var dialog = new MountPickDialog(name, mount);
+            using var stop = cancellationToken.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => dialog.Close(null)));
+            return await dialog.ShowDialog<string?>(this);
+        }
+        finally
+        {
+            _asking.Release();
+        }
+    }
+
     private async Task<bool> AskAsync(string title, string message, CancellationToken cancellationToken)
     {
         await _asking.WaitAsync(cancellationToken);

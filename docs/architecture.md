@@ -1151,3 +1151,9 @@ there, has the user asked through `MountAsker` (`RequiredMountsDialog`). Everyth
 it first, on a world only read with `WorldLibrary.Peek`, which converts nothing and doesn't count as opening. So new ways to open a world go
 through `TryOpenAsync` or `MayShowAsync`, never straight to `Show`. For apps `AppHost` itself refuses (`AppHostServices.MissingMounts`), which is
 what a script's `Launch()` meets; a user's click asks before it gets there.
+
+Scripts reach mounts through `ScriptMounts` (the `Mounts` global) over a session's `MountPort` and an `IMountProvider`, which the host sets:
+`DeclaredMounts` for one owner, a world or an App object, never both. It follows the declaration and the choice, and hands out
+`GuardedMountSource`s, which ask `MountRules` again while they are used and look for a folder that went until it is back. A
+`MountReference` encodes mount and path with a check over the owner's ID; it isn't a secret, only proof that the text wasn't typed.
+`CommandApplier` refuses one in any persisted property. Reading a saved world doesn't, so that such a world would still open.

@@ -59,6 +59,19 @@ public sealed class ScriptingSession : IDisposable
         set => Workspace.Bus = Behaviors.Bus = value;
     }
 
+    /// <summary>
+    /// The folders this world or app declares (Spec 42), set by the host: in an app the app's own, never those of the world it is in. They end
+    /// with the session.
+    /// </summary>
+    public Core.Mounts.IMountProvider? Mounts
+    {
+        set
+        {
+            Behaviors.Mounts?.Dispose();
+            Workspace.Mounts = Behaviors.Mounts = value is null ? null : new MountPort(this, value);
+        }
+    }
+
     private IWorldState? _state;
     private Extensibility.ISecretStore? _secretStore;
 
@@ -170,6 +183,7 @@ public sealed class ScriptingSession : IDisposable
         Clocks.Dispose();
         Bindings.Dispose();
         Bus?.Dispose();
+        Behaviors.Mounts?.Dispose();
         SharedCode.Dispose();
         if (ReferenceEquals(World.BehaviorValidator, SharedCode))
             World.BehaviorValidator = null;

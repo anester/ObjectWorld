@@ -155,11 +155,7 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
                 throw new MountException("No folder is chosen for it on this computer yet.");
             if (_source is null)
             {
-                // Looked at again each time: the folder may be a link to somewhere else by now, and the settings file can be edited.
-                if (await Task.Run(() => MountRules.Refuse(mount.Folder, Own()), CancellationToken.None).WaitAsync(cancel) is { } refused)
-                    throw new MountException(refused);
-                cancel.ThrowIfCancellationRequested();
-                _source = new FolderMountSource(mount.Folder, TypesOf(mount));
+                _source = new GuardedMountSource(mount.Folder, TypesOf(mount), Own);
                 _source.Changed += OnSourceChanged;
             }
             var pages = term.Length > 0 ? _source.SearchAsync(term, cancel) : _source.ListAsync(folder, cancel);

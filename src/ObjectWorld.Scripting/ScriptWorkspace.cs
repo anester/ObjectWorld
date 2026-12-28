@@ -40,6 +40,9 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
     /// <summary>This world's connection to the message bus; none until the host sets it.</summary>
     public BusPort? Bus { get; set; }
 
+    /// <summary>The mounts of this world or app; none until the host sets them.</summary>
+    public MountPort? Mounts { get; set; }
+
     /// <summary>Makes the <c>State</c> global for a scope; none until the host sets it.</summary>
     public Func<string, ScriptState>? StateFor { get; set; }
 
@@ -87,7 +90,7 @@ public sealed class ScriptWorkspace(WorldRuntime world, ScriptCompiler compiler,
         try
         {
             var selected = selectedId is { } id && world.Contains(id) ? world.Get(id) : null;
-            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken, Secrets, Help, App, new ScriptBus(Bus, "workspace"), StateFor?.Invoke(ScriptState.WorkspaceScope), world is WorldRuntime runtime ? new ScriptDocs(runtime, DocsTrusted) : null, world is WorldRuntime sheetsWorld ? new ScriptSheets(sheetsWorld) : null, world is WorldRuntime filesWorld ? new ScriptFiles(() => filesWorld.WorldFiles, DocsTrusted) : null);
+            var globals = new WorkspaceGlobals(world, selected, value => output(value?.ToString() ?? "null"), cancellationToken, Secrets, Help, App, new ScriptBus(Bus, "workspace"), StateFor?.Invoke(ScriptState.WorkspaceScope), world is WorldRuntime runtime ? new ScriptDocs(runtime, DocsTrusted) : null, world is WorldRuntime sheetsWorld ? new ScriptSheets(sheetsWorld) : null, world is WorldRuntime filesWorld ? new ScriptFiles(() => filesWorld.WorldFiles, DocsTrusted) : null, new ScriptMounts(Mounts, "workspace"));
             using var origin = WorldRuntime.BeginOrigin("workspace"); // edits from here count as the script's (the Changed event says so)
             var value = await compiled.Runner!(globals, cancellationToken).ConfigureAwait(false);
             return new WorkspaceResult(WorkspaceOutcome.Completed, compiled.Diagnostics, value);

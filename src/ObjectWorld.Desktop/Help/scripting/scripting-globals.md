@@ -14,6 +14,7 @@ These names are available in every behavior:
 | `Self` | The object whose behavior is running, as an `ObjectHandle`. |
 | `Event` | What happened: `Slot`, `SourceId`, `Timestamp` (UTC), `Text`, `Data` and `Depth`. |
 | `Files` | The [files kept in the world](help:scripting/files) by path: `Files.ReadText("/Notes/todo.md")`. |
+| `Mounts` | The [folders of this computer](help:scripting/mounts) that this world or app asks for, read-only. Only in trusted worlds. |
 | `Vars` | The world's [variables](help:types/variable) by name: `Vars["CurrentUser"].Value`. |
 | `Bus` | The message bus: `Bus.Publish(queue, data)` and `Bus.Subscribe(queue, handler)`; see [Queue](help:types/queue). |
 | `App` | Inside an [app](help:types/app): this instance and its window. `App.Store` keeps values between runs, also in the world; see [Queue](help:types/queue). |

@@ -39,6 +39,9 @@ public sealed record AppHostServices(ScriptCompiler Compiler)
     /// </summary>
     public Func<ObjectId, IReadOnlyList<string>> MissingMounts { get; init; } = _ => [];
 
+    /// <summary>The mounts an App object declares, for one instance (Spec 42 §6); the instance ends them.</summary>
+    public Func<ObjectId, Core.Mounts.IMountProvider?> Mounts { get; init; } = _ => null;
+
     /// <summary>Called for each new instance's world before its scripts run, to show its pop-ups and questions.</summary>
     public Action<WorldRuntime>? Connect { get; init; }
 }
@@ -72,6 +75,7 @@ public sealed class AppInstance : IScriptAppWindow
         var own = new Core.Files.WorldFileAccess(world);
         Session.SharedCode.Inherited = shared.SharedCode();
         Session.App = new ScriptApp(this, shared.Bus() is { } bus ? new ScriptStore(bus.Store, ScriptStore.AppScope(appId)) : null) { Files = new ScriptFiles(() => own, () => Session.Trusted) };
+        Session.Mounts = shared.Mounts(appId);
         Session.Bus = shared.Bus()?.Connect(Session, new BusSender(Id, title));
         _services = new ExtensionServices(world.Diagnostics, shared.Time, shared.Secrets) { Trusted = () => Session.Trusted && !Session.SafeMode };
         if (shared.Catalog is { } catalog)

@@ -58,6 +58,9 @@ public sealed class AlertCenter
     public Task<string?> PromptAsync(string message, string title = "", CancellationToken cancellationToken = default) => AskAsync<string?>(
         Prompter is { } prompt ? () => prompt(title, message, cancellationToken) : null, cancellationToken);
 
+    /// <summary>Something else that waits for the user, such as picking a file: the script's time doesn't run meanwhile.</summary>
+    public static Task<T> WhileUserWaitsAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken) => AskAsync(ask, cancellationToken);
+
     private static async Task<T> AskAsync<T>(Func<Task<T>>? ask, CancellationToken cancellationToken)
     {
         if (ask is null)

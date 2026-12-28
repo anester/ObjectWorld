@@ -157,6 +157,9 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
     /// <summary>This world's connection to the message bus; none until the host sets it.</summary>
     public BusPort? Bus { get; set; }
 
+    /// <summary>The mounts of this world or app; none until the host sets them.</summary>
+    public MountPort? Mounts { get; set; }
+
     /// <summary>Makes the <c>State</c> global for an object's scope; none until the host sets it.</summary>
     public Func<string, ScriptState>? StateFor { get; set; }
 
@@ -328,7 +331,8 @@ public sealed class BehaviorEngine : IObjectEventSink, IDisposable
                 StateFor?.Invoke(ScriptState.ObjectScope(target)),
                 new ScriptDocs(_world, DocsTrusted),
                 new ScriptSheets(_world),
-                new ScriptFiles(() => _world.WorldFiles, DocsTrusted));
+                new ScriptFiles(() => _world.WorldFiles, DocsTrusted),
+                new ScriptMounts(Mounts, $"{target}/{evt.Slot}"));
 
             try
             {

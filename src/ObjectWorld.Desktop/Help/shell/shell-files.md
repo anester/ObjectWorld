@@ -60,4 +60,4 @@ files is the App's `filesAccess`.
 Limits, the space used, **Clean up** and **Check files** are in **Settings → World files**. Worlds from before
 there were files are converted when opened, and the original is kept: see [the library](help:shell/library).
 
-For scripts, see [Files from scripts](help:scripting/files). The **World files** sample has one of each type.
+For scripts, see [Files from scripts](help:scripting/files) and [Mounts from scripts](help:scripting/mounts). The **World files** sample has one of each type.

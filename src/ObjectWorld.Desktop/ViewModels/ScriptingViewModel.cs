@@ -166,6 +166,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
             Bus = () => _bus,
             Connect = ConnectAlerts,
             MissingMounts = app => _shell.MissingMounts(world, app),
+            Mounts = app => MountsOf(world, app),
         }, session.Behaviors.Events);
         apps.Launched += (_, instance) => AppLaunched?.Invoke(instance);
         apps.Closed += (_, instance) => AppClosed?.Invoke(instance);
@@ -320,6 +321,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         _bus = new MessageBus(_shell.World, _time, store);
         Session.Bus = _bus.Connect(Session, null);
         Session.App = new ScriptApp(null, new ScriptStore(_bus.Store, ScriptStore.WorldScope));
+        Session.Mounts = MountsOf(_shell.World, null);
         AttachState();
         BusPane?.Refresh();
     }
@@ -410,6 +412,7 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         {
             Files = OwnFiles(_shell.World),
         };
+        Session.Mounts = MountsOf(_shell.DocumentWorld, _shell.EditingAppId);
         var appCode = Session.SharedCode;
         appCode.Inherited = host.Session.SharedCode;
         // Trusting the world from inside the app editor loads the world's shared code straight away.
@@ -673,6 +676,14 @@ public sealed class ScriptingViewModel : ObservableObject, IDisposable
         if (_language.IsValueCreated)
             _language.Value.Dispose();
     }
+
+    /// <summary>Asks the user for a file of a mount; set by the window. Called on any thread.</summary>
+    public MountPicker? MountPicker { get; set; }
+
+    private DeclaredMounts MountsOf(WorldRuntime world, ObjectId? app) =>
+        new(world, app, _shell.MountChoices, () => _shell.OwnFolders(), (name, mount, cancel) => MountPicker is { } pick
+            ? pick(name, mount, cancel)
+            : Task.FromException<string?>(new InvalidOperationException("Choosing a file needs a window to ask in.")));
 
     private ScriptFiles OwnFiles(WorldRuntime app)
     {

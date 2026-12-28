@@ -529,7 +529,11 @@ internal sealed partial class CommandApplier(TypeRegistry registry, ObjectId roo
             return $"Type '{type.Key}' has no property '{key}'.";
         if (value is null)
             return $"Value for '{key}' cannot be a CLR null; use WorldValue.Null.";
-        return definition.Validate(value, out coerced) is { } error ? $"Invalid value for '{key}': {error}" : null;
+        if (definition.Validate(value, out coerced) is { } error)
+            return $"Invalid value for '{key}': {error}";
+        // Here and not where a world is read: a world that has one all the same must still open.
+        return definition.Persisted && Mounts.MountReference.IsIn(value)
+            ? $"'{key}' is saved with the world, and a file of a mounted folder isn't part of it. Keep the reference in App.Store or State, or copy the file into the world." : null;
     }
 
     private static string? ValidateName(string? raw, out string? name)

@@ -6,7 +6,7 @@ using ObjectWorld.Core.Values;
 namespace ObjectWorld.Scripting;
 
 /// <summary>Globals visible to workspace submissions. A fresh instance is created per Run.</summary>
-public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null, ScriptFiles? files = null)
+public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null, ScriptFiles? files = null, ScriptMounts? mounts = null)
 {
     /// <summary>The app these scripts are part of, and its window. Only inside an app.</summary>
     public ScriptApp App { get; } = app ?? ScriptApp.None;
@@ -25,6 +25,9 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 
     /// <summary>The files kept in the world (Spec 41), by path: <c>Files.ReadText("/Notes/todo.md")</c>, <c>Files.WriteText(path, text)</c>, <c>Files.List("/Notes")</c>.</summary>
     public ScriptFiles Files { get; } = files ?? ScriptFiles.None;
+
+    /// <summary>The folders of this computer that this world or app asks for (Spec 42), read-only: <c>Mounts["Music"].SearchAsync("queen")</c>. Trusted worlds only.</summary>
+    public ScriptMounts Mounts { get; } = mounts ?? ScriptMounts.None;
 
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;
@@ -55,7 +58,7 @@ public sealed class WorkspaceGlobals(IWorldRuntime world, ObjectHandle? selected
 }
 
 /// <summary>Globals visible to behavior source. A fresh instance is created per invocation.</summary>
-public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null, ScriptFiles? files = null)
+public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, BehaviorEvent @event, Action<object?> print, CancellationToken cancellationToken, ScriptSecrets? secrets = null, ScriptHelp? help = null, ScriptApp? app = null, ScriptBus? bus = null, ScriptState? state = null, ScriptDocs? docs = null, ScriptSheets? sheets = null, ScriptFiles? files = null, ScriptMounts? mounts = null)
 {
     /// <summary>The app these scripts are part of, and its window. Only inside an app.</summary>
     public ScriptApp App { get; } = app ?? ScriptApp.None;
@@ -74,6 +77,9 @@ public sealed class BehaviorGlobals(IWorldRuntime world, ObjectHandle self, Beha
 
     /// <summary>The files kept in the world (Spec 41), by path: <c>Files.ReadText("/Notes/todo.md")</c>, <c>Files.WriteText(path, text)</c>, <c>Files.List("/Notes")</c>.</summary>
     public ScriptFiles Files { get; } = files ?? ScriptFiles.None;
+
+    /// <summary>The folders of this computer that this world or app asks for (Spec 42), read-only: <c>Mounts["Music"].SearchAsync("queen")</c>. Trusted worlds only.</summary>
+    public ScriptMounts Mounts { get; } = mounts ?? ScriptMounts.None;
 
     /// <summary>Named secrets; values only in trusted worlds. Never print them.</summary>
     public ScriptSecrets Secrets { get; } = secrets ?? ScriptGlobalDefaults.NoSecrets;
