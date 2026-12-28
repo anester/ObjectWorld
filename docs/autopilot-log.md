@@ -1724,3 +1724,13 @@ Choices:
 By hand: the look of the list editor.
 
 Next: 43.4, the playback engine with a fake output.
+
+**43.4** (3c90e7d) The playback engine (`MusicEngine`) and the output through Windows (`WindowsOutput`, WASAPI). 2,933 tests pass, 57 skip (servers).
+Choices:
+- A sound device that is missing or fails is a pause with a message, never a failed track. When the default device changes, or the device is lost, it goes on once on the default one; if that fails before anything is heard, it pauses.
+- A failed track is skipped until its playlist is loaded again, it is played by hand, or Play starts from a stop.
+- Next plays, also from a pause. With *repeat one*, Next still goes on to the next track, and after the last one to the first.
+- Volume is applied to the samples, so it never touches the volume of Windows or of ObjectWorld as a whole.
+`WindowsOutput` itself has no test: it needs a sound device. By hand: real sound, unplugging headphones, changing the default device.
+
+Next: 43.5, the Player control and its script handle.
