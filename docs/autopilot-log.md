@@ -1533,3 +1533,5 @@ To check by hand for Spec 41: the look of the Files pane, file windows and the F
 editing in a real other program; a big import with Cancel; and opening a copy of a real older world, then "Before files".
 
 Spec 41 pushed at fe824fa, build not confirmed yet.
+
+Spec 41 build green (`fe824fa`). Next: Spec 44, group A.
