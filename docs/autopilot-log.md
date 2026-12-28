@@ -1699,3 +1699,18 @@ By hand for Spec 42: the look of the dialogs, the bar and the notes; the real fo
 Spec 42 is complete.
 
 Spec 42 pushed at 38b39ad, build not confirmed yet.
+
+Spec 42 build green (38b39ad).
+
+**43.1 and 43.2** (fa4759c) The Music extension with its audio file types, and decoders for all formats of §2. 2,912 tests pass, 57 skip (servers); the locked restore passes.
+Packages: NAudio.Core and NAudio.Wasapi 2.4.0, NLayer 1.16.0, NVorbis 0.10.5, Concentus.OggFile 1.0.7 (MIT), Concentus 2.2.3 (BSD-3-Clause); OggVorbisEncoder 1.2.2 (MIT) for the tests only.
+Choices and deviations:
+- FLAC, AAC, ALAC and WMA are decoded by Windows: no managed FLAC decoder qualified. A WAV with anything but plain samples goes to Windows too.
+- Windows' own MP4 reader crashed the whole process on some damaged m4a files. `Mp4Check` now refuses files whose structure doesn't add up before Windows sees them. About 39,000 damaged files gave no more crashes, but it is a guard, not a proof. It may also refuse unusual but valid files, and refuses fragmented MP4.
+- Windows sometimes waits forever on a damaged file: after 10 seconds the file counts as damaged. The waiting thread can't be stopped and stays behind.
+- Windows starts a FLAC file over wherever it is asked to go, so the part before the place is read away (300 seconds took about 0.2 s).
+- NVorbis never came back from a seek to the very end, and Concentus.OggFile seeks by page; both are worked around.
+- The tones of mp3, m4a and wma were made for this project with Windows' encoders; the other formats are generated in the tests.
+By hand: real files of every format, mono Ogg Vorbis (the test encoder's mono isn't readable), FLAC and m4a of other encoders, ALAC (no test).
+
+Next: 43.3, the playlist.
