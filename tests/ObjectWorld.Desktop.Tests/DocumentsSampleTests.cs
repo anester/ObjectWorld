@@ -45,7 +45,7 @@ public class DocumentsSampleTests
     private static byte[] Generate()
     {
         var world = Build(Environment.Value);
-        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types, world.Contents);
     }
 
     private static string SamplePath() =>
@@ -66,7 +66,7 @@ public class DocumentsSampleTests
     {
         var loaded = WorldDocumentSerializer.Deserialize(File.ReadAllBytes(SamplePath()), Environment.Value.Catalog.CreateTypeRegistry);
         Assert.Empty(loaded.Warnings);
-        var tasks = loaded.Snapshot.Objects.Values.Single(o => o.Name == "Tasks");
+        var tasks = Environment.Value.Restore(loaded).CaptureSnapshot().Objects.Values.Single(o => o.Name == "Tasks");
         var table = ObjectWorld.Core.Documents.DocumentTable.Parse(tasks.GetProperty("columns").AsString(), tasks.GetProperty("content").AsString(), out var error);
         Assert.Null(error);
         Assert.Null(table.Validate());

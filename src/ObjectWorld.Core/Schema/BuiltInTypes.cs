@@ -803,9 +803,20 @@ public static class BuiltInTypes
                     Multiline = true,
                     Description = "A table's columns, one per line: name:text, name:number, name:bool, name:date or name:choice:a|b|c.",
                 },
-                new(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false)) { Description = "Stops edits by people in an editor; scripts can still write." },
+                new(PropertyKeys.ReadOnly, ValueKind.Bool, WorldValue.Of(false)) { Description = "Stops edits by people in an editor; scripts can still write. It is the file's own read-only mark." },
+                new(Files.LinkedFileDefinition.FileProperty, ValueKind.String, WorldValue.Of(""))
+                {
+                    WorldFile = true,
+                    WorldFileTypes = Documents.DocumentFiles.FileTypes,
+                    Description = "The file of the world (Files pane) this document shows and edits. A new document gets one in /Documents.",
+                },
+                new(Files.LinkedFileDefinition.StatusProperty, ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "Why the file can't be shown, e.g. because it was deleted; empty when all is well." },
             ])
         {
+            // Version 2: the contents are in a file (Spec 41 §10). Loading leaves them here; the library then makes the files.
+            SchemaVersion = 2,
+            MigrateProperties = (_, _) => { },
+            LinkedFile = Documents.DocumentFiles.Link,
             Category = DataCategory,
             Icon = "Note",
             Capabilities = [DocumentCapability, DataSourceCapability],
@@ -819,6 +830,12 @@ public static class BuiltInTypes
                     Description = "edit (the source only), split (source and preview side by side) or preview. Tables always show the grid.",
                 },
                 new("wordWrap", ValueKind.Bool, WorldValue.Of(true)) { Description = "Wraps long lines instead of scrolling sideways." },
+                new(Files.LinkedFileDefinition.FileProperty, ValueKind.String, WorldValue.Of(""))
+                {
+                    WorldFile = true,
+                    WorldFileTypes = Documents.DocumentFiles.FileTypes,
+                    Description = "A file to edit directly, without a Document object. Used when no document is set.",
+                },
             ])
         {
             Category = ControlsCategory,

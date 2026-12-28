@@ -972,6 +972,10 @@
           "kind": "bool",
           "value": true
         },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
         "height": {
           "kind": "double",
           "value": 320
@@ -1320,6 +1324,10 @@
           "kind": "bool",
           "value": true
         },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
         "height": {
           "kind": "double",
           "value": 320
@@ -1382,27 +1390,15 @@
     {
       "id": "d0c5a000-0000-4000-8000-000000000011",
       "type": "document",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Welcome",
       "parentId": "d0c5a000-0000-4000-8000-000000000001",
       "children": [],
       "revision": 1,
       "properties": {
-        "columns": {
+        "file": {
           "kind": "string",
-          "value": ""
-        },
-        "content": {
-          "kind": "string",
-          "value": "# Welcome\n\nEach document opens in a window of its own.\n\n- Make one with **New document**\n- Close its window to put it away\n- **Open** brings it back, exactly as you left it\n\nEverything is saved with the world a few seconds after you stop typing.\n"
-        },
-        "kind": {
-          "kind": "string",
-          "value": "markdown"
-        },
-        "readOnly": {
-          "kind": "bool",
-          "value": false
+          "value": "file:d0c5a000-0000-4000-8000-000000000011"
         }
       },
       "references": {},
@@ -1411,31 +1407,40 @@
     {
       "id": "d0c5a000-0000-4000-8000-000000000012",
       "type": "document",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Shopping",
       "parentId": "d0c5a000-0000-4000-8000-000000000001",
       "children": [],
       "revision": 1,
       "properties": {
-        "columns": {
+        "file": {
           "kind": "string",
-          "value": "item:text\nqty:number\nbought:bool"
-        },
-        "content": {
-          "kind": "string",
-          "value": "Tea,2,false\nBiscuits,1,true\nMilk,3,false\n"
-        },
-        "kind": {
-          "kind": "string",
-          "value": "table"
-        },
-        "readOnly": {
-          "kind": "bool",
-          "value": false
+          "value": "file:d0c5a000-0000-4000-8000-000000000012"
         }
       },
       "references": {},
       "behaviors": {}
+    }
+  ],
+  "files": [
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000091",
+      "name": "Documents",
+      "folder": true
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000012",
+      "parentId": "d0c5a000-0000-4000-8000-000000000091",
+      "name": "Shopping.owtable",
+      "text": "{\n\u0022format\u0022: \u0022objectworld.table\u0022,\n\u0022version\u0022: 1,\n\u0022columns\u0022: [\u0022item:text\u0022,\u0022qty:number\u0022,\u0022bought:bool\u0022],\n\u0022rows\u0022: [\n[\u0022Tea\u0022,\u00222\u0022,\u0022false\u0022],\n[\u0022Biscuits\u0022,\u00221\u0022,\u0022true\u0022],\n[\u0022Milk\u0022,\u00223\u0022,\u0022false\u0022]\n]\n}\n",
+      "type": "table"
+    },
+    {
+      "id": "d0c5a000-0000-4000-8000-000000000011",
+      "parentId": "d0c5a000-0000-4000-8000-000000000091",
+      "name": "Welcome.md",
+      "text": "# Welcome\n\nEach document opens in a window of its own.\n\n- Make one with **New document**\n- Close its window to put it away\n- **Open** brings it back, exactly as you left it\n\nEverything is saved with the world a few seconds after you stop typing.\n",
+      "type": "markdown"
     }
   ]
 }

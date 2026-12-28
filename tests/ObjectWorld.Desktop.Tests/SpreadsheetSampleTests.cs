@@ -94,7 +94,7 @@ public class SpreadsheetSampleTests
     private static byte[] Generate()
     {
         var world = Build(Environment.Value);
-        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types, world.Contents);
     }
 
     private static string SamplePath() =>

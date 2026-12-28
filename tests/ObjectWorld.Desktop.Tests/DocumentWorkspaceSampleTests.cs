@@ -202,7 +202,7 @@ public class DocumentWorkspaceSampleTests
     private static byte[] Generate()
     {
         var world = Build(Environment.Value);
-        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types, world.Contents);
     }
 
     private static string SamplePath() => Path.Combine(SampleWorldTests.RepoRoot(), "samples", "document-workspace.oworld.json");
@@ -223,7 +223,7 @@ public class DocumentWorkspaceSampleTests
         Assert.Empty(loaded.Warnings);
         var shell = TestApp.CreateShell();
         var scripting = new ViewModels.ScriptingViewModel(shell, TestApp.Compiler);
-        shell.ReplaceWorld(WorldRuntime.Restore(loaded.Snapshot, shell.Dispatcher(), loaded.Registry), trusted: false);
+        shell.ReplaceWorld(new WorldEnvironment(shell.Dispatcher(), Environment.Value.Catalog).Restore(loaded), trusted: false);
         scripting.TrustWorld();
         return (shell, scripting);
     }
@@ -312,9 +312,9 @@ public class DocumentWorkspaceSampleTests
         Click(shell, "New");
         shell.PumpUntil(() => world.Find<LabelObject>("Status").Text == "Opened Plan.");
 
-        var bytes = WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        var bytes = WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types, world.Contents);
         var loaded = WorldDocumentSerializer.Deserialize(bytes, Environment.Value.Catalog.CreateTypeRegistry);
-        var again = WorldRuntime.Restore(loaded.Snapshot, shell.Dispatcher(), loaded.Registry);
+        var again = new WorldEnvironment(shell.Dispatcher(), Environment.Value.Catalog).Restore(loaded);
 
         var editor = again.ListObjects().OfType<DocumentEditorObject>().Single(e => e.Document == again.Find<DocumentObject>("Plan").Id);
         Assert.Equal("Plan (markdown)", again.Get<WindowObject>(editor.ParentId!.Value).Title);

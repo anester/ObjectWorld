@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using ObjectWorld.Core;
 using ObjectWorld.Core.Commands;
 using ObjectWorld.Core.Documents;
+using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Core.Schema;
 using ObjectWorld.Core.Values;
@@ -37,6 +38,10 @@ public sealed class DocumentEditorView : ObjectView
     private readonly Button _previewOnly = new() { Content = "Preview" };
     private readonly Button _format = new() { Content = "Format" };
     private readonly Border _frame;
+    private readonly Control _body;
+    private readonly ReferencedFile _file;
+    private FileView? _fileView;
+    private (WorldRuntime World, FileId Id, string? Type, bool ReadOnly)? _shownFile;
     private ObjectSnapshot? _snapshot;
     private ObjectId? _docId;
     private string _kind = "";
@@ -47,6 +52,7 @@ public sealed class DocumentEditorView : ObjectView
     public DocumentEditorView(IRenderContext context, ObjectId id) : base(context, id)
     {
         Context.World.Changed += OnWorldChanged;
+        _file = new ReferencedFile(context, Load);
         _timer = new DispatcherTimer { Interval = Pause };
         _timer.Tick += (_, _) => Commit();
         _editor.TextChanged += (_, _) =>
@@ -96,6 +102,7 @@ public sealed class DocumentEditorView : ObjectView
         body.Children.Add(_warning);
         body.Children.Add(_sourcePane);
         body.Children.Add(_gridPane);
+        _body = body;
         _frame = new Border { BorderBrush = Brushes.Silver, BorderThickness = new Avalonia.Thickness(1), Child = body };
         SetContent(_frame);
     }
@@ -153,16 +160,21 @@ public sealed class DocumentEditorView : ObjectView
             doc = found;
             _docId = target;
         }
+        _file.Look(doc is null ? _snapshot.GetProperty(LinkedFileDefinition.FileProperty).AsString() : "");
+        ShowFile();
+        if (_fileView is not null)
+            return;
         if (doc is null)
         {
             _editor.IsReadOnly = true;
             _kind = "";
-            Show("No document: set the document reference in the inspector.");
+            Show(_file.Problem ?? "No document: set the document reference, or choose a file, in the inspector.");
             Layout();
             return;
         }
         _kind = doc.GetProperty("kind").AsString();
-        _editor.IsReadOnly = doc.GetProperty(PropertyKeys.ReadOnly).AsBool();
+        var problem = doc.GetProperty(LinkedFileDefinition.StatusProperty).AsString();
+        _editor.IsReadOnly = doc.GetProperty(PropertyKeys.ReadOnly).AsBool() || problem.Length > 0;
         if (DocumentKinds.IsText(_kind))
         {
             _editor.SyntaxHighlighting = SourceHighlighting.For(_kind switch { "markdown" => SourceLanguages.Markdown, "html" => SourceLanguages.Html, "xml" => SourceLanguages.Xml, _ => "" });
@@ -186,7 +198,27 @@ public sealed class DocumentEditorView : ObjectView
         }
         Layout();
         Refresh();
+        if (problem.Length > 0)
+            Show(problem);
     }
+
+    /// <summary>Puts the file's own editor in place of the document's, or takes it away.</summary>
+    private void ShowFile()
+    {
+        // While designing, and where it can't be changed, the file is only shown.
+        (WorldRuntime, FileId, string?, bool)? wanted = _file is { World: { } world, Entry: { } entry } ? (world, entry.Id, entry.TypeId, _file.IsReadOnly || Context.Mode != CanvasMode.Interact) : null;
+        if (_shownFile == wanted)
+            return;
+        _shownFile = wanted;
+        _fileView?.Dispose();
+        _fileView = null;
+        if (wanted is var (files, id, type, readOnly) && Context is ViewModels.ShellViewModel { FileServices: { } services })
+            _fileView = new FileView(services.Views, new WorldFileContext(files, id, _file.Run, readOnly) { OpenUrl = url => Context.OpenUrl(url) }, type, files.Types);
+        _frame.Child = _fileView is null ? _body : _fileView;
+    }
+
+    /// <summary>The editor of a file that is shown without a document; null otherwise.</summary>
+    public Control? FileEditor => _fileView?.Child;
 
     private void Show(string? text)
     {
@@ -281,6 +313,8 @@ public sealed class DocumentEditorView : ObjectView
     public override void Dispose()
     {
         _timer.Stop();
+        _fileView?.Dispose();
+        _file.Dispose();
         Context.World.Changed -= OnWorldChanged;
         base.Dispose();
     }

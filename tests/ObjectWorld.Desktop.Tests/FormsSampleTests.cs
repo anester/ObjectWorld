@@ -59,7 +59,7 @@ public class FormsSampleTests
     private static byte[] Generate()
     {
         var world = Build(Environment.Value);
-        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types);
+        return WorldDocumentSerializer.Serialize(world.CaptureSnapshot(), new WorldMetadata(""), DateTimeOffset.UnixEpoch, world.Types, world.Contents);
     }
 
     private static string SamplePath() =>
@@ -83,7 +83,7 @@ public class FormsSampleTests
         var form = loaded.Snapshot.Objects.Values.Single(o => o.Name == "Order");
         var fields = FormFields.Parse(form.GetProperty("fields").AsString(), out var error);
         Assert.Null(error);
-        var orders = loaded.Snapshot.Objects.Values.Single(o => o.Name == "Orders");
+        var orders = Environment.Value.Restore(loaded).CaptureSnapshot().Objects.Values.Single(o => o.Name == "Orders");
         var table = DocumentTable.Parse(orders.GetProperty("columns").AsString(), orders.GetProperty("content").AsString(), out _);
         Assert.Empty(FormFields.NotInTable(fields, table));
 

@@ -43,6 +43,16 @@ public sealed class FakeDialogs : IDialogService
     /// <summary>What the file and folder pickers were last asked: (title, filter, start directory).</summary>
     public List<(string Title, string? Filter, string? Start)> PathPicks { get; } = [];
 
+    /// <summary>The paths to pick from the world's own files, and what there was to pick from.</summary>
+    public Queue<string?> WorldFiles { get; } = new();
+    public List<string> WorldFilesOffered { get; } = [];
+
+    public Task<string?> PickWorldFileAsync(string title, IReadOnlyList<string> paths, string? current)
+    {
+        WorldFilesOffered.AddRange(paths);
+        return Task.FromResult(WorldFiles.TryDequeue(out var path) ? path : null);
+    }
+
     public Task<string?> PickFilePathAsync(string title, string? filter, string? startDirectory)
     {
         PathPicks.Add((title, filter, startDirectory));

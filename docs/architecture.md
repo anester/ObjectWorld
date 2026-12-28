@@ -1070,6 +1070,23 @@ lists the same types under `fileTypes` (`id`, `name`, `extensions`); registratio
 **In the window.** `FilesViewModel` and `FilesView` are the Files pane and the File browser control (`FileBrowserView`). `FileWindows` holds the
 windows of open files, `ExternalEdits` the copies being edited in another program (only `Program` turns it on, so no test can start one).
 
+**Objects that are links to files** (§10). A type with a `LinkedFile` (`LinkedFileDefinition`) keeps some of its properties in a file:
+Document its `kind`, `content`, `columns` and `readOnly` (`DocumentFiles.Link`). The properties stay in the running snapshot, so scripts,
+bindings, grids and forms read them as before; `WorldDocumentSerializer` leaves them out of the saved object.
+
+- `CommandApplier.SyncLinkedFiles` keeps the two alike inside one command: a property change writes the file, a file change sets the
+  properties and raises the usual notices. `ObjectSnapshot.LoadedFile` says which contents the properties were read from.
+- `WorldRuntime.Contents` reads the files of all linked objects when it is set. A snapshot from a file that was never given its
+  contents has empty properties, so restore a loaded document with `WorldEnvironment.Restore`.
+- A missing or unreadable file gives a `fileStatus`, and writes are refused: a file that couldn't be read is never overwritten.
+- A new object's file has the object's own ID, so samples and redo are repeatable. A copy is detached first and gets its own file.
+- `ReferencedFile` (Desktop) is for a control that only shows a file (`file:<id>`, or `world-file:<id>` in an app, under its `filesAccess`).
+
+**Older worlds** (`FileConversion`). `WorldLibrary.Open` converts a world whose linked types still keep their contents themselves. It works
+everything out in memory, keeps the untouched bytes in `History/<id>/original/`, stores the contents and then saves the world. When the
+original can't be kept, the world doesn't open. An object that wouldn't come back the same stays as it is, with a warning. The worlds in
+`tests/ObjectWorld.Desktop.Tests/OldWorlds` are real ones from before this; never regenerate them.
+
 **Scripts and apps.** `WorldRuntime.WorldFiles` is a `WorldFileAccess`: what the `Files` global, `{file:/path}` bindings and the `FilesChanged`
 event use. In an app's instance it is one for the host world, made by `AppHost.AccessFor`. This is the one exception to the island rule: it
 keeps the host world private, offers nothing but files, and looks up the App object's `filesAccess` at every use. The app's own files are

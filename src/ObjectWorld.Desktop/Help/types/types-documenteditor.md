@@ -7,7 +7,9 @@ order: 171
 ---
 # Document editor
 
-Edits the document its `document` reference points at; several editors can show one document.
+Edits the document its `document` reference points at; several editors can show one document. Without a document, `file` shows one of the world's files directly, in
+the editor for its type; in an app that can be one of the app's files or, as far as the app's `filesAccess`
+allows, one of the world's.
 
 - **Text, XML:** the source with highlighting. XML shows an error line when it isn't well-formed, and
   **Format** re-indents it.

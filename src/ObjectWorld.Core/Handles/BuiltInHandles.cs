@@ -795,7 +795,7 @@ public sealed class StateTableObject : ObjectHandle
     }
 }
 
-/// <summary>A document in the world (Spec 34): text, markdown, HTML, XML or a table.</summary>
+/// <summary>A document in the world (Spec 34): text, markdown, HTML, XML or a table. What it shows is in one of the world's files.</summary>
 public sealed class DocumentObject : ObjectHandle
 {
     public DocumentObject(WorldRuntime world, ObjectId id) : base(world, id) { }
@@ -827,6 +827,9 @@ public sealed class DocumentObject : ObjectHandle
         get => GetBool(PropertyKeys.ReadOnly);
         set => Set(PropertyKeys.ReadOnly, WorldValue.Of(value));
     }
+
+    /// <summary>Why its file can't be shown, e.g. because it was deleted; empty when all is well.</summary>
+    public string FileStatus => GetString(Files.LinkedFileDefinition.StatusProperty);
 }
 
 /// <summary>A control that edits one document, with a preview for markdown and HTML and a grid for tables.</summary>

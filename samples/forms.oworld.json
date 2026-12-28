@@ -259,6 +259,10 @@
           "kind": "bool",
           "value": true
         },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
         "height": {
           "kind": "double",
           "value": 380
@@ -304,31 +308,33 @@
     {
       "id": "f0a30000-0000-4000-8000-000000000010",
       "type": "document",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Orders",
       "parentId": "f0a30000-0000-4000-8000-000000000001",
       "children": [],
       "revision": 1,
       "properties": {
-        "columns": {
+        "file": {
           "kind": "string",
-          "value": "customer:text\nitem:choice:Tea|Coffee|Cakes\nqty:number\nneeded:date\ngift:bool"
-        },
-        "content": {
-          "kind": "string",
-          "value": "Ann,Tea,2,2026-03-01,false\n"
-        },
-        "kind": {
-          "kind": "string",
-          "value": "table"
-        },
-        "readOnly": {
-          "kind": "bool",
-          "value": false
+          "value": "file:f0a30000-0000-4000-8000-000000000010"
         }
       },
       "references": {},
       "behaviors": {}
+    }
+  ],
+  "files": [
+    {
+      "id": "f0a30000-0000-4000-8000-000000000090",
+      "name": "Documents",
+      "folder": true
+    },
+    {
+      "id": "f0a30000-0000-4000-8000-000000000010",
+      "parentId": "f0a30000-0000-4000-8000-000000000090",
+      "name": "Orders.owtable",
+      "text": "{\n\u0022format\u0022: \u0022objectworld.table\u0022,\n\u0022version\u0022: 1,\n\u0022columns\u0022: [\u0022customer:text\u0022,\u0022item:choice:Tea|Coffee|Cakes\u0022,\u0022qty:number\u0022,\u0022needed:date\u0022,\u0022gift:bool\u0022],\n\u0022rows\u0022: [\n[\u0022Ann\u0022,\u0022Tea\u0022,\u00222\u0022,\u00222026-03-01\u0022,\u0022false\u0022]\n]\n}\n",
+      "type": "table"
     }
   ]
 }

@@ -97,6 +97,10 @@
           "kind": "bool",
           "value": true
         },
+        "file": {
+          "kind": "string",
+          "value": ""
+        },
         "height": {
           "kind": "double",
           "value": 220
@@ -155,6 +159,10 @@
         "enabled": {
           "kind": "bool",
           "value": true
+        },
+        "file": {
+          "kind": "string",
+          "value": ""
         },
         "height": {
           "kind": "double",
@@ -272,27 +280,15 @@
     {
       "id": "d0c00000-0000-4000-8000-000000000010",
       "type": "document",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Notes",
       "parentId": "d0c00000-0000-4000-8000-000000000001",
       "children": [],
       "revision": 1,
       "properties": {
-        "columns": {
+        "file": {
           "kind": "string",
-          "value": ""
-        },
-        "content": {
-          "kind": "string",
-          "value": "# Notes\n\nDocuments live **inside** the world and travel with it.\n\n- Edit this text on the left\n- See it rendered on the right\n"
-        },
-        "kind": {
-          "kind": "string",
-          "value": "markdown"
-        },
-        "readOnly": {
-          "kind": "bool",
-          "value": false
+          "value": "file:d0c00000-0000-4000-8000-000000000010"
         }
       },
       "references": {},
@@ -301,31 +297,40 @@
     {
       "id": "d0c00000-0000-4000-8000-000000000011",
       "type": "document",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "name": "Tasks",
       "parentId": "d0c00000-0000-4000-8000-000000000001",
       "children": [],
       "revision": 1,
       "properties": {
-        "columns": {
+        "file": {
           "kind": "string",
-          "value": "task:text\nowner:choice:Ann|Bo|Cy\nhours:number\ndone:bool\ndue:date"
-        },
-        "content": {
-          "kind": "string",
-          "value": "Write the plan,Ann,3,true,2026-03-01\nBuild the demo,Bo,8,false,2026-03-08\nShow it off,Cy,2,false,2026-03-15\n"
-        },
-        "kind": {
-          "kind": "string",
-          "value": "table"
-        },
-        "readOnly": {
-          "kind": "bool",
-          "value": false
+          "value": "file:d0c00000-0000-4000-8000-000000000011"
         }
       },
       "references": {},
       "behaviors": {}
+    }
+  ],
+  "files": [
+    {
+      "id": "d0c00000-0000-4000-8000-000000000090",
+      "name": "Documents",
+      "folder": true
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000010",
+      "parentId": "d0c00000-0000-4000-8000-000000000090",
+      "name": "Notes.md",
+      "text": "# Notes\n\nDocuments live **inside** the world and travel with it.\n\n- Edit this text on the left\n- See it rendered on the right\n",
+      "type": "markdown"
+    },
+    {
+      "id": "d0c00000-0000-4000-8000-000000000011",
+      "parentId": "d0c00000-0000-4000-8000-000000000090",
+      "name": "Tasks.owtable",
+      "text": "{\n\u0022format\u0022: \u0022objectworld.table\u0022,\n\u0022version\u0022: 1,\n\u0022columns\u0022: [\u0022task:text\u0022,\u0022owner:choice:Ann|Bo|Cy\u0022,\u0022hours:number\u0022,\u0022done:bool\u0022,\u0022due:date\u0022],\n\u0022rows\u0022: [\n[\u0022Write the plan\u0022,\u0022Ann\u0022,\u00223\u0022,\u0022true\u0022,\u00222026-03-01\u0022],\n[\u0022Build the demo\u0022,\u0022Bo\u0022,\u00228\u0022,\u0022false\u0022,\u00222026-03-08\u0022],\n[\u0022Show it off\u0022,\u0022Cy\u0022,\u00222\u0022,\u0022false\u0022,\u00222026-03-15\u0022]\n]\n}\n",
+      "type": "table"
     }
   ]
 }

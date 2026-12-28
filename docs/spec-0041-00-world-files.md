@@ -25,9 +25,9 @@ writes outside the world's own storage, except an import, export or edit the use
 | 41.11 The `Files` API and change events | Done |
 | 41.12 App access and an app's own files | Done |
 | **E. Everything becomes a file** | |
-| 41.13 Documents and table documents | Not started |
+| 41.13 Documents and table documents | Done (dragging a table file to the canvas comes with the images of 41.14) |
 | 41.14 Spreadsheets and images | Not started |
-| 41.15 Converting existing worlds and apps | Not started |
+| 41.15 Converting existing worlds and apps | In progress (the converter and the kept original; spreadsheets come with 41.14) |
 | **F. Finish** | |
 | 41.16 Samples, help, completion, UI Automation walk | Not started |
 
