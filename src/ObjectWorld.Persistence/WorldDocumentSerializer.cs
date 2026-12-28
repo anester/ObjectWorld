@@ -89,22 +89,29 @@ public static class WorldDocumentSerializer
         w.WriteString("savedAt", savedAt.ToUniversalTime());
 
         // Which extensions provide the types in use, so a world opened without one can say what it needs.
-        var requirements = snapshot.Objects.Values
-            .Concat(snapshot.Objects.Values.SelectMany(o => o.App?.World.Objects.Values ?? []))
-            .Select(o => (o.TypeKey, Owner: registry?.OwnerOf(o.TypeKey)))
-            .Where(t => t.Owner is not null)
-            .GroupBy(t => t.Owner!)
-            .OrderBy(g => g.Key.ExtensionId, StringComparer.Ordinal);
+        var worlds = snapshot.Objects.Values.Where(o => o.App is not null).Select(o => o.App!.World).Prepend(snapshot).ToList();
+        var objectTypes = worlds.SelectMany(s => s.Objects.Values).Select(o => o.TypeKey).Distinct()
+            .Select(key => (Key: key, Owner: registry?.OwnerOf(key))).Where(t => t.Owner is not null).ToLookup(t => t.Owner!, t => t.Key);
+        var fileTypes = worlds.SelectMany(s => s.Files.Entries.Values).Select(e => e.TypeId).Distinct()
+            .Select(id => registry?.FileType(id)).Where(t => t?.Owner is not null).ToLookup(t => t!.Owner!, t => t!);
+        var requirements = objectTypes.Select(g => g.Key).Union(fileTypes.Select(g => g.Key)).OrderBy(o => o.ExtensionId, StringComparer.Ordinal);
         w.WriteStartArray("requires");
-        foreach (var group in requirements)
+        foreach (var owner in requirements)
         {
             w.WriteStartObject();
-            w.WriteString("extension", group.Key.ExtensionId);
-            w.WriteString("version", group.Key.Version);
+            w.WriteString("extension", owner.ExtensionId);
+            w.WriteString("version", owner.Version);
             w.WriteStartArray("types");
-            foreach (var key in group.Select(t => t.TypeKey).Distinct().Order(StringComparer.Ordinal))
+            foreach (var key in objectTypes[owner].Order(StringComparer.Ordinal))
                 w.WriteStringValue(key);
             w.WriteEndArray();
+            if (fileTypes.Contains(owner))
+            {
+                w.WriteStartObject("fileTypes");
+                foreach (var type in fileTypes[owner].OrderBy(t => t.Id, StringComparer.Ordinal))
+                    w.WriteString(type.Id, type.Name);
+                w.WriteEndObject();
+            }
             w.WriteEndObject();
         }
         w.WriteEndArray();
@@ -401,10 +408,20 @@ public static class WorldDocumentSerializer
                     : $"{count} object(s) of type '{typeKey}' need extension '{owner.ExtensionId}' {owner.Version}, which is not loaded. They were preserved read-only.");
             }
 
+            // File types of missing extensions keep their name and owner too (Spec 41 §6).
+            foreach (var requirement in requirements)
+            {
+                var missing = requirement.FileTypes.Where(t => registry.FileType(t.Key) is null).ToList();
+                foreach (var (id, name) in missing)
+                    registry.RegisterFileType(id, name, new TypeOwner(requirement.Extension, requirement.Version));
+                if (missing.Count > 0)
+                    _warnings.Add($"Files of type {string.Join(", ", missing.Select(t => $"'{t.Value}'"))} need extension '{requirement.Extension}' {requirement.Version}, which is not loaded. They are kept unchanged.");
+            }
+
             // Installed extensions older than the ones the world was saved with still load; say so.
             foreach (var requirement in requirements)
             {
-                var installed = requirement.Types.Select(registry.OwnerOf).FirstOrDefault(o => o is not null && o.ExtensionId == requirement.Extension);
+                var installed = requirement.Types.Select(registry.OwnerOf).Concat(requirement.FileTypes.Select(t => registry.FileType(t.Key)?.Owner)).FirstOrDefault(o => o is not null && o.ExtensionId == requirement.Extension);
                 if (installed is not null && CompareVersions(installed.Version, requirement.Version) < 0)
                     _warnings.Add($"This world was saved with extension '{requirement.Extension}' {requirement.Version}; {installed.Version} is installed.");
             }
@@ -473,7 +490,7 @@ public static class WorldDocumentSerializer
             }
         }
 
-        private sealed record Requirement(string Extension, string Version, IReadOnlyList<string> Types);
+        private sealed record Requirement(string Extension, string Version, IReadOnlyList<string> Types, IReadOnlyDictionary<string, string> FileTypes);
 
         private List<Requirement> ReadRequirements(JsonObject root)
         {
@@ -483,7 +500,8 @@ public static class WorldDocumentSerializer
             {
                 var entry = node as JsonObject ?? throw Malformed("Each 'requires' entry must be an object.");
                 var types = (entry["types"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? throw Malformed("Null type in 'requires'.")).ToList();
-                return new Requirement(Str(entry, "extension")!, Str(entry, "version")!, types);
+                return new Requirement(Str(entry, "extension")!, Str(entry, "version")!, types,
+                    (entry["fileTypes"] as JsonObject ?? []).ToDictionary(t => t.Key, t => t.Value is JsonValue v && v.TryGetValue<string>(out var name) ? name : t.Key, StringComparer.Ordinal));
             })];
         }
 

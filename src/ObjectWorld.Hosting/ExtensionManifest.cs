@@ -22,6 +22,9 @@ public sealed partial record ExtensionManifest(
     IReadOnlyList<string>? Imports = null,
     IReadOnlyDictionary<string, string>? ExplorerTabs = null)
 {
+    /// <summary>The file types it adds (Spec 41 §6): ID, name and file extensions, known without running the extension.</summary>
+    public IReadOnlyList<ManifestFileType> FileTypes { get; init; } = [];
+
     /// <summary>The explorer tabs a manifest may name (Spec 40.12).</summary>
     public static readonly IReadOnlyList<string> TabNames = ["data", "documents", "logic", "apps"];
 
@@ -97,7 +100,7 @@ public sealed partial record ExtensionManifest(
             StringList(root, "uses"),
             kind,
             imports,
-            tabs);
+            tabs) { FileTypes = FileTypeList(root) };
     }
 
     public string AssemblyPath(string folder) => Path.GetFullPath(Path.Combine(folder, Assembly));
@@ -130,6 +133,15 @@ public sealed partial record ExtensionManifest(
         return map;
     }
 
+    private static IReadOnlyList<ManifestFileType> FileTypeList(JsonElement root)
+    {
+        if (!root.TryGetProperty("fileTypes", out var value) || value.ValueKind == JsonValueKind.Null)
+            return [];
+        if (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(v => v.ValueKind != JsonValueKind.Object))
+            throw new ExtensionManifestException("'fileTypes' must be an array of objects with 'id', 'name' and 'extensions'.");
+        return [.. value.EnumerateArray().Select(t => new ManifestFileType(Required(t, "id"), Required(t, "name"), StringList(t, "extensions")))];
+    }
+
     private static IReadOnlyList<string> StringList(JsonElement root, string name)
     {
         if (!root.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
@@ -142,6 +154,9 @@ public sealed partial record ExtensionManifest(
     [GeneratedRegex("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$")]
     private static partial Regex IdPattern();
 }
+
+/// <summary>A file type as an extension's manifest lists it.</summary>
+public sealed record ManifestFileType(string Id, string Name, IReadOnlyList<string> Extensions);
 
 /// <summary>What an extension folder holds (Spec 13 §9).</summary>
 public enum ExtensionKind

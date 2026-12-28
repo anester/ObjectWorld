@@ -144,10 +144,27 @@ public sealed class UserSettingsStore
         Save();
     }
 
+    /// <summary>The file type to open a file extension with, chosen with Open with… (Spec 41 §6): extension to type ID.</summary>
+    public IReadOnlyDictionary<string, string> OpenWith { get; private set; } = new Dictionary<string, string>();
+
+    /// <param name="typeId">Null forgets the choice.</param>
+    public void SetOpenWith(string extension, string? typeId)
+    {
+        if (extension.Length == 0 || OpenWith.GetValueOrDefault(extension) == typeId)
+            return;
+        var next = new Dictionary<string, string>(OpenWith, StringComparer.Ordinal);
+        if (typeId is null)
+            next.Remove(extension);
+        else
+            next[extension] = typeId;
+        OpenWith = next;
+        Save();
+    }
+
     private static List<string> Distinct(IEnumerable<string> ids) =>
         [.. ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)];
 
-    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null, WorldFileLimits? WorldFiles = null);
+    private sealed record FileModel(int Version, List<string>? Favorites, ShellLayout? Layout = null, RibbonSettings? Ribbon = null, WorldFileLimits? WorldFiles = null, Dictionary<string, string>? OpenWith = null);
 
     private void Load()
     {
@@ -164,6 +181,8 @@ public sealed class UserSettingsStore
                 _ribbon = ribbon;
             if (model?.WorldFiles is { } limits)
                 WorldFiles = limits.Clamped();
+            if (model?.OpenWith is { } openWith)
+                OpenWith = openWith;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -178,7 +197,8 @@ public sealed class UserSettingsStore
         var directory = Path.GetDirectoryName(_path)!;
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon, WorldFiles == WorldFileLimits.Default ? null : WorldFiles), JsonOptions));
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new FileModel(1, _favorites, _layout, _ribbon, WorldFiles == WorldFileLimits.Default ? null : WorldFiles,
+            OpenWith.Count == 0 ? null : new Dictionary<string, string>(OpenWith)), JsonOptions));
         File.Move(temp, _path, overwrite: true);
         LoadError = null;
     }

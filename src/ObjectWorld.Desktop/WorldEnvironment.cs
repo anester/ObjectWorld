@@ -32,5 +32,7 @@ public sealed class WorldEnvironment(IWorldDispatcher dispatcher, ExtensionCatal
 
     public ScriptCompiler CreateCompiler() => new(Catalog.ScriptAssemblies, Catalog.ScriptImports);
 
+    public FileViewRegistry CreateFileViews() => FileViewRegistry.FromCatalog(Catalog);
+
     public RendererRegistry CreateRenderers() => RendererRegistry.FromCatalog(Catalog);
 }

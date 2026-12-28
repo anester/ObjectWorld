@@ -1051,3 +1051,13 @@ per world.
 - **Packages:** a world or app with files travels as a zip of the document and `files/<hash>` (`ZipPackage`); reading one checks every
   name, size and hash before the library changes. A document may carry small contents inline (`"text"`, `"base64"`); samples do.
 - **Format 6** adds `"files"` to a world and to an app document. **Limits** are per computer (`WorldFileLimits`) and refuse growth only.
+
+**File types.** An extension adds one with `builder.AddFileType(new FileTypeDefinition("vendor.playlist", "Playlist", ["m3u"]))` (SDK
+1.10) and shows it with `AddFileViewer`, `AddFileEditor` and `AddFileThumbnail` from `ObjectWorld.Extensibility.Avalonia`. The manifest
+lists the same types under `fileTypes` (`id`, `name`, `extensions`); registration fails when the two differ. A viewer gets an
+`IFileContext` (name, type, size, stream, `Save`), never a path on the computer.
+
+- `FileTypeCatalog` (Hosting) says which type a name means: a built-in type first, then by ID. `FileViewRegistry` (Desktop) holds the views.
+- A saved world lists the file types it uses, with names, under `requires` / `fileTypes`. `TypeRegistry.FileType` keeps those of missing
+  extensions, so a file without its extension is unchanged, survives saving and says what it needs.
+- `FileView` shows one file. When an extension's viewer fails (made, laid out, or later in an event), a message takes its place.

@@ -1402,3 +1402,13 @@ Unattended runs working through Spec 2 (controls) and Spec 3 (run mode). Newest 
 - Group A is finished.
 
 - Spec 41 group A pushed at f13dba9f8d2a5acdf1448bca603040a8dceac0cf, build not confirmed yet.
+
+Spec 41 group A build green (f13dba9).
+
+41.6: file types from extensions (`AddFileType`, viewer, editor, thumbnail; SDK 1.10), manifest `fileTypes`, `FileTypeCatalog`,
+`FileViewRegistry`, `FileView` and `WorldFileContext`. A saved world lists the file types it needs, so a file without its extension is
+kept and says what it needs. Full run green, 2,397 tests.
+
+Choices: the message names the extension's ID (a world doesn't store extension names); Open with… is remembered per file extension in the
+user's settings, not in the world; an extension may only add views for types it registered itself; the types and views have no menu yet
+(the Files pane, 41.8, uses them). Only fake extensions tested.

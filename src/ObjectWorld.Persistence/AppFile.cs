@@ -94,7 +94,8 @@ public static partial class AppFiles
         var secrets = UsedSecrets(document, registry);
         var queues = UsedQueues(document, queueType ?? (_ => null));
         var extensions = document.World.Objects.Values
-            .Select(o => registry.OwnerOf(o.TypeKey)?.ExtensionId).Where(id => id is not null).Select(id => id!)
+            .Select(o => registry.OwnerOf(o.TypeKey)?.ExtensionId)
+            .Concat(document.World.Files.Entries.Values.Select(e => registry.FileType(e.TypeId)?.Owner?.ExtensionId)).Where(id => id is not null).Select(id => id!)
             .Distinct().Order(StringComparer.Ordinal).ToList();
 
         var buffer = new ArrayBufferWriter<byte>();

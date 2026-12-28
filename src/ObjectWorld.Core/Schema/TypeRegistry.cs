@@ -11,8 +11,19 @@ public sealed record TypeOwner(string ExtensionId, string Version);
 /// </summary>
 public delegate Values.WorldValue BindingSourceReader(Runtime.ObjectSnapshot target, string rest);
 
+/// <summary>What a world knows of a file type (Spec 41 §6).</summary>
+/// <param name="Owner">The extension providing it; null for a built-in type.</param>
+public sealed record FileTypeInfo(string Id, string Name, TypeOwner? Owner);
+
 public sealed class TypeRegistry
 {
+    private readonly Dictionary<string, FileTypeInfo> _fileTypes = new(StringComparer.Ordinal);
+
+    /// <summary>Adds a file type; also one whose extension is missing, from a saved world. The first one with an ID stays.</summary>
+    public void RegisterFileType(string id, string name, TypeOwner? owner) => _fileTypes.TryAdd(id, new FileTypeInfo(id, name, owner));
+
+    public FileTypeInfo? FileType(string? id) => id is null ? null : _fileTypes.GetValueOrDefault(id);
+
     private readonly Dictionary<string, BindingSourceReader> _bindingSources = new(StringComparer.Ordinal);
 
     /// <summary>Adds a binding source, read-only like <c>{doc:…}</c>: <c>{sheet:Budget!Sheet1!B2}</c>. The prefix is lower case letters and digits and can't be <c>state</c> or <c>doc</c>.</summary>

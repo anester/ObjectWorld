@@ -14,8 +14,10 @@ public static class ExtensionSdk
     /// 1.7 added code library extensions: a manifest with <c>"kind": "library"</c> and <c>"imports"</c> (Spec 13 §9).
     /// 1.8 added live data sources: <c>LiveDataSourceRuntime</c> and <c>DataSources.LiveProperties</c> (Spec 17 §2), and <c>LogBuffer</c> with
     /// <c>ILogSource</c> (in Core) for log viewers to follow.
+    /// 1.10 added file types: <c>AddFileType</c>, the manifest's <c>fileTypes</c>, and <c>AddFileViewer</c>, <c>AddFileEditor</c> and
+    /// <c>AddFileThumbnail</c> with <c>IFileContext</c> (ObjectWorld.Extensibility.Avalonia).
     /// </summary>
-    public static readonly Version Version = new(1, 9);
+    public static readonly Version Version = new(1, 10);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);

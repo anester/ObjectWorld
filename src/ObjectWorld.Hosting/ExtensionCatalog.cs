@@ -17,7 +17,11 @@ public sealed record ExtensionSource(
     bool IsBuiltIn = false,
     IReadOnlyList<string>? DeclaredTypes = null,
     string Version = "0.0.0",
-    IReadOnlyDictionary<string, string>? ExplorerTabs = null);
+    IReadOnlyDictionary<string, string>? ExplorerTabs = null)
+{
+    /// <summary>The manifest's file types; what is registered must be the same. Null isn't checked.</summary>
+    public IReadOnlyList<ManifestFileType>? DeclaredFileTypes { get; init; }
+}
 
 public enum ExtensionStatus
 {
@@ -45,6 +49,11 @@ public sealed partial class ExtensionCatalog
     private ExtensionCatalog() { }
 
     public HandleRegistry Handles { get; } = new();
+
+    /// <summary>The file types of every loaded extension (Spec 41 §6).</summary>
+    public FileTypeCatalog FileTypes { get; } = new();
+
+    private readonly List<(string Id, string Name, TypeOwner? Owner)> _fileTypeOwners = [];
     public IReadOnlyList<ExtensionRecord> Extensions => _records;
     public IReadOnlyList<string> ScriptImports => _scriptImports;
 
@@ -70,6 +79,8 @@ public sealed partial class ExtensionCatalog
         var registry = new TypeRegistry();
         foreach (var (type, owner) in _types)
             registry.Register(type, owner);
+        foreach (var (id, name, owner) in _fileTypeOwners)
+            registry.RegisterFileType(id, name, owner);
         foreach (var (prefix, reader) in GetFeatures<BindingSourceFeature>().SelectMany(f => f.Sources))
             if (registry.BindingSource(prefix) is null)
                 registry.RegisterBindingSource(prefix, reader);
@@ -120,6 +131,11 @@ public sealed partial class ExtensionCatalog
             if (registration.Commands.Count > 0)
                 _commands[registration.Definition.Key] = [.. registration.Commands];
         }
+        foreach (var type in builder.FileTypes)
+        {
+            FileTypes.Add(type, source.Id, source.IsBuiltIn);
+            _fileTypeOwners.Add((type.Id, type.Name, source.IsBuiltIn ? null : new TypeOwner(source.Id, source.Version)));
+        }
         _features.AddRange(builder.Features.Select(f => (source.Id, f)));
         _scriptImports.AddRange(builder.Imports.Where(i => !_scriptImports.Contains(i)));
         _helpProviders.AddRange(builder.Help.Select(h => (source.Id, h)));
@@ -166,6 +182,21 @@ public sealed partial class ExtensionCatalog
             if (string.IsNullOrWhiteSpace(import))
                 throw new ExtensionRegistrationException("Script imports must be namespace names.");
         }
+        foreach (var type in builder.FileTypes)
+        {
+            if (!source.IsBuiltIn && !type.Id.Contains('.'))
+                throw new ExtensionRegistrationException($"File type '{type.Id}' must be namespaced, like 'vendor.name'.");
+            if (FileTypes.Contains(type.Id))
+                throw new ExtensionRegistrationException($"File type '{type.Id}' is already registered.");
+        }
+        static string Describe(string id, string name, IEnumerable<string> extensions) => $"{id} \"{name}\" ({string.Join(", ", extensions.Order(StringComparer.Ordinal))})";
+        if (source.DeclaredFileTypes is { } files)
+        {
+            var registered = builder.FileTypes.Select(t => Describe(t.Id, t.Name, t.Extensions)).Order(StringComparer.Ordinal).ToList();
+            var listed = files.Select(t => Describe(t.Id, t.Name, t.Extensions)).Order(StringComparer.Ordinal).ToList();
+            if (!registered.SequenceEqual(listed, StringComparer.Ordinal))
+                throw new ExtensionRegistrationException($"Registered file types [{string.Join("; ", registered)}] differ from the manifest's fileTypes [{string.Join("; ", listed)}].");
+        }
         if (source.DeclaredTypes is { } declared && !keys.SetEquals(declared))
         {
             throw new ExtensionRegistrationException(
@@ -185,6 +216,7 @@ public sealed partial class ExtensionCatalog
         public List<string> Imports { get; } = [];
         public List<Extensibility.Help.IHelpProvider> Help { get; } = [];
         public IEnumerable<object> Features => _features.Values;
+        public IReadOnlyList<FileTypeDefinition> FileTypes => _features.GetValueOrDefault(typeof(FileTypeRegistrations)) is FileTypeRegistrations files ? files.Types : [];
 
         public IExtensionBuilder AddHelp(Extensibility.Help.IHelpProvider provider)
         {

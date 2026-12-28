@@ -123,4 +123,48 @@ public class ExtensionCatalogTests
 
         Assert.False(catalog.CreateTypeRegistry().TryGet("future.thing", out _));
     }
+
+    [Fact]
+    public void File_types_must_be_namespaced_unique_and_the_same_as_in_the_manifest()
+    {
+        static Action<IExtensionBuilder> Type(string id, string name = "List") => b => b.AddFileType(new FileTypeDefinition(id, name, ["lst"]));
+        var listed = new ManifestFileType("acme.list", "List", ["lst"]);
+        var catalog = ExtensionCatalog.Build(
+        [
+            Extension("plain", Type("list")),
+            Extension("acme", Type("acme.list")) with { DeclaredFileTypes = [listed] },
+            Extension("twice", Type("acme.list")),
+            Extension("differs", Type("acme.other")) with { DeclaredFileTypes = [listed] },
+            Extension("unlisted", b => { }) with { DeclaredFileTypes = [listed] },
+            Extension("dotted", b => b.AddFileType(new FileTypeDefinition("acme.dot", "Dot", [".dot"]))),
+        ]);
+
+        string? Error(string id) => catalog.Extensions.Single(e => e.Id == id).Error;
+        Assert.Contains("namespaced", Error("plain"));
+        Assert.Null(Error("acme"));
+        Assert.Contains("already registered", Error("twice"));
+        Assert.Contains("differ from the manifest", Error("differs"));
+        Assert.Contains("differ from the manifest", Error("unlisted"));
+        Assert.Contains("without the dot", Error("dotted"));
+        Assert.Equal("acme", catalog.CreateTypeRegistry().FileType("acme.list")!.Owner!.ExtensionId);
+        Assert.Equal("acme.list", Assert.Single(catalog.FileTypes.All).Id);
+    }
+
+    [Fact]
+    public void A_manifest_lists_file_types()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "objectworld-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            void Write(string fileTypes) => File.WriteAllText(Path.Combine(folder, ExtensionManifest.FileName),
+                $$"""{"id":"acme.x","name":"X","version":"1.0.0","publisher":"p","sdk":"1.10","assembly":"x.dll","types":[],"fileTypes":{{fileTypes}}}""");
+            Write("""[{"id":"acme.list","name":"List","extensions":["lst"]}]""");
+            var type = Assert.Single(ExtensionManifest.Load(folder).FileTypes);
+            Assert.Equal(("acme.list", "List", "lst"), (type.Id, type.Name, Assert.Single(type.Extensions)));
+            Write("""["lst"]""");
+            Assert.Throws<ExtensionManifestException>(() => ExtensionManifest.Load(folder));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
 }
