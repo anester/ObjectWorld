@@ -1521,3 +1521,13 @@ To check by hand: the spreadsheet window opened from the Files pane, dragging fr
 Spec 41 group E pushed at e5daa23, build not confirmed yet.
 
 Spec 41 group E build green (e5daa23).
+
+da0046a, 41.16: `samples/files.oworld.json` (also in the Samples menu), a help page for the Files pane, completion of paths in `Files` calls and in
+`{file:}` bindings, and `scripts/uia-check-world-files.ps1`, which passed all its checks in the real app with scratch folders under %TEMP%.
+Full run: 2,551 tests pass and one help test failed (a new page had the wrong heading path); it was corrected and the help tests run again
+and pass. The locked restore passes.
+
+Choice: the Files pane got a button with the same actions as a right-click, for touch and for people without a mouse; the walk uses it.
+
+To check by hand for Spec 41: the look of the Files pane, file windows and the File browser; dragging between Windows, the pane and the desktop;
+editing in a real other program; a big import with Cancel; and opening a copy of a real older world, then "Before files".
