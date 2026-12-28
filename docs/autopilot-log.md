@@ -1447,3 +1447,12 @@ sides keeps both, the other program's as "name (edited)"; when the last save can
 where; Export asks once for all files that are already there, not one by one.
 
 To check by hand: opening a file in a real program (never done here), and that a program that saves by replacing the file works.
+
+41.10: the File browser control (`filebrowser`, `FileBrowserObject`): `folder`, `view`, `allowEdit`, `fileTypes`, `selected`, and the
+events SelectionChanged and FileOpened. It uses the pane's view model and view. A help page for it. Every test passes: 2,467 in the full
+run, where one ribbon test that lists the Data views group failed; it was corrected and its class run again. Locked restore passes.
+
+Choices: `allowEdit` is off by default, and then files open read-only too; a folder that isn't there shows a message, never the folders
+above it; `selected` isn't saved. In an app the control shows the app's own files until 41.12.
+
+To check by hand: how the control looks on a desktop, in a window and docked.

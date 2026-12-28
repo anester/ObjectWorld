@@ -39,8 +39,11 @@ public sealed class FileWindows(Window owner, FileViewRegistry views, UserSettin
         {
             window.Title = file.IsGone ? $"{file.Name} (deleted)" : file.Name;
         };
+        // An app's own world closes with the app.
+        var closing = world.Closing.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(window.Close));
         window.Closed += (_, _) =>
         {
+            closing.Dispose();
             _open.Remove((world, id));
             view.Dispose();
         };

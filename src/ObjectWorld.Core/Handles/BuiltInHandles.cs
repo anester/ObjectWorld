@@ -663,6 +663,43 @@ public sealed class StatTileObject : VisualObject
     }
 }
 
+/// <summary>Shows a folder of the world's files (Spec 41 §8). Opening a file raises FileOpened, picking one SelectionChanged.</summary>
+public sealed class FileBrowserObject : VisualObject
+{
+    public FileBrowserObject(WorldRuntime world, ObjectId id) : base(world, id) { }
+
+    /// <summary>The folder it starts in and never leaves, like <c>/Reports</c>.</summary>
+    public string Folder
+    {
+        get => GetString("folder");
+        set => Set("folder", WorldValue.Of(value));
+    }
+
+    /// <summary><c>list</c> or <c>icons</c>.</summary>
+    public string View
+    {
+        get => GetString("view");
+        set => Set("view", WorldValue.Of(value));
+    }
+
+    /// <summary>Whether people can change files here.</summary>
+    public bool AllowEdit
+    {
+        get => GetProperty("allowEdit").AsBool();
+        set => Set("allowEdit", WorldValue.Of(value));
+    }
+
+    /// <summary>The file extensions shown, like <c>txt, md</c>; empty for all.</summary>
+    public string FileTypes
+    {
+        get => GetString("fileTypes");
+        set => Set("fileTypes", WorldValue.Of(value));
+    }
+
+    /// <summary>The path of the file picked, or empty.</summary>
+    public string Selected => GetString(PropertyKeys.Selected);
+}
+
 /// <summary>A one-column list of its <c>source</c>'s values; the user's pick raises SelectionChanged.</summary>
 public sealed class ListObject : VisualObject
 {

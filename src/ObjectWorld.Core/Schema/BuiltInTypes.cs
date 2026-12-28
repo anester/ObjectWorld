@@ -17,6 +17,7 @@ public static class TypeKeys
     public const string CheckBox = "checkbox";
     public const string Dropdown = "dropdown";
     public const string AutoComplete = "autocomplete";
+    public const string FileBrowser = "filebrowser";
     public const string SourceEditor = "sourceeditor";
     public const string RadioGroup = "radiogroup";
     public const string NumberBox = "numberbox";
@@ -135,6 +136,9 @@ public static class SlotNames
     public const string Changed = "Changed";
     public const string Tick = "Tick";
     public const string SelectionChanged = "SelectionChanged";
+
+    /// <summary>A file was opened in a File browser (Spec 41 §8).</summary>
+    public const string FileOpened = "FileOpened";
 
     /// <summary>Ctrl+Enter in a Source editor.</summary>
     public const string Submitted = "Submitted";
@@ -718,6 +722,17 @@ public static class BuiltInTypes
                 Text(PropertyKeys.Selected, "", 1000, "The selected value as text, or empty."),
             ],
             [SlotNames.SelectionChanged]) { Category = DataCategory, Icon = "TextBulletList", ReferenceSlots = [DataSourceSlot] };
+
+        yield return new(TypeKeys.FileBrowser, "File browser", isVisual: true, isUserCreatable: true, ContainmentKind.None,
+            [
+                .. Geometry(420, 260),
+                Text("folder", "/", 1000, "The folder of the world's files it starts in, like /Reports. Nothing above it can be reached."),
+                new("view", ValueKind.String, WorldValue.Of("list"), validator: OneOf("list", "icons")) { Description = "A list with details, or icons." },
+                new("allowEdit", ValueKind.Bool, WorldValue.Of(false)) { DisplayName = "Allow edit", Description = "Lets people make, rename, move, import, change and delete files." },
+                Text("fileTypes", "", 500, "File extensions to show, like txt, md. Empty shows every file."),
+                new(PropertyKeys.Selected, ValueKind.String, WorldValue.Of(""), persisted: false) { Description = "The path of the file picked, or empty." },
+            ],
+            [SlotNames.SelectionChanged, SlotNames.FileOpened]) { Category = DataCategory, Icon = "FolderOpen" };
 
         yield return new(TypeKeys.ScriptRunner, "Script runner", isVisual: true, isUserCreatable: true, ContainmentKind.None,
             [

@@ -120,6 +120,7 @@ public sealed class InstanceWindows : IDisposable
         instance.Session.Clocks.Ticked += shell.PublishClockTick;
         shell.BrowserDataFolder = _host.BrowserDataFolder;
         shell.UrlLauncher = _host.UrlLauncher;
+        shell.FileServices = _host.FileServices;
         shell.WorldFolderProvider = () => _host.WorldFolder;
         return shell;
     }

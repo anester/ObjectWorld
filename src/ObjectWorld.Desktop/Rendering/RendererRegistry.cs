@@ -40,6 +40,7 @@ public sealed class BuiltInRenderersExtension : IObjectWorldExtension
         .AddRenderer(TypeKeys.DocumentEditor, (c, id) => new DocumentEditorView(c, id))
         .AddRenderer(TypeKeys.Form, (c, id) => new FormView(c, id))
         .AddRenderer(TypeKeys.AutoComplete, (c, id) => new AutoCompleteView(c, id))
+        .AddRenderer(TypeKeys.FileBrowser, (c, id) => new FileBrowserView(c, id))
         .AddRenderer(TypeKeys.ScriptRunner, (c, id) => new ScriptRunnerView(c, id))
         .AddRenderer(TypeKeys.Image, (c, id) => new ImageView(c, id))
         .AddRenderer(TypeKeys.Hyperlink, (c, id) => new HyperlinkView(c, id))

@@ -44,6 +44,7 @@ public sealed class BuiltInTypesExtension : IObjectWorldExtension
         builder.AddType(types[TypeKeys.DocumentEditor]).WithHandle((w, id) => new DocumentEditorObject(w, id));
         builder.AddType(types[TypeKeys.Form]).WithHandle((w, id) => new FormObject(w, id));
         builder.AddType(types[TypeKeys.SourceEditor]).WithHandle((w, id) => new SourceEditorObject(w, id));
+        builder.AddType(types[TypeKeys.FileBrowser]).WithHandle((w, id) => new FileBrowserObject(w, id));
         builder.AddType(types[TypeKeys.AutoComplete]).WithHandle((w, id) => new AutoCompleteObject(w, id));
         builder.AddType(types[TypeKeys.ScriptRunner]).WithHandle((w, id) => new ScriptRunnerObject(w, id)).WithRuntime(context => new ScriptRunnerRuntime(context));
         builder.AddType(types[TypeKeys.StatusLight]).WithHandle((w, id) => new StatusLightObject(w, id));

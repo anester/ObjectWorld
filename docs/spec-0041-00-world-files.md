@@ -20,7 +20,7 @@ writes outside the world's own storage, except an import, export or edit the use
 | **C. The explorer** | |
 | 41.8 The Files pane | Done |
 | 41.9 Edit in another program, Export folder | Done |
-| 41.10 The File browser control | Not started |
+| 41.10 The File browser control | Done |
 | **D. Scripts and apps** | |
 | 41.11 The `Files` API and change events | Not started |
 | 41.12 App access and an app's own files | Not started |

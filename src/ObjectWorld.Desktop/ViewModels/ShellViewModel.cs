@@ -299,6 +299,9 @@ public sealed partial class ShellViewModel : ObservableObject, IRenderContext
     public static bool IsWebUrl(string url, out Uri? uri) =>
         Uri.TryCreate(url.Trim(), UriKind.Absolute, out uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
+    /// <summary>What File browser objects show files with; set by the window.</summary>
+    public Rendering.FileServices? FileServices { get; set; }
+
     public bool OpenUrl(string url)
     {
         if (!IsWebUrl(url, out var uri))

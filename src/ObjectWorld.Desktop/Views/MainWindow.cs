@@ -60,6 +60,11 @@ public sealed class MainWindow : Window
         Width = 1400;
         Height = 900;
 
+        // Before the canvas: a File browser on it needs these.
+        settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
+        FileViews = environment.CreateFileViews();
+        FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
+        shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is not null);
         ViewHost = new WorldViewHost(shell, renderers, time);
         Instances = new InstanceWindows(shell, scripting, renderers, ViewHost, time);
         // After the views have applied a change (handlers run in order), so overlaps use the new bounds.
@@ -121,7 +126,6 @@ public sealed class MainWindow : Window
             ApplyRunScale();
         };
 
-        settings ??= new UserSettingsStore(null, RibbonViewModel.DefaultFavorites);
         _settings = settings;
         Document.SetFileLimits(settings.WorldFiles);
         Apps.Library.FileLimits = settings.WorldFiles;
@@ -140,8 +144,6 @@ public sealed class MainWindow : Window
             Panes.SetSnapToGrid(shell.SnapToGrid);
             ShowGrid();
         };
-        FileViews = environment.CreateFileViews();
-        FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
         _filesMemory = new ExplorerMemory(Document.Library.StateFolder);
         FilesModel = new FilesViewModel(FilesHostOf(shell), environment.Catalog.FileTypes, Dialogs);
         FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
