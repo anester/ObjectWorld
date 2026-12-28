@@ -1558,3 +1558,14 @@ By hand (needs servers): `SqlServerConformanceTests` and `PostgresConformanceTes
 Spec 44 group A pushed at f353a0f, build not confirmed yet.
 
 Spec 44 group A build green (`f353a0f`). Next: group B, 44.5 (the data map).
+
+## 2026-12-27: Spec 44, group B (the data map)
+
+**44.5** (5888087) `DataMap` (`.owdatamap`, JSON) and `MappedDatabase`, which lays it over a database. Choices: foreign keys between tables of the map are used without being
+stored, and come into the file when they are named or followed by a section; a table that isn't there under its schema is looked for by name, and used with a note when there is just one, so
+that one map fits both databases; a file with anything unknown in it is refused rather than losing it at the next save.
+**44.6** (f3c4322) The editor, `IFileContext.World` (SDK 1.13) and a help page. Choices: an accepted suggestion keeps the origin "suggested, accepted"; taking a foreign key out of a map is remembered like
+a dismissed suggestion; sections are named, ordered and removed here, and made in the Record explorer (44.9). Built queries are refused in a world that isn't trusted.
+Full run: 2,736 tests pass, 57 skip (servers); the locked restore passes. By hand: the look of the editor.
+
+Spec 44 group B pushed at f3c4322, build not confirmed yet.
