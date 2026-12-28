@@ -382,6 +382,11 @@ public sealed class FilesView : DockPanel, IDisposable
             }
             items.Add(new MenuItem { Header = "Open with…", ItemsSource = with });
         }
+        if (_model.IsEditedOutside)
+            items.Add(Item("Finish editing", () => _ = _model.FinishOutsideAsync()));
+        else if (_model.CanEditOutside)
+            items.Add(Item("Edit in another program", () => _ = _model.EditOutsideAsync()));
+        items.Add(Item(some ? "Export…" : "Export this folder…", () => _ = _model.ExportAsync()));
         if (_model.CanEdit)
         {
             items.AddRange(

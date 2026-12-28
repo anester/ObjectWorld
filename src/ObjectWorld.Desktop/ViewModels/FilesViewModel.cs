@@ -518,6 +518,60 @@ public sealed class FilesViewModel : ObservableObject, IDisposable
         return string.Join("\n", lines);
     }
 
+    // ---- Another program and export ----
+
+    /// <summary>Edit in another program; null where there is none (the File browser control, tests).</summary>
+    public ExternalEdits? External { get; set; }
+
+    /// <summary>Whether the open world came from somewhere else.</summary>
+    public Func<bool> IsImported { get; set; } = () => false;
+
+    public bool CanEditOutside => CanEdit && External is not null && Single is { IsFolder: false, ReadOnly: false } entry && !ExternalEdits.IsRefused(entry.Name);
+    public bool IsEditedOutside => Single is { } entry && External?.IsEditing(World, entry.Id) == true;
+
+    public async Task EditOutsideAsync()
+    {
+        if (External is { } external && CanEdit && Single is { IsFolder: false } entry &&
+            await external.StartAsync(World, entry.Id, _host.Run, _host.Report, IsImported()) is { } problem)
+            _host.Report(problem);
+    }
+
+    public Task FinishOutsideAsync() => External is { } external && Single is { } entry ? external.FinishAsync(World, entry.Id) : Task.CompletedTask;
+
+    /// <summary>Writes the selection, or everything in the folder shown, to a folder the user picks. Asks once about files that are there.</summary>
+    public async Task ExportAsync()
+    {
+        World.FlushFiles();
+        IReadOnlyList<FileId> ids = Selection.Count > 0 ? Selection : [.. Files.Children(_folder).Select(e => e.Id)];
+        if (_bin || ids.Count == 0 || await _dialogs.PickFolderPathAsync("Export to a folder", null) is not { } target)
+            return;
+        var (tree, contents) = (Files, World.Contents);
+        var there = await Task.Run(() => ids.SelectMany(id =>
+        {
+            var parent = tree.Find(id)?.ParentId is { } p ? tree.PathOf(p).TrimEnd('/') : "";
+            return tree.Subtree(id).Where(e => !e.IsFolder).Select(e => tree.PathOf(e.Id)[(parent.Length + 1)..]);
+        }).Count(path => File.Exists(Path.Combine(target, path))));
+        var existing = ExistingFile.KeepBoth;
+        if (there > 0)
+        {
+            const string Both = "Keep both", Replace = "Replace them", Skip = "Leave them out";
+            var answer = await _dialogs.ChooseAsync("Export", $"{there:N0} of the files are already in {target}.", [Both, Replace, Skip]);
+            if (answer is null)
+                return;
+            existing = answer == Replace ? ExistingFile.Replace : answer == Skip ? ExistingFile.Skip : ExistingFile.KeepBoth;
+        }
+        FileExportResult? result = null;
+        var total = Math.Max(1, ids.Sum(id => tree.Subtree(id).Count(e => !e.IsFolder)));
+        try
+        {
+            await _dialogs.RunWithProgressAsync("Exporting files", (progress, cancel) => Task.Run(() =>
+                result = WorldFileExport.Export(tree, contents, ids, target, _ => existing, new Counter(n => progress.Report((double)n / total)), cancel), cancel));
+        }
+        catch (OperationCanceledException) { }
+        if (result is { Problems.Count: > 0 })
+            await _dialogs.ShowErrorAsync("Export", $"{result.Written:N0} files were written. These weren't:\n" + string.Join("\n", result.Problems.Take(20)));
+    }
+
     // ---- Import ----
 
     public async Task ImportFilesAsync()

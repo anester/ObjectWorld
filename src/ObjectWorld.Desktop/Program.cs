@@ -226,6 +226,7 @@ public sealed class App : Application
         shell.BrowserDataFolder = startup.BrowserDataFolder(UserSettingsStore.DefaultPath,
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var window = new MainWindow(shell, scripting, environment.CreateRenderers(), environment: environment, extensions: extensions, settings: settings, library: library);
+        window.EnableExternalEdits(ViewModels.ExternalEdits.DefaultFolder, new ViewModels.WindowsProgramLauncher());
 
         // Open the library world first, so the startup messages below are logged into it.
         _ = startup.RunTarget is { } run

@@ -1437,3 +1437,13 @@ that is taken numbers the copy; Import a file… takes one file (drag in several
 Left for 41.13 and 41.14, which it needs: dragging an image or table file onto the canvas.
 
 To check by hand: how the pane, icons and thumbnails look; dragging inside the pane and from Windows; the import progress window.
+
+41.9: Edit in another program and Export from the Files pane. The copy is in `%TEMP%\ObjectWorld\Edits\<id>\`, looked at every second, and a
+save is taken once the copy has stayed the same for a second. Programs, scripts and shortcuts are refused (one list, `ExternalEdits.Refused`).
+Only `Program` turns it on, so no test window can start a program. 26 new tests, all with a fake launcher.
+
+Choices: "imported" is every world that wasn't made here or from a sample, so a duplicate asks too; closing the world with changes on both
+sides keeps both, the other program's as "name (edited)"; when the last save can't be stored its copy is kept for good and a message says
+where; Export asks once for all files that are already there, not one by one.
+
+To check by hand: opening a file in a real program (never done here), and that a program that saves by replacing the file works.

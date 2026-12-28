@@ -982,6 +982,23 @@ public sealed class MainWindow : Window
     public Rendering.FileViewRegistry FileViews { get; }
     public FileWindows FileWindows { get; }
 
+    /// <summary>Turns on Edit in another program (Spec 41 §8). Without it nothing here can start a program with a file.</summary>
+    /// <param name="folder">Where the temporary copies go.</param>
+    public ExternalEdits EnableExternalEdits(string folder, IProgramLauncher launcher)
+    {
+        var edits = new ExternalEdits(folder, launcher, Dialogs);
+        var timer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += async (_, _) => await edits.PollAsync();
+        edits.Changed += (_, _) => timer.IsEnabled = edits.Count > 0;
+        Closed += (_, _) =>
+        {
+            timer.Stop();
+            edits.Dispose();
+        };
+        FilesModel.IsImported = () => Document.CurrentId is not { } id || Document.Library.Find(id)?.Origin is not { } origin || !(origin == "created" || origin.StartsWith("sample:", StringComparison.Ordinal));
+        return FilesModel.External = edits;
+    }
+
     private readonly ExplorerMemory _filesMemory;
     private Guid _filesWorld;
 
