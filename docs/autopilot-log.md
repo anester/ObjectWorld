@@ -1475,3 +1475,11 @@ Left for 41.13 and 41.14: copying an App with files between worlds takes only th
 store; objects in an app that use a file from either place (nothing uses file references yet).
 
 To check by hand: the message when adding an app, and World files in the App's inspector.
+
+Groups A to D of Spec 41 (41.1 to 41.12) are pushed, and GitHub's builds of f13dba9, 9ee6e1d, 279ca25 and b521a15 are green. The last full run
+here: all 2,481 tests pass, and the locked restore passes. No check in the real app has been run for Spec 41 yet; that is part of 41.16.
+
+This run stops here, for its budget. Next is group E (41.13 to 41.15), in this order: the kept original in `History/<world id>/original/`, its
+restore and the converter first, with tests; then each kind of object switches to files in the same commit as its conversion, so that no commit
+opens an old world without its documents. The conversion goes by what is in the world (the type's `SchemaVersion`), not by format number 6,
+which worlds without converted documents already have.
