@@ -1756,3 +1756,5 @@ Checked in the real app, at volume 0 with generated tones: the app asks for its 
 By hand: real sound in every format, seeking, unplugging headphones or a drive while playing, changing the default device, long playlists; the look of the player, its compact form and the player window, which only headless tests have opened.
 
 Next: push, and wait for the build.
+
+Spec 43 pushed at e5ad770, build not confirmed yet.
