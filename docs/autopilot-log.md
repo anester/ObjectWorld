@@ -1617,3 +1617,10 @@ Spec 44 pushed at b1ffa44, build not confirmed yet. Next: Spec 42, 42.1.
 **42.1** (2d11368) `IMountSource`, `FolderMountSource`, `MountPath`, `MountRules` in Core. Full run: 2,826 tests pass, 57 skip (servers). Choices: a file type that isn't wanted doesn't open either; files that a cloud drive
 keeps as links are skipped like other links; a mounted folder may itself be reached over a link, since the user chose it; searching looks at names of files, not folders. Not tested: a dead network drive, and a swap for a link
 between the check and the opening (the code asks the open file for its place). Next: 42.2, personal mounts in the Files pane.
+
+**Spec 44 build green** (`b1ffa44`, run 52220123578). Spec 44 is done.
+
+**42.2** (6501640) *On this computer* in the Files pane: add, browse, search, open, copy into world by menu or drag, rename, remove, show in Windows Explorer. 2,832 tests pass, 57 skip. Checked in the real app with UI
+Automation: a mount of ObjectWorld's own folder is refused, a made-up one is listed, copied from and opened. Choices: the list is in the settings file; it is a folded section under the world's files, so that files can be
+dragged up; a viewer gets a copy read in the background, at most 64 MB; problems are said in dialogs, not in the world's log; the rules are checked again each time a folder is shown; no thumbnails or sorting by column.
+By hand: dragging to the list, the canvas and the inspector; Show in Windows Explorer; a slow network drive; how it looks. Next: 42.3, declared mounts.
