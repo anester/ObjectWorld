@@ -64,10 +64,25 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
     }
 
     /// <summary>The catalog as last read by this connection, or read now. It stays until <see cref="GetSchemaAsync"/> reads it again.</summary>
-    public async Task<SqlSchema> GetCachedSchemaAsync(CancellationToken cancellationToken) =>
-        _catalog is { } known && known.Settings.ConnectionString == Settings().ConnectionString
+    public async Task<SqlSchema> GetCachedSchemaAsync(CancellationToken cancellationToken)
+    {
+        EnsureTrusted();
+        return _catalog is { } known && known.Settings.ConnectionString == Settings().ConnectionString
             ? known.Schema
             : await GetSchemaAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether <see cref="GetCachedSchemaAsync"/> would answer without reading anything.</summary>
+    public bool HasCachedSchema => _catalog is not null && Context.Services.IsTrusted;
+
+    /// <summary>False in a world that isn't trusted, or in safe mode: built queries are refused then.</summary>
+    public bool IsTrusted => Context.Services.IsTrusted;
+
+    private void EnsureTrusted()
+    {
+        if (!IsTrusted)
+            throw new InvalidOperationException("This world isn't trusted, so it doesn't query databases. Trust it first.");
+    }
 
     /// <summary>Built queries that run at once on one connection; more wait their turn.</summary>
     public const int MaxConcurrentSelects = 4;
@@ -77,6 +92,7 @@ public sealed class SqlConnectionRuntime(ObjectRuntimeContext context, SqlDialec
     /// <summary>Runs a built query: always read-only, a few at a time, and stopped on the server when cancelled.</summary>
     public async Task<SqlRowSet> SelectAsync(SqlSelect select, CancellationToken cancellationToken)
     {
+        EnsureTrusted();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Context.WorldClosing);
         await _selects.WaitAsync(linked.Token).ConfigureAwait(false);
         try { return await SqlExecutor.SelectAsync(Dialect, Settings(), select, linked.Token).ConfigureAwait(false); }

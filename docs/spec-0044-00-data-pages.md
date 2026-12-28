@@ -11,7 +11,7 @@
 | 44.3 Query builder and exact key values | Done |
 | 44.4 Conformance tests for any dialect | Done |
 | **B. The data map** | |
-| 44.5 The map: tables, links, labels, starting points | Not started |
+| 44.5 The map: tables, links, labels, starting points | Done |
 | 44.6 The map editor and suggested links | Not started |
 | **C. Investigating** | |
 | 44.7 Starting points and lookup | Not started |
