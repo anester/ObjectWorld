@@ -378,6 +378,7 @@ public sealed class FilesView : DockPanel, IDisposable
                 Item("Empty the recycle bin…", () => _ = _model.PurgeAsync(all: true), _model.Rows.Count > 0),
             ];
         var items = new List<Control> { Item("Open", _model.OpenSelection, some, "Enter") };
+        items.AddRange((_model.Sets?.All ?? []).Where(view => _model.SelectedFor(view).Count > 0).Select(view => Item(view.Action, () => _model.OpenTogether(view))));
         if (entry is { IsFolder: false } && _views.Choices(entry.Name, entry.TypeId) is { Count: > 1 } choices)
         {
             var with = new List<MenuItem>();

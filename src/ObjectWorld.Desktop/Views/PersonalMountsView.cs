@@ -191,6 +191,7 @@ public sealed class PersonalMountsView : DockPanel
             Item("Open", () => _ = _model.OpenAsync(), _model.Selection.Count == 1),
             Item("Copy into world", () => _ = _model.CopyIntoWorldAsync(), _model.CanCopyIntoWorld),
         };
+        items.InsertRange(1, (_model.Sets?.All ?? []).Where(_model.CanOpenTogether).Select(view => Item(view.Action, () => _ = _model.OpenTogetherAsync(view))));
         if (_model.ShowInExplorer is not null)
             items.Add(Item("Show in Windows Explorer", _model.ShowSelectedInExplorer));
         items.Add(new Separator());

@@ -163,6 +163,8 @@ Shipped so far:
   `Playlist` for scripts, and `.m3u8` playlist files with a list editor.
   - The **Music player** control (`music.player`) plays a playlist: buttons, seek bar, volume, shuffle, repeat and the list of tracks. It has a
     `playlist` file of the world, or a script gives it one: `player.Load(Playlist.FromFolder(Files.Get("/Music")))`. Nothing plays by itself.
+  - Double-click an audio file in the Files pane, or choose **Play** for several or a folder, to hear it in a small window. It works for folders of this
+    computer too, and no world or script learns of it.
 - **Browser** (`objectworld.browser`, uses the network): a **Browser** control
   in a **Web** ribbon group. Its start page (`url`) is an `http` or `https` address or
   `about:blank`; `allowNavigation` is `any`, `same-site` or `none`; `zoom` is 25 to 500 %;

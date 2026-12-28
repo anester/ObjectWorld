@@ -63,10 +63,9 @@ public sealed class Playlist
     /// <summary>A playlist of these files.</summary>
     public static Playlist Of(params IFileItem[] files)
     {
-        var list = new Playlist();
-        foreach (var file in files)
-            list.Add(file);
-        return list;
+        if (files.Length > MaxTracks)
+            throw new InvalidOperationException($"A playlist has at most {MaxTracks:N0} tracks.");
+        return new Playlist { _tracks = [.. files.Select(f => TrackOf(f, null, null))] };
     }
 
     /// <summary>The audio files directly in a folder, by name.</summary>
@@ -95,10 +94,15 @@ public sealed class Playlist
     /// <summary>Adds a file before the track with this index.</summary>
     public Track Insert(int index, IFileItem file, string? title = null, string? artist = null)
     {
+        return Insert(index, TrackOf(file, title, artist));
+    }
+
+    private static Track TrackOf(IFileItem file, string? title, string? artist)
+    {
         ArgumentNullException.ThrowIfNull(file);
-        if (file.IsFolder)
-            throw new ArgumentException($"'{file.Name}' is a folder. Use Playlist.FromFolder.", nameof(file));
-        return Insert(index, new Track(file.Reference, file.Name, title, artist, file.IsMounted));
+        return file.IsFolder
+            ? throw new ArgumentException($"'{file.Name}' is a folder. Use Playlist.FromFolder.", nameof(file))
+            : new Track(file.Reference, file.Name, title, artist, file.IsMounted);
     }
 
     public Track Insert(int index, Track track)

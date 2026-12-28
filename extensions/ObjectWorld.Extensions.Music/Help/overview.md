@@ -11,7 +11,9 @@ Audio files in a world have types of their own: MP3, Ogg Vorbis, Opus, FLAC, WAV
 What a file is, is seen from its contents, not from its name. FLAC, AAC, ALAC and WMA are read by Windows, so
 they need a Windows that has a decoder for them.
 
-The [Music player](help:objectworld.music/player) plays them.
+The [Music player](help:objectworld.music/player) plays them. To just hear one, double-click it in the Files pane, or
+select several, or a folder, and choose **Play**. That also works for folders of this computer, and the player window
+isn't part of any world: scripts don't learn what you play there.
 
 ## Playlists
 

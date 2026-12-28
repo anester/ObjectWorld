@@ -22,6 +22,14 @@ public sealed class FileViewRegistry
     private readonly Dictionary<string, Func<IFileContext, Control>> _editors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Func<IFileContext, int, CancellationToken, IImage?>> _thumbnails = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string, FileSetViewDefinition> _setViews = new(StringComparer.Ordinal);
+    private readonly List<FileSetViewDefinition> _sets = [];
+
+    /// <summary>The views that show several files in one window (Spec 43 §6).</summary>
+    public IReadOnlyList<FileSetViewDefinition> SetViews => _sets;
+
+    public FileSetViewDefinition? SetViewFor(string? typeId) => typeId is null ? null : _setViews.GetValueOrDefault(typeId);
+
     private FileViewRegistry(FileTypeCatalog types) => Types = types;
 
     public FileTypeCatalog Types { get; }
@@ -38,6 +46,13 @@ public sealed class FileViewRegistry
             registry.Take(extensionId, views.Editors, registry._editors);
             registry.Take(extensionId, views.Thumbnails, registry._thumbnails);
         }
+        foreach (var (extensionId, sets) in catalog.GetFeaturesByExtension<FileSetViewRegistrations>())
+            foreach (var view in sets.Views)
+            {
+                registry.Take(extensionId, view.TypeIds.Distinct().ToDictionary(t => t, _ => view), registry._setViews);
+                if (registry._setViews.ContainsValue(view))
+                    registry._sets.Add(view);
+            }
         return registry;
     }
 
@@ -51,7 +66,7 @@ public sealed class FileViewRegistry
         }
     }
 
-    public bool CanShow(string typeId) => _viewers.ContainsKey(typeId) || _editors.ContainsKey(typeId);
+    public bool CanShow(string typeId) => _viewers.ContainsKey(typeId) || _editors.ContainsKey(typeId) || _setViews.ContainsKey(typeId);
 
     /// <summary>The types Open with… offers for a file: its own, then the others that claim the extension.</summary>
     public IReadOnlyList<FileTypeDefinition> Choices(string name, string? typeId) =>

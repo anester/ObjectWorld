@@ -68,7 +68,7 @@ public sealed class MainWindow : Window
         FileViews = environment.CreateFileViews();
         FileWindows = new FileWindows(this, FileViews, settings, url => shell.OpenUrl(url));
         shell.FileServices = new Rendering.FileServices(environment.Catalog.FileTypes, FileViews, Dialogs, (world, id, run, type, readOnly) => FileWindows.Show(world, id, run, type, readOnly) is { } window ? window.Close : null,
-            (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types));
+            (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types), FileWindows.Sets, (request, world) => FileWindows.ShowTogether(request, world).Close);
         ViewHost = new WorldViewHost(shell, renderers, time);
         Instances = new InstanceWindows(shell, scripting, renderers, ViewHost, time);
         // After the views have applied a change (handlers run in order), so overlaps use the new bounds.
@@ -158,12 +158,21 @@ public sealed class MainWindow : Window
         FilesModel.Restore(_filesMemory.LoadFiles(shell.World.WorldId) ?? new FilesViewState());
         _filesWorld = shell.World.WorldId;
         FilesModel.OpenRequested += (id, type) => FileWindows.Show(shell.World, id, shell.Run, type);
+        FilesModel.Sets = FileWindows.Sets;
+        FilesModel.TogetherRequested += (view, files) =>
+        {
+            var access = new Core.Files.WorldFileAccess(FilesModel.World);
+            FileWindows.ShowTogether(new Rendering.FileSetRequest(view, [.. files.Select(id => new Core.Files.WorldFileItem(access, FilesModel.Files.PathOf(id)))]), FilesModel.World);
+        };
         Document.LibraryShower = ShowLibraryAsync;
         Document.Library.Duplicated += (from, to) => shell.MountChoices.CopyWorld(from, to);
         Document.Library.DeletedForGood += world => shell.MountChoices.RemoveWorld(world);
         PersonalMounts = new PersonalMountsViewModel(settings, FilesModel, Dialogs, shell.OwnFolders = () => [Document.Library.Root, .. OwnFolders]);
         DeclaredMounts = new DeclaredMountsViewModel(shell, FilesModel, Dialogs);
         DeclaredMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
+        DeclaredMounts.Sets = PersonalMounts.Sets = FileWindows.Sets;
+        DeclaredMounts.TogetherRequested += request => FileWindows.ShowTogether(request, shell.World);
+        PersonalMounts.TogetherRequested += request => FileWindows.ShowTogether(request, null);
         PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, DeclaredMounts);
         PersonalMounts.OpenRequested += (name, contents) => FileWindows.ShowMounted(name, contents, shell.World.Types);
         PersonalMountsView.OfferCopyOn(ViewHost.DesktopCanvas, PersonalMounts);

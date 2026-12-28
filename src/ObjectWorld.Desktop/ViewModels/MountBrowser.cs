@@ -2,7 +2,8 @@ using Avalonia.Collections;
 using Avalonia.Threading;
 using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Mounts;
-using ObjectWorld.Extensibility;
+using ObjectWorld.Desktop.Rendering;
+using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Hosting;
 
 namespace ObjectWorld.Desktop.ViewModels;
@@ -201,6 +202,11 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
             GoTo(row.Entry.Path);
             return;
         }
+        if (Sets?.For(row.Name) is { } view)
+        {
+            await OpenTogetherAsync(view);
+            return;
+        }
         if (row.Entry.Size > MaxViewBytes)
         {
             await Dialogs.ShowErrorAsync("Open", $"'{row.Name}' is {row.Size}; at most {WorldFileLimits.Describe(MaxViewBytes)} is shown from here. It can be copied into the world.");
@@ -220,6 +226,63 @@ public abstract class MountBrowser(FilesViewModel world, IDialogService dialogs)
             await Dialogs.ShowErrorAsync("Open", $"'{row.Name}' can't be read. It may be gone, in use, or too large by now.");
         else
             OpenRequested?.Invoke(row.Name, contents);
+    }
+
+    /// <summary>Which files open together in one window (Spec 43 §6); null where there is no such window.</summary>
+    public FileSets? Sets { get; set; }
+
+    /// <summary>Files are to be shown together. Whoever takes this disposes the request's source.</summary>
+    public event Action<FileSetRequest>? TogetherRequested;
+
+    /// <summary>Whether something selected may be for this view; what is in a folder isn't known yet.</summary>
+    public bool CanOpenTogether(FileSetViewDefinition view) => Selection.Any(r => r.Entry.IsFolder || Sets?.For(r.Name) == view);
+
+    /// <summary>Shows the selected files a view is for, and those directly in the selected folders, by name.</summary>
+    public async Task OpenTogetherAsync(FileSetViewDefinition view)
+    {
+        if (Current is not { } mount || !CanOpenTogether(view))
+            return;
+        var chosen = Rows.Where(Selection.Contains).Select(r => r.Entry).ToList();
+        // A source of its own: the files are read long after another folder is shown here.
+        var source = SourceOf(mount);
+        if (source is null)
+            return;
+        var files = new List<MountEntry>();
+        var done = !chosen.Any(e => e.IsFolder);
+        try
+        {
+            if (done)
+                files.AddRange(chosen);
+            else
+                done = await Dialogs.RunWithProgressAsync(view.Action, async (_, cancel) =>
+                {
+                    foreach (var entry in chosen)
+                    {
+                        if (!entry.IsFolder)
+                        {
+                            files.Add(entry);
+                            continue;
+                        }
+                        var inside = new List<MountEntry>();
+                        await foreach (var page in source.ListAsync(entry.Path, cancel))
+                            inside.AddRange(page.Where(e => !e.IsFolder && Sets?.For(e.Name) == view));
+                        files.AddRange(inside.OrderBy(e => e.Name, WorldPath.Comparer));
+                    }
+                });
+            files.RemoveAll(e => Sets?.For(e.Name) != view);
+            if (done && files.Count == 0)
+                await Dialogs.ShowErrorAsync(view.Action, "There is no file for this in what you selected.");
+        }
+        catch (OperationCanceledException) { done = false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            done = false;
+            await Dialogs.ShowErrorAsync(view.Action, ex is MountException ? ex.Message : "The folder can't be read. It may be gone or in use.");
+        }
+        if (done && files.Count > 0 && TogetherRequested is { } show)
+            show(new FileSetRequest(view, [.. files.Take(FileSets.MaxFiles).Select(e => new MountedFileItem(source, e))], source));
+        else
+            source.Dispose();
     }
 
     private static byte[]? ReadAll(IMountSource source, string path)

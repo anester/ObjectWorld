@@ -21,8 +21,9 @@ public static class ExtensionSdk
     /// 1.13 added <c>IFileContext.World</c> (ObjectWorld.Extensibility.Avalonia), and data maps (ObjectWorld.Extensibility.Sql).
     /// 1.14 added <c>IToolContext.BeginUserEdit</c> and <c>MenuCommandDefinition.IsWorldCommand</c> (ObjectWorld.Extensibility.Avalonia).
     /// 1.15 added files that a script hands to a control: <c>IFileItem</c> and <c>WorldRuntime.FindFile</c> (in Core).
+    /// 1.16 added one window for several files: <c>AddFileSetView</c> and <c>IFileSetView</c> (ObjectWorld.Extensibility.Avalonia).
     /// </summary>
-    public static readonly Version Version = new(1, 15);
+    public static readonly Version Version = new(1, 16);
 
     /// <summary>The first SDK version that has code library extensions.</summary>
     public static readonly Version LibrarySince = new(1, 7);

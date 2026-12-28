@@ -3,6 +3,7 @@ using ObjectWorld.Core.Files;
 using ObjectWorld.Core.Mounts;
 using ObjectWorld.Core.Runtime;
 using ObjectWorld.Extensibility;
+using ObjectWorld.Extensibility.Avalonia;
 using ObjectWorld.Hosting;
 using ObjectWorld.Persistence;
 
@@ -350,14 +351,42 @@ public sealed class FilesViewModel : ObservableObject, IDisposable
             return;
         if (entry.IsFolder)
             GoTo(id);
+        else if ((asType is null ? Sets?.For(entry.Name, entry.TypeId) : Sets?.All.FirstOrDefault(v => v.TypeIds.Contains(asType))) is { } view)
+            TogetherRequested?.Invoke(view, [id]);
         else
             OpenRequested?.Invoke(id, asType);
     }
 
     public void OpenSelection()
     {
-        foreach (var id in Selection.ToList())
+        var files = Selection.Select(Files.Find).OfType<FileEntry>().Where(e => !e.IsFolder).ToList();
+        foreach (var view in files.Select(e => Sets?.For(e.Name, e.TypeId)).OfType<FileSetViewDefinition>().Distinct().ToList())
+            TogetherRequested?.Invoke(view, SelectedFor(view, folders: false));
+        foreach (var id in Selection.Where(id => Files.Find(id) is { } e && (e.IsFolder || Sets?.For(e.Name, e.TypeId) is null)).ToList())
             Open(id);
+    }
+
+    /// <summary>Which files open together in one window (Spec 43 §6); null where there is no such window.</summary>
+    public Rendering.FileSets? Sets { get; set; }
+
+    /// <summary>Files are to be shown together.</summary>
+    public event Action<FileSetViewDefinition, IReadOnlyList<FileId>>? TogetherRequested;
+
+    /// <summary>The selected files a view is for, in the order of the list, and those directly in the selected folders, by name.</summary>
+    public IReadOnlyList<FileId> SelectedFor(FileSetViewDefinition view, bool folders = true)
+    {
+        bool Fits(FileEntry entry) => !entry.IsFolder && !Files.IsDeleted(entry.Id) && Sets?.For(entry.Name, entry.TypeId) == view
+            && (Extensions.Count == 0 || Extensions.Contains(WorldPath.ExtensionOf(entry.Name), StringComparer.OrdinalIgnoreCase));
+        var selected = Selection.ToHashSet();
+        return [.. Rows.Select(r => r.Entry).Where(e => selected.Contains(e.Id))
+            .SelectMany(e => !e.IsFolder ? [e] : folders ? Files.Children(e.Id).OrderBy(c => c.Name, WorldPath.Comparer) : Enumerable.Empty<FileEntry>())
+            .Where(Fits).Take(Rendering.FileSets.MaxFiles).Select(e => e.Id)];
+    }
+
+    public void OpenTogether(FileSetViewDefinition view)
+    {
+        if (SelectedFor(view) is { Count: > 0 } files)
+            TogetherRequested?.Invoke(view, files);
     }
 
     public FileId? NewFolder()

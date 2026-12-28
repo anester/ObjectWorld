@@ -74,6 +74,83 @@ public sealed class FileWindows(Window owner, FileViewRegistry views, UserSettin
         return window;
     }
 
+    // ---- Several files in one window (Spec 43 §6) ----
+
+    private sealed class SetWindow
+    {
+        public required Window Window { get; init; }
+        public IFileSetView? View;
+        public WorldRuntime? World;
+        public CancellationTokenRegistration Closing;
+        public IDisposable? Source;
+
+        public void Let()
+        {
+            Closing.Dispose();
+            Source?.Dispose();
+            (World, Closing, Source) = (null, default, null);
+        }
+    }
+
+    private readonly Dictionary<FileSetViewDefinition, SetWindow> _sets = [];
+
+    /// <summary>What decides which files open together.</summary>
+    public FileSets Sets { get; } = new(views, settings);
+
+    /// <summary>The windows that show several files.</summary>
+    public IReadOnlyCollection<Window> SetWindows => [.. _sets.Values.Select(s => s.Window)];
+
+    /// <summary>Shows files together, in the window that is open already if there is one.</summary>
+    /// <param name="world">The world, or the world of the app, the files belong to: the window closes with it. Null for the user's own folders.</param>
+    public Window ShowTogether(FileSetRequest request, WorldRuntime? world)
+    {
+        var definition = request.View;
+        if (!_sets.TryGetValue(definition, out var set))
+        {
+            set = _sets[definition] = new SetWindow
+            {
+                Window = new Window { Title = definition.Title, Width = definition.Width, Height = definition.Height, MinWidth = 280, MinHeight = 120, WindowStartupLocation = WindowStartupLocation.CenterOwner },
+            };
+            set.Window.Closed += (_, _) =>
+            {
+                _sets.Remove(definition);
+                Guard(set, () => set.View?.Dispose());
+                set.Let();
+            };
+            Guard(set, () =>
+            {
+                set.View = definition.Create();
+                set.Window.Content = set.View.Control;
+            });
+            if (owner.IsVisible)
+                set.Window.Show(owner);
+            else
+                set.Window.Show();
+        }
+        else
+            set.Window.Activate();
+        Guard(set, () => set.View?.Show(request.Files)); // before what they were read through is closed
+        set.Let();
+        (set.World, set.Source) = (world, request.Source);
+        if (world is not null)
+            set.Closing = world.Closing.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (set.World == world)
+                    set.Window.Close();
+            }));
+        return set.Window;
+    }
+
+    /// <summary>The view is an extension's code: when it fails the window says so.</summary>
+    private static void Guard(SetWindow set, Action act)
+    {
+        try { act(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            set.Window.Content = new TextBlock { Text = $"The files can't be shown: {ex.Message}", TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(12) };
+        }
+    }
+
     private readonly List<Window> _mounted = [];
 
     /// <summary>The windows with a file of this computer.</summary>

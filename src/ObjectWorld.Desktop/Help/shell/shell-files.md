@@ -11,7 +11,8 @@ saved with the world and are not files of your computer, until you export them.
 
 - **New** makes a folder or a file: text, Markdown, a table and more. **Import** copies files or a folder
   from the computer; you can also drag them in from Windows.
-- **Double-click** opens a file in a window. **Open with…** offers other ways to show it. A script file
+- **Double-click** opens a file in a window. Audio files open in one small player; **Play** plays several, or
+  those in a folder, also of a folder of this computer. **Open with…** offers other ways to show it. A script file
   is only shown; opening it never runs it.
 - Drag files to move them, with Ctrl to copy them. Drag a picture or a table to the desktop in design
   mode to make an Image, or a Document with an editor, that shows it.

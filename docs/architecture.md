@@ -1190,3 +1190,8 @@ mode and follows the default device, `FakeOutput` in the tests plays when the te
 `PlayerRuntime` owns the engine of a player object. It writes the runtime-only properties and raises the slots, both on the world's dispatcher, and reads the
 playlist file. Scripts start it through `PlayForScript`, which needs a trusted world and a `PlayerView` that said it is in interact mode (`Show`); what a script
 asks before there is any view waits for the first one. `PlayerControl` is the look, over any engine and without a world; its buttons go straight to the engine.
+
+**One window for several files** (SDK 1.16). `AddFileSetView` registers a view for file types that open together, here the player window (`PlayerWindowView`).
+`FileSets` says which files those are, after the user's *Open with…*; `FileWindows.ShowTogether` keeps one window for each view. A file of the world goes
+there as a `WorldFileItem`, in an app through what it may do with the world's files, and the window closes with that world or app. A file of a mounted folder
+goes there as a `MountedFileItem`, which has a made-up reference and is read through a mount source of its own, so looking in another folder doesn't stop it.

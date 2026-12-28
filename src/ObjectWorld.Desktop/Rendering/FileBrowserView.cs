@@ -15,7 +15,7 @@ namespace ObjectWorld.Desktop.Rendering;
 
 /// <summary>What the window gives the canvases it shows, so an object can show files (Spec 41 §8).</summary>
 /// <param name="Open">Opens a file in its own window and gives what closes it; the last argument allows no changes.</param>
-public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, Action?> Open, Action<string, byte[]>? ShowMounted = null);
+public sealed record FileServices(FileTypeCatalog Types, FileViewRegistry Views, IDialogService Dialogs, Func<WorldRuntime, FileId, Func<WorldCommand, CommandResult>, string?, bool, Action?> Open, Action<string, byte[]>? ShowMounted = null, FileSets? Sets = null, Func<FileSetRequest, WorldRuntime, Action>? ShowTogether = null);
 
 /// <summary>The File browser control (Spec 41 §8): the Files pane's view, held inside one folder.</summary>
 public sealed class FileBrowserView : ObjectView
@@ -48,6 +48,9 @@ public sealed class FileBrowserView : ObjectView
         // Only what this world or app declared itself (Spec 42 §4); the user's own folders are never here.
         _mounts = new DeclaredMountsViewModel(shell, _model, services.Dialogs);
         _mounts.OpenRequested += (name, contents) => services.ShowMounted?.Invoke(name, contents);
+        _model.Sets = _mounts.Sets = services.ShowTogether is null ? null : services.Sets;
+        // It closes with this world or app, and an app reads the world's files through what it may do with them.
+        _mounts.TogetherRequested += request => services.ShowTogether!(request, context.World);
         _view = new FilesView(_model, services.Views, services.Dialogs) { Declared = _mounts };
         var section = PersonalMountsView.Section(_mounts);
         Grid.SetRow(section, 1);
@@ -67,6 +70,15 @@ public sealed class FileBrowserView : ObjectView
             Context.RaiseObjectEvent(Id, SlotNames.FileOpened, Describe(entry));
             if (services.Open(_files, file, Run, type, !_model.AllowEdit) is { } close)
                 _opened.Add(close);
+        };
+        _model.TogetherRequested += (view, files) =>
+        {
+            if (Context.Mode != CanvasMode.Interact || IsDisposed)
+                return;
+            var entries = files.Select(_model.Files.Find).OfType<FileEntry>().ToList();
+            foreach (var entry in entries)
+                Context.RaiseObjectEvent(Id, SlotNames.FileOpened, Describe(entry));
+            _opened.Add(services.ShowTogether!(new FileSetRequest(view, [.. entries.Select(e => new WorldFileItem(_access, _model.Files.PathOf(e.Id)))]), context.World));
         };
         _access.Changed += OnFilesChanged;
     }

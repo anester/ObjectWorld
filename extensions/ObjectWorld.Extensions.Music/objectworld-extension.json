@@ -3,7 +3,7 @@
   "name": "Music",
   "version": "0.1.0",
   "publisher": "ObjectWorld",
-  "sdk": "1.15",
+  "sdk": "1.16",
   "assembly": "ObjectWorld.Extensions.Music.dll",
   "description": "Plays playlists of audio files: of the world, or of a folder of this computer.",
   "types": ["music.player"],

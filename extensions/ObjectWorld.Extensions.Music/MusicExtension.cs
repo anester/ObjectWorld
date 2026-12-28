@@ -41,6 +41,9 @@ public sealed class MusicExtension(Func<ISoundOutput> output) : IObjectWorldExte
         builder.AddFileType(PlaylistType);
         builder.AddFileViewer(PlaylistType.Id, file => new PlaylistEditor(file));
         builder.AddFileEditor(PlaylistType.Id, file => new PlaylistEditor(file));
+        var settings = new PlayerSettings(); // of the window, for as long as the app runs
+        builder.AddFileSetView(new FileSetViewDefinition("player", "Music player", "Play", [.. AudioTypes.Select(t => t.Id)],
+            () => new PlayerWindowView(output(), settings, now => settings = now)));
         builder.AddHelpResources(typeof(MusicExtension).Assembly);
     }
 }
